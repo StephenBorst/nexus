@@ -64,6 +64,8 @@ export const LOCK_KEYS = {
   globalPositioning: () => "gpos:run",
   // The Orderly wallet-concentration recorder (orderlyCrowd.mjs): one writer at a time over its series and state.
   orderlyCrowd: () => "orpos:run",
+  // What each closed paper trade would have lost to slippage (paperBooks.mjs): one writer at a time over its costs.
+  paperBooks: () => "pbook:run",
   // Hyperliquid's funding history (hlFundingHistory.mjs): its own lease, so the backfill never holds up the hourly reading.
   hlFunding: () => "gpos:hlfund:run",
   // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.

@@ -155,7 +155,8 @@ import { runLedger, LEDGER_RUN_MINUTE } from "./runLedger.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
-import { handleStory } from "./routes-story.mjs";
+import { handleStory, readBots, readYardsticks } from "./routes-story.mjs";
+import { snapBooks, runBookFills, handleBookCosts, FILLS_RUN_MINUTE } from "./paperBooks.mjs";
 import { handlePaperHistory } from "./routes-paperhistory.mjs";
 import { handleOiVenues } from "./routes-oivenues.mjs";
 import { gapFor } from "./routes-gap.mjs";
@@ -981,6 +982,24 @@ const worker = {
           } catch (e) { console.error("[ledger] run failed:", String(e?.message || e)); }
         })());
       }
+      // Every minute: Orderly's order books; hourly at :46: what each closed paper trade would have lost to slippage
+      // (paperBooks.mjs). Reads the bots' records, writes only its own pbook:* keys.
+      ctx.waitUntil((async () => {
+        try {
+          const r = await snapBooks(env, { now: event.scheduledTime || Date.now() });
+          if (!r.ok) console.error(`[pbook] ${JSON.stringify(r)}`);
+          else if (minute % 5 === 0) await stampJob(env, "pbooks");
+        } catch (e) { console.error("[pbook] books failed:", String(e?.message || e)); }
+      })());
+      if (minute === FILLS_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try {
+            const [bots, yard] = await Promise.all([readPaperClaims(env).then((c) => readBots(env, c)), readYardsticks(env)]);
+            const r = await runBookFills(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }), bots: [...bots, ...yard] });
+            if (r.added || !r.ok) console[r.ok ? "log" : "error"](`[pbook] ${JSON.stringify(r)}`);
+          } catch (e) { console.error("[pbook] fills failed:", String(e?.message || e)); }
+        })());
+      }
       // Once an hour: the weekly scorecard for /proof (weeklyScorecard.mjs). Builds the last complete week once, if it
       // isn't stored yet; a written week is never rewritten. Reads only, writes proof:weekly:* in LAB_STORE.
       if (minute === WEEKLY_RUN_MINUTE) {
@@ -1723,6 +1742,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const wideRes = await handleWideStop(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
       if (wideRes) return wideRes;
+    }
+    // ── /signals/book-costs[/:strategy] → what each closed paper trade would have lost to slippage (paperBooks.mjs) ─
+    {
+      const bookRes = await handleBookCosts(parts, request, env);
+      if (bookRes) return bookRes;
     }
     // ── /autopsy/:read + /shadow/candidates → the recorded autopsies and the shadow candidates (autopsyJob.mjs) ─
     {

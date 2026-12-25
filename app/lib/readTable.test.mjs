@@ -98,5 +98,5 @@ test("on the page: the table leads, money is the only green or red", () => {
   assert.match(page, /<ReadTable scorecard=\{scorecard\}/);
   const src = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /C\.pos|C\.neg|C\.up|C\.down/);
-  assert.equal((src.match(/toneInk\(/g) || []).length, 3, "expectancy, net and drawdown");
+  assert.equal((src.match(/toneInk\(/g) || []).length, 4, "expectancy, net, net after slippage and drawdown");
 });

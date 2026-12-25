@@ -35,6 +35,7 @@ export const NEVER_COPY = Object.freeze([
   "agent:key:", "twap:key:", "v2key:",                                              // trading keys
   "auth:nonce:", "tg:linkcode:",                                                     // one-time codes
   "agent:kill:", "agent:directive:", "agent:pending:", "agent:entry:", "agent:signal:", "agent:webhook_signal:", "twap:cancel:", // in-flight orders
+  "pbook:snap:",                                                                      // 9 days of order books, one a minute: what was worked out from them (pbook:fills:) is copied
 ]);
 export const MIN_LIFE_S = 86400; // a key that expires within a day is a cache: it rebuilds itself
 const MAGIC = Buffer.from("NXBK1\n");

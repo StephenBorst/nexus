@@ -37,6 +37,9 @@ export const JOBS = Object.freeze([
   // Who holds Orderly's open interest (orderlyCrowd.mjs): stamped when the hour is recorded in both its series.
   { id: "orpos", label: "Orderly wallet-concentration recorder", maxMin: 180, alert: true,
     why: "Orderly keeps no past for it, so every missed hour is gone. Nothing trades on it. What failed: /intel/orderly-positioning." },
+  // Orderly's order books, once a minute (paperBooks.mjs): stamped on a 5th minute that read most of them.
+  { id: "pbooks", label: "order-book recorder", maxMin: 60, alert: true,
+    why: "Paper trades that open or close now get no slippage cost on /proof, for good. The paper records themselves are untouched." },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,

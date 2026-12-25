@@ -1201,6 +1201,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   market makers, in coins. lab-api at :02; :09 and :39 only fill what is missing. No past is served: a missed hour is gone. A partial position list = no row.
   Positions = ONE Public Info call (its own request pool; 2.5 to 15 s; api-evm then api.orderly.org, which sometimes 403s our Workers). Job `orpos` is stamped only when
   both series are in; 3h without = an owner alert. `GET /intel/orderly-positioning[/:coin]?days=`. A future read uses `readOrderlyCrowd`.
+- **Slippage beside the paper record** (borst 2026-12-25; rules `app/lib/bookCost.mjs`, jobs `workers/nexus-lab-api/paperBooks.mjs`, tested): /proof's "After slippage" column = the
+  same closed trades again, less what each leg would have lost walking Orderly's real book at $100 of risk. **A second number, never in the record:** no row, total, win rate,
+  expectancy or luck line changes (test-pinned). Only trades opened since `pbook:state:v1`'s `since`; an older trade is never given a later book. lab-api keeps every book once a minute
+  (`pbook:snap:{minute}`, 9 days, one public socket) and at :46 works out each closed trade ONCE from the book of each leg's own minute (nearest within 3), into `pbook:fills:{2026Q4}`.
+  No book = the trade is left out and counted, never a free fill. Job `pbooks`, alert after 60 min. `GET /signals/book-costs[/:strategy]` = the raw costs. Each strategy's fill is priced
+  on its own: several taking one coin in the same minute would cost more together.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on

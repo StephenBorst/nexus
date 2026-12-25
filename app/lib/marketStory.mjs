@@ -24,6 +24,7 @@ import { R_CONTRACT } from "./rContract.mjs";
 import { contractOfRead } from "./readExit.mjs";
 import { boardRow, YARDSTICK_ROWS } from "./openBoard.mjs";
 import { luckLine } from "./luckLine.mjs";
+import { bookColumn, bookKey, costUsd } from "./bookCost.mjs";
 
 const DAY = 86_400_000;
 export { RISK_USD, STORY_NOTE };
@@ -131,13 +132,16 @@ export function consensusOf(open, pairs) {
 }
 
 /** A bot's closed rows, priced: { trades, leftOut } over its whole record up to `now`. */
-function priced(rows, { fundingBySymbol, feeBps, now }) {
+function priced(axis, rows, { fundingBySymbol, feeBps, now, books }) {
   const trades = [], leftOut = [];
   for (const row of rows || []) {
     const closed = ms(row?.closed_at);
     if (closed == null || closed > now) continue;
     const usd = tradeUsd(row, { feeBps, fmap: fundingBySymbol[row.symbol] ?? null });
-    if (usd == null) leftOut.push(closed); else trades.push({ side: row.direction, closed, usd });
+    if (usd == null) { leftOut.push(closed); continue; }
+    // Beside the money, never in it: what this trade would have lost to slippage (bookCost.mjs).
+    const c = books?.byKey.get(bookKey(axis, row));
+    trades.push({ side: row.direction, closed, usd, opened: ms(row.opened_at), cost: c ? (c.none ? null : costUsd(row, c.in, c.out)) : undefined, thin: !!c?.thin });
   }
   return { trades, leftOut };
 }
@@ -146,22 +150,24 @@ function priced(rows, { fundingBySymbol, feeBps, now }) {
  * @param {{ bots: Array<{ axis: string, name?: string, direction?: string, since?: number|null, rows?: object[], open?: { coin: string, side: string }|null, unread?: boolean }>,
  *   fundingBySymbol: Record<string, Map<number, number>|null>, feeBps: number, pairs: Array<[string, string]>,
  *   btc4h?: "UP"|"DOWN"|null, now: number,
+ *   books?: { since: number|null, byKey: Map<string, any> }|null,
  *   yardsticks?: Array<{ axis: string, rows?: object[], open?: { coin: string, side: string }|null, unread?: boolean, since?: number|null }> }} o
  *   `rows` = a bot's closed paper rows as exec wrote them; `unread` = its record couldn't be read.
  */
-export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null, now, yardsticks = [] }) {
+export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null, now, yardsticks = [], books }) {
   const byAxis = new Map(bots.map((b) => [b.axis, b]));
   const since = now - Math.max(...WINDOWS.map((w) => w.days)) * DAY;
   const trades = [], open = [];
   let leftOut = 0;
-  const arith = { now, tally, usdText, toneOf, minTrades: STORY_MIN_TRADES };
+  const arith = { now, tally, usdText, toneOf, minTrades: STORY_MIN_TRADES, books }, costs = { fundingBySymbol, feeBps, now, books };
   const holds = (b) => (b?.open ? { coin: coinOf(b.open.coin), side: b.open.side } : null);
-  const board = [], played = [];
+  const board = [], played = [], everyTrade = [];
   for (const f of FAMILIES) for (const axis of f.reads) {
     const b = byAxis.get(axis);
-    const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
+    const p = b && !b.unread ? priced(axis, b.rows, costs) : { trades: [], leftOut: [] };
     board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null, status: b?.status, live: b?.live }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
     if (!b || b.unread) continue;
+    everyTrade.push(...p.trades);
     played.push({ usds: p.trades.map((t) => t.usd), rMultiple: contractOfRead(axis).rMultiple });
     leftOut += p.leftOut.filter((t) => t > since).length;
     trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));
@@ -170,7 +176,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   // The yardstick bots: priced the same way, in no total, no family and no agreement.
   const yard = YARDSTICK_ROWS.map((y) => {
     const b = yardsticks.find((x) => x.axis === y.axis);
-    const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
+    const p = b && !b.unread ? priced(y.axis, b.rows, costs) : { trades: [], leftOut: [] };
     return boardRow({ ...y, family: null, style: null, direction: "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, arith);
   });
   const inWindow = (w) => trades.filter((t) => t.closed > now - w.days * DAY);
@@ -212,6 +218,8 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE },
     unread: unreadBots,
     board: { rows: board, yardsticks: yard },
+    // Every strategy's trades again after slippage (bookCost.mjs). A second number: nothing above is built from it.
+    book: bookColumn(everyTrade, books, { ...arith, label: "Every strategy together, after slippage" }),
     // How good the best strategy would look by chance alone, from the same trades as the board (luckLine.mjs).
     luck: luckLine(played, { riskUsd: RISK_USD, minTrades: STORY_MIN_TRADES, unread: unreadBots.length, usdText }),
   };
