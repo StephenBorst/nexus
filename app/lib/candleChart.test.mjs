@@ -134,5 +134,5 @@ test("the component draws, it doesn't compute; the page scrolls under a thumb; i
   const ui = readFileSync(new URL("../components/CandleChart.tsx", import.meta.url), "utf8"), css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /Math\.|toFixed|toLocaleString|preventDefault|onTouchMove|onWheel/);
   assert.doesNotMatch(ui, /24h_close|useLiveRows/, "candles are Orderly's bars only: its 24h close lags and drew a drop that never happened");
-  assert.match(css, /\.nx-candles \{ position: relative; height: 224px; touch-action: pan-y;/);
+  assert.match(css, /\.nx-candles \{ position: relative; height: 269px; touch-action: pan-y;/);
 });

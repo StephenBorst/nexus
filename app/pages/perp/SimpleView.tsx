@@ -77,6 +77,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
 
   return (
     <div className="nx-simple">
+      <div className="nx-simple-fold">
       <header className="nx-simple-head">
         <button type="button" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-expanded={picking} aria-label={`${marketName(symbol)}. Change market`} className="nx-simple-coin">
           <CoinLogo coin={coin} size={20} />
@@ -116,6 +117,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
       </div>
 
       <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} onLines={onDraft} />
+      </div>
 
       <div className="nx-simple-book">
         <TimeStopSlot />

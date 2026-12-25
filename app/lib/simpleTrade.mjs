@@ -42,13 +42,13 @@ export function money(v) {
   for (const [n, s] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) if (num(v) >= n) return `$${Number((num(v) / n).toPrecision(3))}${s}`;
   return `$${Math.round(num(v))}`;
 }
-/** The line under the chart: what traded in 24h, what is open (at the mark), funding per 8h as the Lab prints it + the next payment. */
+/** The line under the chart: what traded in 24h, what is open (at the mark), funding per market interval + the next payment. */
 export function marketStats(row, info, now) {
   const oi = num(row?.open_interest), mark = num(row?.mark_price), f = fundingStat(row, info, now);
   return [
     { label: "24h vol", value: money(row?.["24h_amount"]), says: "Traded in the last 24 hours" },
     { label: "OI", value: money(oi != null && mark > 0 ? oi * mark : null), says: "Open interest: every open position, at the mark price" },
-    { label: "Funding/8h", value: f.rate, says: f.says, ...(f.left && { then: f.left === "now" ? "due now" : `in ${f.left}` }) },
+    { label: f.periodH ? `Funding/${f.periodH}h` : "Funding", value: f.rate, says: f.says, ...(f.left && { then: f.left === "now" ? "due now" : `in ${f.left}` }) },
   ];
 }
 

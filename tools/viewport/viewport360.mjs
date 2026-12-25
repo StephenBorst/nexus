@@ -329,10 +329,11 @@ async function checkSimplePhone(route) {
       if (await page.locator(`#root ${q}`).count()) problems.push(`${what} is still on the page in Simple`);
     }
     const head = await page.locator(".nx-simple-head").boundingBox(), chart = page.locator(".nx-candles"), b = await chart.boundingBox();
-    if (!(b.height >= 220 && b.height <= 240)) problems.push(`the chart is ${b.height}px tall (220 to 240)`);
+    if (!(b.height >= 265 && b.height <= 300)) problems.push(`the chart is ${b.height}px tall (265 to 300)`);
     // Perps | Spot sits in the header row (2026-12-24): a row of its own put the order button under the dock at 360x800.
     await page.setViewportSize(VIEWPORT);
     await page.waitForTimeout(300);
+    const b800 = await chart.boundingBox();
     const first = await page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver").boundingBox(), dock = await page.locator(".nx-bottom-nav").boundingBox();
     if (first.y + first.height > dock.y) problems.push(`the order button ends ${Math.round(first.y + first.height - dock.y)}px under the bottom bar at 360x800`);
     // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
@@ -359,7 +360,7 @@ async function checkSimplePhone(route) {
     await page.getByRole("button", { name: "Close the full screen chart" }).tap();
     await page.waitForTimeout(400);
     const back = await chart.boundingBox();
-    if (back.height !== b.height || (await page.locator(".nx-chart-full").count())) problems.push("closing the full screen chart didn't put the page back");
+    if (back.height !== b800.height || (await page.locator(".nx-chart-full").count())) problems.push("closing the full screen chart didn't put the page back");
     if (await page.getByRole("group", { name: "Perps or Spot" }).count() !== 1) problems.push("no Perps | Spot switch on Trade");
     await page.setViewportSize({ width: VIEWPORT.width, height: 480 });
     if (b.y - head.y > 90) problems.push(`the chart starts ${b.y - head.y}px under the header row: something is stacked above it`);
