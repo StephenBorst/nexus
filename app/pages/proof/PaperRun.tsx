@@ -46,10 +46,10 @@ type Run = {
 
 // Each fill against Orderly's public 1-minute tape (app/lib/paperTape.mjs). Not money: no green or red.
 const TAPE_MARK: Record<string, { mark: string; word: string }> = {
-  ON_TAPE: { mark: "✓", word: "traded inside that minute’s range" },
+  ON_TAPE: { mark: "✓", word: "inside that minute’s price range" },
   NEAR: { mark: "≈", word: "within 0.1% of that minute’s range (the mark is an index, not a trade)" },
   OFF: { mark: "✕", word: "outside that minute’s range" },
-  NO_TRADES: { mark: "·", word: "no trades printed that minute" },
+  NO_TRADES: { mark: "·", word: "no price bar for that minute" },
   NO_DATA: { mark: "?", word: "Orderly no longer serves that minute" },
   AVERAGED: { mark: "avg", word: "an average of several entries, not one trade" },
   PENDING: { mark: "…", word: "not checked yet (within the hour)" },
@@ -215,7 +215,7 @@ export default function PaperRunPage() {
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{fmtHold(t.holdH)}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{t.entry ?? "—"} → {t.exit ?? "—"}</td>
                         <td style={{ padding: "9px 10px 9px 0", whiteSpace: "nowrap" }}
-                            title={t.tape ? `Entry: ${tapeMark(t.tape.entry).word}. Exit: ${tapeMark(t.tape.exit).word}.${t.tape.trigger === "MARK_ONLY" ? " The exit fired on the mark: no trade reached its level." : t.tape.trigger === "TRADED" ? " The tape traded at the exit’s level." : ""}` : undefined}>
+                            title={t.tape ? `Entry: ${tapeMark(t.tape.entry).word}. Exit: ${tapeMark(t.tape.exit).word}.${t.tape.trigger === "MARK_ONLY" ? " The exit fired on the mark: the 1-minute bars didn’t reach its level." : t.tape.trigger === "TRADED" ? " The 1-minute bars reached the exit’s level." : ""}` : undefined}>
                           {t.tape ? (
                             <>
                               <TapeCell v={t.tape.entry} source={t.tape.entrySource} label="Entry" />
@@ -261,7 +261,7 @@ export default function PaperRunPage() {
               <p style={{ margin: "10px 0 0", color: FOG, fontSize: 12.5, lineHeight: 1.6, maxWidth: 680 }}>
                 <span style={{ color: BRIGHT }}>Tape check.</span>{" "}
                 {run.tape.line ? `${run.tape.line}.` : "No fill checked yet: each one is checked within the hour of its minute closing."}{" "}
-                Paper fills are prices our own agent wrote down. Each one is checked against the public 1-minute bar for that minute, and the bar is kept. Tap a mark to open the exact Orderly request it was checked against.{" "}
+                Paper fills are prices our own agent wrote down. Each one is checked against the public 1-minute bar for that minute, and the bar is kept. A bar can move with no trades in it, so this checks the price, not that someone traded there. Tap a mark to open the exact Orderly request it was checked against.{" "}
                 <a href={`${AGENT_API}/agent/${run.wallet}/tape`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The checks and their sources (JSON)</a>
               </p>
             )}

@@ -162,7 +162,7 @@ test("with the tape checks, each trade carries its entry/exit verdict and the ru
   assert.deepEqual(arb.tape, { entry: "ON_TAPE", exit: "NEAR" });
   assert.deepEqual(run.trades.find((t) => t.coin === "LINK").tape, { entry: "PENDING", exit: "OFF" });
   assert.deepEqual([run.tape.fills, run.tape.judged, run.tape.onTape, run.tape.near, run.tape.off, run.tape.pending], [7, 3, 1, 1, 1, 4], "3 rows × 2 + the open WLD entry");
-  assert.match(run.tape.line, /^1 of 3 paper fills traded inside/);
+  assert.match(run.tape.line, /^1 of 3 paper fills sit inside/);
   assert.equal(paperRun("level_reclaim", state()).tape, undefined, "no tape record = no tape block");
 });
 

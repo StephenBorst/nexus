@@ -36,6 +36,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Spot-perp carry, studied and parked** (borst 2026-12-25, `docs/research/spot-perp-carry-2026-12-25.md`, `tools/backtest/spotCarry.mjs`): against 4.3% for lending USDC,
   BTC, gold and NVDA are rejected. ETH as Orderly collateral made 6.7% left alone, 10.1% managed, in-sample, and the managing only held a bigger position. The ETH paper book is on hold.
   Funding "kinks" (0.5%+) never happened in 90 days in a market with a real book: don't re-pitch.
+- **Post-only entries / exits, tested and closed** (borst 2026-12-25, `docs/research/post-only-maker-2026-12-25.md`): −2.5 to −8.6 bps a round trip against taking on BTC / ETH / SOL,
+  +1.8 at the very best. No engine PR, no shadow logger. Reopen only if execution goes sub-second, on that page's bar (95% range above zero, neighbouring setups agree).
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
   - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas, a hairline between coins, two tight lines, the whole row
@@ -817,9 +819,9 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   Checker = lab-api `paperTape.mjs`, hourly at :41 on the minute cron: READS agent state, writes only `ptape:{wallet}` in
   LAB_STORE (the bar + its public source per fill, final). Served at `GET /agent/:a/tape`, on `/proof/paper/:axis`
   (Tape column + line, `paperRun(axis, state, tape)`) and Arena rows (`tape`, summed per operator). Paper exits stay
-  market exits at the mark (no wick fills); this only proves the price was real. **Trigger check:** an SL/TP row with
+  market exits at the mark (no wick fills). **A bar is not a trade** (2026-12-25): Orderly's bars move in minutes with zero volume, so screens say "inside the range" / "the bars reached the level", never "traded". **Trigger check:** an SL/TP row with
   its level (`sl_percent` / `tp_percent`, exec stamps both, record only, pinned) also gets TRADED or MARK_ONLY (the exit
-  fired on the mark, no trade reached the level). A fill > 3 days old Orderly refused on 3 runs = NO_DATA + reason.
+  fired on the mark, no bar reached the level). A fill > 3 days old Orderly refused on 3 runs = NO_DATA + reason.
   **Audit links + verify script** (borst 2026-11-26, the moat list): each tape mark on `/proof/paper/:axis` links the exact
   public Orderly request its check read (`entrySource` / `exitSource` on `paperRun` rows, + `slPct` / `tpPct`).
   `public/verify/paper-run.mjs` (served at `/verify/paper-run.mjs`, no deps, public reads only, fetches bars ONLY from

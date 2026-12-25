@@ -70,7 +70,7 @@ test("the summary counts every fill, unchecked ones as pending, and reads in pla
     [entryKey("PERP_ETH_USDC", T)]: { verdict: "NEAR", bps: 4 } };
   const s = tapeSummary(legs, checks);
   assert.deepEqual([s.fills, s.judged, s.onTape, s.near, s.off, s.averaged, s.pending], [4, 2, 1, 1, 0, 1, 1]);
-  assert.equal(tapeLine(s), "1 of 2 paper fills traded inside Orderly’s public 1-minute range · 1 within 0.1% · 0 off");
+  assert.equal(tapeLine(s), "1 of 2 paper fills sit inside Orderly’s public 1-minute range · 1 within 0.1% · 0 off");
   assert.equal(tapeLine(tapeSummary([], {})), null, "nothing judged = no claim");
   assert.deepEqual(addSummaries(s, s).fills, 8);
   assert.equal(addSummaries(null, s), s);
@@ -114,7 +114,7 @@ test("the summary counts checked triggers and the mark-only ones, and says so in
   const checks = { [legs[0].key]: { verdict: "ON_TAPE" }, [exitKeyOf(r)]: { verdict: "ON_TAPE", trigger: { verdict: "MARK_ONLY" } } };
   const s = tapeSummary(legs, checks);
   assert.deepEqual([s.triggers, s.markOnly], [1, 1]);
-  assert.match(tapeLine(s), /1 of 1 stop\/target exits fired on the mark with no trade at the level/);
+  assert.match(tapeLine(s), /1 of 1 stop\/target exits fired on the mark: the 1-minute bars didn’t reach the level/);
   const ok = tapeSummary(legs, { ...checks, [exitKeyOf(r)]: { verdict: "ON_TAPE", trigger: { verdict: "TRADED" } } });
-  assert.match(tapeLine(ok), /all 1 stop\/target exits traded at their level/);
+  assert.match(tapeLine(ok), /the 1-minute bars reached the level of all 1 stop\/target exits/);
 });

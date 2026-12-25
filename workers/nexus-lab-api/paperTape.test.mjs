@@ -89,7 +89,7 @@ test("the route serves every fill with its verdict, the summary line and the rul
   const body = await res.json();
   assert.deepEqual(body.fills.map((f) => [f.kind, f.verdict]), [["exit", "OFF"], ["entry", "ON_TAPE"]]);
   assert.deepEqual([body.summary.judged, body.summary.onTape, body.summary.off], [2, 1, 1]);
-  assert.match(body.line, /^1 of 2 paper fills traded inside/);
+  assert.match(body.line, /^1 of 2 paper fills sit inside/);
   assert.match(body.rule, /index price, not a trade/);
   assert.equal((await handlePaperTape(["agent", "0x" + "00".repeat(20), "tape"], new Request("https://x/"), env)).status, 404);
   assert.equal((await handlePaperTape(["agent", "nope", "tape"], new Request("https://x/"), env)).status, 400);

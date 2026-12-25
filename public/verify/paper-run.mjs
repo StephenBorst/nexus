@@ -10,9 +10,9 @@
 //      made from a hash has no private key, so nobody (us included) can sign for it or move it.
 //   3. Reads every fill check: GET https://og.nexustradinglabs.com/agent/<wallet>/tape
 //   4. Re-fetches each fill's 1-minute bar FROM ORDERLY ITSELF (the public request the check names) and judges it again:
-//      inside the minute's traded low–high (ON_TAPE), within 0.1% (NEAR: paper fills at the mark, an index), or not.
-//      A stop or target exit: did any bar from 2 minutes before through its minute trade at the level (TRADED), or did
-//      it fire on the mark alone (MARK_ONLY)?
+//      inside the minute's low–high (ON_TAPE), within 0.1% (NEAR: paper fills at the mark, an index), or not.
+//      A stop or target exit: did any bar from 2 minutes before through its minute reach the level (TRADED), or did
+//      it fire on the mark alone (MARK_ONLY)? A bar can move with no trades in it: this checks the price, not a trade.
 //   5. Re-derives each closed trade's R from its own entry, exit and stop distance: R = move % ÷ stop %.
 // It prints every disagreement and exits 1 if there is one. It reads; it never signs, posts or stores anything.
 // Same rules as the app (app/lib/paperTape.mjs, app/lib/paperRun.mjs, app/lib/housePaper.mjs); a test there keeps
