@@ -4,11 +4,14 @@
 // past its range, tracked traders' 2× agreement formed or flipped, a forecast swing). Inputs, never a verdict.
 // Opening a coin's drawer marks it seen. Pure, tested.
 import { marketCoin } from "./marketRead.mjs";
+import { resolvePerpSymbol } from "./ticker.mjs";
 import { marketTransitions, marketAlertMessage, MARKET_WATCH_COINS_MAX } from "./marketAlerts.mjs";
 
 export const WATCH_KEY = "nx_watchlist_v1";
 export const WATCH_EVENT = "nexus:watchlist";
 export const WATCH_MAX = MARKET_WATCH_COINS_MAX;
+/** An empty watchlist, on Every market's chip and on /markets' ★ tab. */
+export const WATCH_NONE = "Nothing on your watchlist yet. Open a coin and tap ☆ to add it.";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -34,6 +37,12 @@ export function toggleWatch(state, coin) {
   }
   if (s.coins.length >= WATCH_MAX) return { state: s, on: false, full: true };
   return { state: { coins: [c, ...s.coins], seen: s.seen }, on: true, full: false };
+}
+
+/** Your coins as the markets Orderly lists them (/markets' ★ tab): the plain one, else the only venue one. Unlisted = left out. */
+export function watchedSymbols(coins, listed) {
+  const all = new Set(listed || []);
+  return new Set((coins || []).map((c) => resolvePerpSymbol(c, all)).filter((s) => all.has(s)));
 }
 
 /** The look a trader just had at a coin (drawer opened, or first time on the panel). */

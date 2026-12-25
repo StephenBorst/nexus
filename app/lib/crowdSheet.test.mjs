@@ -6,13 +6,13 @@ import { RANGE_NOTE, swipeCloses } from "./crowdBoard.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const board = strip(read("../pages/lab/MarketTable.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx"));
+const board = strip(read("../pages/lab/MarketTable.tsx")), wired = strip(read("../pages/lab/CoinSheet.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx"));
 
 test("a tap opens the sheet on a phone and on a desktop; a shared link opens its coin once", () => {
   assert.match(board, /aria-haspopup="dialog" aria-label=\{`Open \$\{r\.coin\}`\} onClick=\{\(\) => setOpen\(r\.coin\)\}/, "the row is the button, on every width");
   assert.match(board, /const play = coinLabel\(params\.get\("play"\)\)/);
   assert.match(board, /n\.delete\("play"\)/, "coming back to the tab doesn't open it again");
-  assert.match(board, /lazy\(\(\) => import\("\.\/CrowdSheet"\)\)/, "loaded on the first tap");
+  assert.match(board, /lazy\(\(\) => import\("\.\/CoinSheet"\)\)/, "loaded on the first tap");
   assert.doesNotMatch(board, /useFeeHistory|FEES_URL/, "the table asks Orderly for no coin's history; the open sheet asks for one");
   assert.match(sheet, /useFeeHistory\(useMemo\(\(\) => \[r\.symbol\]/);
 });
@@ -21,13 +21,13 @@ test("everything the Crowd board said is one tap away: the rate a year, the perc
   assert.match(sheet, /\{r\.paysText\}\{rank/);
   assert.match(sheet, /onClick=\{onOpen\}/);
   for (const part of ["<OiVenues coin={r.key} />", "<NewsWire coin={r.key}", "toggleWatchCoin(r.key)", "onClick={onBracket}"]) assert.ok(sheet.includes(part), part);
-  assert.match(board, /onOpen=\{\(\) => \{ close\(\); openMarket\(r\.key\); \}\}/);
+  assert.match(wired, /onOpen=\{\(\) => \{ close\(\); openMarket\(r\.key\); \}\}/);
 });
 
 test("a venue-only coin can't be posted as a call yet, so no Call or Bracket is offered on it", () => {
-  assert.match(board, /onCall=\{row\.symbol \? null : /);
-  assert.match(board, /offer = row\.symbol \? null : bracketOffer\(row\.coin\)/);
-  assert.match(board, /onBracket=\{offer \? /);
+  assert.match(wired, /onCall=\{row\.symbol \? null : /);
+  assert.match(wired, /offer = row\.symbol \? null : bracketOffer\(row\.coin\)/);
+  assert.match(wired, /onBracket=\{offer \? /);
   assert.match(sheet, /\{onCall && <button/);
   assert.match(sheet, /\{onBracket && <button/);
 });
@@ -43,7 +43,7 @@ test("the sheet: Trade and Call first, then Summary | Board; the range is a rang
 
 test("it never picks a side: a high fee is a suggestion, anything else asks", () => {
   assert.match(sheet, /r\.high \? onCall\(\) : setAsking/);
-  assert.match(board, /handOffCall\(r\.symbol, fade, navigate, "crowd-smart", \{ chosen: false, facts \}\)/);
+  assert.match(wired, /handOffCall\(r\.symbol, fade, navigate, "crowd-smart", \{ chosen: false, facts \}\)/);
 });
 
 test("no verdict words; green and red only on the price's own move", () => {

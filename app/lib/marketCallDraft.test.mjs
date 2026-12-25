@@ -24,7 +24,7 @@ test("the drawer and the market table ask for the side and hand off through ONE 
   const handoff = readFileSync(new URL("./callHandoff.ts", import.meta.url), "utf8");
   assert.match(handoff, /callHref\(\{ market, side, chosen, source, facts \}\)/);
   const drawer = readFileSync(new URL("../components/MarketDrawer.tsx", import.meta.url), "utf8");
-  const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  const table = readFileSync(new URL("../pages/lab/CoinSheet.tsx", import.meta.url), "utf8");
   // + what the trader saw at the tap as facts (PR B, 2026-12-11; handoffFacts.test.mjs pins them)
   assert.match(drawer, /handOffCall\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-drawer", \{ facts \}\)/);
   // the table's row carries its own listed market (feeRow's `symbol`), so there is nothing to resolve

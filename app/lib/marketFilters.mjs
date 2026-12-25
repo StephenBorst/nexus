@@ -7,6 +7,7 @@
 //   Divergent      a high fee paid by one side while the top wallets sit on the other (crowdBoard.mjs)
 // A chip whose source didn't load says so: never "none", never 0.
 import { HIGH_FEE_PCT_YR, feeRow } from "./crowdBoard.mjs";
+import { WATCH_NONE } from "./watchlist.mjs";
 
 export const MARKET_FILTERS = Object.freeze([
   Object.freeze({ id: "all", label: "All" }),
@@ -42,7 +43,7 @@ export function filterCounts(view, unread = []) {
 
 /** Said when a chip keeps nothing; null for All. */
 export function filterEmpty(id, unread = []) {
-  if (id === "watch") return "Nothing on your watchlist yet. Open a coin and tap ☆ to add it.";
+  if (id === "watch") return WATCH_NONE;
   const f = MARKET_FILTERS.find((x) => x.id === id);
   if (!f || id === "all") return null;
   return blind(f, unread) ? f.missing : f.empty;
@@ -59,3 +60,13 @@ export const MARKET_SORTS = Object.freeze([
   Object.freeze({ id: "oi", label: "Open bets" }),
   Object.freeze({ id: "coin", label: "Name" }),
 ]);
+
+/** The sort this device last picked on Every market. The chip is never kept: a two-row list moves what is
+ *  under it as it loads (up to 0.108 of layout shift, measured 2026-12-25), and a filter left on hides coins the next day. */
+export const SORT_KEY = "nx_market_sort_v1";
+/** @returns {{ col: string, dir: string } | null} null = nothing kept, or something unknown: the table opens as it always did */
+export function parseSort(raw) {
+  let v = null;
+  try { v = JSON.parse(raw); } catch { /* nothing kept */ }
+  return MARKET_SORTS.some((s) => s.id === v?.col) && ["asc", "desc"].includes(v?.dir) ? { col: v.col, dir: v.dir } : null;
+}

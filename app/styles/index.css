@@ -725,9 +725,17 @@ html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: va
 .nx-markets-shell table:has([data-testid$="row-favorite-icon"]) tr > :is(th, td):first-child { display: none; }
 .nx-markets-shell table:has([data-testid$="row-favorite-icon"]) tr > :is(th, td):nth-child(2) { padding-inline-start: 0 !important; }
 .nx-markets-shell tbody td:first-child [aria-haspopup="menu"]:has(> svg) { display: none; }
+/* Orderly's three lists are 72px while they load and five 36px rows after: hold the rows, or the table under them jumps 108px */
+.nx-markets-shell #oui-markets-header .oui-w-full.oui-py-6 { min-height: 180px; }
+/* on a phone its tabs mount a frame later than their box (222px); on a desktop the search box lands a frame after its row (9px) */
+.nx-markets-shell #oui-markets-header > .oui-rounded-xl { min-height: 246px; }
+.nx-markets-shell #oui-markets-list .oui-my-1.oui-min-w-0 { min-height: 30px; }
+/* the ◆ on the row of the page's own tabs, over nothing (its floating button is off here) */
+.nx-markets-shell > .nx-markets-ask { position: absolute; z-index: 1; top: 11px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 16px; background: none; cursor: pointer; }
 @media (max-width: 1023.98px) {
   .nx-markets-shell tbody tr { height: 44px !important; }
   .nx-markets-shell tbody td .oui-gap-y-1 { row-gap: 0; }
+  .nx-markets-shell tbody td:first-child .oui-flex-col { min-height: 34px; } /* the leverage under a ticker loads after it */
   .nx-markets-shell tbody td .oui-text-2xs { font-size: 11px; }
   .nx-markets-shell .oui-rounded-2xl.oui-bg-base-9 div.oui-px-3 { padding-inline: 0 !important; }
   /* Orderly's fixed widths (150 + 100 + 100) are wider than a 360px phone: the last column was cut off */
@@ -1720,11 +1728,11 @@ html:is(.nx-lab-route, .nx-feed-route) {
   --nx-canvas: #08090b; --nx-surface-alt: #08090b; --nx-surface: #08090b; --nx-inset: #121417; --nx-raised: #181b20;
   --nx-hairline: rgba(255, 255, 255, 0.06);
 }
-/* /markets shares the canvas only: its cards keep their own surface */
-html:has(.nx-markets-shell) { --nx-canvas: #08090b; }
+/* /markets shares the canvas and the coin's sheet (a well and a raised panel); its own cards keep their surface */
+html:has(.nx-markets-shell) { --nx-canvas: #08090b; --nx-inset: #121417; --nx-raised: #181b20; --nx-hairline: rgba(255, 255, 255, 0.06); }
 /* Orderly's page frame is a lighter grey: it showed under the last row on a phone */
 html:is(.nx-lab-route, .nx-feed-route) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
 html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian, .nx-obsidian-card) { background: var(--nx-canvas); border-color: rgba(255, 255, 255, 0.10); box-shadow: none; }
 html:is(.nx-lab-route, .nx-feed-route) .nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
-html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian[role="dialog"], .nx-raised) { background: var(--nx-raised); border-color: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-html:is(.nx-lab-route, .nx-feed-route) .nx-recessed { background: var(--nx-inset); border: 1px solid var(--nx-hairline); }
+html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) :is(.nx-obsidian[role="dialog"], .nx-raised) { background: var(--nx-raised); border-color: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) .nx-recessed { background: var(--nx-inset); border: 1px solid var(--nx-hairline); }

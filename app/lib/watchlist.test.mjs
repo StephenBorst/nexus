@@ -1,7 +1,7 @@
 // app/lib/watchlist.mjs. Run: node --test app/lib/watchlist.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseWatch, toggleWatch, markSeen, watchRow, WATCH_MAX } from "./watchlist.mjs";
+import { parseWatch, toggleWatch, markSeen, watchRow, watchedSymbols, WATCH_MAX } from "./watchlist.mjs";
 
 const snap = (o = {}) => ({ stretched: false, fundAnnual: 9, smartSide: "NONE", smartL: 5, smartS: 6, fcId: "m1", fcYes: 40, fcQ: "Will ETH dip to $1,750?", ...o });
 
@@ -52,4 +52,11 @@ test("an unread board changes nothing; marking seen moves the baseline", () => {
   assert.equal(s.seen.ETH.at, 2000);
   assert.deepEqual(watchRow("ETH", { price: 1854, snap: snap({ stretched: true }) }, s.seen.ETH).changes, []);
   assert.equal(watchRow("ETH", null, s.seen.ETH).unread, true);
+});
+
+test("/markets' ★ tab: each watched coin is the plain market, else its only venue one; an unlisted coin is left out", () => {
+  const listed = ["PERP_ETH_USDC", "PERP_TRUMP_USDC_mythos", "PERP_TRUMP_USDC", "PERP_SAMSUNG_USDC_mythos"];
+  assert.deepEqual([...watchedSymbols(["SAMSUNG", "TRUMP", "ETH", "GONE"], listed)], ["PERP_SAMSUNG_USDC_mythos", "PERP_TRUMP_USDC", "PERP_ETH_USDC"]);
+  assert.equal(watchedSymbols([], listed).size, 0);
+  assert.equal(watchedSymbols(["ETH"], []).size, 0, "Orderly's list not in yet");
 });

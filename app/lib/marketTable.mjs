@@ -173,6 +173,8 @@ export function paperOpenRows(rows) {
 }
 
 // ── Cell words ──────────────────────────────────────────────────────────────────────────────────────────────────────
+/** A mark in a row or a sheet. */
+export const priceCell = (p) => (p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p >= 1 ? p.toFixed(2) : p.toPrecision(3));
 export const usdShort = (v) => (v == null ? "—" : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}k` : `$${Math.round(v)}`);
 export const fundingCell = (r) => (r.funding8hPct == null ? "—" : `${r.funding8hPct > 0 ? "+" : r.funding8hPct < 0 ? "−" : ""}${Math.abs(r.funding8hPct).toFixed(4)}%`);
 /** "4h" / "1h" on a market that doesn't charge every 8h; null on one that does, or with no fee to show. */

@@ -52,8 +52,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     the coin's own last 30 days would make ordinary, never a target; the fee, its schedule and its percentile among the coin's own last 100 charges; open
     interest by venue; news) | Board (`FundingRead embedded`), and a link to the full coin panel. Closes by ×, Esc, outside or a pull down.
   - The Crowd pill is gone. `?lens=crowd` / `funding` / `positioning` land here, biggest fee first (`feeFirst`); `&play=COIN` opens its sheet once.
-  - **/markets wears the same row** (Orderly's own table, so CSS only, `.nx-markets-shell`): our canvas, hairlines, mono numbers, star hidden. An SDK bump that
-    renames `row-favorite-icon` fails `marketRowsFullWidth.test.mjs`.
+  - **/markets wears the same row and opens the same sheet** (Orderly's own table, so the row is CSS only, `.nx-markets-shell`): our canvas, hairlines, mono
+    numbers, star hidden. A tap opens `CoinSheet.tsx` (the one wiring of the sheet, both lists); a market with no row of ours (`marketRows.mjs`: table unread, or
+    a venue's second copy of a coin) goes straight to Trade. Its ★ tab IS the Watchlist (`watchedSymbols`), in place of Orderly's favorites, which still fill
+    Pro's own market menus. No floating ◆ there on a phone or tablet; one sits on the tab row. Orderly's header is held in CSS (it moved the list 222px, CLS 0.11).
+    An SDK bump that renames a seam fails `marketRowsFullWidth.test.mjs`.
+  - **The last sort is kept on the device** (`nx_market_sort_v1`; a link's own order wins), never the filter chip: a two-row list shifted the page 0.108.
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
   - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
