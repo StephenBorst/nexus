@@ -1665,7 +1665,7 @@ export default function TokenTerminal() {
         )}
 
         {/* side — Long/Short on the perp book, Buy/Sell on spot */}
-        <div className="nx-seg" style={{ width: "100%", display: "flex", marginBottom: 12, boxSizing: "border-box" }}>
+        <div className="nx-seg nx-spot-buysell" style={{ width: "100%", display: "flex", marginBottom: 12, boxSizing: "border-box" }}>
           {(["buy", "sell"] as const).map((s) => (
             <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className="nx-seg-item"
               style={{ flex: 1, minHeight: 44, fontSize: 13.5 }}>
@@ -1729,9 +1729,9 @@ export default function TokenTerminal() {
         ) : (
           <>
             <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
-            <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
+            <input className="nx-spot-amt" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
               style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
-            <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+            <div className="nx-spot-presets" style={{ display: "flex", gap: 6, marginBottom: 14 }}>
               {[50, 100, 250, 1000].map((v) => (
                 <button key={v} type="button" onClick={() => setAmount(String(v))}
                   className={amount === String(v) ? "nx-pill-silver" : "nx-pill-dark"}
@@ -1922,23 +1922,31 @@ export default function TokenTerminal() {
           </>
         )}
 
+        <div className="nx-spot-foot">
         {/* honesty: where the order actually fills */}
-        <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.55, color: MUT, marginTop: 12 }}>
-          {showPerp
-            ? <>Nexus lists {pair.baseSymbol} as a perp. Trade it here on our book{isPerp ? <>, or switch to <b style={{ color: FOG }}>Spot</b> to buy/sell the token itself</> : null}.</>
-            : swapState.kind === "quote"
-            ? ((side === "buy" ? canInAppBuy : canInAppSell)
-              ? <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>. Your wallet signs. Exact-amount approval. Minimum received enforced on-chain.</>
-              : <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>{side === "sell" && !holdsToken ? <> — connect the wallet holding {pair.baseSymbol} to sell in-app; meanwhile you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></> : swapState.completeVenue !== swapState.quoteRouter ? <>; you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></> : <> — preview only</>}.</>)
-            : swapState.kind === "deeplink"
-            ? <>Nexus doesn’t run a spot book for {pair.baseSymbol}, so we route you to <b style={{ color: FOG }}>{swapState.venue}</b> where it can fill.</>
-            : <>No router quotes {pair.baseSymbol} right now — no honest fill to offer, so we don’t fake it.</>}
-        </div>
+        {(() => {
+          const isPreviewOnlyQuote = !showPerp && swapState.kind === "quote" && !(side === "buy" ? canInAppBuy : canInAppSell) && !(side === "sell" && !holdsToken) && swapState.completeVenue === swapState.quoteRouter;
+          if (isPreviewOnlyQuote) return null;
+          return (
+            <div className="nx-spot-note" style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: MUT, marginTop: 10 }}>
+              {showPerp
+                ? <>Nexus lists {pair.baseSymbol} as a perp. Trade it here on our book{isPerp ? <>, or switch to <b style={{ color: FOG }}>Spot</b> to buy/sell the token itself</> : null}.</>
+                : swapState.kind === "quote"
+                ? ((side === "buy" ? canInAppBuy : canInAppSell)
+                  ? <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>. Your wallet signs. Exact-amount approval. Minimum received enforced on-chain.</>
+                  : <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>{side === "sell" && !holdsToken ? <> — connect the wallet holding {pair.baseSymbol} to sell in-app; meanwhile you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></> : <>; you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></>}.</>)
+                : swapState.kind === "deeplink"
+                ? <>Nexus doesn’t run a spot book for {pair.baseSymbol}, so we route you to <b style={{ color: FOG }}>{swapState.venue}</b> where it can fill.</>
+                : <>No router quotes {pair.baseSymbol} right now — no honest fill to offer, so we don’t fake it.</>}
+            </div>
+          );
+        })()}
 
         <button type="button" onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-pill-dark"
           style={{ width: "100%", minHeight: 44, marginTop: 10, gap: 6, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG, padding: "0 14px", boxSizing: "border-box" }}>
           ⇄ Swap majors in-app <span style={{ color: FAINT, fontWeight: 400 }}>· WooFi</span>
         </button>
+        </div>
       </>
     );
   };
@@ -1988,11 +1996,11 @@ export default function TokenTerminal() {
 
         {/* ── LANDING (no query) — Obsidian Mercury ticket first (Swap | Cross-chain), tabbed Markets below ── */}
         {isLanding && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="nx-spot-fold" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <section id="trade-ticket" ref={ticketRef} className="nx-obsidian" style={{ padding: isMobile ? 14 : 18, borderRadius: 16, scrollMarginTop: 72 }}>
               <span aria-hidden className="nx-sheen-panel" style={SPOT_SHEEN} />
               {/* Mode toggle: Swap | Cross-chain (replaces buried collapsible at bottom of page). */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
+              <div className="nx-spot-mode" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
                 <div className="nx-seg" role="group" aria-label="Trade mode">
                   <button type="button" aria-pressed={ticketMode === "swap"} onClick={() => setTicketMode("swap")} className="nx-seg-item"
                     style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }}>
@@ -2032,7 +2040,7 @@ export default function TokenTerminal() {
 
                   {/* Compact recently viewed rail (only after user views tokens; single horizontal line). */}
                   {viewedChips.length > 0 && (
-                    <div className="nx-chip-rail" style={{ marginBottom: 12 }}>
+                    <div className="nx-chip-rail nx-spot-recent" style={{ marginBottom: 12 }}>
                       <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: FAINT, flexShrink: 0, marginRight: 2 }}>Recent</span>
                       {viewedChips.map((v) => {
                         const dot = chipDots[chipKey(v) as string];
@@ -2081,7 +2089,7 @@ export default function TokenTerminal() {
                     </div>
                   ) : (
                     <>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", marginBottom: 14, borderRadius: 12, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.08)", minHeight: 58, boxSizing: "border-box" }}>
+                      <div className="nx-spot-pair" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", marginBottom: 14, borderRadius: 12, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.08)", minHeight: 58, boxSizing: "border-box" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                           <TokenLogo src={pair ? logoSrc : null} sym={pair?.baseSymbol || "SOL"} size={32} />
                           <div style={{ minWidth: 0 }}>

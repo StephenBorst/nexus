@@ -195,7 +195,7 @@ html, body {
    Migrate inline-styled controls to these classes to get premium feel + a11y focus
    for free. Vars mirror C/RADIUS/MOTION in theme.ts — keep the two in sync. */
 :root {
-  --nx-canvas: #0a0a0b; --nx-surface: #141416; --nx-surface-alt: #0f0f11; --nx-inset: #08080a;
+  --nx-canvas: #08090b; --nx-surface: #141416; --nx-surface-alt: #0f0f11; --nx-inset: #08080a;
   --nx-border: #232327; --nx-border-strong: #33333a; --nx-border-accent: #5a5a6355;
   --nx-bright: #f4f4f5; --nx-fog: #a1a1aa; --nx-muted: #71717a; --nx-faint: #52525b;
   --nx-accent: #ededf0; --nx-neg: #f7525f; --nx-warn: #fbbf24; --nx-info: #d4d4d8;
@@ -646,6 +646,8 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .oui-dialog-content button.oui-button-primary,
 .oui-sheet-content button.oui-bg-primary-darken.oui-text-primary-contrast,
 .oui-wallet-connect-dialog-content button.oui-button-primary,
+.nx-vaults-shell button.oui-bg-primary-darken.oui-text-primary-contrast,
+.nx-vaults-shell button.oui-button-primary,
 .nx-markets-shell button.oui-tabs-trigger[data-state="active"] {
   position: relative;
   border-radius: 9999px !important;
@@ -664,14 +666,42 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .oui-dialog-content button.oui-button-primary:hover,
 .oui-sheet-content button.oui-bg-primary-darken.oui-text-primary-contrast:hover,
 .oui-wallet-connect-dialog-content button.oui-button-primary:hover,
+.nx-vaults-shell button.oui-bg-primary-darken.oui-text-primary-contrast:hover,
+.nx-vaults-shell button.oui-button-primary:hover,
 .nx-markets-shell button.oui-tabs-trigger[data-state="active"]:hover {
   color: var(--nx-bright) !important;
   border-color: rgba(255,255,255,0.42) !important;
 }
+.nx-vaults-shell button.oui-bg-primary-darken.oui-text-primary-contrast *,
+.nx-vaults-shell button.oui-button-primary * {
+  color: var(--nx-bright) !important;
+}
+.nx-vaults-shell .oui-bg-primary-darken:not(button) {
+  background: var(--nx-canvas) !important;
+  border: 1px solid var(--nx-border) !important;
+  color: var(--nx-bright) !important;
+}
+.nx-vaults-shell .oui-bg-primary-darken:not(button) .oui-text-primary-contrast {
+  color: var(--nx-bright) !important;
+}
+.nx-vaults-shell .oui-bg-primary-darken:not(button) [class*="oui-text-primary-contrast/"],
+.nx-vaults-shell .oui-bg-primary-darken:not(button) [class*="oui-text-base-contrast"] {
+  color: var(--nx-fog) !important;
+}
+.nx-vaults-shell .oui-bg-primary-darken:not(button) .oui-divider {
+  border-color: var(--nx-border) !important;
+  background-color: var(--nx-border) !important;
+}
+.nx-vaults-shell .oui-bg-base-9 {
+  background: var(--nx-canvas) !important;
+  border: 1px solid var(--nx-border) !important;
+}
 .nx-btn-primary:disabled,
 .nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]):disabled,
 .oui-dialog-content button.oui-bg-primary-darken.oui-text-primary-contrast:disabled,
-.oui-dialog-content button.oui-button-primary:disabled {
+.oui-dialog-content button.oui-button-primary:disabled,
+.nx-vaults-shell button.oui-bg-primary-darken.oui-text-primary-contrast:disabled,
+.nx-vaults-shell button.oui-button-primary:disabled {
   opacity: 0.5;
 }
 .nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]) * { color: var(--nx-bright) !important; }
@@ -1116,6 +1146,43 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   margin: 0 auto;
   box-sizing: border-box;
 }
+/* Mobile Spot first fold (<= 1023.98px): min-height only (never overflow: hidden), so connected states and short phones scroll cleanly. */
+@media (max-width: 1023.98px) {
+  .nx-spot-fold {
+    min-height: calc(100vh - 179px - var(--nav-dock-h, var(--nx-nav-reserve, 0px)));
+    min-height: calc(100svh - 179px - var(--nav-dock-h, var(--nx-nav-reserve, 0px)));
+  }
+  .nx-spot-fold > #trade-ticket {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 179px - var(--nav-dock-h, var(--nx-nav-reserve, 0px)));
+    min-height: calc(100svh - 179px - var(--nav-dock-h, var(--nx-nav-reserve, 0px)));
+    box-sizing: border-box;
+  }
+  .nx-spot-foot {
+    margin-top: auto;
+  }
+}
+@media (max-width: 767px) {
+  .nx-spot-fold > #trade-ticket {
+    padding: 8px 12px !important;
+  }
+  .nx-spot-fold .nx-spot-mode { margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-mode .nx-seg-item { min-height: 34px !important; }
+  .nx-spot-fold .nx-spot-search { min-height: 38px; margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-search-input { height: 36px; }
+  .nx-spot-fold .nx-spot-recent { margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-recent button { min-height: 30px !important; }
+  .nx-spot-fold .nx-spot-pair { padding: 5px 10px !important; margin-bottom: 6px !important; min-height: 44px !important; }
+  .nx-spot-fold .nx-spot-buysell { margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-buysell .nx-seg-item { min-height: 36px !important; }
+  .nx-spot-fold .nx-spot-amt { min-height: 36px !important; padding: 4px 12px !important; margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-presets { margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-presets button { min-height: 32px !important; }
+  .nx-spot-fold .nx-spot-cta { min-height: 40px !important; margin-top: 6px !important; }
+  .nx-spot-fold .nx-spot-note { font-size: 11px !important; line-height: 1.35 !important; margin-top: 5px !important; }
+  .nx-spot-fold .nx-spot-foot > .nx-pill-dark { min-height: 36px !important; margin-top: 6px !important; }
+}
 .nx-spot-search {
   display: flex;
   align-items: center;
@@ -1342,26 +1409,31 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   --nx-nav-row: 56px;
   --nx-nav-float: 10px;
   --nx-nav-reserve: 0px;
+  --nav-dock-h: var(--nx-nav-reserve);
   --nx-nav-offset: var(--nx-safe-bottom, 0px);
   --nx-page-bottom: var(--nx-safe-bottom, 0px);
 }
 @media (max-width: 1023.98px) {
   :root {
     --nx-nav-reserve: calc(var(--nx-nav-row) + var(--nx-nav-float) + var(--nx-safe-bottom, 0px));
+    --nav-dock-h: var(--nx-nav-reserve);
     --nx-nav-offset: var(--nx-nav-reserve);
     --nx-page-bottom: var(--nx-nav-reserve);
   }
+  html { scroll-padding-bottom: var(--nav-dock-h, 0px); }
   html.nx-bottom-nav-hidden { --nx-nav-offset: var(--nx-safe-bottom, 0px); }
   /* Orderly's announcements card is a fixed bottom popover on phones and covers
      page content; the scroller gets matching bottom padding so the last card can
      scroll up above it. Height comes from --nx-banner-height (BannerHeightProbe). */
   .oui-scaffold-root {
     padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px)) !important;
+    scroll-padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nav-dock-h, 0px));
   }
   /* The portfolio layout has no .oui-scaffold-root, so nothing above reserves the bar there (/portfolio/setting's last row sat
      under it). Same owner, its own scroller: the SDK container that sits beside the SDK footer, outside the scaffold root. */
   :not(.oui-scaffold-root) > .oui-scaffold-container:has(+ .oui-scaffold-bottomNav) {
     padding-bottom: calc(12px + var(--nx-nav-reserve, 0px)) !important;
+    scroll-padding-bottom: var(--nav-dock-h, 0px);
   }
   /* The SDK's own phone bottom bar (64px footer) is replaced by .nx-bottom-nav below; this selector is the SDK footer only. */
   .oui-scaffold-bottomNav {
@@ -1417,7 +1489,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   right: 0;
   bottom: 0;
   z-index: 799;
-  height: calc(var(--nx-nav-reserve) + 28px);
+  height: calc(var(--nav-dock-h, var(--nx-nav-reserve, 0px)) + 28px);
   pointer-events: none;
   background: linear-gradient(0deg, var(--nx-canvas) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 22px), transparent);
   background: linear-gradient(0deg, var(--nx-canvas) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 18px), color-mix(in srgb, var(--nx-canvas) 82%, transparent) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 46px), transparent);
@@ -1601,7 +1673,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-mode-switch button, .nx-simple-tfs button { height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
 .nx-mode-switch button[aria-pressed="true"], .nx-simple-tfs button[aria-pressed="true"] { background: var(--nx-glass-active); border-color: var(--nx-border-strong); box-shadow: var(--nx-glass-active-rim); }
 .nx-simple { display: flex; flex-direction: column; width: 100%; max-width: 1120px; min-height: 100%; margin: 0 auto; padding: 0 12px 12px; box-sizing: border-box; }
-.nx-simple-fold { display: flex; flex-direction: column; min-height: calc(100vh - 44px - var(--nx-nav-reserve, 0px)); min-height: calc(100svh - 44px - var(--nx-nav-reserve, 0px)); }
+.nx-simple-fold { display: flex; flex-direction: column; min-height: calc(100vh - 44px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); min-height: calc(100svh - 44px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); }
 .nx-simple-head { display: flex; align-items: center; gap: 8px; height: 48px; }
 .nx-simple-coin { display: flex; align-items: center; gap: 5px; min-width: 0; height: 44px; padding: 0; background: none; border: none; cursor: pointer; }
 /* No room for the whole name: "-PERP" wraps out of the one line shown, so the coin itself is never what gets cut. */
@@ -1747,3 +1819,5 @@ html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian, .nx-obsidian-card) { ba
 html:is(.nx-lab-route, .nx-feed-route) .nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
 html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) :is(.nx-obsidian[role="dialog"], .nx-raised) { background: var(--nx-raised); border-color: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
 html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) .nx-recessed { background: var(--nx-inset); border: 1px solid var(--nx-hairline); }
+/* App-wide obsidian canvas: Orderly's default scaffold frame no longer shows as a lighter grey band on any route. */
+html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; }
