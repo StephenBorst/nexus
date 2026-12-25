@@ -338,7 +338,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_carry_sleeve",
     description:
-      "Get the HOUSE CARRY SLEEVE: Nexus's OWN market-neutral funding-carry strategy, run transparently in PAPER with a live equity curve on /proof. It longs the most-negative-funding perp and shorts the most-positive WITHIN each sector, so market moves cancel and funding income is what's left. It is the strategy the team kept after backtesting its own in public (directional prediction backtested as a dead end; the receipts are on /proof), and it is still a PAPER record, not a measured edge: say so. Use for 'what is the carry sleeve', 'how is the house strategy doing', 'is funding carry working', or to tell the transparency story. Key field: carry share % = how much of the P&L is funding vs price — high means it's real carry, not price luck.",
+      "Get the HOUSE CARRY SLEEVE: Nexus's OWN market-neutral funding-carry strategy, run transparently in PAPER with a live equity curve on /proof. It longs the most-negative-funding perp and shorts the most-positive WITHIN each sector, so market moves cancel and funding income is what's left. It is a PAPER record with an assumed trading cost on every fill, not a measured edge: say so, and never quote a yearly return or a backtest for it. Use for 'what is the carry sleeve', 'how is the house strategy doing', 'is funding carry working', or to tell the transparency story. Key field: carry share % = how much of the P&L is funding vs price — high means it's real carry, not price luck.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${CARRY_API}/carry/status`);

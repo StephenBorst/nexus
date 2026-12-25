@@ -1,7 +1,8 @@
 // node --test workers/nexus-carry-engine/carryPaper.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshState, stepPaper, summarize } from "./carryPaper.mjs";
+import { readFileSync } from "node:fs";
+import { freshState, stepPaper, summarize, PAPER_COST_BPS } from "./carryPaper.mjs";
 import { SECTORS } from "./carryBasket.mjs";
 
 const H = 3600000;
@@ -60,6 +61,31 @@ test("a funding flip triggers a FLIP order that charges two maker fills and keep
   const l1 = r.state.book.legs.filter((l) => l.sector === "L1");
   const net = l1.reduce((a, l) => a + l.side * l.notional, 0);
   assert.ok(Math.abs(net) < 1e-6, "L1 stays dollar-neutral after the flip");
+});
+
+test("a paper fill costs 1.5 bps: the opening book, and both sides of a flip", () => {
+  const t0 = 1_700_000_000_000, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} vs ${b}`);
+  assert.equal(PAPER_COST_BPS, 1.5);
+  const open = stepPaper(freshState({ capital: 1000 }), snapshot({ BTC: -0.05, SOL: 0.05 }), t0);
+  near(open.state.cumFees, 1000 * 1.5 / 10000, "opening $1,000 of legs");
+  assert.equal(open.tick.equity, 999.85, "the record starts below its capital, by what it cost to open");
+  const flip = stepPaper(open.state, snapshot({ BTC: 0.05, SOL: -0.05 }), t0 + 24 * H);
+  near(flip.state.cumFees - open.state.cumFees, 4 * (1000 / 12) * 1.5 / 10000, "two legs, each closed and reopened");
+});
+
+test("the deployed setting is that cost, and the live switch is not in the file", () => {
+  const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
+  assert.equal(Number(toml.match(/^CARRY_MAKER_BPS = "([^"]*)"/m)[1]), PAPER_COST_BPS);
+  assert.doesNotMatch(toml, /^\s*CARRY_LIVE\s*=/m);
+});
+
+test("the backtest's return is quoted nowhere in the engine, its docs, Ask Nexus or /proof", () => {
+  for (const f of ["./carryBasket.mjs", "./carryPaper.mjs", "./carryExec.mjs", "./README.md", "./wrangler.toml", "../../tools/backtest/relvalue5.mjs", "../../app/pages/proof/CarrySleeve.tsx"]) {
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /12 ?%|Sharpe ~|\+EV|validated carry/, f);
+  }
+  const tool = readFileSync(new URL("../../app/config/assistantTools.ts", import.meta.url), "utf8").split('name: "get_carry_sleeve"')[1].split("input_schema")[0];
+  assert.doesNotMatch(tool, /after backtesting|strategy the team kept/);
+  assert.match(tool, /not a measured edge/);
 });
 
 test("maker rebate (negative bps) is income, not cost", () => {

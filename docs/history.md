@@ -3110,3 +3110,11 @@ settings needed only the 24h session + GO LIVE. Now `PUT /agent` and `bankr/acti
 is arming. A running agent saved again unchanged, PAPER and ASSISTED still never ask. Live directives always asked. The
 Lab needed no change: `sendAgentLive` already signs one confirmation when the server asks. The old walletSig path still
 has no such step until the Bankr skill moves.
+
+## 2026-12-24 · Carry paper record: a cost on every fill, and the backtest's return no longer quoted
+- borst: start the record fresh on honest costs. Each paper fill now pays 1.5 bps (0 maker fee + 1.5 assumed slippage); it used to earn a 0.1 bps rebate.
+- The audit re-priced the old record (128 days, $1,000 book): $30.07 net at zero cost, $12.82 at 1.5 bps a fill.
+- 1.5 bps is an assumption. Nothing real has been filled, so there is nothing to measure it against yet.
+- Removed from the carry files, the relvalue5 header and Ask Nexus: "~12%/yr", "Sharpe ~0.9", "validated", "the one +EV structure". RV-v4 reads every rate as 8h.
+- Tests added: 2h funding, and a market stepped 8h, 4h, 2h, 1h while held. The conversion never had a list of periods; nothing to fix there.
+- Not touched: the live path (it never reads the cost), `CARRY_LIVE`, the book, the 24h cadence, `relvalue4.mjs`, every other strategy.

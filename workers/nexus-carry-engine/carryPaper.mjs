@@ -8,14 +8,18 @@
 // Accounting per tick:
 //   1. accrue funding on every held leg over the elapsed time (this is the edge)
 //   2. if a rebalance is due (>= rebalanceHours since the last one, or the book is empty),
-//      close/flip dropped legs (realize price PnL + maker fee), open new legs at mark
+//      close/flip dropped legs (realize price PnL + cost), open new legs at mark
 //   3. mark the held book to market; equity = capital + funding + realized-price
-//      + unrealized-price − fees. Maker fee is a REBATE (negative bps) → tiny income.
+//      + unrealized-price − costs. Every fill is booked at the mark, which a real order rarely gets, so each one is charged
+//      PAPER_COST_BPS of its size: Orderly's 0 maker fee + 1.5 bps ASSUMED slippage. Until 2026-12-24 it earned a 0.1 bps rebate.
 //
 // A market that drops off Orderly (WLD, 2026-12-23): its leg keeps the LAST PRICE WE SAW (`markPx`), earns no funding
 // while it is gone, and is closed at that price. It used to fall back to its own entry price, which wiped the leg's P&L:
 // the likely cause of equity's $9.22 jump in the hour after WLD left. Tested: carryDelisted.test.mjs.
 import { buildTargetBook, diffBook, legFundingPnl, legPricePnl, sectorMap } from "./carryBasket.mjs";
+
+/** What each paper fill costs, in bps of its size (fee + assumed slippage). wrangler.toml CARRY_MAKER_BPS says the same (test-pinned). */
+export const PAPER_COST_BPS = 1.5;
 
 export function freshState(config = {}) {
   return {
@@ -47,7 +51,7 @@ const lastMark = (l) => (Number(l.markPx) > 0 ? Number(l.markPx) : l.entryPx);
 //   returns a NEW state (input not mutated) + a tick summary for logging.
 export function stepPaper(prev, snapshot, nowMs, config = {}) {
   const cfg = {
-    capital: 1000, perSide: 1, rebalanceHours: 24, makerFeeBps: -0.1,
+    capital: 1000, perSide: 1, rebalanceHours: 24, makerFeeBps: PAPER_COST_BPS, // the name is older than the slippage in it
     minFundingSpread: 0, maxEquityCurve: 400,
     ...(prev.config || {}), ...config,
   };
