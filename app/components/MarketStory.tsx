@@ -25,6 +25,7 @@ export type Story = {
   windows: { key: string; label: string; sides: { name: string; usd: string; tone: Tone; closed: number }[] }[];
   families: Family[];
   consensus: { items: Agreement[]; more: string | null; none: string | null };
+  luck?: { line: string } | null;
 };
 
 /** One request for the page. `story`: undefined = reading, null = unread. */

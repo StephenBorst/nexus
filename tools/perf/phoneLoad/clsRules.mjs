@@ -27,7 +27,7 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
  *  /perp = Simple: the candles are drawn (not "Reading candles…"), the price is in, the ticket and the last row under it are up (no wallet = no positions block). */
 export const CONTENT = {
   "/perp": [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", ".nx-simple-read"],
-  "/proof": ["#proof-reads-table [role=row][tabindex]"],
+  "/proof": ["#proof-reads-table [role=row][tabindex]", "#proof-luck"],
   "/lab": ['section[aria-label="Every market"] button[aria-label^="Open "]'],
 };
 /** Pro is two different pages: the desktop one has cards the phone one doesn't, and no tab row. */

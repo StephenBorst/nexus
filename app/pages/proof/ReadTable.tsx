@@ -124,6 +124,9 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
       {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
 
+      {/* Lands in the same draw as the rows, so it moves nothing. Finished by the server (luckLine.mjs). */}
+      {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}>{story.luck.line}</p>}
+
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />

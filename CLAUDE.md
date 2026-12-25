@@ -30,6 +30,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
+- **The luck line** (borst 2026-12-25, `app/lib/luckLine.mjs`, tested; method `docs/research/luck-line.md`): one sentence over /proof's table: what the best of our
+  strategies would show if all of them only broke even, beside what our best shows, and how often luck does that well. Worked out exactly (no simulation) from each
+  strategy's own trade count, average win and average loss inside `/signals/story` (`luck`); never a typed number, never in the browser. It gates nothing.
+- **Spot-perp carry, studied and parked** (borst 2026-12-25, `docs/research/spot-perp-carry-2026-12-25.md`, `tools/backtest/spotCarry.mjs`): against 4.3% for lending USDC,
+  BTC, gold and NVDA are rejected. ETH as Orderly collateral made 6.7% left alone, 10.1% managed, in-sample, and the managing only held a bigger position. The ETH paper book is on hold.
+  Funding "kinks" (0.5%+) never happened in 90 days in a market with a real book: don't re-pitch.
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
   - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas, a hairline between coins, two tight lines, the whole row
