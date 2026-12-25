@@ -3138,3 +3138,9 @@ has no such step until the Bankr skill moves.
 - When `public/config.js` didn't load, the template fell back to Orderly's test broker, `demo`, in two places. An account made in that moment would have belonged to `demo` for good.
   Now it falls back to `nexus_trading`. Two of our own wallets have empty `demo` accounts; whether this made them isn't known. No sign it cost any volume.
 - The recorder's first live run (16:02 UTC) stored all 18 listed coins in both series. WLD is named as unlisted, which doesn't hold back a complete hour.
+
+## 2026-12-25 · Slippage beside the paper record
+- borst: "add shadow book-slippage P&L as a second column on paper fills without touching existing forward records". Paper fills at Orderly's mark price and pays a fee, nothing for the gap.
+- The books of that evening on 500 of our closed trades: $1,013 in all, about $2 a trade at $100 risked. BTC and ETH cost almost nothing; ARB 9 bps and LINK 6 to 9 bps a leg. A guess for old
+  trades (today's book on yesterday's fill), so it is written here and never shown: the column starts at zero trades and grows.
+- Trades at $100 risked run from $1,113 to $7,117; every coin's book held $58K or more a side.

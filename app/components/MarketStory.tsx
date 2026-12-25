@@ -12,11 +12,14 @@ export type Cell = { usd: string; tone: Tone; closed: number; closedText: string
 export type Family = { key: string; name: string; what: string; bots: string; d7: Cell; d30: Cell };
 export type Agreement = { coin: string; side: string; head: string; count: string; detail: string };
 /** One paper bot on the open board (app/lib/openBoard.mjs boardRow): every string finished; `sort` = numbers to order by. */
+/** The same trades after slippage (bookCost.mjs). */
+export type BookColumn = { value: string; tone: Tone; under: string | null; line: string | null; n: number };
 export type BoardRow = {
   axis: string; name: string; what?: string; family: string | null; style: string | null; direction: "LONG" | "SHORT" | "BOTH"; unread: boolean;
   d7: { usd: string; tone: Tone } | null; d30: { usd: string; tone: Tone } | null; all: { usd: string; tone: Tone } | null;
   closed: number | null; rate: string | null; perTrade: string | null; sort: Record<string, number | null> | null;
   drawdown: { usd: string; tone: Tone } | null; days: string | null; status: "running" | "stopped"; live: boolean;
+  book?: BookColumn | null;
   open: string | null; openCoin: string | null; openSide?: string | null; sides: string[]; since: string | null; leftOut: string | null;
 };
 export type Story = {
@@ -26,6 +29,7 @@ export type Story = {
   families: Family[];
   consensus: { items: Agreement[]; more: string | null; none: string | null };
   luck?: { line: string } | null;
+  book?: BookColumn | null;
 };
 
 /** One request for the page. `story`: undefined = reading, null = unread. */

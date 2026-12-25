@@ -7,6 +7,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
 import { paperHref } from "@/lib/callLink.mjs";
 import { canRunOnPaper } from "@/utils/agentPrefill";
@@ -16,7 +17,9 @@ import type { Scorecard } from "./scorecardTypes";
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
-const GRID = "minmax(0, 1fr) 84px 84px 76px 82px 50px 74px 64px 84px";
+// Under this width a row is a card: eight columns need a laptop.
+const CARDS_UNDER_PX = 1024;
+const GRID = "minmax(0, 1fr) 84px 84px 76px 90px 78px 60px 72px 84px";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
 type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; footer: string; notes: string[] };
@@ -45,6 +48,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
   const h = r.hero, big = isMobile ? 18 : 14;
   const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
   const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
+  const book = <span style={{ ...num, fontSize: 13, color: r.book ? toneInk(r.book.tone) : MUTED }}>{r.book?.value ?? "—"}</span>;
   const cell = (v: React.ReactNode) => <div role="cell" style={{ ...num, textAlign: "right", fontSize: 12, color: FOG }}>{v}</div>;
   const under = (v: React.ReactNode) => <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
   const win = <span style={{ ...num, fontSize: big, fontWeight: 600, color: BRIGHT }}>{h.win}</span>;
@@ -69,6 +73,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
               {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
+            {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book} · {r.book.under} · {r.book.n} newer trades</div>}
             <PaperButton axis={r.axis} full />
           </>
         ) : (
@@ -76,7 +81,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
             </div>
-            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div><div role="cell" style={{ textAlign: "right" }}>{dd}</div>{cell(r.closed ?? "—")}{cell(r.random)}{cell(r.days ?? "—")}
+            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, r.book?.under)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{cell(r.random)}
             <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
           </>
         )}
@@ -89,6 +94,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
 /** `titled` = its own title and note, for the Lab's Proof tab. /proof's header already says both, so there the title is for screen readers only. */
 export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean }) {
   const { story } = useStory();
+  const cards = useIsMobile(CARDS_UNDER_PX);
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
   const [status, setStatus] = useState("all");
   const [direction, setDirection] = useState("all");
@@ -126,6 +132,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
 
       {/* Lands in the same draw as the rows, so it moves nothing. Finished by the server (luckLine.mjs). */}
       {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}>{story.luck.line}</p>}
+      {base && !!story?.book?.n && <p id="proof-slippage" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}>{story.book.line}</p>}
 
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
@@ -133,7 +140,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
           <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: C.surfaceAlt }}>
             {group("Status", STATUS_FILTERS.map((s) => pill(s.id, s.label, status === s.id, () => setStatus(s.id), count[s.id])))}
             {group("Side", DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id))))}
-            {isMobile && (
+            {cards && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: UI, fontSize: 12, color: MUTED }}>Sort by
                 <select value={sort.key} onChange={(e) => setSort({ key: e.target.value, dir: "desc" })} style={{ height: 36, padding: "0 8px", borderRadius: 6, border: `1px solid ${C.borderStrong}`, background: C.inset, color: BRIGHT, fontFamily: UI, fontSize: 12.5 }}>
                   {COLUMNS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -141,12 +148,12 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
               </label>
             )}
           </div>
-          {!isMobile && (
+          {!cards && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center", padding: "0 14px", borderTop: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-              {head("name", "Strategy", undefined, true)}{COLUMNS.map((c) => head(c.key, c.label, c.tip))}<span aria-hidden="true" />
+              {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip))}<span aria-hidden="true" />
             </div>
           )}
-          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={isMobile} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} />)}
+          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span>{emptyLine(status, direction)}</span>{pill("reset", "Show all", false, () => { setStatus("all"); setDirection("all"); })}

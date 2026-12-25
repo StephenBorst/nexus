@@ -22,7 +22,7 @@ export default function OpenBoardDetail({ r, isMobile, notes = [] }: { r: BoardR
   // A side is only suggested: both screens ask for it, and read every live number again (callLink.mjs).
   const call = !yard && r.openCoin && side ? callHref({ market: r.openCoin, side, chosen: false, source: "proof", facts: regimeFacts(regime) }) : null;
   const bracket = !yard && r.openCoin && side ? bracketHref({ market: r.openCoin, source: "proof", read: r.axis }) : null;
-  const facts = [r.what, ...r.sides, [r.perTrade, r.since].filter(Boolean).join(" · "), r.leftOut, ...notes].filter(Boolean);
+  const facts = [r.what, ...r.sides, r.book?.line, [r.perTrade, r.since].filter(Boolean).join(" · "), r.leftOut, ...notes].filter(Boolean);
   return (
     <div style={{ display: "grid", gap: 10, padding: isMobile ? "2px 12px 14px" : "2px 14px 16px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>
       <div>{facts.map((f) => <div key={f}>{f}</div>)}</div>

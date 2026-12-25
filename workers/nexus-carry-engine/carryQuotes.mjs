@@ -32,8 +32,8 @@ export function quoteOf(data) {
   return { bid: bid?.[0] ?? null, ask: ask?.[0] ?? null, bidUsd: bid ? bid[0] * bid[1] : null, askUsd: ask ? ask[0] * ask[1] : null };
 }
 
-/** { ticker: quote } for every market that answered in time. Never throws. */
-export async function readQuotes(tickers, { connect = connectWs, timeoutMs = QUOTES_TIMEOUT_MS, now = Date.now } = {}) {
+/** { ticker: quote } for every market that answered in time. Never throws. `read` = what to keep of a book (lab-api's paperBooks.mjs keeps more of it). */
+export async function readQuotes(tickers, { connect = connectWs, timeoutMs = QUOTES_TIMEOUT_MS, now = Date.now, read = quoteOf } = {}) {
   const want = new Set(tickers), out = {};
   if (!want.size) return out;
   const stop = new AbortController();
@@ -51,9 +51,11 @@ export async function readQuotes(tickers, { connect = connectWs, timeoutMs = QUO
           ws.addEventListener("message", (e) => {
             let m; try { m = JSON.parse(e.data); } catch { return; }
             if (m?.event === "ping") { ws.send(JSON.stringify({ event: "pong", ts: now() })); return; }
+            // A market Orderly doesn't list is refused by id: unread, and nothing to wait for.
+            if (m?.success === false && want.delete(String(m.id).split("@")[0]) && !want.size) { done(); return; }
             const t = m?.event === "request" && /^PERP_(.+)_USDC$/.exec(m.data?.symbol || "")?.[1];
             if (!t || !want.delete(t)) return;
-            const q = quoteOf(m.data);
+            const q = read(m.data);
             if (q) out[t] = { ...q, at: now() };
             if (!want.size) done();
           });

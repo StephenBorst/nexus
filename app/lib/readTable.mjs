@@ -18,6 +18,7 @@ export const COLUMNS = Object.freeze([
   Object.freeze({ key: "winPct", label: "Win rate", tip: "Share of trades that made money after costs. Under it: the rate it needed to break even." }),
   Object.freeze({ key: "exp", label: "Expectancy", tip: `What an average trade made, in R (1R = the $${RISK_USD} risked), after fees and funding. Under it: the average win against the average loss.` }),
   Object.freeze({ key: "all", label: "Net", tip: "All its closed trades added up, $100 risked on each, after fees and funding." }),
+  Object.freeze({ key: "book", label: "After slippage", tip: "Net again, with what crossing Orderly’s real order book would have cost on both legs. Only trades opened since the books began being kept. Under it: the same trades as booked." }),
   Object.freeze({ key: "dd", label: "Drawdown", tip: "The deepest its running total fell from its own high." }),
   Object.freeze({ key: "closed", label: "Trades", tip: "Closed paper trades since it started." }),
   Object.freeze({ key: "random", label: "Vs random", tip: "Share of 300 random entries its signals beat: same coins, same side, random hours. 50% is a coin toss." }),

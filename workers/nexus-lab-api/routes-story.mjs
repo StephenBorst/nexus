@@ -12,6 +12,7 @@ import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { fundingHistory } from "./paperCostsRead.mjs";
 import { AXES, OVERLAP_PAIRS } from "./axisbt.mjs";
 import { REGIME_KEY, REGIME_STALE_MS } from "./regime.mjs";
+import { readBookCosts } from "./paperBooks.mjs";
 import { json } from "./shared.mjs";
 import { REGISTERED_READS, registrationFor } from "../../app/lib/readPipeline.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
@@ -60,6 +61,9 @@ export const readBots = (env, claims) => Promise.all(REGISTERED_READS.map(async 
   ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH", status: r.status, live: r.live,
 })));
 
+/** The coin flip and family agreement: the same reading, in no total. */
+export const readYardsticks = (env) => Promise.all(Object.entries(YARDSTICK_IDS).map(([name, id]) => readBot(env, name, id, { absent: "fresh" })));
+
 /** Recorded funding by hour for every market these bots traded. Unread = null: a trade there is left out and counted. The
  *  kept history, not the 91-day window: an all-time total needs the funding of its oldest trade (histArchive.mjs). */
 export async function readFunding(env, bots) {
@@ -70,9 +74,10 @@ export async function readFunding(env, bots) {
 
 export async function composeStory(env, { now = Date.now() } = {}) {
   const claims = await readPaperClaims(env);
-  const [bots, yardsticks] = await Promise.all([
-    readBots(env, claims),
-    Promise.all(Object.entries(YARDSTICK_IDS).map(([name, id]) => readBot(env, name, id, { absent: "fresh" }))),
+  // The slippage column stands beside the record: unread, it says so, and the record is served as ever.
+  const [bots, yardsticks, books] = await Promise.all([
+    readBots(env, claims), readYardsticks(env),
+    readBookCosts(env).catch((e) => { console.error("[story] slippage unread:", String(e?.message || e)); return null; }),
   ]);
   const fundingBySymbol = await readFunding(env, [...bots, ...yardsticks]);
   let regime = null;
@@ -80,7 +85,7 @@ export async function composeStory(env, { now = Date.now() } = {}) {
   const btc4h = regime && now - Number(regime.builtAt) <= REGIME_STALE_MS ? regime.trend?.state ?? null : null;
   return marketStory({
     bots, fundingBySymbol,
-    feeBps: paperFeeRate(env.PAPER_TAKER_FEE_BPS).feeBps, pairs: OVERLAP_PAIRS, btc4h, now, yardsticks,
+    feeBps: paperFeeRate(env.PAPER_TAKER_FEE_BPS).feeBps, pairs: OVERLAP_PAIRS, btc4h, now, yardsticks, books,
   });
 }
 
