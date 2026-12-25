@@ -154,9 +154,10 @@ test("the deployed worker restarts the paper record once, and keeps the old one"
   const fresh = await call("/carry/record");
   assert.equal(fresh.equityCurve.length, 1);
   assert.equal(fresh.summary.rebalances, 1);
-  assert.equal((await call("/carry/archive")).summary.startedTs, T0, "the old record, as it was");
-  const kept = m["carry:archive:2026-12-24"];
+  assert.equal((await call("/carry/archive?epoch=2026-12-25")).summary.startedTs, T0, "the old record, as it was");
+  assert.equal((await call("/carry/archive")).error, "not_found", "the plain address is the FIRST record's, never this one");
+  const kept = m["carry:archive:2026-12-25"];
   await tick();
   assert.equal((await call("/carry/record")).equityCurve.length, 2, "one restart only");
-  assert.equal(m["carry:archive:2026-12-24"], kept, "the archive is never written again");
+  assert.equal(m["carry:archive:2026-12-25"], kept, "the archive is never written again");
 });

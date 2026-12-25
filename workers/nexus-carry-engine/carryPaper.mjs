@@ -16,10 +16,12 @@
 // A market that drops off Orderly (WLD, 2026-12-23): its leg keeps the LAST PRICE WE SAW (`markPx`), earns no funding
 // while it is gone, and is closed at that price. It used to fall back to its own entry price, which wiped the leg's P&L:
 // the likely cause of equity's $9.22 jump in the hour after WLD left. Tested: carryDelisted.test.mjs.
-import { buildTargetBook, diffBook, legFundingPnl, legPricePnl, sectorMap } from "./carryBasket.mjs";
+import { buildTargetBook, diffBook, keepUnlessBetter, legFundingPnl, legPricePnl, sectorMap } from "./carryBasket.mjs";
 
 /** What each paper fill costs, in bps of its size (fee + assumed slippage). wrangler.toml CARRY_MAKER_BPS says the same (test-pinned). */
 export const PAPER_COST_BPS = 1.5;
+
+const H = 3600000; // ms per hour
 
 export function freshState(config = {}) {
   return {
@@ -30,15 +32,22 @@ export function freshState(config = {}) {
     cumFunding: 0,
     cumRealizedPrice: 0,
     cumFees: 0,
+    cumTurnover: 0,                // dollars filled: every open, close and resize
     rebalances: 0,
     trades: 0,
     equityCurve: [],               // [{t, equity, funding, price}]
     delisted: [],                  // legs closed because Orderly dropped the market: [{symbol,side,notional,entryPx,exitPx,pricedAt,t,pnl}]
+    day: null,                     // the day being measured (openDay), closed into a permanent row at the next rebalance
+    closedDays: [],                // finished rows not yet confirmed in the permanent ledger (carryLedger.mjs)
     config,
   };
 }
 
-const H = 3600000; // ms per hour
+/** The daily slot a time is in: it changes once a day, at `utcHour`. A tick up to 5 minutes early already counts as the hour. */
+export const CLOCK_EARLY_MS = 5 * 60_000;
+export const slotOf = (ms, utcHour) => Math.floor((ms + CLOCK_EARLY_MS - utcHour * H) / (24 * H));
+const day10 = (ms) => new Date(ms).toISOString().slice(0, 10);
+
 export const DELIST_CONFIRM_MS = 10 * 60_000; // exec's rule (nexus-agent-exec/delisted.mjs): one bad minute never closes a leg
 const DELISTED_KEPT = 50;
 
@@ -53,6 +62,8 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
   const cfg = {
     capital: 1000, perSide: 1, rebalanceHours: 24, makerFeeBps: PAPER_COST_BPS, // the name is older than the slippage in it
     minFundingSpread: 0, maxEquityCurve: 400,
+    minSwitchBps: 0,          // keepUnlessBetter: 0 = always hold the target book
+    rebalanceUtcHour: null,   // set: once a day at that UTC hour. null: `rebalanceHours` after the last one, which drifts
     ...(prev.config || {}), ...config,
   };
   const s = structuredClone(prev);
@@ -73,7 +84,11 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
     l.markPx = px; l.markTs = nowMs; delete l.goneTs;
     if (funding[l.symbol] != null) l.funding = Number(funding[l.symbol]);
     const since = l.accruedTs ?? s.lastTickTs;
-    if (since && nowMs > since) fundingAccrued += legFundingPnl(l.side, l.funding, (nowMs - since) / H, l.notional);
+    if (since && nowMs > since) {
+      const paid = legFundingPnl(l.side, l.funding, (nowMs - since) / H, l.notional);
+      fundingAccrued += paid;
+      l.dayFunding = (l.dayFunding || 0) + paid;
+    }
     l.accruedTs = nowMs;
   }
   s.cumFunding += fundingAccrued;
@@ -89,18 +104,33 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
     const pnl = legPricePnl(l.side, l.entryPx, lastMark(l), l.notional);
     s.cumRealizedPrice += pnl;
     s.trades += 1;
+    s.day?.gone.push(legRow(l));
     closed.push({ symbol: l.symbol, side: l.side, notional: l.notional, entryPx: l.entryPx, exitPx: lastMark(l), pricedAt: l.markTs ?? null, t: nowMs, pnl: round2(pnl) });
     return false;
   });
   if (closed.length) s.delisted = [...(s.delisted || []), ...closed].slice(-DELISTED_KEPT);
 
   // 2) rebalance if due (or first run / empty book)
-  const due = s.book.legs.length === 0 || !s.lastRebalTs || (nowMs - s.lastRebalTs) >= cfg.rebalanceHours * H;
+  //    On a fixed clock it is due once a day. "24h since the last one" slipped an hour whenever a timer came a few
+  //    milliseconds early: from 15:00 to 12:00 the next day, around the clock, in the first record.
+  const elapsed = cfg.rebalanceUtcHour == null ? (nowMs - s.lastRebalTs) >= cfg.rebalanceHours * H
+    : slotOf(nowMs, cfg.rebalanceUtcHour) > slotOf(s.lastRebalTs, cfg.rebalanceUtcHour);
+  const due = s.book.legs.length === 0 || !s.lastRebalTs || elapsed;
   let orders = [];
+  const fills = [];
   let rebalanced = false;
   const feeRate = cfg.makerFeeBps / 10000;
+  // One paper fill: its cost, its size in the turnover, and a line for the day's row. The quote fields are filled in by carryQuotes.mjs.
+  const fill = (action, symbol, dir, notional, px) => {
+    s.cumFees += feeRate * notional;
+    s.cumTurnover = (s.cumTurnover || 0) + notional;
+    fills.push({ t: nowMs, action, symbol, dir: dir > 0 ? "BUY" : "SELL", notional, px });
+  };
   if (due) {
+    const before = { fees: s.cumFees, turnover: s.cumTurnover || 0 }; // the day about to open pays for its own fills
+    if (s.day) s.closedDays = [...(s.closedDays || []), closeDay(s, nowMs)];
     const target = buildTargetBook(funding, sectorMap(), cfg);
+    target.legs = keepUnlessBetter(target, s.book.legs, funding, cfg.minSwitchBps);
     orders = diffBook(s.book.legs, target.legs);
     if (orders.length) {
       const cur = new Map(s.book.legs.map((l) => [l.symbol, l]));
@@ -110,12 +140,12 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
           const held = cur.get(o.symbol);
           if (held) {
             s.cumRealizedPrice += legPricePnl(held.side, held.entryPx, lastMark(held), held.notional);
-            s.cumFees += feeRate * held.notional; // exit fill
+            fill("CLOSE", o.symbol, -held.side, held.notional, lastMark(held));
           }
         }
         if (o.action === "OPEN" || o.action === "FLIP") {
           const tl = target.legs.find((t) => t.symbol === o.symbol);
-          if (tl) s.cumFees += feeRate * tl.notional; // entry fill
+          if (tl) fill("OPEN", o.symbol, tl.side, tl.notional, markOf(o.symbol, 0));
         }
       }
       // adopt the new book, stamping entry px/ts (carry forward entries for unchanged legs)
@@ -128,7 +158,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
         const resized = unchanged && Math.abs(held.notional - t.notional) > 1e-9;
         if (resized) {
           s.cumRealizedPrice += legPricePnl(held.side, held.entryPx, px, held.notional);
-          s.cumFees += feeRate * Math.abs(t.notional - held.notional);
+          fill("RESIZE", t.symbol, held.side * Math.sign(t.notional - held.notional), Math.abs(t.notional - held.notional), px);
         }
         return {
           symbol: t.symbol, sector: t.sector, side: t.side, notional: t.notional, funding: t.funding,
@@ -140,6 +170,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
       s.trades += orders.length;
       s.rebalances += 1;
     }
+    s.day = openDay(s, nowMs, fills, before);
     s.lastRebalTs = nowMs;
     rebalanced = true; // the rebalance cycle ran (orders may be empty if nothing changed)
   }
@@ -158,10 +189,32 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
   return {
     state: s,
     tick: {
-      nowMs, dtHours: round2(dtHours), rebalanced, orders, delisted: closed,
+      nowMs, dtHours: round2(dtHours), rebalanced, orders, fills, delisted: closed,
       fundingAccrued: round2(fundingAccrued), unrealizedPrice: round2(unrealizedPrice),
       equity: round2(equity), legs: s.book.legs.length,
     },
+  };
+}
+
+// ── The permanent daily row ───────────────────────────────────────────────────
+// A day = from one rebalance to the next: what was filled at its start, what was held, and what funding, price and cost each came
+// to. Built only from the counters the record itself runs on, so the rows add up to it (tested). Costs belong to the day they open.
+const priceTotal = (s) => s.cumRealizedPrice + s.book.legs.reduce((a, l) => a + legPricePnl(l.side, l.entryPx, lastMark(l), l.notional), 0);
+const legPrice = (l) => legPricePnl(l.side, l.entryPx, lastMark(l), l.notional) - legPricePnl(l.side, l.entryPx, l.dayPx ?? l.entryPx, l.notional);
+const legRow = (l) => ({ symbol: l.symbol, sector: l.sector, side: l.side, notional: r6(l.notional), rate8h: l.funding, entryTs: l.entryTs, fromPx: l.dayPx ?? l.entryPx, toPx: lastMark(l), funding: r6(l.dayFunding || 0), price: r6(legPrice(l)) });
+
+function openDay(s, nowMs, fills, before) {
+  for (const l of s.book.legs) { l.dayPx = lastMark(l); l.dayFunding = 0; }
+  return { from: nowMs, n: (s.day?.n || 0) + 1, base: { funding: s.cumFunding, price: priceTotal(s), ...before }, fills, gone: [] };
+}
+function closeDay(s, nowMs) {
+  const { from, n, base, fills, gone } = s.day;
+  const cum = { funding: s.cumFunding, price: priceTotal(s), fees: s.cumFees, turnover: s.cumTurnover || 0 };
+  const d = Object.fromEntries(Object.keys(cum).map((k) => [k, r6(cum[k] - base[k])]));
+  return {
+    n, date: day10(from), from, to: nowMs, ...d, pureCarry: r6(d.funding - d.fees), net: r6(d.funding + d.price - d.fees),
+    cum: Object.fromEntries(Object.entries(cum).map(([k, v]) => [k, r6(v)])),
+    legs: s.book.legs.map(legRow), ...(gone.length ? { delisted: gone } : {}), fills,
   };
 }
 
@@ -184,6 +237,7 @@ export function summarize(state) {
   return {
     equity, netPnl,
     cumFunding: round2(carry), cumPrice: round2(priceComp), cumFees: round2(state.cumFees),
+    cumTurnover: round2(state.cumTurnover || 0), pureCarry: round2(carry - state.cumFees), // funding less costs, price left out
     carrySharePct: carryShare,
     rebalances: state.rebalances, trades: state.trades, legs: state.book.legs.length,
     sharpePerTick: round2(sd > 0 ? mean / sd : 0),
@@ -192,3 +246,4 @@ export function summarize(state) {
 }
 
 const round2 = (x) => Math.round(x * 100) / 100;
+const r6 = (x) => Math.round(x * 1e6) / 1e6;

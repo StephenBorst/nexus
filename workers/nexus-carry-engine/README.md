@@ -10,6 +10,19 @@ what is left. Whether that pays after costs is the open question; the paper reco
   4h or less are paid too little and ranked too low, and it assumes perfect fills. It hasn't been re-run.
 - Taker fees eat the carry: maker (post-only) execution is mandatory.
 
+## Two paper books (`carryBooks.mjs`, record `2026-12-25`)
+`current` always holds the target book. `low-turnover` replaces a held coin only when the new one's funding is at least 2 bps per 8h
+better. Nothing else differs: same coins, cost, snapshot and clock. Frozen in `docs/research/carry-low-turnover.md`.
+- **One clock:** both rebalance once a day at 01:00 UTC. "24h since the last one" slipped an hour whenever a timer came a few
+  milliseconds early, so the first record's rebalance wandered around the day.
+- **One start:** both open on the same stored snapshot (`carry:start:{EPOCH}`), even if one can only start on a later tick.
+- **Each fails alone.** A state that can't be read stops that book and is never written over. The ops monitor alerts on each one.
+- **Permanent rows** (`carryLedger.mjs`): one a day, with funding, price, costs, turnover, the legs held (each with its own funding and
+  price) and every fill. The hourly curve still keeps only about 17 days.
+- **Real liquidity at every fill** (`carryQuotes.mjs`): Orderly's best bid and ask from its public socket, 24h volume and open interest.
+  Written down only; the books run the same without it. Nobody quoting (`empty`) and
+  a failed read (`unread`) are told apart; neither is ever 0.
+
 ## What a paper fill costs
 **1.5 bps of its size** (`CARRY_MAKER_BPS`, = `PAPER_COST_BPS`): Orderly's 0 maker fee + 1.5 bps assumed slippage. The slippage is
 an assumption, not a measurement: the record has no real fills to measure. Change it only together with a
@@ -18,7 +31,8 @@ reset, or one record mixes two sets of costs.
 ## Measurement changes to the paper record (2026-12-24)
 The first record (to 2026-12-24) was not rewritten; what it says before this change was measured the old way. It is kept at
 `GET /carry/archive` (KV `carry:archive:2026-12-24`) and in `docs/paper-archive/2026-12-24-carry-sleeve.json`, and the paper
-record started again from zero on the first tick after this change (`EPOCH` in `index.js`; bump it to restart again).
+record started again from zero on the first tick after this change. It restarted once more, a day later, together with the
+second book; that short record is at `/carry/archive?epoch=2026-12-25`. (`EPOCH` in `carryBooks.mjs`; bump it to restart both.)
 - **Funding by each market's own period.** Before, a 4h market was ranked and paid at half its real rate.
 - **A market that leaves Orderly** keeps its last seen price and is closed at it. Before, its leg went back to its entry price: equity
   rose $9.22 in the hour after WLD was delisted (2026-12-23 08:00 UTC). The record doesn't keep past books, so that WLD was the leg is
@@ -33,14 +47,17 @@ record started again from zero on the first tick after this change (`EPOCH` in `
   rebalance, maker fills, MTM) + `summarize` (equity, carry-share attribution) (9 tests).
 - `carryLive.mjs` — `snapshotFromFutures` adapter for `GET /v1/public/futures`: every rate leaves here per 8 hours, converted by the
   market's own `funding_period` (`fundingPeriods`, `/v1/public/info`, last list kept in KV `carry:periods:v1`).
+- `carryBooks.mjs`, `carryLedger.mjs`, `carryQuotes.mjs` — the two books, their daily rows, the bid and ask at each fill.
 - `index.js` — cron + read-only HTTP shell. **PAPER only, no keys, no orders.**
 
 Run tests: `node --test workers/nexus-carry-engine/carryBasket.test.mjs` (and `carryPaper`, `carryLive`).
 
 ## Endpoints
+`?book=low-turnover` on status, record or days reads the second book; without it, the current one.
 - `GET /carry/health` — `{ ok, mode, legs, rebalances, lastTickAgeSec }`
 - `GET /carry/status` — current book (12 legs), config, coverage, summary
-- `GET /carry/archive` — the record from before the last restart, same shape as `/carry/record`
+- `GET /carry/days` — the permanent daily rows + today's fills so far
+- `GET /carry/archive` — the first record (August to 2026-12-24), same shape as `/carry/record`; `?epoch=` for a later one
 - `GET /carry/record` — summary + equity curve (for the public track-record UI) + `delisted`, the legs closed because Orderly dropped the market
 - `POST /carry/tick` / `POST /carry/reset` — ops, gated by `x-carry-token` header
 
@@ -52,8 +69,8 @@ Run tests: `node --test workers/nexus-carry-engine/carryBasket.test.mjs` (and `c
 4. (Optional) add it to `.github/workflows/deploy.yml` so CI redeploys it from source, and
    point a route/custom domain at it for the frontend to read `/carry/record`.
 
-Hourly cron; rebalances only when `CARRY_REBAL_H` (24h) has elapsed. Tunables in
-`wrangler.toml [vars]`: capital, perSide, rebalance hours, maker bps, min funding spread.
+Hourly cron, one rebalance a day at 01:00 UTC. `wrangler.toml [vars]`: capital, perSide, maker bps, min funding spread
+(both books) and `CARRY_REBAL_H` (the live path only). Changing one mid-record mixes two records: bump `EPOCH` with it.
 
 ## Phase 3b — live maker executor (money-path) — BUILT, deployed DISARMED
 Fully wired and deployed, dormant until armed. Modules:
