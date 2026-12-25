@@ -82,13 +82,13 @@ export async function handleVerify(parts, request, env, deps = {}) {
       method: "orderly_1m_regrade",
       source: src.source,
       archive: src.archive,
-      rule: "The entry must trade first: at the post, or in the first later minute that reaches it. Then the first touch of TP1 or the stop on 1-minute highs/lows decides; a minute that touches both is a loss. A declared split closes half at TP1 and half at TP2; a declared time stop settles at the close N hours on. The minutes are archived as Orderly served them (archive).",
+      rule: "Price must reach the entry first: at the post, or in the first later minute that does. Then the first touch of TP1 or the stop on 1-minute highs/lows decides; a minute that touches both is a loss. A declared split closes half at TP1 and half at TP2; a declared time stop settles at the close N hours on. The minutes are archived as Orderly served them (archive).",
     }, request);
   }
   return json({
     ...v,
     method: "orderly_1h_regrade",
     source: orderlySourceUrl(t.symbol, t.createdAt, now()),
-    rule: "The entry must trade first: at the post, or in the first later hour that reaches it. Then the first touch of TP1 or the stop on 1h highs/lows decides; a candle that touches both is a loss. A declared split closes half at TP1 and half at TP2.",
+    rule: "Price must reach the entry first: at the post, or in the first later hour that does. Then the first touch of TP1 or the stop on 1h highs/lows decides; a candle that touches both is a loss. A declared split closes half at TP1 and half at TP2.",
   }, request);
 }

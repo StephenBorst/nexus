@@ -1385,7 +1385,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
       </div>
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 26 }}>
         {isRanks
-          ? "A caller is ranked after 5 calls settled from public price, with a positive average R. A call counts once price trades at its entry. Nothing here is self-reported."
+          ? "A caller is ranked after 5 calls settled from public price, with a positive average R. A call counts once price reaches its entry. Nothing here is self-reported."
           : "Publish a thesis from the Lab. It lands here and gets settled from public price."}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 26, textAlign: "left" }}>

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { bellTone, inboxRows, inboxHref, inboxShare, unreadCount, isUnread, ago, INBOX_LABELS, INBOX_MAX } from "./inbox.mjs";
 
 const W = "0x" + "ab".repeat(20);
-const fired = { id: "price_x", type: "price_alert", message: "BTC traded above $60,000 at 06:42 UTC (high $60,130).", url: "/lab?tab=intel&market=BTC",
+const fired = { id: "price_x", type: "price_alert", message: "BTC moved above $60,000 at 06:42 UTC (high $60,130).", url: "/lab?tab=intel&market=BTC",
   coin: "BTC", level: 60000, dir: "above", firedAt: Date.parse("2026-11-21T06:42:00Z"), createdAt: 300, read: false };
 
 test("rows: newest first, the phone's words as labels, malformed rows dropped", () => {
@@ -39,7 +39,7 @@ test("read state, and Share only on a fired price alert with its own numbers", (
   assert.equal(isUnread({ read: true }), false);
   const s = inboxShare(fired);
   assert.match(s.url, /^https:\/\/og\.nexustradinglabs\.com\/share\/alert\?c=BTC&l=60000&d=above&t=\d+$/);
-  assert.match(s.text, /^BTC traded above \$60,000/);
+  assert.match(s.text, /^BTC moved above \$60,000/);
   assert.equal(inboxShare({ ...fired, dir: "sideways" }), null);
   assert.equal(inboxShare({ type: "call_resolved" }), null);
   assert.equal(ago(1000, 1000 + 5 * 60_000), "5m");

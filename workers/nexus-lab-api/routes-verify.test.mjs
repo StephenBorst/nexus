@@ -83,7 +83,7 @@ test("route: public call returns the fresh grade, the rule and the Orderly sourc
   assert.equal(body.method, "orderly_1h_regrade");
   assert.equal(body.fresh.outcome, "WIN");
   assert.match(body.source, /^https:\/\/api-evm\.orderly\.org\/tv\/history\?symbol=PERP_BTC_USDC&resolution=60&from=\d+&to=\d+$/);
-  assert.match(body.rule, /entry must trade/i);
+  assert.match(body.rule, /price must reach the entry first/i);
 });
 
 test("route: unrelated paths fall through", async () => {

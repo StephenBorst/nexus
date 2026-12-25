@@ -25,7 +25,7 @@ test("publishMarkLine: says what the grader will do with this entry", () => {
   const below = publishMarkLine({ entryPrice: 61000, publishMark: { px: 63712.4 } });
   assert.equal(below.atMarket, false);
   assert.equal(below.offPct, -4.26);
-  assert.equal(below.line, "Entry 4.26% below it: counts once price trades there.");
+  assert.equal(below.line, "Entry 4.26% below it: counts once price reaches it.");
 
   const above = publishMarkLine({ entryPrice: 0.00125, publishMark: { px: 0.001234567 } });
   assert.equal(above.markText, "$0.001235", "small prices keep 4 significant digits");

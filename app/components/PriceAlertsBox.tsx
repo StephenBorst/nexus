@@ -2,7 +2,7 @@
 // a switch each) + a Share button, never automatic. Rules: app/lib/priceAlerts.mjs; server: lab-api
 // routes-pricealerts.mjs (Lab-signed, private: your levels say where your positions are) + priceWatch.mjs (*/5, on
 // 1-minute highs/lows, so a wick counts). The share card is drawn by the server from Orderly's bars, so it can't show
-// a cross that didn't trade. This list IS the in-app channel: a fired alert sits here with its minute and price.
+// a cross the bars don't. This list IS the in-app channel: a fired alert sits here with its minute and price.
 import { useEffect, useState } from "react";
 import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { sendSigned, cachedLabAuth, type LabWallet } from "@/hooks/useLabAuth";
@@ -54,7 +54,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
     setBusy(true); setNote("");
     try {
       const j = await call("/add", { coin, level: lv, channels: { phone, telegram } });
-      if (j?.alerts) { setAlerts(j.alerts); setLevel(""); setNote(`Set. You’ll hear when ${coin} trades ${price != null && lv > price ? "at or above" : "at or below"} ${money(lv)}.`); }
+      if (j?.alerts) { setAlerts(j.alerts); setLevel(""); setNote(`Set. You’ll hear when ${coin} reaches ${money(lv)}.`); }
     } catch (e) { setNote(errText(e)); } finally { setBusy(false); }
   };
   const remove = async (id: string) => { const j = await call("/remove", { id }); if (j?.alerts) setAlerts(j.alerts); };
@@ -107,7 +107,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
                   <span style={{ fontFamily: UI, fontSize: 13, color: isArmed(a) ? C.text.bright : C.text.fog, flex: "1 1 200px", minWidth: 0, lineHeight: 1.45 }}>
                     {isArmed(a)
                       ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b>{money(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
-                      : <>Traded {a.dir} <b>{money(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {money(a.firedPx!)}</span></>}
+                      : <>Moved {a.dir} <b>{money(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {money(a.firedPx!)}</span></>}
                   </span>
                   {!isArmed(a) && <button type="button" style={small} onClick={() => shareX(a)}>Share on 𝕏</button>}
                   {!isArmed(a) && <button type="button" style={{ ...small, color: C.text.fog }} onClick={() => copy(a)}>{copied === a.id ? "Copied" : "Copy link"}</button>}

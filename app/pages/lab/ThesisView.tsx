@@ -1923,8 +1923,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               </div>
               <span style={{ display: "block", fontFamily: "var(--nx-font-sans)", fontSize: 12, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
                 {fillWindowFromForm(form)
-                  ? `An entry away from the market that hasn’t traded ${fillWindowFromForm(form)}h after you post expires: not a win, not a loss. A breakout entry whose stop trades first is void.`
-                  : "Only matters for an entry away from the market. Never = the order waits until price trades it."}
+                  ? `An entry away from the market price hasn’t reached ${fillWindowFromForm(form)}h after you post expires: not a win, not a loss. A breakout entry whose stop is reached first is void.`
+                  : "Only matters for an entry away from the market. Never = the order waits until price reaches it."}
               </span>
             </div>
             {/* Guided quick-fill: anchor entry to the live mark, then snap stop/target */}
@@ -2146,7 +2146,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 }}>
                   <strong style={{ color: "#ededf0" }}>You don&apos;t need capital to build a record here.</strong>{" "}
                   A public thesis is settled from public price — first touch of your target vs your
-                  stop — whether or not you take the trade. It counts once price trades at your entry.
+                  stop — whether or not you take the trade. It counts once a 1-minute bar reaches your entry.
                 </div>
               </>
             ) : (
@@ -2205,7 +2205,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     background: "#121417", border: "1px solid #232327", borderRadius: 3,
                   }}>
                     <strong style={{ color: "#ededf0" }}>Publishing makes this a public call.</strong>{" "}
-                    It&apos;s scored from public price: once price trades at your entry, the first touch
+                    It&apos;s scored from public price: once a 1-minute bar reaches your entry, the first touch
                     of your target vs your stop decides it. <strong style={{ color: "#ededf0" }}>You don&apos;t have to take
                     the trade.</strong> Save private if you&apos;d rather keep it off your record, or Bracket it
                     to also trade it with real funds on the house contract.

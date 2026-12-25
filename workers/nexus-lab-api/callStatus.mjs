@@ -111,7 +111,7 @@ export function fillEventMessage(t, kind) {
     return { type: "call_halfr", message: `${sym} ${dir} is +0.5R${lvl ? ` (${round6(lvl)})` : ""} · still open: settled at TP1 ${t.takeProfit1} or the stop ${t.stopLoss}` };
   }
   if (kind === "EXPIRED") {
-    const why = t?.expiredReason === "STOP_FIRST" ? `the stop ${t.stopLoss} traded before the entry` : `the entry ${t.entryPrice} didn't trade within ${t.fillWithinH}h`;
+    const why = t?.expiredReason === "STOP_FIRST" ? `price reached the stop ${t.stopLoss} before the entry` : `price didn't reach the entry ${t.entryPrice} within ${t.fillWithinH}h`;
     return { type: "call_expired", message: `${sym} ${dir} order expired: ${why} · not a win, not a loss` };
   }
   return { type: "call_fill", message: `${sym} ${dir} filled at ${t.entryPrice} · the call is live and settled from here · stop ${t.stopLoss}, TP1 ${t.takeProfit1}` };

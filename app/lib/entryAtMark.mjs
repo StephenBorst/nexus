@@ -26,7 +26,7 @@ export function publishMarkLine(t) {
   const at = atMark(entry, mark);
   const line = at
     ? `Entry within ${ENTRY_AT_MARK_PCT}% of it: filled when posted.`
-    : `Entry ${Math.abs(offPct)}% ${offPct < 0 ? "below" : "above"} it: counts once price trades there.`;
+    : `Entry ${Math.abs(offPct)}% ${offPct < 0 ? "below" : "above"} it: counts once price reaches it.`;
   return { markText: `$${fmtPx(mark)}`, line, atMarket: at, offPct };
 }
 

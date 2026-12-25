@@ -257,7 +257,7 @@ export function entryVsMarkLine(entry, mark, atMarkPct = 0.3) {
   if (e == null || !(m > 0)) return null;
   const pct = ((e - m) / m) * 100;
   if (Math.abs(pct) <= atMarkPct) return `Entry is at the live price (${fmt(m)}): the call fills when you post.`;
-  return `Entry is ${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 2 : 1)}% ${pct > 0 ? "above" : "below"} the live price (${fmt(m)}). The call waits until price trades at your entry, and is settled from then.`;
+  return `Entry is ${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 2 : 1)}% ${pct > 0 ? "above" : "below"} the live price (${fmt(m)}). The call waits until price reaches your entry, and is settled from then.`;
 }
 
 /** The post's own time vs now, in words. */

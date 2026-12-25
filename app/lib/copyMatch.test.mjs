@@ -38,7 +38,7 @@ test("what you changed from the caller's plan", () => {
 });
 
 test("timing: how long after the post, and whether its entry had already traded", () => {
-  assert.equal(copyTiming(copy, orig), "Copied 3h after the post, after its entry had traded (the market had moved on from the post).");
+  assert.equal(copyTiming(copy, orig), "Copied 3h after the post, after price had reached its entry (the market had moved on from the post).");
   assert.equal(copyTiming({ ...copy, createdAt: T0 + 20 * 60_000 }, orig), "Copied 20m after the post.");
   assert.equal(copyTiming({ ...copy, createdAt: T0 - 1 }, orig), null);
 });

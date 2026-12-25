@@ -50,7 +50,7 @@ function PositionCallButtonInner() {
   return (
     <button type="button" onClick={post} className="nx-press" aria-label={`Post your ${d.symbol} ${side} as a call`}
       title={order
-        ? `Open the Thesis Engine with your ${d.symbol} ${side} at ${d.entryPrice} as a call. It counts once price trades there. Published calls are permanent; you review and publish.`
+        ? `Open the Thesis Engine with your ${d.symbol} ${side} at ${d.entryPrice} as a call. It counts once price reaches it. Published calls are permanent; you review and publish.`
         : `Open the Thesis Engine with your ${d.symbol} ${side} as a call: entry at today's mark, your TP/SL as levels. You review and publish; it's settled from public price.`}
       style={{
         flexShrink: 0, display: "flex", alignItems: "center", gap: 6, background: C.surface, border: "none",

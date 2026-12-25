@@ -181,8 +181,8 @@ test("your calls: +0.5R reached and an order that expired, in the alerts' own wo
   const rows = myCallRows(status, NOW);
   assert.deepEqual(rows.map((r) => [r.id, r.title, r.detail]), [
     ["mine-h-halfr", "Your ETH long reached +0.5R (101)", "Still open: settled at TP1 103 or the stop 98"],
-    ["mine-x1-expired", "Your SOL short order expired", "The entry 150 didn't trade within 4h"],
-    ["mine-x2-expired", "Your BTC long order expired", "The stop 60000 traded before the entry"],
+    ["mine-x1-expired", "Your SOL short order expired", "Price didn't reach the entry 150 within 4h"],
+    ["mine-x2-expired", "Your BTC long order expired", "Price reached the stop 60000 before the entry"],
   ]);
   assert.match(rows[1].graded, /Not a win, not a loss/);
 

@@ -46,8 +46,8 @@ export function originalState(o) {
   if (o.gradedOutcome === "WIN") return { kind: o.exitReason === "TIME" ? "TIME" : "WON", r, line: `The original won${rTxt}${how}.` };
   if (o.gradedOutcome === "LOSS") return { kind: o.exitReason === "TIME" ? "TIME" : "STOPPED", r, line: `The original lost${rTxt}${how || " at its stop"}.` };
   if (o.status === "INVALIDATED" || o.gradedOutcome === "INVALID") return { kind: "INVALID", r: null, line: "The original can’t be settled (its levels were on the wrong side)." };
-  if (o.fillState === "EXPIRED" || o.status === "EXPIRED") return { kind: "EXPIRED", r: null, line: "The original’s entry never traded: it expired unfilled. Not a win, not a loss." };
-  if (o.fillState === "OPEN" || o.filledAt) return { kind: "OPEN", r: null, line: "The original is open: its entry traded, no target or stop yet." };
+  if (o.fillState === "EXPIRED" || o.status === "EXPIRED") return { kind: "EXPIRED", r: null, line: "Price never reached the original’s entry: it expired unfilled. Not a win, not a loss." };
+  if (o.fillState === "OPEN" || o.filledAt) return { kind: "OPEN", r: null, line: "The original is open: price reached its entry, no target or stop yet." };
   return { kind: "WAITING", r: null, line: "The original is waiting for its entry to trade." };
 }
 
@@ -79,14 +79,14 @@ export function driftLine(d) {
   return `You changed ${parts.join(", ")}. The original’s result is the caller’s plan, not yours.`;
 }
 
-/** "Copied 3h after the post, after its entry had traded." */
+/** "Copied 3h after the post, after price had reached its entry." */
 export function copyTiming(copy, o) {
   const c = n(copy?.createdAt), p = at(o);
   if (!Number.isFinite(c) || !Number.isFinite(p) || c < p) return null;
   const m = Math.round((c - p) / 60_000);
   const gap = m < 60 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
   const filled = n(o?.filledAt);
-  const after = Number.isFinite(filled) && filled <= c ? ", after its entry had traded (the market had moved on from the post)" : "";
+  const after = Number.isFinite(filled) && filled <= c ? ", after price had reached its entry (the market had moved on from the post)" : "";
   return `Copied ${gap} after the post${after}.`;
 }
 

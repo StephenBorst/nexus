@@ -37,7 +37,7 @@ test("distance to a resting entry, either side", () => {
   assert.deepEqual(distanceToEntry(call(), 2538), { pct: 5.44, side: "above" });
   assert.deepEqual(distanceToEntry(call({ direction: "SHORT", entryPrice: 2700 }), 2538), { pct: 6.38, side: "below" });
   assert.equal(distanceToEntry(call(), null), null);
-  assert.equal(workingLine(call(), undefined), "no position until price trades the entry");
+  assert.equal(workingLine(call(), undefined), "no position until price reaches the entry");
 });
 
 test("callLifecycle: a call the grader can never grade is INVALID, never a live position", () => {

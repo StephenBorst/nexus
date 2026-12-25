@@ -59,7 +59,7 @@ export function distanceToEntry(t, mark) {
 /** "mark 5.45% above the entry" — the line a WORKING card shows instead of P&L. */
 export function workingLine(t, mark) {
   const d = distanceToEntry(t, mark);
-  return d ? `mark ${d.pct.toFixed(2)}% ${d.side} the entry` : "no position until price trades the entry";
+  return d ? `mark ${d.pct.toFixed(2)}% ${d.side} the entry` : "no position until price reaches the entry";
 }
 
 /**

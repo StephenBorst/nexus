@@ -97,7 +97,7 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
           ? `No P&L until the fill is confirmed: the mark is an index, not a trade. ${confirmLine(thesis)}`
           : working
             ? `No position yet, so no P&L. The call is settled from the ${gradeBar(thesis)} price reaches the entry.`
-            : `We haven’t checked yet whether the entry traded. It does ${graderCadence(thesis)}; until then, no P&L.`}
+            : `We haven’t checked yet whether price reached the entry. That runs ${graderCadence(thesis)}; until then, no P&L.`}
       </div>
     </div>
   );

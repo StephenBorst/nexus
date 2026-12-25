@@ -248,7 +248,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
               />
             )}
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.45, color: C.text.muted, marginTop: 6 }}>
-              Orderly has no native time stop. If neither level trades, the call is settled at hour 168’s close; the position stays open until you close it.
+              Orderly has no native time stop. If price reaches neither level, the call is settled at hour 168’s close; the position stays open until you close it.
             </div>
           </div>
         );

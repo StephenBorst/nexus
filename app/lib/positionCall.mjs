@@ -89,6 +89,6 @@ export function orderCallDraft(order) {
   const entryPrice = String(px);
   return {
     symbol: sym, direction, entryPrice,
-    notes: `Your ${sym} limit ${order.side === "BUY" ? "buy" : "sell"} at ${entryPrice} as a call. It counts once price trades at your entry, like the order. Published calls are permanent: cancelling the order later won't cancel the call. Set your stop and target.`,
+    notes: `Your ${sym} limit ${order.side === "BUY" ? "buy" : "sell"} at ${entryPrice} as a call. It counts once price reaches your entry. Published calls are permanent: cancelling the order later won't cancel the call. Set your stop and target.`,
   };
 }

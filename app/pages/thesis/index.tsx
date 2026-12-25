@@ -576,7 +576,7 @@ export default function ThesisPage() {
                       <div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>FRESH RESULT</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: money(fresh?.outcome) }}>
-                          {fresh?.awaitingEntry ? "PENDING · entry not traded" : gradeText(fresh)}
+                          {fresh?.awaitingEntry ? "PENDING · entry not reached" : gradeText(fresh)}
                         </div>
                       </div>
                       <div>

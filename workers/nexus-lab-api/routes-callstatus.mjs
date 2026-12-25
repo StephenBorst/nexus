@@ -74,6 +74,6 @@ export async function handleCallStatus(parts, request, env, deps = {}) {
     calls: rows,
     recent: done.map((t) => callStatusRow(t, null)),
     expired: expired.map((t) => callStatusRow(t, null)),
-    note: "state = the last stamp from public price (WORKING: entry not traded · OPEN: live · RUNNER: split call, TP1 half closed · UNCHECKED: not stamped yet · INVALID: it can never be settled, see invalidReason; it stays published and counts nowhere). expired = orders that expired unfilled (not a win, not a loss). live = the Orderly mark at markAt (≤20 s old normally; up to 2 min with marksStale: true when Orderly can't be read; none past that), not a result: a mark through the entry is a fill only once that check says so. levels.*.r = distance from the mark in units of the call's risk.",
+    note: "state = the last stamp from public price (WORKING: entry not reached · OPEN: live · RUNNER: split call, TP1 half closed · UNCHECKED: not stamped yet · INVALID: it can never be settled, see invalidReason; it stays published and counts nowhere). expired = orders that expired unfilled (not a win, not a loss). live = the Orderly mark at markAt (≤20 s old normally; up to 2 min with marksStale: true when Orderly can't be read; none past that), not a result: a mark through the entry is a fill only once that check says so. levels.*.r = distance from the mark in units of the call's risk.",
   }, request);
 }

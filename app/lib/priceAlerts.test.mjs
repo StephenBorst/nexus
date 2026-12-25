@@ -40,11 +40,11 @@ test("fired stamps live apart from the list and merge in", () => {
   assert.deepEqual([m[1].firedAt, m[1].firedPx], [5, 7]);
 });
 
-test("the message and the share link say what traded, in words", () => {
+test("the message and the share link say what price did, in words", () => {
   const a = { coin: "BTC", level: 60000, dir: "above", firedAt: Date.parse("2026-11-21T06:42:00Z"), firedPx: 60130 };
-  assert.equal(alertMessage(a), "BTC traded above $60,000 at 06:42 UTC (high $60,130).");
+  assert.equal(alertMessage(a), "BTC moved above $60,000 at 06:42 UTC (high $60,130).");
   assert.equal(alertShareUrl(a), "https://og.nexustradinglabs.com/share/alert?c=BTC&l=60000&d=above&t=1795243320000");
-  assert.match(alertShareText(a), /^BTC traded above \$60,000 at 06:42 UTC\. Checked against Orderly’s public 1-minute bars\.$/);
+  assert.match(alertShareText(a), /^BTC moved above \$60,000 at 06:42 UTC\. Checked against Orderly’s public 1-minute bars\.$/);
 });
 
 test("the card checks the link against bars it read itself", () => {

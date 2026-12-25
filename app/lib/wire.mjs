@@ -225,8 +225,8 @@ export function myCallRows(status, now = Date.now()) {
     const t = Number(c?.expiredAt);
     if (!c || !c.id || !c.symbol || !fresh(t)) continue;
     const coin = bare(c.symbol), dir = side(c.direction);
-    const why = c.expiredReason === "STOP_FIRST" ? `the stop ${c.stopLoss} traded before the entry`
-      : `the entry ${c.entryPrice} didn't trade${Number(c.fillWithinH) > 0 ? ` within ${c.fillWithinH}h` : " in time"}`;
+    const why = c.expiredReason === "STOP_FIRST" ? `price reached the stop ${c.stopLoss} before the entry`
+      : `price didn't reach the entry ${c.entryPrice}${Number(c.fillWithinH) > 0 ? ` within ${c.fillWithinH}h` : " in time"}`;
     rows.push({ id: `mine-${c.id}-expired`, kind: "MINE", t, coin, source: "Your call", graded: "Not a win, not a loss: an order that never filled counts in no record.",
       path: `/feed/thesis/${wallet}/${encodeURIComponent(String(c.id))}`, title: `Your ${coin} ${dir} order expired`, detail: `${why[0].toUpperCase()}${why.slice(1)}` });
   }

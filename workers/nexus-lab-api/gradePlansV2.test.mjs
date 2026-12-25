@@ -91,7 +91,7 @@ test("stamps: EXPIRED is settled, not a grade, announced once; a runner's trail 
   assert.equal(isSettled(t), true);
   assert.deepEqual(applyGrade(t, gradeCall(t, longBars(62, [101, 98, 100])), longBars(62, [101, 98, 100])).fills, [], "once");
   assert.equal(expiredLabel(t), "EXPIRED · not filled in 1h");
-  assert.match(fillEventMessage({ ...t, symbol: "PERP_ETH_USDC" }, "EXPIRED").message, /^ETH LONG order expired: the entry 95 didn't trade within 1h · not a win, not a loss$/);
+  assert.match(fillEventMessage({ ...t, symbol: "PERP_ETH_USDC" }, "EXPIRED").message, /^ETH LONG order expired: price didn't reach the entry 95 within 1h · not a win, not a loss$/);
   const run = be();
   const cd = bars([[111, 101, 118], [117, 109, 109]]);
   applyGrade(run, gradeCall(run, cd), cd);
