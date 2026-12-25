@@ -9,7 +9,7 @@ import { cardStyle, labelStyle, navBtnStyle, inputStyle } from "./styles";
 import { formatPnl } from "./helpers";
 import { EmptyState } from "./components";
 import { useIsMobile } from "./useIsMobile";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { PnlCalendarView, type YearMonth, type CalendarStatus } from "@/components/PnlCalendar";
@@ -77,7 +77,7 @@ export function TradeLogAllView({
           ...navBtnStyle, fontSize: 10, padding: "5px 16px",
           color: view === id ? "#ededf0" : "#52525b",
           borderColor: view === id ? "#33333a" : "#232327",
-          background: view === id ? "#1a1a1e" : "transparent",
+          background: view === id ? "#181b20" : "transparent",
         }}>{label}</button>
       ))}
     </div>
@@ -125,7 +125,7 @@ export function TradeLogAllView({
             ...navBtnStyle, fontSize: 10, padding: "5px 14px",
             color: filter === f ? "#ededf0" : "#52525b",
             borderColor: filter === f ? "#33333a" : "#232327",
-            background: filter === f ? "#1a1a1e" : "transparent",
+            background: filter === f ? "#181b20" : "transparent",
           }}>{f.toUpperCase()}</button>
         ))}
         <input
@@ -161,7 +161,7 @@ export function TradeLogAllView({
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
                 <span style={{ display: "flex", gap: 4, flexWrap: "wrap", flex: 1, minWidth: 0 }}>
                   {syms.slice(0, 4).map(s => (
-                    <span key={s} style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#141416", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>{s}</span>
+                    <span key={s} style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#121417", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>{s}</span>
                   ))}
                   {syms.length > 4 && <span style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", padding: "2px 0" }}>+{syms.length - 4}</span>}
                 </span>
@@ -181,7 +181,7 @@ export function TradeLogAllView({
                 borderColor: amt.tone === "neg" ? "#4a1e22" : "#232327",
                 transition: "background 0.15s",
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = "#1a1a1e")}
+              onMouseEnter={e => (e.currentTarget.style.background = "#181b20")}
               onMouseLeave={e => (e.currentTarget.style.background = C.surfaceAlt)}
             >
               {/* date */}
@@ -192,7 +192,7 @@ export function TradeLogAllView({
               {/* symbols */}
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                 {syms.map(s => (
-                  <span key={s} style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#141416", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>{s}</span>
+                  <span key={s} style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#121417", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>{s}</span>
                 ))}
               </div>
               {/* stats */}
@@ -244,7 +244,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
           <button onClick={onBack} style={{ ...navBtnStyle, fontSize: 12 }}>&#8592; BACK</button>
           <span style={{ fontSize: 13, color: "#ededf0" }}>&#9632; TRADING_LOG/{dayKey}</span>
         </div>
-        <span style={{ fontSize: 9, color: "#a1a1aa", background: "#141416", border: "1px solid #232327", padding: "3px 8px", borderRadius: 3, fontFamily: "var(--nx-font-mono)" }}>{data.trades} {data.trades === 1 ? "TRADE" : "TRADES"}</span>
+        <span style={{ fontSize: 9, color: "#a1a1aa", background: "#121417", border: "1px solid #232327", padding: "3px 8px", borderRadius: 3, fontFamily: "var(--nx-font-mono)" }}>{data.trades} {data.trades === 1 ? "TRADE" : "TRADES"}</span>
       </div>
       {/* The day in numbers: net, the count, best and worst trade, and net per coin. Orderly's realized P&L. */}
       <div style={{ ...cardStyle, marginBottom: 12 }}>
@@ -257,7 +257,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
         {st.coins.length > 1 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
             {st.coins.map((c) => (
-              <span key={c.coin} style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#141416", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px" }}>
+              <span key={c.coin} style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", background: "#121417", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px" }}>
                 {c.coin} · {c.trades} · <span style={{ color: c.pnl > 0 ? "#3ecf8e" : c.pnl < 0 ? "#f7525f" : "#a1a1aa" }}>{formatPnl(c.pnl)}</span>
               </span>
             ))}
@@ -268,7 +268,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
       {onSaveNote && <div style={{ ...cardStyle, marginBottom: 12 }}>
         <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.08em", marginBottom: 8, fontFamily: "var(--nx-font-mono)" }}>&#9632; NOTES</div>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add notes about this trading day..."
-          style={{ width: "100%", background: "#0f0f11", border: "1px solid #232327", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: "10px 12px", resize: "none", height: 80, outline: "none" }} />
+          style={{ width: "100%", background: "#121417", border: "1px solid #232327", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: "10px 12px", resize: "none", height: 80, outline: "none" }} />
         <button onClick={saveNote} style={{ ...navBtnStyle, marginTop: 8, color: saved ? "#ededf0" : "#71717a" }}>
           &#9632; {saved ? "SAVED!" : "SAVE NOTE"}
         </button>

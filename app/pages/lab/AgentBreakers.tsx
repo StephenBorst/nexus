@@ -1,7 +1,7 @@
 import type { AgentConfig } from "./types";
 import { agentCardStyle, agentLabelStyle } from "./styles";
 import { NumberField, AgentToggleCard } from "./AgentPanels";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { GUARDRAIL_LIMITS, GUARDRAIL_DEFAULTS, guardrailConfigRefusal } from "@/lib/agentGuardrails.mjs";
 
 // ── Circuit breakers (Agent tab, 2026-12-13): the two opt-in risk breakers of app/lib/agentGuardrails.mjs ─────────────

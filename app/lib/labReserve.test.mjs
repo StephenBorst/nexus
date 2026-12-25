@@ -28,7 +28,10 @@ test("the tape strip, coin logos and the text font hold still while the Lab load
   const tape = read("../components/NexusTicker.tsx");
   assert.doesNotMatch(tape, /return null;\n\n  \/\/ Doubled track/, "the strip draws before its prices");
   assert.match(tape, /height: thin \? 24 : 30/);
-  for (const src of [tape, read("../components/CoinLogo.tsx")]) { assert.match(src, /style\.visibility = "hidden"/); assert.doesNotMatch(src, /style\.display = "none"/); }
+  assert.match(tape, /style\.visibility = "hidden"/); assert.doesNotMatch(tape, /style\.display = "none"/);
+  const logo = read("../components/CoinLogo.tsx");
+  assert.match(logo, /const box: React\.CSSProperties = \{ width: size, height: size/, "a missing logo's letter takes the logo's own box");
+  assert.equal((logo.match(/style=\{\{ \.\.\.box|style=\{box\}/g) || []).length, 2, "both the image and the letter wear it");
   const html = read("../../index.html"), css = read("../styles/fonts.css");
   for (const w of ["Medium", "SemiBold"]) {
     assert.ok(css.includes(`/fonts/Manrope/Manrope-${w}.woff2`));

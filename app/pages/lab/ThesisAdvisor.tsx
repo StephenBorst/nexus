@@ -12,7 +12,7 @@
 // Never blocks submission and never nags: it's information, the trader decides. Silent
 // while incomplete, on error, or when there's nothing worth saying.
 import { useEffect, useRef, useState } from "react";
-import { C, MONO, RADIUS } from "@/config/theme";
+import { L as C, MONO, RADIUS } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { coinRegimeLine } from "@/lib/coinRegime.mjs";
 

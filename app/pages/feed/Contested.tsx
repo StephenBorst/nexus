@@ -78,7 +78,7 @@ export default function Contested() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 8 }}>
         {rows.map((row) => {
           return (
-            <div key={row.symbol} style={{ background: "#0f0f11", border: "1px solid #232327", borderRadius: 6, padding: "12px 14px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)" }}>
+            <div key={row.symbol} style={{ background: "#121417", border: "1px solid #232327", borderRadius: 6, padding: "12px 14px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)" }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 700, color: "#f4f4f5" }}>{row.symbol}</span>
               </div>

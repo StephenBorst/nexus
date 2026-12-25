@@ -19,7 +19,7 @@ import { buildOperatorProfile, profileNarrative } from "@/lib/operatorProfile.mj
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { computeEdge } from "@/config/edge";
 import { bareTicker } from "@/utils/utils";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 // Bare ticker for the briefing's symbol dedup (BTC, not PERP_BTC_USDC).
 

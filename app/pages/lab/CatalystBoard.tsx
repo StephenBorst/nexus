@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { cleanEventSlug } from "@/config/displayLabels";
 import { R_CONTRACT } from "@/lib/rContract.mjs";

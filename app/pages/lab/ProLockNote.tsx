@@ -1,6 +1,6 @@
 // Shown right where a PRO-locked preset or strategy was clicked (2026-11-22: they used to do nothing visible). Words:
 // app/lib/proLock.mjs. "See PRO" scrolls to the PRO card the Lab mounts at its foot (#nexus-pro).
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { proLockCopy } from "@/lib/proLock.mjs";
 import { TIER_THRESHOLDS } from "@/hooks/useNexusTier";
 import { PRO_HOLDER_TIER, PRO_MONTHLY_USDC, nexusDiscountedPrice } from "@/config/subscription";

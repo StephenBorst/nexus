@@ -7,7 +7,7 @@ import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as L
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
-import { C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
 import { useIsMobile } from "./useIsMobile";
@@ -429,8 +429,10 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
   );
 }
 
-export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: () => void }) {
-  const isMobile = useIsMobile();
+/** `embedded` = inside the Crowd board's sheet: the one-column layout at any width, no frame and no back button of its own, the read open. */
+export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin: string; onBack: () => void; embedded?: boolean }) {
+  const phone = useIsMobile();
+  const isMobile = phone || embedded;
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address?.toLowerCase() ?? null;
   // the Crowd board's own read of the fees (one request in the feed)
@@ -598,7 +600,7 @@ export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: 
       <>
             {/* two-pole positioning read */}
             <div style={{ margin: "18px 0 4px" }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontFamily: MONO, fontSize: 10, marginBottom: 8 }}>
+              <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 8, fontFamily: MONO, fontSize: 10, marginBottom: 8 }}>
                 <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.14em", fontSize: 8.5 }}>Funding stretch</span>
                 <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 22, fontWeight: 600, color: C.text.bright }}>
                   <span title="Orderly's rate over 8 hours. A market that charges every 4h or 1h is scaled to 8h." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
@@ -666,11 +668,11 @@ export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: 
     );
     return (
       <div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-          <button onClick={onBack} className="nx-pill-dark" style={{
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: embedded ? 12 : 16, flexWrap: "wrap" }}>
+          {!embedded && <button onClick={onBack} className="nx-pill-dark" style={{
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500,
             color: C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
-          }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to Crowd</button>
+          }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to Crowd</button>}
           <button onClick={toggleLegend} aria-expanded={legendOpen} className={legendOpen ? "nx-pill-silver" : "nx-pill-dark"} style={{
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: legendOpen ? 600 : 500,
             color: legendOpen ? C.text.bright : C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
@@ -682,7 +684,7 @@ export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: 
             smushed card + a big empty gap. Capped so it doesn't sprawl on ultra-wide. */}
         <div style={{ display: isMobile || !legendOpen ? "block" : "grid", gridTemplateColumns: "minmax(0,1.75fr) minmax(260px,1fr)", gap: 32, alignItems: "start", maxWidth: legendOpen ? 1240 : undefined }}>
           {/* The card */}
-          <div className="nx-obsidian-card" style={{ borderColor: "rgba(255,255,255,0.22)", padding: isMobile ? "18px 16px" : "18px 22px", overflow: "hidden" }}>
+          <div className={embedded ? undefined : "nx-obsidian-card"} style={embedded ? undefined : { borderColor: "rgba(255,255,255,0.22)", padding: isMobile ? "18px 16px" : "18px 22px", overflow: "hidden" }}>
             {isMobile ? (
               /* Line 1 the verdict, line 2 the action — nothing between them, so a phone answers
                  "is there a fade, and what do I do about it" without a scroll. */
@@ -735,7 +737,7 @@ export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: 
             </div>
             </>)}
 
-            {isMobile
+            {embedded ? deepRead : isMobile
               ? <Collapsible title="Why" subtitle="the chart, the read, the history" storageKey="nx_ticket_why_open">{deepRead}</Collapsible>
               : deepReadDesktop}
 

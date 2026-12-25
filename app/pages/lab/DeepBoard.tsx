@@ -1,7 +1,7 @@
 // One deep board, open under the market table (borst 2026-11-20: the lens strip folded into the Wire, the table and the
 // coin drawer). The Wire and the table open it; one at a time; Close puts it away. Rules: app/lib/intelLenses.mjs.
 import { useEffect, useRef } from "react";
-import { C, UI } from "@/config/theme";
+import { L as C, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { boardById } from "@/lib/intelLenses.mjs";
 

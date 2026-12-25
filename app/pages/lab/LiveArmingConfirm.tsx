@@ -8,7 +8,7 @@
 // AgentView loads this file on demand (lazy), so none of it rides /lab's first load.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { liveRiskSummary, preflightBlock } from "@/lib/liveArming.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";

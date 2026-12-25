@@ -12,7 +12,7 @@ import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "luci
 import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
-import { C, MONO, RADIUS } from "@/config/theme";
+import { L as C, MONO, RADIUS } from "@/config/theme";
 import { computeEdge } from "@/config/edge";
 import { adherenceReport } from "@/lib/adherence.mjs";
 import { leakProfile } from "@/lib/postmortem.mjs";

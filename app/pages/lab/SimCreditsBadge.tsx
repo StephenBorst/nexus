@@ -5,7 +5,7 @@
 // until a wallet is connected (no noise for logged-out visitors).
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
-import { C } from "@/config/theme";
+import { SURFACE, L as C } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { apiErrorText } from "@/lib/apiError.mjs";
 
@@ -57,7 +57,7 @@ export function SimCreditsBadge() {
         <span style={{ color: C.text.muted }}>sim{credits === 1 ? "" : "s"}</span>
       </button>
       {open && (
-        <div className="nx-fade-in" style={{ position: "absolute", top: 32, right: 0, zIndex: 9000, width: "min(320px, calc(100vw - 24px))", background: C.surfaceAlt, border: `1px solid ${C.borderStrong}`, borderRadius: 8, boxShadow: "0 16px 50px rgba(0,0,0,0.6)", padding: "12px 13px" }}>
+        <div className="nx-fade-in" style={{ position: "absolute", top: 32, right: 0, zIndex: 9000, width: "min(320px, calc(100vw - 24px))", background: SURFACE.raised, border: `1px solid ${C.borderStrong}`, borderRadius: 8, boxShadow: "0 16px 50px rgba(0,0,0,0.6)", padding: "12px 13px" }}>
           <div style={{ fontFamily: MF, fontSize: 11, fontWeight: 700, color: C.text.bright, marginBottom: 4 }}>Simulation credits · {credits ?? 0}</div>
           <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.fog, lineHeight: 1.5, marginBottom: 9 }}>
             Each ◆ Pressure-test spends 1 credit (${price}). Top up: send {chain === "arbitrum" ? `≥ ${price} USDC on Arbitrum` : `≥ $${price} of $NEXUS on Base`} to <span style={{ color: C.text.bright, wordBreak: "break-all" }}>{SIM_RECEIVER}</span> (${price} = 1 credit), then paste the tx.

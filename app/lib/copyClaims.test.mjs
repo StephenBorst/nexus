@@ -76,10 +76,10 @@ test("nothing ungraded is called an edge: your own splits, inverted configs, NOI
   for (const [file, re] of banned) assert.doesNotMatch(visible(read(file)), re, file);
 });
 
-test("the Feed states 'graded from public price' once, not on every card; prices carry separators", () => {
+test("the Feed doesn't repeat the settling rule over the list or on every card (borst 2026-12-25); prices carry separators", () => {
   const src = visible(read("../pages/feed/index.tsx"));
   assert.doesNotMatch(src, /Graded \{thesis\.gradedOutcome\} · first touch/);
-  assert.equal((src.match(/The tape marks it, not the trader\./g) || []).length, 1);
+  assert.doesNotMatch(src, /The tape marks it, not the trader\./);
   assert.match(src, /toLocaleString\("en-US", \{ minimumFractionDigits: dp, maximumFractionDigits: dp \}\)/);
 });
 

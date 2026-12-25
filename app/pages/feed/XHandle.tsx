@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
-import { C, TYPE } from "@/config/theme";
+import { L as C, TYPE } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";

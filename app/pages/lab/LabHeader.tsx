@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import type { TabId } from "./types";
 import { CountUp } from "./components";
 import { SimCreditsBadge } from "./SimCreditsBadge";

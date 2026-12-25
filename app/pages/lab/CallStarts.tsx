@@ -1,7 +1,7 @@
 // Thesis Engine: one-tap starting points before a coin is picked, and the facts before Post (borst 2026-11-21).
 // Rules app/lib/callStart.mjs. A chip fills the symbol only: the side stays the trader's pick.
 import { useEffect, useMemo, useState } from "react";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { startingPoints, prePostFacts } from "@/lib/callStart.mjs";

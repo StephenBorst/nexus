@@ -83,7 +83,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
         {holdTime.map((b) => (
           <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", width: 40 }}>{b.label}</div>
-            <div style={{ flex: 1, height: 20, background: "#0a0a0b", borderRadius: 3, overflow: "hidden" }}>
+            <div style={{ flex: 1, height: 20, background: "#08090b", borderRadius: 3, overflow: "hidden" }}>
               {b.count > 0 && (
                 <div style={{ height: "100%", background: "#33333a", width: `${(b.count / orders.length) * 100}%`, display: "flex", alignItems: "center", paddingLeft: 6 }}>
                   <span style={{ fontSize: 9, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{b.count} ({Math.round((b.count / orders.length) * 100)}%)</span>
@@ -103,7 +103,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
           {weekday.days.map((d) => (
             <div key={d.label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
               {d.trades > 0 && <div style={{ fontSize: 8, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{Math.round((d.wins / d.trades) * 100)}%</div>}
-              <div style={{ width: "100%", height: d.trades > 0 ? `${(d.trades / maxDayTrades) * 60}px` : "4px", background: d.trades > 0 ? "#33333a" : "#141416", borderRadius: 3, border: "1px solid #232327" }} />
+              <div style={{ width: "100%", height: d.trades > 0 ? `${(d.trades / maxDayTrades) * 60}px` : "4px", background: d.trades > 0 ? "#33333a" : "#121417", borderRadius: 3, border: "1px solid #232327" }} />
               <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{d.label}</div>
             </div>
           ))}
@@ -167,7 +167,7 @@ function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
         {assets.map(([sym, data]) => {
           const wr = Math.round((data.wins / data.trades) * 100);
           return (
-            <div key={sym} style={{ background: "#0a0a0b", border: "1px solid #232327", borderRadius: 6, padding: "10px 12px" }}>
+            <div key={sym} style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 6, padding: "10px 12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <span style={{ fontSize: 13, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{sym}</span>
                 <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{data.trades} {data.trades === 1 ? "trade" : "trades"}</span>
@@ -240,8 +240,8 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
             const wr = b.trades ? Math.round((b.wins / b.trades) * 100) : 0;
             return (
               <div key={b.h} title={`${fmtHr(b.h)}. ${b.trades} trades, ${wr}% won, ${signed(b.pnl)}`} style={{
-                height: 22, borderRadius: 2, background: b.trades ? "#a1a1aa" : "#141416",
-                border: "1px solid #141416", opacity: b.trades ? Math.max(0.15, b.trades / maxHourTrades) : 1,
+                height: 22, borderRadius: 2, background: b.trades ? "#a1a1aa" : "#121417",
+                border: "1px solid #121417", opacity: b.trades ? Math.max(0.15, b.trades / maxHourTrades) : 1,
               }} />
             );
           })}
@@ -250,7 +250,7 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
           {stats.peak.length === 0
             ? <span style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 }}>{stats.thin ? `No hour has ${SLICE_MIN_TRADES} trades yet, so none is named. The strip shows where your trades closed.` : "No hour with enough trades made money."}</span>
             : stats.peak.map((b) => (
-              <div key={b.h} style={{ background: "#141416", border: "1px solid #232327", borderRadius: 6, padding: "6px 10px" }}>
+              <div key={b.h} style={{ background: "#121417", border: "1px solid #232327", borderRadius: 6, padding: "6px 10px" }}>
                 <div style={{ fontSize: 12, color: "#fff", fontFamily: "var(--nx-font-mono)" }}>{fmtHr(b.h)}-{fmtHr((b.h + 1) % 24)}</div>
                 <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{wonWords(b.wins, b.trades)} · <span style={{ color: "#3ecf8e" }}>{signed(b.pnl)}</span></div>
               </div>

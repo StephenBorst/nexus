@@ -47,7 +47,7 @@ export default function Contrarians() {
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {rows.map((r) => (
           <div role="link" tabIndex={0} key={r.wallet} onClick={() => navigate(`/feed/trader/${r.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${r.wallet}`))} title="Open this caller's profile"
-            style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: "pointer", background: "#0f0f11", border: "1px solid #232327", borderRadius: 6, padding: "9px 12px", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+            style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: "pointer", background: "#121417", border: "1px solid #232327", borderRadius: 6, padding: "9px 12px", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", width: 20, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>#{r.rank}</span>
             {r.meritRank && <span title={r.meritRank.title} style={{ fontSize: 10, color: "#ededf0", flexShrink: 0 }}>{r.meritRank.glyph}</span>}
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "underline", textDecorationColor: "#33333a" }}>{r.displayName || short(r.wallet)}</span>

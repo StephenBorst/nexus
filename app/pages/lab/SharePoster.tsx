@@ -7,6 +7,7 @@
 import { useRef, useState, useEffect } from "react";
 import { bareTicker } from "@/utils/utils";
 import { useEscapeKey } from "@/utils/a11y";
+import { SURFACE } from "@/config/theme";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 const GREEN = "#3ecf8e";   // profit ONLY (realized) — never decoration or a planned metric
@@ -254,7 +255,7 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
         ...(vv ? { top: vv.top, width: "100vw", height: vv.height } : { inset: 0 }),
       }}
     >
-      <div className="nx-fade-in" role="dialog" aria-modal="true" aria-label="Share poster" style={{ width: "min(720px, 96vw)", maxHeight: "100%", overflowY: "auto", background: "#0f0f11", border: "1px solid #33333a", borderRadius: 10 }}>
+      <div className="nx-fade-in" role="dialog" aria-modal="true" aria-label="Share poster" style={{ width: "min(720px, 96vw)", maxHeight: "100%", overflowY: "auto", background: SURFACE.raised, border: "1px solid #33333a", borderRadius: 10 }}>
         <div style={{ padding: 16 }}>
           <PosterSVG data={data} svgRef={svgRef} />
         </div>

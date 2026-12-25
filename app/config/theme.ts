@@ -74,6 +74,16 @@ export const C = {
   info: "#d4d4d8",   // neutral status (active/closed) — stays monochrome
 } as const;
 
+// ── The Lab + Feed surface ladder (borst 2026-12-25): three steps and nothing between them ───────────────────────────
+//   canvas   the page itself, and every table and card on it: a hairline marks the edge, never a grey box
+//   recessed what sits inside one: metric strips, wells, inputs
+//   raised   anything that floats over the page: sheets, pop-ups, menus
+// Lab and Feed files import `L as C`, so their surfaces can only come from here. Their shared classes (nx-obsidian, pills)
+// read the same values as CSS variables, set for both routes in app/styles/index.css: keep the two in step (surfaceLadder.test.mjs).
+export const SURFACE = { canvas: "#08090b", recessed: "#121417", raised: "#181b20", hairline: "rgba(255,255,255,0.06)" } as const;
+/** `C` on the ladder: `surface` / `surfaceAlt` are cards (the page's own black), `inset` is what sits inside one. */
+export const L = { ...C, canvas: SURFACE.canvas, surface: SURFACE.canvas, surfaceAlt: SURFACE.canvas, inset: SURFACE.recessed } as const;
+
 // ── Signal colours — each means ONE thing, never decoration ─────────────────
 // The monochrome rule is "one accent + data colours". These are the few extra colours
 // the product earned because each carries a meaning a user learns once and reads

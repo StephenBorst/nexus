@@ -8,7 +8,7 @@ import { fetchDeribitTerm } from "@/lib/deribit.mjs";
 import { Simulate } from "./Simulate";
 import { useIsMobile } from "./useIsMobile";
 import type { ProcessedTrade } from "./types";
-import { C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 // ── THE READ — the pre-trade inputs panel ────────────────────────────────────

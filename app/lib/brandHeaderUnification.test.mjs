@@ -27,10 +27,11 @@ test("proof: the standalone headline is sans (the shared UI face), 600 weight, n
   assert.doesNotMatch(src, />\s*The proof\s*</, "no eyebrow over it: the first card sits higher (borst 2026-12-24)");
 });
 
-test("feed: the headline goes through SectionHeader without the editorial (serif) flag", () => {
+test("feed: no hero, no rule sentence, no watch-only banner: the first call sits above the fold (borst 2026-12-25)", () => {
   const src = read("pages/feed/index.tsx");
-  assert.match(src, /<SectionHeader eyebrow=\{feedHead\.eyebrow\} title=\{feedHead\.title\} \/>/);
-  assert.doesNotMatch(src, /<SectionHeader[^>]*\beditorial\b/);
+  assert.doesNotMatch(src, /<SectionHeader|feedHead|Every call\.|The tape marks it|WatchOnlyBanner/);
+  assert.match(src, /<SortPill label="[^"]+" options=\{SORTS\}/, "the sort is one pill, in the tab row");
+  assert.match(src, /className="nx-feed-search"/, "the search sits beside Filters");
   assert.doesNotMatch(src, /SERIF/);
 });
 

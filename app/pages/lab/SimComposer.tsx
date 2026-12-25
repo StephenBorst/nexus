@@ -8,7 +8,7 @@
 // Placed in the highest-leverage decision spots: the Thesis Engine.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp } from "lucide-react";
 import { useState } from "react";
-import { C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 import { Simulate } from "./Simulate";
 
 const MF = "var(--nx-font-mono)";

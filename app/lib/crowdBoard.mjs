@@ -83,6 +83,12 @@ export function crowdEmpty(rows, id) {
   return id === "divergent" ? "No coin right now where the paying side and the top wallets sit on opposite sides." : `No fee at ${HIGH_FEE_PCT_YR}% a year or more right now.`;
 }
 
+/** Under the sheet's range chart (ProjectionBand without its lean): what the box is, and what it isn't. */
+export const RANGE_NOTE = "How far the coin’s own last 30 days of moves would ordinarily take it. The box is the middle half of outcomes. It isn’t a target or a direction.";
+
+/** A pull down on the sheet's top closes it: far enough, or a quick flick. */
+export const swipeCloses = (dy, ms) => dy > 90 || (dy > 28 && ms > 0 && dy / ms > 0.5);
+
 export const CROWD_NOTE = `Fee = what the crowded side pays the other, per 8 hours. Plus: longs pay. Minus: shorts pay. Percentile = where that charge ranks among the coin’s own last 100: 99th is the highest it has been, 1st the lowest. High fee = ${HIGH_FEE_PCT_YR}% a year or more, either way. Top wallets = the traders we track, shorts · longs; a side counts at twice the other. Divergent = a high fee paid by one side while the top wallets sit on the other. The two together aren’t measured, and a high fee can last.`;
 
 // ── The coin's own past charges ─────────────────────────────────────────────────────────────────────────────────────
@@ -107,9 +113,9 @@ export function feeRank(history) {
   return Math.min(99, Math.max(1, Math.round(((below + same / 2) / r.length) * 100)));
 }
 
-/** `history`: undefined = still reading, null = didn't load. */
+/** `history`: undefined = still reading (a quiet dash, borst 2026-12-25), null = didn't load. */
 export function rankText(history) {
-  if (history === undefined) return "…";
+  if (history === undefined) return "—";
   if (history === null) return "rank unread";
   const p = feeRank(history);
   if (p == null) return "short history";

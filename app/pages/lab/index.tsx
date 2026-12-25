@@ -40,7 +40,7 @@ import { LabTitleBar, LabStats, LabTabs, type LabTab } from "./LabHeader";
 import { BoardPills } from "./BoardPills";
 import { LabStatsNote } from "./LabStatsNote";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 // Legacy alias: the old MISPRICED/GAPS tab was folded into SMART MONEY (Phase 1 re-slice),
 // so any ?tab=mispriced deep-link, shared OG link, or copilot nav resolves to smart.

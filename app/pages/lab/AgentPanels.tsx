@@ -80,7 +80,7 @@ export function AgentToggleCard({ label, description, on, onToggle }: {
         <button onClick={onToggle}
           style={{
             flexShrink: 0, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11, borderRadius: 4, padding: "6px 16px",
-            background: on ? `${accent}15` : "#0a0a0b",
+            background: on ? `${accent}15` : "#08090b",
             border: `1px solid ${on ? accent : "#232327"}`,
             color: on ? accent : "#71717a",
           }}>
@@ -375,7 +375,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
             const n = tradeNotional(t), h = holdHours(t);
             const lvl = Number.isFinite(Number(t.tp_level)) ? `TP${Number(t.tp_level)}` : null;
             return (
-              <div key={t.id} style={{ display: "grid", gridTemplateColumns: "1fr 0.5fr 0.7fr 0.7fr 0.9fr 0.5fr", gap: 6, padding: "4px 0", borderBottom: "1px solid #141416", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
+              <div key={t.id} style={{ display: "grid", gridTemplateColumns: "1fr 0.5fr 0.7fr 0.7fr 0.9fr 0.5fr", gap: 6, padding: "4px 0", borderBottom: "1px solid #121417", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
                 <span style={{ color: "#d4d4d8" }}>{bareTicker(t.symbol)}</span>
                 <span style={{ color: t.direction === "LONG" ? "#3ecf8e" : "#f7525f" }}>{t.direction === "LONG" ? "L" : "S"}</span>
                 <span style={{ textAlign: "right" }}>{n == null ? "—" : fmtUsdCompactAbs(n)}</span>

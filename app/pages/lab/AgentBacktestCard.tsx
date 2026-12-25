@@ -153,7 +153,7 @@ export function AgentBacktestCard({
                 ].filter(Boolean);
                 const skipped = (b.busy || 0) + (b.otherMarket || 0) + (b.dailyCap || 0) + (b.cooldown || 0);
                 return (
-                  <div style={{ marginTop: 12, padding: "8px 10px", border: "1px solid #33333a", borderRadius: 4, background: "#0f0f11" }}
+                  <div style={{ marginTop: 12, padding: "8px 10px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
                     title="Replayed on one timeline the way the exec runs it: one position at a time across all markets, the brain's single best signal per tick (ties → first in your list), your daily trade and loss caps. Same entry and exit code as the numbers above.">
                     <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 6 }}>AS THE AGENT TRADES IT · one position at a time · daily caps</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
@@ -241,7 +241,7 @@ export function AgentBacktestCard({
                     <div style={{ marginTop: 8, overflowX: "auto" }}>
                       <div style={{ minWidth: 320 }}>
                         {validation.perSymbol.map((s) => (
-                          <div key={s.symbol} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 0", borderTop: "1px solid #141416" }}>
+                          <div key={s.symbol} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 0", borderTop: "1px solid #121417" }}>
                             <span style={{ width: 46, color: "#d4d4d8" }}>{bareTicker(s.symbol)}</span>
                             <span style={{ width: 66, textAlign: "right", color: s.net >= 0 ? "#3ecf8e" : "#f7525f" }}>{s.net >= 0 ? "+" : "−"}${Math.abs(s.net)}</span>
                             <span style={{ width: 54, textAlign: "right", color: "#a1a1aa" }}>{s.foldsPositive}/{validation.folds}f</span>
@@ -257,7 +257,7 @@ export function AgentBacktestCard({
                       // its own watchlist on one timeline, one position at a time, daily caps.
                       const p = validation.portfolio;
                       return (
-                        <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#0f0f11" }}
+                        <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
                           title="Each read is measured per market (whether the result holds on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
                           <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
                             AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}
@@ -301,8 +301,8 @@ export function AgentBacktestCard({
                     {!isMobile && <span>STRATEGY</span>}<span style={{ textAlign: "right" }}>NET$</span>{hasMkts && <span title="Markets it was net-positive on" style={{ textAlign: "right" }}>MKTS+</span>}<span style={{ textAlign: "right" }}>WIN%</span><span style={{ textAlign: "right" }}>TRADES</span>
                   </div>
                   {sweep.results.slice(0, 12).map((r, i: number) => (
-                    <div role="button" tabIndex={0} key={i} onClick={() => r.config && applySweepConfig(r.config)} onKeyDown={pressKey(() => r.config && applySweepConfig(r.config))} title="Apply this config to the editor above" style={{ display: "grid", gridTemplateColumns: sweepCols, gap: 6, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "5px 4px", borderBottom: "1px solid #141416", color: "#a1a1aa", cursor: r.config ? "pointer" : "default", borderRadius: 3 }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "#141416"; }}
+                    <div role="button" tabIndex={0} key={i} onClick={() => r.config && applySweepConfig(r.config)} onKeyDown={pressKey(() => r.config && applySweepConfig(r.config))} title="Apply this config to the editor above" style={{ display: "grid", gridTemplateColumns: sweepCols, gap: 6, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "5px 4px", borderBottom: "1px solid #121417", color: "#a1a1aa", cursor: r.config ? "pointer" : "default", borderRadius: 3 }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "#121417"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}>
                       <span style={nameCell}>{i === 0 ? "★ " : ""}{r.name}</span>
                       <span title={Number.isFinite(r.indepNetUsd) ? `One position at a time across ${sweep.symbols.length} markets, daily caps. Each market on its own: ${(r.indepNetUsd ?? 0) >= 0 ? "+" : ""}$${r.indepNetUsd} over ${r.indepTrades} trades.` : undefined}

@@ -17,7 +17,9 @@
 // behind a sideways scroll. A box wide enough for the full table keeps the roomy desktop layout; the phone view is
 // unchanged. Layout only: no wording, no number, no column or sort changed. The sideways scroll box stays as the safety net.
 // All black (borst 2026-12-23): the table box paints canvas, same as the sticky coin/Call columns, so the middle
-// columns no longer sit on the obsidian card's grey graphite as visible bands. Border/radius stay.
+// columns no longer sit on the obsidian card's grey graphite as visible bands.
+// Filter chips + sort pill (borst 2026-12-25, rules app/lib/marketFilters.mjs): one sideways-scrolling row on every width, each chip
+// with its live count; the phone, which has no headers to tap, sorts from the pill. The table's outer box is gone: hairlines on the page.
 // Phone fix (borst 2026-12-04): #502's coin cell carried overflowWrap "anywhere", which made its narrowest possible width
 // one character, so the column fell to ~32px ("HYP" / "E", vertical "Call"). The cell now breaks only between words, holds
 // a 76px floor (minWidth, not just width), Call never wraps, and on a phone the "All columns" table keeps a 560px floor
@@ -30,7 +32,7 @@ import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { handOffCall } from "@/lib/callHandoff";
 import { regimeFacts } from "@/lib/callLink.mjs";
 import { useRegime } from "./RegimeLine";
-import { C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { pressKey } from "@/utils/a11y";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
@@ -41,6 +43,8 @@ import {
   newsCell, readsCell, yourCoinsFirst, yourMarks, openCallCoins, sinceLook, sinceLookCell,
   TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, fundingEvery, INLINE_COLUMNS,
 } from "@/lib/marketTable.mjs";
+import { MARKET_FILTERS, MARKET_SORTS, filterCounts, filterEmpty, filterView } from "@/lib/marketFilters.mjs";
+import { SortPill } from "@/components/ui/SortPill";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
@@ -123,6 +127,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const unread = feed.data === null; // no good read yet and the last one failed
   const [sort, setSort] = useState<{ col: string; dir: string }>({ ...DEFAULT_SORT });
   const [all, setAll] = useState(false);
+  const [chip, setChip] = useState<string>("all");
   const tab = "all"; // one view: every column (the column pills left 2026-12-06)
   const cols = tableColumns(tab) as string[]; // Prediction bets + News show as row tags (rowBadges), not columns
   const shows = (id: string) => cols.includes(id);
@@ -163,7 +168,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const v = yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] };
     return v;
   }, [table, watched, sort]);
-  const sorted = view.rest;
+  const kept = useMemo(() => filterView(view, chip) as typeof view, [view, chip]);
+  const counts = useMemo(() => (table ? (filterCounts(view, table.unread) as Record<string, number | null>) : null), [view, table]);
+  const sorted = kept.rest;
   const shown = all ? sorted : sorted.slice(0, FIRST);
   // Compact fit: tighter cells and type, wrapping allowed, so all the columns share the box width (roomy layout when it is wide).
   const cellPad = tight ? "10px 4px" : "10px";
@@ -230,10 +237,10 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
           </div>
 
-          {/* Line 2: fee (8h) · OI/Vol · 24h vol in dollars · top wallets. 24h vol took the exchange gap's place (borst 2026-12-24). */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, padding: "6px 10px", borderRadius: 12 }}>
+          {/* Line 2: fee, per 8h · OI/Vol · 24h vol in dollars · top wallets. 24h vol took the exchange gap's place (borst 2026-12-24). */}
+          <div className="nx-recessed" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, padding: "6px 10px", borderRadius: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
+              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee</span>
               <span style={{ whiteSpace: "nowrap" }}><PastPill on={!!r.fundingPast} word={fundingWord(r)}><EveryTag every={fundingEvery(r)} />{fundingCell(r)}</PastPill></span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "center" }}>
@@ -404,23 +411,38 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           column at once, sorted by its headers. The Hero Table on Runs is the read; the drawer carries each coin's raw numbers. */}
 
       {unread && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
-      <div style={{ marginTop: 10, minHeight: 18 }}>{table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" />}</div>
+      <div role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 10 }}>
+        {MARKET_FILTERS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => { setChip(f.id); setAll(false); }}
+            style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 12px", fontFamily: UI, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: chip === f.id ? C.text.bright : C.text.fog }}>
+            {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: C.text.muted, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
+          </button>
+        ))}
+        <span aria-hidden="true" className="nx-fade-end" />
+      </div>
+      <div style={{ marginTop: 8, minHeight: 32, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <span style={{ minWidth: 0 }}>{table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" />}</span>
+        <SortPill label="Sort markets" options={MARKET_SORTS} value={sort.col} onChange={(col) => { if (col !== sort.col) setSort(nextSort(sort, col)); }} dir={sort.dir as "asc" | "desc"} onDir={() => setSort(nextSort(sort, sort.col))} />
+      </div>
       {feed.data === undefined && <div style={{ marginTop: 12, minHeight: "100vh", fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
-      {table && table.rows.length > 0 && (
+      {table && table.rows.length > 0 && kept.pinned.length + sorted.length === 0 && (
+        <div role="status" style={{ marginTop: 10, padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: C.text.fog }}>{filterEmpty(chip, table.unread)}</div>
+      )}
+      {table && kept.pinned.length + sorted.length > 0 && (
         isMobile ? (
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
-            {view.pinned.length > 0 && (
+            {kept.pinned.length > 0 && (
               <>
                 <div style={{ padding: "6px 0", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, borderBottom: `1px solid ${C.borderStrong}` }}>YOUR COINS</div>
-                {view.pinned.map(renderMobileCard)}
-                <div style={{ padding: "10px 0 6px", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, borderBottom: `1px solid ${C.borderStrong}` }}>EVERY MARKET</div>
+                {kept.pinned.map(renderMobileCard)}
+                {shown.length > 0 && <div style={{ padding: "10px 0 6px", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, borderBottom: `1px solid ${C.borderStrong}` }}>EVERY MARKET</div>}
               </>
             )}
             {shown.map(renderMobileCard)}
           </div>
         ) : (
-          <div ref={setBox} className="nx-obsidian-card" style={{ marginTop: 10, background: C.canvas, boxShadow: "none", overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined }}>
+          <div ref={setBox} style={{ marginTop: 10, background: C.canvas, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined }}>
             <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (tight ? undefined : 760) : undefined }}>
               <thead>
                 <tr>
@@ -431,9 +453,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 </tr>
               </thead>
               <tbody>
-                {view.pinned.length > 0 && group("YOUR COINS")}
-                {view.pinned.map(renderRow)}
-                {view.pinned.length > 0 && group("EVERY MARKET")}
+                {kept.pinned.length > 0 && group("YOUR COINS")}
+                {kept.pinned.map(renderRow)}
+                {kept.pinned.length > 0 && shown.length > 0 && group("EVERY MARKET")}
                 {shown.map(renderRow)}
               </tbody>
             </table>

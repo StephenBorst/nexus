@@ -17,7 +17,7 @@ type Ready = { url: string; command: string };
 
 const btn = {
   fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: "bold", textDecoration: "none",
-  color: "#6cb6ff", border: "1px solid #33333a", background: "#0f0f11", borderRadius: 3, padding: "7px 14px",
+  color: "#6cb6ff", border: "1px solid #33333a", background: "#121417", borderRadius: 3, padding: "7px 14px",
   flexShrink: 0, cursor: "pointer", display: "inline-block",
 } as const;
 
@@ -71,7 +71,7 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
                   navigator.clipboard?.writeText(ready.command).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
                 }}
                 style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: "bold", color: copied ? "#ededf0" : "#a1a1aa",
-                  border: `1px solid ${copied ? "#33333a" : "#232327"}`, background: "#0a0a0b", borderRadius: 3, padding: "6px 12px", cursor: "pointer", flexShrink: 0 }}>
+                  border: `1px solid ${copied ? "#33333a" : "#232327"}`, background: "#08090b", borderRadius: 3, padding: "6px 12px", cursor: "pointer", flexShrink: 0 }}>
                 {copied ? "Copied ✓" : "Copy /start command"}
               </button>
             </>
@@ -85,7 +85,7 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
 /** The small ALERTS button on an active call card: same flow, one line. */
 export function TelegramAlertsButton({ wallet }: { wallet: string }) {
   const { busy, ready, error, start } = useTelegramLink(wallet);
-  const style = { ...navBtnStyle, fontSize: 10, color: "#6cb6ff", borderColor: "#1a1a1e", textDecoration: "none", display: "inline-block", textAlign: "center" as const, minHeight: 36, lineHeight: "22px", padding: "6px 12px" };
+  const style = { ...navBtnStyle, fontSize: 10, color: "#6cb6ff", borderColor: "#181b20", textDecoration: "none", display: "inline-block", textAlign: "center" as const, minHeight: 36, lineHeight: "22px", padding: "6px 12px" };
   if (ready) return <a href={ready.url} target="_blank" rel="noopener noreferrer" style={style} title="Works once, for 10 minutes">OPEN TELEGRAM <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>;
   return (
     <button type="button" onClick={start} disabled={busy} title={error || "Telegram alerts for this wallet"} style={{ ...style, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>

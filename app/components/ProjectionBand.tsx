@@ -108,7 +108,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
 
   // fill = grow to the parent flex column's height (flex:1 resolves where height:100% doesn't);
   // else a fixed pixel height. Either way the SVG is drawn at the MEASURED height (vh).
-  const box: React.CSSProperties = { width: "100%", background: "#0a0a0b", border: `1px solid ${BORDER}`, borderRadius: 6, position: "relative", overflow: "hidden", ...(fill ? { flex: 1, minHeight: height } : { height }) };
+  const box: React.CSSProperties = { width: "100%", background: "var(--nx-canvas)", border: `1px solid ${BORDER}`, borderRadius: 6, position: "relative", overflow: "hidden", ...(fill ? { flex: 1, minHeight: height } : { height }) };
   const centerMsg: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUTED };
 
   // The measured wrapper ALWAYS mounts (even while loading / failed) so the
@@ -212,7 +212,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
             </svg>
 
             {/* outlook summary — two lines so nothing clips at narrow widths */}
-            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: OUTLOOK_H, zIndex: 3, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "0 10px", borderTop: `1px solid ${BORDER}`, background: "#0f0f11", boxSizing: "border-box", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: OUTLOOK_H, zIndex: 3, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "0 10px", borderTop: `1px solid ${BORDER}`, background: "var(--nx-inset)", boxSizing: "border-box", overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6, fontFamily: UI, fontSize: 11, color: FOG, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {/* The RANGE is the projection, not a point target (Grok): a "→ $83 (+0.3%)"
                     next to a 1.5R contract is a cousin of fake E[R]. The lean names the play's

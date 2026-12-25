@@ -37,7 +37,7 @@ export default function LeakReport() {
   const max = rows[0]?.[1] || 1;
 
   return (
-    <div style={{ marginBottom: 24, background: "#0f0f11", border: "1px solid #232327", borderRadius: 6, padding: "14px 16px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)" }}>
+    <div style={{ marginBottom: 24, background: "#121417", border: "1px solid #232327", borderRadius: 6, padding: "14px 16px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 4 }}>
         <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", color: "#f4f4f5" }}>Where we all leak</span>
         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>
@@ -52,7 +52,7 @@ export default function LeakReport() {
         {rows.map(([key, count]) => (
           <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ flex: "0 0 120px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelOf(key)}</span>
-            <div style={{ flex: "1 1 0", height: 6, background: "#1a1a1e", borderRadius: 3, overflow: "hidden" }}>
+            <div style={{ flex: "1 1 0", height: 6, background: "#181b20", borderRadius: 3, overflow: "hidden" }}>
               <div style={{ width: `${(count / max) * 100}%`, height: "100%", background: "#33333a", borderRadius: 3 }} />
             </div>
             <span style={{ flex: "0 0 28px", textAlign: "right", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#52525b" }}>{count}</span>

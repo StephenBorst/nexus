@@ -8,7 +8,7 @@
 // the card and skew the "N traders" counts. It also reads better as a ticker.
 import { StripHead } from "@/components/ui/StripHead";
 import { useNavigate } from "react-router-dom";
-import { C, MONO } from "@/config/theme";
+import { L as C, MONO } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 
 export type ResolutionEvent = {

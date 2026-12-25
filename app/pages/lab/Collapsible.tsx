@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useIsMobile } from "./useIsMobile";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 // ── Collapsible — progressive disclosure for the Lab ─────────────────────────
 // The engine surfaces the synthesized read up top; the raw/deep boards live behind

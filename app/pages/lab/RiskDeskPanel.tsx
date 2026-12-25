@@ -4,7 +4,7 @@
 // a day, then the totals against the account. Rules app/lib/riskDesk.mjs (tested); read app/hooks/useRiskDesk.ts.
 // Computed in this browser from the SDK; nothing leaves it. Facts, not advice. A coin name opens its drawer.
 import { useAccount } from "@orderly.network/hooks";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useRiskDesk, type RiskPosition, type RiskDesk } from "@/hooks/useRiskDesk";
