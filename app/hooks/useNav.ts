@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { RouteOption } from "@orderly.network/types";
 import { getSymbol } from "@/utils/storage";
+import { firstDesk } from "@/hooks/useTradeDesk";
+import { tradeHref } from "@/lib/bottomNavRules.mjs";
 
 export function useNav() {
   const navigate = useNavigate();
@@ -34,8 +36,7 @@ export function useNav() {
       }
 
       if (option.href === "/") {
-        const symbol = getSymbol();
-        navigate(`/perp/${symbol}${queryString}`);
+        navigate(`${tradeHref(getSymbol(), firstDesk())}${queryString}`);
         return;
       }
 

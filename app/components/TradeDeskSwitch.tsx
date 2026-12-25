@@ -1,5 +1,5 @@
-// Perps | Spot, top right on both desks of the Trade tab (phones and tablets; app/lib/tradeDesk.mjs). At 1024px and up neither
-// piece is drawn: the top bar has Trade and Spot side by side. TradeDeskFirst sets which desk the Trade tab opens on.
+// Perps | Spot, top right on both desks of the Trade tab (phone, tablet, and desktop; app/lib/tradeDesk.mjs).
+// TradeDeskFirst sets which desk the Trade entry opens on (dock tab and desktop nav).
 import { ArrowLeftRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { C, UI } from "@/config/theme";
