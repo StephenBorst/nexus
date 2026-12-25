@@ -707,7 +707,6 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 }
 /* /markets wears Every market's row (borst 2026-12-25): the Lab's canvas, a hairline between coins, mono numbers, no star in a row
    (the left edge is the icon and the ticker). It is Orderly's own table, so this is CSS on its classes. */
-html:has(.nx-markets-shell) { --nx-canvas: #08090b; }
 html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
 .nx-markets-shell .oui-bg-base-9 { background-color: transparent !important; }
 .nx-markets-shell .oui-rounded-2xl.oui-bg-base-9 { border-radius: 0 !important; border-top: 1px solid var(--nx-border); padding-inline: 0 !important; }
@@ -1721,6 +1720,8 @@ html:is(.nx-lab-route, .nx-feed-route) {
   --nx-canvas: #08090b; --nx-surface-alt: #08090b; --nx-surface: #08090b; --nx-inset: #121417; --nx-raised: #181b20;
   --nx-hairline: rgba(255, 255, 255, 0.06);
 }
+/* /markets shares the canvas only: its cards keep their own surface */
+html:has(.nx-markets-shell) { --nx-canvas: #08090b; }
 /* Orderly's page frame is a lighter grey: it showed under the last row on a phone */
 html:is(.nx-lab-route, .nx-feed-route) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
 html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian, .nx-obsidian-card) { background: var(--nx-canvas); border-color: rgba(255, 255, 255, 0.10); box-shadow: none; }
