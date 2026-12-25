@@ -61,12 +61,17 @@ export const MARKET_SORTS = Object.freeze([
   Object.freeze({ id: "coin", label: "Name" }),
 ]);
 
-/** The sort this device last picked on Every market. The chip is never kept: a two-row list moves what is
- *  under it as it loads (up to 0.108 of layout shift, measured 2026-12-25), and a filter left on hides coins the next day. */
+/** The sort and filter this device last picked on Every market. When a filter is active, the list holds vertical space
+ *  through load so a short filtered result cannot move what sits under it (CLS). */
 export const SORT_KEY = "nx_market_sort_v1";
+export const FILTER_KEY = "nx_market_filter_v1";
 /** @returns {{ col: string, dir: string } | null} null = nothing kept, or something unknown: the table opens as it always did */
 export function parseSort(raw) {
   let v = null;
   try { v = JSON.parse(raw); } catch { /* nothing kept */ }
   return MARKET_SORTS.some((s) => s.id === v?.col) && ["asc", "desc"].includes(v?.dir) ? { col: v.col, dir: v.dir } : null;
+}
+/** @returns {string | null} null = nothing kept, or an unknown chip: the table opens on All */
+export function parseFilter(raw) {
+  return MARKET_FILTERS.some((f) => f.id === raw) ? raw : null;
 }

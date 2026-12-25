@@ -2,11 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { RANGE_NOTE, swipeCloses } from "./crowdBoard.mjs";
+import { RANGE_NOTE, swipeCloses, swipeCoinStep } from "./crowdBoard.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const board = strip(read("../pages/lab/MarketTable.tsx")), wired = strip(read("../pages/lab/CoinSheet.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx"));
+const board = strip(read("../pages/lab/MarketTable.tsx")), wired = strip(read("../pages/lab/CoinSheet.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx")), markets = strip(read("../pages/markets/Index.tsx"));
 
 test("a tap opens the sheet on a phone and on a desktop; a shared link opens its coin once", () => {
   assert.match(board, /aria-haspopup="dialog" aria-label=\{`Open \$\{r\.coin\}`\} onClick=\{\(\) => setOpen\(r\.coin\)\}/, "the row is the button, on every width");
@@ -62,4 +62,18 @@ test("it closes by ×, Esc, a tap outside or a pull down; a small nudge doesn't 
   assert.equal(swipeCloses(40, 600), false, "a slow nudge springs back");
   assert.equal(swipeCloses(-200, 60), false, "up never closes");
   assert.equal(swipeCloses(10, 5), false);
+});
+
+test("swiping sideways steps to the next or previous coin without stealing vertical scroll", () => {
+  assert.equal(swipeCoinStep(-90, 10, 400), 1, "left goes next");
+  assert.equal(swipeCoinStep(90, 10, 400), -1, "right goes previous");
+  assert.equal(swipeCoinStep(-36, 4, 60), 1, "quick left flick");
+  assert.equal(swipeCoinStep(36, 4, 60), -1, "quick right flick");
+  assert.equal(swipeCoinStep(-40, 5, 400), 0, "slow nudge stays");
+  assert.equal(swipeCoinStep(-90, 120, 200), 0, "vertical scroll wins");
+  assert.equal(swipeCoinStep(80, 70, 200), 0, "diagonal scroll stays");
+  assert.match(wired, /onStep=\{onStep\}/);
+  assert.match(sheet, /swipeCoinStep\(/);
+  assert.match(board, /<CoinSheet row=\{picked\}[\s\S]*?onStep=/, "stays mounted across swipes");
+  assert.match(markets, /<CoinSheet row=\{row\}[\s\S]*?onStep=/, "stays mounted across swipes on /markets");
 });
