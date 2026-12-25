@@ -116,7 +116,7 @@ export function watchlistForCopilot(watch, reply) {
 // a mark through the entry is a fill only once the grader says so (the route's own note).
 export const CALL_STATE_WORDS = Object.freeze({
   WORKING: "waiting for the entry to trade",
-  OPEN: "live (the entry traded)",
+  OPEN: "live (price reached the entry)",
   RUNNER: "split call, first target hit, second half running",
   UNCHECKED: "posted, not checked against price yet",
   INVALID: "can never be settled (levels on the wrong side); stays published, counts nowhere",

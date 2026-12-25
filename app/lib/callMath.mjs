@@ -122,10 +122,10 @@ export const EXPIRED = "EXPIRED";
 export const EXPIRE_TIME = "TIME";
 export const EXPIRE_STOP_FIRST = "STOP_FIRST";
 
-/** "EXPIRED · not filled in 12h" / "VOID · stop traded before the entry". null when not expired. */
+/** "EXPIRED · not filled in 12h" / "VOID · stop reached before the entry". null when not expired. */
 export function expiredLabel(t) {
   if (t?.fillState !== EXPIRED) return null;
-  if (t?.expiredReason === EXPIRE_STOP_FIRST) return "VOID · stop traded before the entry";
+  if (t?.expiredReason === EXPIRE_STOP_FIRST) return "VOID · stop reached before the entry";
   const h = Number(t?.fillWithinH);
   return Number.isInteger(h) && h > 0 ? `EXPIRED · not filled in ${h}h` : "EXPIRED · not filled";
 }

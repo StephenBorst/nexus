@@ -189,7 +189,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               {/* No position: a hollow track, nothing filled, no marker. */}
               <div style={{ height: 4, border: `1px dashed ${C.borderStrong}`, borderRadius: 2, boxSizing: "border-box" }} />
               <div style={{ marginTop: 2, fontSize: 8, color: C.text.faint, fontFamily: MONO }}>
-                {mark != null ? workingLine(t, mark) : "no position until price trades the entry"}
+                {mark != null ? workingLine(t, mark) : "no position until price reaches the entry"}
               </div>
             </div>
           );
@@ -198,7 +198,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
 
       {/* The distinction that keeps this honest. */}
       <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 10, lineHeight: 1.5 }}>
-        unresolved — live mark vs the posted levels, only for calls whose entry has traded. only first touch of TP or SL settles a call.
+        unresolved — live mark vs the posted levels, only for calls whose entry was reached. only first touch of TP or SL settles a call.
       </div>
     </div>
   );

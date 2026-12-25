@@ -244,7 +244,7 @@ export function rawLines(r, unread = []) {
   ];
 }
 
-const TAPE_WORD = Object.freeze({ ON_TAPE: "on tape", NEAR: "near tape", OFF: "off tape", NO_TRADES: "no trades that minute", NO_DATA: "no data", AVERAGED: "averaged", PENDING: "tape pending" });
+const TAPE_WORD = Object.freeze({ ON_TAPE: "on tape", NEAR: "near tape", OFF: "off tape", NO_TRADES: "no price bar that minute", NO_DATA: "no data", AVERAGED: "averaged", PENDING: "tape pending" });
 
 function inspectFor(coin, { tRow, unread, per, paperRuns, nameOf, now, runsRead }) {
   const runs = (per[coin] || []).map((e) => ({

@@ -804,7 +804,7 @@ export const TOOLS: ToolDef[] = [
           graded: t.gradedOutcome === "WIN" || t.gradedOutcome === "LOSS" ? { outcome: t.gradedOutcome, r: t.gradedR ?? null } : null,
           fill: t.fillState ?? null,
         })),
-        note: "graded_record is from public price: calls settled from public price, a WIN pays the call's planned R from its levels. Never quote the hit rate without the average R beside it. graded_record null or 0 closed calls = no record yet; say so. fill WORKING = the entry hasn't traded, so there is no position yet. Calls carry no position size: never state a dollar P&L for them.",
+        note: "graded_record is from public price: calls settled from public price, a WIN pays the call's planned R from its levels. Never quote the hit rate without the average R beside it. graded_record null or 0 closed calls = no record yet; say so. fill WORKING = price hasn't reached the entry, so there is no position yet. Calls carry no position size: never state a dollar P&L for them.",
       });
     },
   },

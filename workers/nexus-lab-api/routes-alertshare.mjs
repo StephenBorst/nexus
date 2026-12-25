@@ -2,7 +2,7 @@
 //   GET /share/alert?c=BTC&l=60000&d=above&t=<ms>   → crawler page (OG/Twitter meta + the card), forwards humans to the coin
 //   GET /og/alert(.png)?same                         → the card (PNG; SVG without .png)
 // The link carries numbers anyone could edit, so the card trusts none of them: it reads Orderly's public 1-minute bars
-// around `t` itself and draws "traded above $60,000" ONLY if a bar there did (priceAlerts.mjs verifyCross). Otherwise
+// around `t` itself and draws "moved above $60,000" ONLY if a bar there did (priceAlerts.mjs verifyCross). Otherwise
 // it says the cross isn't on the tape. The chart = 15-minute closes from 18h before to 6h after, the level as a line,
 // the crossing minute as a dot. Bone on black, no green/red (a level is not money). A verified result is immutable,
 // so it's kept in KV (`palert:share:*`) and the PNG in the edge cache. Public, read-only.
@@ -31,11 +31,11 @@ export function alertCard(share, check, series) {
   if (!share) return { ok: false, title: "Not a valid alert link.", sub: "Nothing to check.", series: [] };
   const word = share.dir === "above" ? "above" : "below";
   if (check?.ok) {
-    return { ok: true, title: `${share.coin} traded ${word} ${money(share.level)}`,
+    return { ok: true, title: `${share.coin} moved ${word} ${money(share.level)}`,
       sub: `${when(share.t)} · ${share.dir === "above" ? "high" : "low"} ${money(check.px)}`, series: series || [], share };
   }
   if (check?.why === "not_traded") {
-    return { ok: false, title: `${share.coin} didn’t trade ${word} ${money(share.level)} then`, sub: `Orderly’s 1-minute bars at ${when(share.t)} don’t show it.`, series: series || [], share };
+    return { ok: false, title: `${share.coin} didn’t move ${word} ${money(share.level)} then`, sub: `Orderly’s 1-minute bars at ${when(share.t)} don’t show it.`, series: series || [], share };
   }
   return { ok: false, title: `Couldn’t check ${share.coin} right now`, sub: "Orderly’s bars didn’t load. Try the link again later.", series: [], share };
 }

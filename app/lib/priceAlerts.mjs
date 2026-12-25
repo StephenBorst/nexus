@@ -1,12 +1,12 @@
-// ── Price alerts: a level you set on a coin, fired once when price trades through it (borst 2026-11-23) ────────────
+// ── Price alerts: a level you set on a coin, fired once when a 1-minute bar reaches it (borst 2026-11-23) ────────────
 // "Alerts like Definitive's, but ours": you pick a coin and a level; the */5 cron reads the coin's 1-MINUTE highs and
 // lows since its last look (lab-api priceWatch.mjs), so a wick that crossed and came back inside 5 minutes still
 // counts. It fires once, then sits in your list as fired (with the minute and the price that crossed). Delivery: the
 // in-app list always; the phone and Telegram each behind their own switch per alert (borst: "all three", a switch
 // each). Share is a button, never automatic (your levels say where your positions are): the card is drawn by the
-// server from Orderly's public bars, so a shared card can't show a cross that didn't trade (`verifyCross`).
+// server from Orderly's public bars, so a shared card can't show a cross the bars don't (`verifyCross`).
 //
-// Pure + tested (priceAlerts.test.mjs). Facts only: a level you chose was traded. No direction, no advice, no grade.
+// Pure + tested (priceAlerts.test.mjs). Facts only: price moved to a level you chose (a bar can move with no trades in it, so never "traded"). No direction, no advice, no grade.
 import { marketCoin } from "./marketRead.mjs";
 
 export const PRICE_ALERTS_MAX = 20;        // armed alerts per wallet
@@ -77,11 +77,11 @@ const money = (n) => {
 };
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
 
-/** "BTC traded above $60,000 at 06:42 UTC (high $60,130)." */
+/** "BTC moved above $60,000 at 06:42 UTC (high $60,130)." */
 export function alertMessage(a, hit) {
   const px = hit?.px ?? a?.firedPx, at = hit?.at ?? a?.firedAt;
   const word = a.dir === "above" ? "above" : "below";
-  return `${a.coin} traded ${word} ${money(a.level)} at ${hhmm(at)} UTC (${a.dir === "above" ? "high" : "low"} ${money(px)}).`;
+  return `${a.coin} moved ${word} ${money(a.level)} at ${hhmm(at)} UTC (${a.dir === "above" ? "high" : "low"} ${money(px)}).`;
 }
 
 /** The share link: the server re-reads Orderly's bars for these numbers before it draws anything. */
@@ -90,7 +90,7 @@ export function alertShareUrl(a, og = "https://og.nexustradinglabs.com") {
   return `${og}/share/alert?${q.toString()}`;
 }
 export function alertShareText(a) {
-  return `${a.coin} traded ${a.dir === "above" ? "above" : "below"} ${money(a.level)} at ${hhmm(a.firedAt)} UTC. Checked against Orderly’s public 1-minute bars.`;
+  return `${a.coin} moved ${a.dir === "above" ? "above" : "below"} ${money(a.level)} at ${hhmm(a.firedAt)} UTC. Checked against Orderly’s public 1-minute bars.`;
 }
 
 /** Parse a share link's query. null = malformed (the card then says so, never draws a guess). */

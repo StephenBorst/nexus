@@ -167,7 +167,7 @@ export function ticketView(o) {
     { label: "Entry", value: tickPrice(levels.entry, tick), note: "market order at the mark" },
     { label: "Stop", value: tickPrice(levels.stop, tick), note: `${pctAway(levels.entry, levels.stop)} away · 1.2× the 4h ATR` },
     { label: "Target", value: tickPrice(levels.target, tick), note: `${pctAway(levels.entry, levels.target)} away · ${R_CONTRACT.rMultiple}R` },
-    { label: "Time stop", value: `${TIME_STOP_H}h`, note: "settled then if neither level trades" },
+    { label: "Time stop", value: `${TIME_STOP_H}h`, note: "settled then if price reaches neither level" },
   ] : [];
   const sizeRows = size?.ok ? [
     { label: "Size", value: `${size.qty} ${coin}` },

@@ -359,7 +359,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
                   ))}
                 </div>
               ) : (
-                <div style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 7 }}>No plan defects found. It counts once price trades at your entry, then first touch of target vs stop.</div>
+                <div style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 7 }}>No plan defects found. It counts once a 1-minute bar reaches your entry, then first touch of target vs stop.</div>
               )}
             </div>
           )}

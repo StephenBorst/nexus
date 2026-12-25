@@ -262,5 +262,5 @@ export function ticketCall({ symbol, side, entry, stop, target, qty, leverage, n
 export function timeStopLine(postedAt) {
   const at = new Date(Math.floor(Number(postedAt) / 3_600_000) * 3_600_000 + (TIME_STOP_H + 1) * 3_600_000);
   const when = at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
-  return `Orderly has no time stop. If neither level trades, the call is settled at ${when} UTC (hour ${TIME_STOP_H}’s close); the position stays open until you close it.`;
+  return `Orderly has no time stop. If price reaches neither level, the call is settled at ${when} UTC (hour ${TIME_STOP_H}’s close); the position stays open until you close it.`;
 }

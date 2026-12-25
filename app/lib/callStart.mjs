@@ -104,7 +104,7 @@ export function prePostFacts({ direction, entry, stop, atrPct = null, mark = nul
     else {
       const long = direction !== "SHORT";
       const kind = (long && d > 0) || (!long && d < 0) ? "a breakout entry" : "a resting limit";
-      out.push({ key: "fill", text: `Entry is ${Math.abs(d).toFixed(2)}% ${d > 0 ? "above" : "below"} the mark, ${kind}: it counts only once price trades there.`, watch: false });
+      out.push({ key: "fill", text: `Entry is ${Math.abs(d).toFixed(2)}% ${d > 0 ? "above" : "below"} the mark, ${kind}: it counts only once price reaches it.`, watch: false });
     }
   }
 

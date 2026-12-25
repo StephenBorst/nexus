@@ -2496,7 +2496,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   setting an alert is the opt-in) AND the alert's own `channels.phone` (`appendNotification` opts `push:false`), Telegram
   behind `channels.telegram`. **Share** = a button on a fired row (X intent + copy link), never automatic:
   `GET /share/alert?c=&l=&d=&t=` + `/og/alert(.png)` (`routes-alertshare.mjs`) re-read Orderly's 1-minute bars at `t`
-  and draw "traded above $X" ONLY if a bar there did (`verifyCross`; an edited link = "didn't trade … then", NOT
+  and draw "moved above $X" ONLY if a bar there did (`verifyCross`; an edited link = "didn't move … then", NOT
   VERIFIED); 15-minute closes 18h before → 6h after, the level as a dashed line, the minute as a ring; bone, no
   green/red; a verified check is kept in KV (`palert:share:*`). Facts only: no direction, no advice. The fired alert
   also lands in the bell's **Yours** tab (below).
