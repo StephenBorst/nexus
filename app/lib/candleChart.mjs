@@ -38,12 +38,26 @@ export function candleUrl(symbol, tf, now) {
 /** A reply worth keeping: Orderly's bars, or its "no data" for a market with none. */
 export const candlesOk = (b) => !!b && (b.s === "no_data" || (b.s === "ok" && Array.isArray(b.t) && Array.isArray(b.c)));
 
-/** The bars of a reply, oldest first; null = unread. */
+/**
+ * The bars of a reply, oldest first; null = unread. `v` = what traded in the bar, in coins; null = Orderly didn't say (never 0).
+ * The volume is put on here: fourHourBars.mjs is shared with the graders and carries prices only.
+ */
 export function barsFrom(body, tf) {
   if (!candlesOk(body)) return null;
   let bars;
   try { bars = dedupeBars(hourlyBarsFromTv(body)); } catch { return null; }
-  return (tf.id === "4h" ? fourHourBars(bars) : bars).slice(-MAX_BARS);
+  const traded = new Map();
+  (Array.isArray(body.v) ? body.t : []).forEach((s, i) => { const v = body.v[i] == null || body.v[i] === "" ? NaN : Number(body.v[i]); if (v >= 0) traded.set(Number(s) * 1000, v); });
+  const sum = (ts) => { const got = ts.map((t) => traded.get(t)).filter((v) => v != null); return got.length ? got.reduce((a, b) => a + b, 0) : null; };
+  const four = tf.id === "4h";
+  return (four ? fourHourBars(bars) : bars).slice(-MAX_BARS).map((b) => ({ ...b, v: sum(four ? [0, 1, 2, 3].map((h) => b.t + h * HOUR) : [b.t]) }));
+}
+
+/** "1.24M" / "38.2K" / "412" / "0.031": an amount of coins, short. */
+export function coins(v) {
+  if (v == null) return "—";
+  for (const [n, s] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) if (v >= n) return `${Number((v / n).toPrecision(3))}${s}`;
+  return String(Number(v.toPrecision(3)));
 }
 
 /** 1 / 2 / 2.5 / 5 × 10^k: the smallest round step that gives at most `max` lines across `span`. */
@@ -57,6 +71,8 @@ const LABEL_GAP = 62;
 /** Your levels (chartLines.mjs) may stretch the price range this far past the candles' own; one further out waits at the edge. */
 export const LINE_STRETCH = 1.8;
 const TAG_GAP = 15;
+/** The volume bars' share of the plot, along its bottom, behind the candles: a backdrop, so the price range never shrinks for it. */
+export const VOL_SHARE = 0.18;
 const plain = (p, tick) => tickPrice(p, tick).slice(1); // the axis carries no $ signs
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -108,6 +124,13 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
     const cx = x(i), top = y(Math.max(b.o, b.c)), bot = Math.max(y(Math.min(b.o, b.c)), top + 1);
     path[b.c >= b.o ? "up" : "down"] += `M${cx} ${y(b.h)}V${top}M${cx} ${bot}V${y(b.l)}M${r1(cx - half)} ${top}h${half * 2}V${bot}h${-half * 2}z`;
   });
+  const most = Math.max(0, ...shown.map((b) => b.v ?? 0));
+  let volume = "";
+  if (most > 0) shown.forEach((b, i) => {
+    if (!(b.v > 0)) return;
+    const h = Math.max(1, r1((b.v / most) * plotH * VOL_SHARE));
+    volume += `M${r1(x(i) - half)} ${r1(plotH)}h${half * 2}v${-h}h${-half * 2}z`;
+  });
   const step = niceStep(hi - lo, height >= 300 ? 7 : 5), dp = Math.min(decimalsOf(step), tick > 0 ? decimalsOf(tick) : 8);
   const prices = [];
   for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
@@ -120,14 +143,14 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   const off = tf.step < 4 * HOUR ? zoneOffsetMs(shown.at(-1).t, zone) : 0;
   const times = shown.flatMap((b, i) => ((b.t + off) % everyMs === 0 && x(i) > 18 && x(i) < plotW - 14 ? [{ x: x(i), label: timeLabel(b.t, tf, zone) }] : []));
   return {
-    width, height, plotW: r1(plotW), plotH: r1(plotH), up: path.up, down: path.down, prices, times,
+    width, height, plotW: r1(plotW), plotH: r1(plotH), up: path.up, down: path.down, volume, prices, times,
     mark: m == null ? null : { y: y(m), label: tag },
     lines: placeTags(lines.map((l) => {
       const off = l.price > hi ? "↑" : l.price < lo ? "↓" : "";
       const label = `${l.label} ${plain(l.price, tick)}${off && ` ${off}`}`;
       return { kind: l.kind, label, y: off ? null : y(l.price), at: off === "↑" ? 0 : off ? plotH : y(l.price), w: Math.ceil(label.length * 6.1 + 10) };
     }), plotH),
-    bars: shown.map((b, i) => ({ ...b, x: x(i) })),
+    bars: shown.map((b, i) => ({ ...b, x: x(i), y: y(b.c) })),
   };
 }
 
@@ -149,8 +172,8 @@ export function barAt(layout, px) {
   return layout.bars.reduce((best, b, i) => (Math.abs(b.x - px) < Math.abs(layout.bars[best].x - px) ? i : best), 0);
 }
 
-/** What a picked candle says, three short lines. `up` null = it closed where it opened. */
-export function readout(bar, tick, tf, zone) {
+/** What a picked candle says: when, its move, O / H / L / C and what traded (in coins). `up` null = it closed where it opened. */
+export function readout(bar, tick, tf, zone, coin = "") {
   if (!bar) return null;
   const at = (o) => new Intl.DateTimeFormat("en-US", { timeZone: tf.step < 4 * HOUR ? zone : "UTC", ...o }).format(bar.t);
   const when = tf.step >= DAY ? at({ month: "short", day: "numeric" }) : at({ month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -158,6 +181,7 @@ export function readout(bar, tick, tf, zone) {
   return {
     when, change: `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`, up: pct === 0 ? null : pct > 0,
     prices: `O ${plain(bar.o, tick)}  H ${plain(bar.h, tick)}\nL ${plain(bar.l, tick)}  C ${plain(bar.c, tick)}`,
+    traded: `Vol ${coins(bar.v)}${bar.v == null || !coin ? "" : ` ${coin}`}`,
   };
 }
 

@@ -17,6 +17,8 @@ const base = {
   mark: 3000, infos, accountInfo, collateral: 500, positions: [], slippage: 1, waiting: null,
 };
 const tk = (o = {}) => T.simpleTicket({ ...base, ...o });
+/** The ticket's facts on one line: "Avail … · Margin … · Est. liq … · Fee …". */
+const say = (t) => t.facts.map((f) => `${f.label} ${f.value}`).join(" · ");
 const held = (qty, o = {}) => ({ symbol: ETH, position_qty: qty, mark_price: 3000, average_open_price: 3000, mmr: 0.006, leverage: 5, margin_mode: "CROSS", pending_long_qty: 0, pending_short_qty: 0, ...o });
 
 test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", () => {
@@ -26,8 +28,7 @@ test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", (
   assert.equal(T.confirmLabel(t.plan), "Confirm Long ETH · $250");
   assert.equal(t.plan.qty, 0.0833, "snapped DOWN to the market's step, never over what was typed");
   assert.equal(t.qtyText, "0.0833 ETH");
-  assert.equal(t.marginText, "Uses $49.98 margin at 5×");
-  assert.match(t.est, /^Est\. liquidation (none|\$[\d,.]+) · Fee \$0\.12$/);
+  assert.match(say(t), /^Avail — · Margin \$49\.98 · Est\. liq (none|\$[\d,.]+) · Fee \$0\.12$/);
   assert.equal(t.how, "Fills now at the market price, up to 1% slippage.");
   assert.deepEqual([t.plan.setLeverage, t.plan.slippagePct], [false, 1]);
   assert.equal(T.confirmLabel(tk({ side: "SHORT", sizeText: "42.5" }).plan), "Confirm Short ETH · $42.30", "cents under $100, and always what will really be sent");
@@ -53,7 +54,7 @@ test("nothing to trade with: a deposit is the button; on a linked phone, or with
 
 test("a size too big to open has no liquidation price, and its margin is what it would need", () => {
   const t = tk({ sizeText: "99999" });
-  assert.match(t.est, /^Est\. liquidation — · Fee/); assert.match(t.marginText, /^Needs \$/);
+  assert.match(say(t), / · Needs \$[\d,.]+ · Est\. liq — · Fee \$/);
 });
 
 test("waitingFor: a stopped price, an unread account and a dead account socket are three different waits", () => {
@@ -119,7 +120,7 @@ test("typed leverage: any whole number the market takes, its range beside the bo
   assert.deepEqual([own.box.shown, own.box.maxText, own.box.range, own.box.note, own.lev], ["5", "max 100×", "1 to 100×", null, 5], "untouched: the account's own");
   assert.equal(at(null, { currentLeverage: 25 }).box.shown, "25", "one that has no pill still shows");
   assert.deepEqual([at("37").box.shown, at("37").box.note, at("37").lev, at("37").t.plan.setLeverage], ["37", null, 37, true]);
-  assert.equal(at("37").t.marginText.endsWith("at 37×"), true);
+  assert.match(say(at("37").t), /Margin \$6\.75/, "the margin is at the leverage typed");
   const over = at("250");
   assert.deepEqual([over.box.shown, over.lev, over.box.note], ["100", 100, "ETH goes up to 100×, so it’s set to 100×."]);
   assert.equal(at("1005").lev, 100, "a digit added to a full box changes nothing");
@@ -149,21 +150,23 @@ test("the leverage box is never rewritten while it is being typed in: 25 after a
 
 test("funding: this order's own, a day, with the side that pays; what it can't work out is a dash", () => {
   const funding = { rate: 0.0001, periodH: 8 }; // 3 × 0.01% of $249.90 = 7 cents
-  assert.equal(tk({ funding }).funding, "Funding: you pay about $0.07 a day");
-  assert.equal(tk({ funding, side: "SHORT" }).funding, "Funding: you earn about $0.07 a day");
-  assert.equal(tk({ funding: null }).funding, "Funding —");
-    assert.equal(tk({ funding, sizeText: "99999" }).funding, "Funding —", "it can't be opened");
+  assert.equal(tk({ funding }).note, "Funding: you pay about $0.07 a day");
+  assert.equal(tk({ funding, side: "SHORT" }).note, "Funding: you earn about $0.07 a day");
+  assert.equal(tk({ funding: null }).note, "Funding —");
+  assert.equal(tk({ funding, sizeText: "99999" }).note, "Funding —", "it can't be opened");
   const p = [held(0.2)];
-  assert.equal(tk({ funding, side: "SHORT", positions: p }).funding, "Funding: none, this order only closes");
-  assert.equal(tk({ funding, side: "SHORT", sizeText: "900", positions: p }).funding, "Funding: you earn about $0.09 a day", "only the $300 it opens the other way");
+  assert.equal(tk({ funding, side: "SHORT", positions: p }).note, "Closes $250 of your ETH long", "an order that only closes costs no funding");
 });
 
 test("an order against your position says it closes, not what margin it uses, and can't carry its own TP / SL", () => {
   const p = [held(0.2)]; // $600 long
   const part = tk({ side: "SHORT", positions: p });
-  assert.equal(part.marginText, "Closes $250 of your ETH long");
+  assert.equal(part.note, "Closes $250 of your ETH long");
+  assert.match(say(part), /Margin \$0\.00/);
   assert.equal(part.plan.opposite, true);
-  assert.match(tk({ side: "SHORT", sizeText: "900", positions: p }).marginText, /^Closes your ETH long, then uses \$[\d.]+ at 5×$/);
+  const flip = tk({ side: "SHORT", sizeText: "900", positions: p });
+  assert.equal(flip.note, "Closes your ETH long, then opens a short");
+  assert.match(say(flip), /Margin \$(59|60)\.\d\d/, "only what it opens the other way");
   const exits = tk({ side: "SHORT", positions: p, slText: "3100" });
   assert.equal(exits.plan, null);
   assert.match(exits.why, /closes your ETH long/);
@@ -174,10 +177,10 @@ test("limit: snapped never worse than typed, held to Orderly's band, and it says
   assert.equal(buy.plan.price, 2950.12);
   assert.equal(tk({ type: "LIMIT", side: "SHORT", priceText: "3050.121" }).plan.price, 3050.13);
   assert.equal(buy.how, "Rests on Orderly until ETH trades at $2,950.12.");
-  assert.match(buy.est, /Fee \$0\.05$/, "a resting order pays the maker rate");
+  assert.match(say(buy), /Fee \$0\.05$/, "a resting order pays the maker rate");
   const now = tk({ type: "LIMIT", priceText: "3010" });
   assert.equal(now.how, "Fills now: your price is above the market.");
-  assert.match(now.est, /Fee \$0\.12$/, "one that crosses pays the taker rate");
+  assert.match(say(now), /Fee \$0\.12$/, "one that crosses pays the taker rate");
   for (const px of ["3000", "3001", "2999"]) assert.equal(tk({ type: "LIMIT", priceText: px }).how, "Right at the market: it can fill now or rest.", px);
   assert.match(tk({ type: "LIMIT", priceText: "3100" }).why, /up to \$3,028\.20 right now/);
   assert.match(tk({ type: "LIMIT", side: "SHORT", priceText: "2900" }).why, /sell from \$2,971\.80 right now/);
@@ -194,11 +197,11 @@ test("TP / SL: the right side of the entry, the money each would make or lose, a
   assert.match(tk({ slText: "3100" }).label, /Stop loss is on the wrong side/);
   assert.equal(tk({ type: "LIMIT", priceText: "2950", slText: "2960" }).ready, false, "measured from the limit price, not today's");
   const big = { pct: 100, sizeText: "", leverageText: "10" };
-  const liq = Number(tk(big).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  const liq = Number(say(tk(big)).match(/liq \$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.ok(liq > 2600 && liq < 3000);
   assert.match(tk({ ...big, slText: String(liq - 5) }).label, /past liquidation/);
   assert.equal(tk({ ...big, slText: String(liq + 5) }).ready, true);
-  const bigS = { ...big, side: "SHORT" }, liqS = Number(tk(bigS).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  const bigS = { ...big, side: "SHORT" }, liqS = Number(say(tk(bigS)).match(/liq \$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.match(tk({ ...bigS, slText: String(liqS + 5) }).label, /past liquidation/);
 });
 
@@ -249,48 +252,43 @@ test("Mid: halfway between the live bid and ask, never rounded across the spread
   assert.doesNotMatch(hook, /useOrderbookStream|useOrderEntry/, "either would write into the page's own order form");
 });
 
-test("Free: what the account has open, only once it is read", () => {
-  assert.equal(tk({ free: 1234.56 }).freeText, "Free $1,235");
-  assert.equal(tk({ free: 42.5 }).freeText, "Free $42.50");
-  assert.equal(tk({ free: 0 }).freeText, "Free $0.00");
-  assert.equal(tk({ free: null }).freeText, null);
-  assert.equal(tk({ free: 500, preview: true }).freeText, null);
+test("Avail: what the account has open, only once it is read; a preview has none", () => {
+  const avail = (o) => tk(o).facts.find((f) => f.label === "Avail")?.value;
+  assert.deepEqual([1234.56, 42.5, 0, null].map((free) => avail({ free })), ["$1,235", "$42.50", "$0.00", "—"]);
+  assert.equal(say(tk({ sizeText: "", free: 500 })), "Avail $500 · Margin — · Est. liq — · Fee —", "the same four rows before a size, so the button under them stays put");
+  assert.equal(avail({ free: 500, preview: true }), undefined);
 });
 
 test("before a wallet connects: 2× and a typed size give real numbers, and there is never an order behind them", () => {
   const none = { preview: true, currentLeverage: null, collateral: null, positions: null, accountInfo: null, funding: { rate: 0.0001, periodH: 8 } };
   const pv = (o = {}) => tk({ ...none, ...o });
   const t = pv({ sizeText: "1000" });
-  assert.deepEqual([t.leverage, t.leverageBox.shown, t.marginText], [2, "2", "Uses $499.95 margin at 2×"]);
-  const liq = (x) => Number(x.est.match(/liquidation \$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  assert.deepEqual([t.leverage, t.leverageBox.shown, t.facts[0]], [2, "2", { label: "Margin", value: "$499.95" }]);
+  const liq = (x) => Number(say(x).match(/liq \$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.ok(liq(t) > 1500 && liq(t) < 1520, "a 2× long goes about halfway down");
   assert.ok(liq(pv({ sizeText: "1000", side: "SHORT" })) > 4460);
   assert.ok(liq(pv({ sizeText: "1000", leverageText: "10" })) > 2700, "more leverage, closer");
-  assert.match(t.est, /Fee about \$0\.30$/);
-  assert.equal(t.funding, "Funding: you pay about $0.30 a day (0.03%/d)");
+  assert.match(say(t), /Fee about \$0\.30$/);
+  assert.equal(t.note, "Funding: you pay about $0.30 a day");
   assert.equal(t.how, "Preview: 0.03% fee, only this margin in the account.");
   const blank = pv({ sizeText: "" });
-  assert.deepEqual(blank.summary, ["Funding: you pay 0.03%/d right now"]);
-  assert.equal(pv({ sizeText: "", side: "SHORT" }).funding, "Funding: you earn 0.03%/d right now");
+  assert.deepEqual([blank.facts, blank.note], [[], null], "no size: nothing to say yet, the market's rate is under the chart");
   assert.equal(pv({ sizeText: "5" }).how, "Minimum is $10.00");
   const ex = pv({ sizeText: "1000", tpPct: 5, slPct: 2 });
   assert.deepEqual([ex.tp.tone, ex.sl.tone, ex.slShown], ["up", "down", "2940.00"]);
   for (const x of [t, blank, ex, pv({ type: "LIMIT", priceText: "2900" }), pv({ pct: 50 })]) assert.deepEqual([x.plan, x.ready, x.deposit, x.pro, x.maxText], [null, false, false, false, null]);
-  assert.match(pv({ infos: {}, sizeText: "1000" }).est, /liquidation — · Fee —/, "unread is still a dash");
-  assert.equal(pv({ funding: null }).funding, "Funding —");
-  
+  assert.deepEqual([pv({ infos: {}, sizeText: "1000" }).facts, pv({ infos: {}, sizeText: "1000" }).how], [[], "Reading ETH’s order rules…"], "unread: no number, and why");
+  assert.equal(pv({ funding: null }).note, "Funding —");
 });
 
-test("the lines above the button: only the market's rate before a size, two whole lines with one, never a dash on its own", () => {
-  const funding = { rate: 0.0001, periodH: 8 };
-  assert.deepEqual(tk({ sizeText: "", funding }).summary, ["Funding: you pay 0.03%/d right now"]);
-  assert.deepEqual(tk({ sizeText: "", funding, side: "SHORT" }).summary, ["Funding: you earn 0.03%/d right now"]);
-  assert.deepEqual(tk({ sizeText: "", funding: null }).summary, [], "nothing read, nothing printed");
-  const two = tk({ funding }).summary;
-  assert.equal(two.length, 2); assert.match(two[0], /^Est\. liquidation .+ · Fee \$0\.12$/); assert.equal(two[1], "Funding: you pay about $0.07 a day");
-  for (const o of [{ funding: null }, { funding, sizeText: "99999" }]) { const l = tk(o).summary; assert.equal(l.length, 1); assert.match(l[0], /^Est\. liquidation .+ · Fee .+ · Funding —$/); }
-  const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
-  assert.ok(ui.indexOf('label="Size"') < ui.indexOf("nx-ticket-split") && ui.indexOf("nx-ticket-split") < ui.indexOf("SIZE_PCTS.map"), "the size's own words sit right under its box");
+test("the ticket's words: Size (USD) with no second $, one facts block above the button, % chips off with nothing to trade", () => {
+  const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8"), css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(ui, /label="Size \(USD\)" unit=\{null\}/);
+  assert.doesNotMatch(ui, /Size is the position/);
+  assert.ok(ui.indexOf("SIZE_PCTS.map") < ui.indexOf("t.facts.map") && ui.indexOf("t.facts.map") < ui.indexOf("<AuthGuard "));
+  assert.match(ui, /disabled=\{!t\.maxText\}/);
+  assert.match(css, /\.nx-ticket-levname \{ white-space: nowrap; \}/, "Leverage and its max on one line");
+  assert.match(css, /\.nx-ticket-said \{ [^}]*min-height: 56px/, "what happened takes the facts' place at the same height");
   assert.match(ui, /asking && \{ color: TONE\[asking\.plan\.side === "LONG" \? "up" : "down"\] \}/, "the confirm step wears the side's colour");
 });
 

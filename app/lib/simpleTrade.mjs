@@ -3,7 +3,7 @@
 // Pure, tested (simpleTrade.test.mjs).
 
 import { coinLabel } from "./ticker.mjs";
-import { fundingLine } from "./fundingLine.mjs";
+import { fundingLine, fundingStat } from "./fundingLine.mjs";
 import { tickPrice } from "./tickPrice.mjs";
 import { profitCard, stopCard, trailCard } from "./simpleStop.mjs";
 import { positionRisk, positionFlags, usd } from "./riskDesk.mjs";
@@ -34,6 +34,22 @@ export function change24h(row) {
   if (!(o > 0) || !(c > 0)) return { text: "—", tone: "flat" };
   const p = Math.round((c / o - 1) * 10_000) / 100;
   return { text: signed(p, `${Math.abs(p).toFixed(2)}%`), tone: tone(p) };
+}
+
+/** "$4.51M" / "$812K" / "$950". */
+export function money(v) {
+  if (!(num(v) >= 0) || num(v) == null) return "—";
+  for (const [n, s] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) if (num(v) >= n) return `$${Number((num(v) / n).toPrecision(3))}${s}`;
+  return `$${Math.round(num(v))}`;
+}
+/** The line under the chart: what traded in 24h, what is open (at the mark), funding per 8h as the Lab prints it + the next payment. */
+export function marketStats(row, info, now) {
+  const oi = num(row?.open_interest), mark = num(row?.mark_price), f = fundingStat(row, info, now);
+  return [
+    { label: "24h vol", value: money(row?.["24h_amount"]), says: "Traded in the last 24 hours" },
+    { label: "OI", value: money(oi != null && mark > 0 ? oi * mark : null), says: "Open interest: every open position, at the mark price" },
+    { label: "Funding/8h", value: f.rate, says: f.says, ...(f.left && { then: f.left === "now" ? "due now" : `in ${f.left}` }) },
+  ];
 }
 
 /** Every listed market, busiest first. `query` matches the ticker; a market whose price isn't read is left out. */

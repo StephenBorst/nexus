@@ -2801,15 +2801,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
   A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
   **Ticket layout** (borst 2026-12-23): every control in the ticket + the candle sizes has a 44px tap area on a phone (`::after`, no added height: the main
-  button must stay above the bottom bar at 360×800). The lines above the button are `summary`: only the market's funding rate before a size, and an
-  unread "Funding —" joins the first line, never one of its own. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
+  button must stay above the bottom bar at 360×800). Above the button (2026-12-25): `facts` = Avail · Margin · Est. liq · Fee, each once,
+  shown at all times with an account (dashes before a size, so the button stays put) and in the preview only once there is a size; under them `note` = a day of funding, or what the order closes. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
   **Quick trade** (borst 2026-12-23): TP +2 / 5 / 10% and SL −1 / 2 / 5% chips = a move of the PRICE from the entry, never of the margin. A tapped one
   follows the price until the order is armed, then stays (`armed`); typing takes over. The $ beside each = after the fee in and the taker fee out.
   Limit opens on today's mark every time; its button is **Mid** only while a live `<symbol>@bbo` pair is in (`useBestPrices`, `midPrice`: never
-  rounded across the spread), else it says **Mark**. Free = the SDK's free collateral, only once the balance is read. **No wallet = a preview**
+  rounded across the spread), else it says **Mark**. Avail = the SDK's free collateral, only once the balance is read. **No wallet = a preview**
   (`preview`): 2×, `ASSUMED_TAKER_BPS`, an account holding only this trade's margin, said under the button; it never has a plan, so nothing can be sent.
   **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
   the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
+  **The line under the chart** (borst 2026-12-25, `marketStats`): 24h vol · OI · funding per 8h, the Lab boards' unit whatever the market's own schedule, + the time to its next payment.
+  **Full screen** = our own layer (`.nx-chart-full`; an iPhone has no full screen for part of a page), closed by its × or Esc, everything behind it hidden. The volume bars are a
+  neutral backdrop put on in candleChart.mjs: `fourHourBars.mjs` is shared with the graders and stays prices only. Unread volume = "—", never 0.
   The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and

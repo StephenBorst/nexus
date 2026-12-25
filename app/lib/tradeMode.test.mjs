@@ -42,6 +42,12 @@ test("what happened to an order is said ABOVE the button: under it, a phone's bo
   assert.ok(t.indexOf("{orders.line.text}") > 0 && t.indexOf("{orders.line.text}") < t.indexOf("<AuthGuard "));
 });
 
+test("your open orders are drawn, and downloaded, only for an account that can trade", () => {
+  assert.match(src("pages/perp/views.ts"), /SimpleOpenOrders = lazy\(/);
+  assert.match(src("pages/perp/SimpleView.tsx"), /\{canTrade && <Suspense fallback=\{null\}><SimpleOpenOrders /);
+  assert.match(src("pages/perp/SimpleView.tsx"), /const canTrade = tradingOn\(/);
+});
+
 test("only the switch is remembered: being sent to Pro for one job doesn't change what the device opens on", () => {
   assert.match(src("pages/perp/TradeModeSwitch.tsx"), /setTradeMode\(m\.id as TradeMode\)/);
   for (const f of ["SimpleTicket", "SimplePositions"]) assert.deepEqual(src(`pages/perp/${f}.tsx`).match(/setTradeMode\([^)]*\)/g), ['setTradeMode("pro", false)'], f);
@@ -64,4 +70,13 @@ test("desktop: chart and ticket side by side from 1024px, and nothing the ticket
   assert.ok(v.indexOf('"nx-simple-chart"') < v.indexOf("<SimpleTicket") && v.indexOf("<SimpleTicket") < v.indexOf('"nx-simple-book"'), "a phone keeps chart, ticket, positions");
   assert.match(css, /html:has\(\.nx-simple\) \.nx-tv-credit, [^{]*\{ display: none; \}/, "these candles are ours, not TradingView's");
   assert.match(src("utils/config.tsx"), /nx-tv-credit/);
+});
+
+test("the full screen chart: our own layer (an iPhone has none), Esc and one button close it, nothing behind it can be reached", () => {
+  const v = src("pages/perp/SimpleView.tsx"), css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.doesNotMatch(v, /requestFullscreen/);
+  assert.match(v, /useEscapeKey\(\(\) => setFull\(0\), full > 0\)/); assert.match(v, /useOverlayLock\(full > 0\)/);
+  assert.match(v, /style=\{full \? \{ height: full \} : undefined\}/, "the page keeps its place under it");
+  assert.match(css, /html:has\(\.nx-chart-full\) #root \{ visibility: hidden; \}/);
+  assert.match(css, /\.nx-chart-full \.nx-candles \{[^}]*touch-action: none/, "there a finger reads candles in any direction; on the page it still scrolls");
 });

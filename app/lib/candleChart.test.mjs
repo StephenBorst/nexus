@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_BARS, TIMEFRAMES, barAt, barsFrom, candleUrl, candlesOk, chartLayout, chartNote, niceStep, readout, timeframeOf, timeLabel, zoneOffsetMs } from "./candleChart.mjs";
+import { MAX_BARS, TIMEFRAMES, VOL_SHARE, barAt, barsFrom, candleUrl, candlesOk, coins, chartLayout, chartNote, niceStep, readout, timeframeOf, timeLabel, zoneOffsetMs } from "./candleChart.mjs";
 
 const HOUR = 3_600_000, T0 = Date.UTC(2026, 11, 20);
 const tf = (id) => timeframeOf(id);
@@ -92,6 +92,21 @@ test("round steps, the nearest candle, and what a tapped candle says", () => {
   assert.equal(readout({ t: T0, o: 100, h: 104, l: 99, c: 98 }, 0.01, tf("1h"), "UTC").change, "−2.00%");
   assert.equal(readout({ t: T0, o: 5, h: 5, l: 5, c: 5 }, 0.01, tf("1h"), "UTC").up, null);
   assert.equal(readout(null, 0.01, tf("1h")), null);
+});
+
+test("volume: summed into the 4h candle, a backdrop inside the plot, and unread is never 0", () => {
+  const src = reply(12, HOUR); src.v = src.v.map((_, i) => i + 1);
+  assert.deepEqual(barsFrom(src, tf("4h")).map((b) => b.v), [10, 26, 42]);
+  assert.deepEqual(barsFrom(src, tf("1h")).map((b) => b.v), src.v);
+  const box = { width: 340, height: 224, tick: 0.01, tf: tf("1h"), zone: "UTC" }, v = chartLayout({ ...box, bars: barsFrom(src, tf("1h")) });
+  const tall = [...v.volume.matchAll(/v-([\d.]+)/g)].map((m) => +m[1]);
+  assert.equal(tall.length, 12); assert.ok(Math.max(...tall) <= v.plotH * VOL_SHARE + 0.1 && Math.min(...tall) >= 1);
+  const none = { ...src, v: undefined }, bare = barsFrom(none, tf("1h")), w = chartLayout({ ...box, bars: bare });
+  assert.deepEqual([bare[0].v, w.volume, w.up === v.up, w.down === v.down], [null, "", true, true], "the candles are the same with or without it");
+  assert.equal(barsFrom({ ...src, v: src.v.map((x, i) => (i ? x : null)) }, tf("1h"))[0].v, null);
+  assert.equal(readout(bare[0], 0.01, tf("1h"), "UTC", "ETH").traded, "Vol —");
+  assert.equal(readout({ t: T0, o: 1, h: 1, l: 1, c: 1, v: 38_240 }, 0.01, tf("1h"), "UTC", "ETH").traded, "Vol 38.2K ETH");
+  assert.deepEqual([null, 0, 0.0312, 412.4, 999.9, 1_240_000, 2.5e9].map(coins), ["—", "0", "0.0312", "412", "1000", "1.24M", "2.5B"]);
 });
 
 test("your levels: near ones come into view, a far one waits at the edge with an arrow, labels never overlap or leave the plot", () => {

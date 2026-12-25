@@ -321,6 +321,7 @@ async function checkSimplePhone(route) {
   try {
     await ctx.route(/\/tv\/history\b/, (r) => r.fulfill({ status: 200, body: JSON.stringify(chartReply(new URL(r.request().url()))),
       headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
+    await ctx.route(/\/v1\/public\/(info|futures)$/, (r) => r.fulfill({ status: 200, body: JSON.stringify(/info$/.test(r.request().url()) ? ethRules() : ethPrice()), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
     await openDrawn(page, route);
     const tap = (name) => page.getByRole("group", { name: "Trade view" }).getByRole("button", { name }).tap();
     await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 }); // Simple is what a new device opens on
@@ -334,6 +335,31 @@ async function checkSimplePhone(route) {
     await page.waitForTimeout(300);
     const first = await page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver").boundingBox(), dock = await page.locator(".nx-bottom-nav").boundingBox();
     if (first.y + first.height > dock.y) problems.push(`the order button ends ${Math.round(first.y + first.height - dock.y)}px under the bottom bar at 360x800`);
+    // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
+    if (await page.locator(".nx-ticket-facts").count()) problems.push("the ticket prints margin and fee before there is a size or an account");
+    const size = page.locator(".nx-ticket").getByLabel("Size (USD)", { exact: true }), button = page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
+    await size.fill("1000");
+    await size.blur();
+    await page.waitForTimeout(700);
+    if (!(await page.locator(".nx-ticket-facts").count())) problems.push("a typed size shows no margin, liquidation or fee");
+    const sized = await button.boundingBox();
+    if (sized.y + sized.height > dock.y) problems.push(`with a size typed the order button ends ${Math.round(sized.y + sized.height - dock.y)}px under the bottom bar at 360x800`);
+    if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_sized.png") });
+    await size.fill("");
+    const stats = await page.locator(".nx-simple-stats").evaluate((e) => e.scrollWidth - e.clientWidth), name = await page.locator(".nx-ticket-levname").boundingBox();
+    if (stats > 0) problems.push(`the line under the chart is cut by ${stats}px`);
+    if (name.height > 24) problems.push("Leverage and its max wrap onto two lines");
+    // the full screen chart: covers the page, and closing it puts the page back
+    await page.getByRole("button", { name: "Full screen chart" }).tap();
+    await page.waitForTimeout(400);
+    const big = await chart.boundingBox();
+    if (!(big.height >= 600)) problems.push(`the full screen chart is ${big.height}px tall on an 800px screen`);
+    if (!(await page.evaluate(() => [[180, 60], [180, 400], [180, 760]].every(([x, y]) => document.elementFromPoint(x, y)?.closest(".nx-chart-full"))))) problems.push("something shows over the full screen chart");
+    if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_full.png") });
+    await page.getByRole("button", { name: "Close the full screen chart" }).tap();
+    await page.waitForTimeout(400);
+    const back = await chart.boundingBox();
+    if (back.height !== b.height || (await page.locator(".nx-chart-full").count())) problems.push("closing the full screen chart didn't put the page back");
     if (await page.getByRole("group", { name: "Perps or Spot" }).count() !== 1) problems.push("no Perps | Spot switch on Trade");
     await page.setViewportSize({ width: VIEWPORT.width, height: 480 });
     if (b.y - head.y > 90) problems.push(`the chart starts ${b.y - head.y}px under the header row: something is stacked above it`);
@@ -360,7 +386,7 @@ async function checkSimplePhone(route) {
     if (!(cta && cta.height >= 44 && cta.width >= 300)) problems.push(`the ticket's button is ${cta ? `${cta.width}x${cta.height}` : "missing"}`);
     if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_ticket.png"), fullPage: true });
     // typing hides the bottom bar and a tap brings it back: the tap must still reach the button that was there (2026-12-23)
-    await ticket.getByLabel("Size", { exact: true }).fill("25");
+    await ticket.getByLabel("Size (USD)", { exact: true }).fill("25");
     const at = await ticket.locator("button.nx-ticket-auth, button.nx-pill-silver").evaluate((b) => {
       window.scrollBy(0, b.getBoundingClientRect().bottom - (window.innerHeight - 24));
       document.addEventListener("click", (e) => { window.__tapHit = b.contains(e.target); e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, once: true });
@@ -448,6 +474,13 @@ async function checkProDesktop(route, width, height) {
 }
 
 // Orderly's TradingView feed, in its own reply shapes: one market, a candle every step up to now.
+// One market's order rules, as Orderly lists them: without them the ticket works out no margin, and its tallest state is never seen.
+function ethRules() { return { success: true, data: { rows: [{ symbol: "PERP_ETH_USDC", quote_min: 0, quote_max: 100000, quote_tick: 0.01, base_min: 0.0001, base_max: 1100, base_tick: 0.0001,
+  min_notional: 10, price_range: 0.03, price_scope: 0.4, funding_period: 8, base_mmr: 0.006, base_imr: 0.01, imr_factor: 0.0000001724, liquidation_tier: 2 }] } }; }
+
+function ethPrice() { return { success: true, data: { rows: [{ symbol: "PERP_ETH_USDC", mark_price: 1500, index_price: 1500, "24h_open": 1480, "24h_close": 1500, "24h_high": 1520, "24h_low": 1470,
+  "24h_amount": 412_600_000, "24h_volume": 275_000, open_interest: 299_000, est_funding_rate: -0.000812, last_funding_rate: -0.0008, next_funding_time: Date.now() + 479 * 60_000 }] } }; }
+
 function chartReply(url) {
   const q = url.searchParams;
   if (url.pathname.endsWith("/config")) return { supported_resolutions: ["1", "3", "5", "15", "30", "60", "240", "1D", "1W"], supports_group_request: true, supports_search: false };

@@ -4,7 +4,7 @@
 // candleChart.mjs, simpleTicket.mjs + openOrders.mjs; every order goes through useSimpleOrders.ts. The sizes that hold the page still while it loads are CSS (.nx-simple).
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useMarkPrice, useSymbolsInfoStore } from "@orderly.network/hooks";
+import { useAccount, useMarkPrice, useSymbolsInfoStore } from "@orderly.network/hooks";
 import { C, MONO, UI } from "@/config/theme";
 import { Button, Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
@@ -14,19 +14,20 @@ import { TimeStopSlot } from "./TimeStopSlot";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useChartLines } from "@/hooks/useChartLines";
 import { useSimpleOrders } from "@/hooks/useSimpleOrders";
+import { useOverlayLock } from "@/hooks/useOverlayLock";
+import { useEscapeKey } from "@/utils/a11y";
 import { updateSymbol } from "@/utils/storage";
 import { coinLabel, resolvePerpSymbol } from "@/lib/ticker.mjs";
 import { tickPrice } from "@/lib/tickPrice.mjs";
 import { liveFunding } from "@/lib/fundingLine.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
-import { change24h, headerMark, marketName, markReadAt } from "@/lib/simpleTrade.mjs";
+import { change24h, headerMark, marketName, marketStats, markReadAt, tradingOn } from "@/lib/simpleTrade.mjs";
 import { TIMEFRAMES, TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
-import { SimpleOpenOrders } from "./SimpleOpenOrders";
 import { SimplePositions } from "./SimplePositions";
 import { SimpleTicket } from "./SimpleTicket";
 import { TradeModeSwitch } from "./TradeModeSwitch";
-import { MarketPicker } from "./views";
+import { MarketPicker, SimpleOpenOrders } from "./views";
 import { TONE } from "./tone";
 
 const savedTimeframe = () => { try { return timeframeOf(localStorage.getItem(TIMEFRAME_KEY)).id; } catch { return timeframeOf(null).id; } };
@@ -36,6 +37,12 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const [query] = useSearchParams();
   const [tf, setTf] = useState(savedTimeframe);
   const [picking, setPicking] = useState(false);
+  // the chart over the whole screen: the height it leaves behind on the page, 0 = closed. Our own layer, since an iPhone has no
+  // full screen for part of a page; the rest of the page is hidden while it is open (.nx-chart-full).
+  const [full, setFull] = useState(0);
+  const spot = useRef<HTMLDivElement | null>(null);
+  useOverlayLock(full > 0);
+  useEscapeKey(() => setFull(0), full > 0);
   const live = useLiveRows();
   const socket = useMarkPrice(symbol).data as number | undefined;
   const infos = useSymbolsInfoStore();
@@ -47,6 +54,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const source = { socket, socketAt: feedTicks.publicAt(), row, rowAt: rowsAt.current.at, now: Date.now() };
   const mark = headerMark(source);
   const orders = useSimpleOrders(symbol);
+  const canTrade = tradingOn((useAccount().state as { status?: number }).status);
   const change = change24h(row);
   const coin = coinLabel(symbol), tick = ticks[symbol] || null;
 
@@ -83,7 +91,13 @@ export default function SimpleView({ symbol }: { symbol: string }) {
         <TradeDeskSwitch desk="perps" />
       </header>
 
-      <div className="nx-simple-chart">
+      <div ref={spot} className="nx-simple-chart" style={full ? { height: full } : undefined}>
+       <div className={full ? "nx-chart-full" : undefined} {...(full ? { role: "dialog", "aria-modal": true, "aria-label": `${marketName(symbol)} chart` } : {})}>
+        {full > 0 && (
+          <div className="nx-chart-title" style={{ fontFamily: MONO, color: C.text.bright }}>
+            <span style={{ fontFamily: UI, fontWeight: 700 }}>{marketName(symbol)}</span><span>{tickPrice(mark, tick)}</span><span style={{ color: TONE[change.tone] }}>{change.text}</span>
+          </div>
+        )}
         <div role="group" aria-label="Candle size" className="nx-simple-tfs">
           {TIMEFRAMES.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === tf} className="nx-hit" onClick={() => pickTf(t.id)}
@@ -92,6 +106,13 @@ export default function SimpleView({ symbol }: { symbol: string }) {
         </div>
         <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} lines={lines}
           instead={unlisted && <span style={{ display: "grid", justifyItems: "center", gap: 12 }}>{coin} isn’t listed here.<Button size="sm" className="nx-hit" onClick={() => setPicking(true)}>Pick a market</Button></span>} />
+        <dl className="nx-simple-stats" style={{ fontFamily: UI, color: C.text.fog }}>
+          {marketStats(row, rules?.[symbol], Date.now()).map((s) => <div key={s.label} title={s.says}><dt>{s.label}</dt><dd style={{ fontFamily: MONO, color: C.text.bright }}>{s.value}{s.then && <span style={{ fontFamily: UI, color: C.text.fog }}> {s.then}</span>}</dd></div>)}
+        </dl>
+        <button type="button" className="nx-chart-expand" aria-label={full ? "Close the full screen chart" : "Full screen chart"} onClick={() => setFull(full ? 0 : spot.current?.offsetHeight ?? 0)} style={{ color: C.text.fog }}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d={full ? "M2 2l10 10M12 2L2 12" : "M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5l-4.5 4.5M1.5 12.5l4.5-4.5"} /></svg>
+        </button>
+       </div>
       </div>
 
       <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} onLines={onDraft} />
@@ -99,7 +120,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
       <div className="nx-simple-book">
         <TimeStopSlot />
         <SimplePositions symbol={symbol} ticks={ticks} live={live} onPick={pick} orders={orders} onLines={onPosition} />
-        <SimpleOpenOrders symbol={symbol} ticks={ticks} live={live} orders={orders} onLines={onOrders} />
+        {canTrade && <Suspense fallback={null}><SimpleOpenOrders symbol={symbol} ticks={ticks} live={live} orders={orders} onLines={onOrders} /></Suspense>}
         <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
           <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
           <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>
