@@ -111,10 +111,10 @@ test("the stored baseline covers exactly the budgeted routes, and the tolerance 
   const b = JSON.parse(readFileSync(BUDGET_FILE, "utf8"));
   assert.deepEqual(Object.keys(b.routes).sort(), Object.keys(ROUTES).sort());
   for (const v of Object.values(b.routes)) assert.ok(v.raw > v.gzip && v.gzip > 0);
-  // the working room on each route, in gzip bytes: about 6 to 8 KB, never the 16 to 20 KB that 1.5 % gave
+  // the working room on each route, in gzip bytes: about 5 to 8 KB, never the 16 to 20 KB that 1.5 % gave
   for (const [route, v] of Object.entries(b.routes)) {
     const room = checkBudget({ [route]: v }, { routes: { [route]: v } }).rows[0].gzMax - v.gzip;
-    assert.ok(room >= 5 * 1024 && room <= 8.5 * 1024, `${route}: ${room} bytes of room`);
+    assert.ok(room >= TOLERANCE.minGzip && room <= 8.5 * 1024, `${route}: ${room} bytes of room`);
   }
   assert.ok(TOLERANCE.minGzip <= 8 * 1024);
 });

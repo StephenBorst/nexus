@@ -10,7 +10,7 @@
 // YOUR COINS FIRST (borst 2026-11-20): the coins on this device's watchlist stay on top, whatever the sort.
 // Filter chips + sort pill: rules app/lib/marketFilters.mjs. Old Crowd links (?lens=crowd, &play=COIN) land here, biggest fee first.
 import { ChevronRight } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
@@ -20,8 +20,9 @@ import {
   TABLE_COLUMNS, TABLE_INTRO, DEFAULT_SORT, nextSort, usdShort, oiVolCell, volCell, smartCell, readsCell,
   yourCoinsFirst, yourMarks, openCallCoins, leanPoint, priceCell,
 } from "@/lib/marketTable.mjs";
-import { MARKET_FILTERS, MARKET_SORTS, SORT_KEY, filterCounts, filterEmpty, filterView, parseSort } from "@/lib/marketFilters.mjs";
+import { CHIP_KEY, MARKET_FILTERS, MARKET_SORTS, SORT_KEY, filterCounts, filterEmpty, filterView, parseChip, parseSort } from "@/lib/marketFilters.mjs";
 import { feeRow, rowTag } from "@/lib/crowdBoard.mjs";
+import { neighbours } from "@/lib/coinSwipe.mjs";
 import { SortPill } from "@/components/ui/SortPill";
 import { readWatch } from "@/lib/watchStore";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
@@ -48,7 +49,8 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
 type Table = { rows: Row[]; venue?: Row[]; others?: Row[]; leftOut: number; unread: string[]; builtAt: number };
 
-const keptSort = () => { try { return parseSort(localStorage.getItem(SORT_KEY)); } catch { return null; } };
+const kept = <T,>(key: string, parse: (raw: string | null) => T | null) => { try { return parse(localStorage.getItem(key)); } catch { return null; } };
+const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private mode: the pick lasts this visit */ } };
 const nameOf = (id: string) => MARKET_SORTS.find((s) => s.id === id)?.label ?? id;
 const HELP = ["coin", "funding", "oiVol", "vol", "smart", "reads", "oi"];
 const textButton: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, color: FOG, background: "none", border: "none", padding: 0, minHeight: 32, cursor: "pointer" };
@@ -60,13 +62,16 @@ export function MarketTable() {
   const unread = feed.data === null; // no good read yet and the last one failed
   const [params, setParams] = useSearchParams();
   const byFee = feeFirst(params.get("lens")); // a link to the old Crowd board: this table, biggest fee first
-  // the sort this device last picked, read before the first draw so nothing moves; a link that names its own order wins and isn't kept
-  const [sort, setSort] = useState<{ col: string; dir: string }>(() => (byFee ? { ...FEE_SORT } : keptSort() ?? { ...DEFAULT_SORT }));
-  const pick = (next: { col: string; dir: string }) => {
-    setSort(next);
-    try { localStorage.setItem(SORT_KEY, JSON.stringify(next)); } catch { /* private mode: the pick lasts this visit */ }
-  };
-  const [chip, setChip] = useState<string>("all");
+  // the sort and chip this device last picked, read before the first draw so nothing moves; a link that names its own order wins and isn't kept
+  const [sort, setSort] = useState<{ col: string; dir: string }>(() => (byFee ? { ...FEE_SORT } : kept(SORT_KEY, parseSort) ?? { ...DEFAULT_SORT }));
+  const pick = (next: { col: string; dir: string }) => { setSort(next); keep(SORT_KEY, JSON.stringify(next)); };
+  const [chip, setChip] = useState<string>(() => (byFee || params.get("play") ? null : kept(CHIP_KEY, parseChip)) ?? "all");
+  // A kept chip can leave two rows where "Reading the markets…" held a screen: that screen stays held until you tap a chip.
+  const [hold, setHold] = useState(chip !== "all");
+  const pickChip = (id: string) => { setChip(id); setAll(false); setHold(false); keep(CHIP_KEY, id); };
+  // …and its pill is brought into view before the first paint: a short list never goes unexplained
+  const rail = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => { const on = rail.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on && rail.current) rail.current.scrollLeft = on.offsetLeft - rail.current.offsetLeft - 48; }, []);
   const [all, setAll] = useState(false);
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState<string | null>(null); // the coin in the sheet
@@ -90,7 +95,7 @@ export function MarketTable() {
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(WATCH_EVENT, sync); window.removeEventListener("storage", sync); };
   }, []);
-  useEffect(() => { if (byFee) { setSort({ ...FEE_SORT }); setChip("all"); } }, [byFee]);
+  useEffect(() => { if (byFee) { setSort({ ...FEE_SORT }); setChip("all"); setHold(false); } }, [byFee]);
   // A shared read's link names its coin (&play=COIN): it opens once, then the link forgets it, so coming back doesn't reopen it.
   const play = coinLabel(params.get("play"));
   useEffect(() => {
@@ -100,14 +105,20 @@ export function MarketTable() {
   }, [play, setParams]);
 
   const view = useMemo(() => (table ? yourCoinsFirst(table, watched, sort.col, sort.dir) : { pinned: [], rest: [], missing: [] }) as { pinned: Row[]; rest: Row[]; missing: string[] }, [table, watched, sort]);
-  const kept = useMemo(() => filterView(view, chip) as typeof view, [view, chip]);
+  const list = useMemo(() => filterView(view, chip) as typeof view, [view, chip]);
   const counts = useMemo(() => (table ? (filterCounts(view, table.unread) as Record<string, number | null>) : null), [view, table]);
-  const shown = all ? kept.rest : kept.rest.slice(0, FIRST);
-  const empty = kept.pinned.length + kept.rest.length === 0;
+  const shown = all ? list.rest : list.rest.slice(0, FIRST);
+  const empty = list.pinned.length + list.rest.length === 0;
   // The coin in the sheet. A re-read can drop a coin while it is open: the sheet keeps the last row it had.
   const last = useRef<Row | null>(null);
   const picked = !open ? null : [...(table?.rows ?? []), ...(table?.venue ?? []), ...(table?.others ?? [])].find((r) => r.coin === open) ?? (last.current?.coin === open ? last.current : null);
   last.current = picked;
+  // Its neighbours: the list as it stood when the sheet opened, so a refresh or a new star never reshuffles it under your thumb.
+  const order = useRef<string[] | null>(null);
+  if (!open) order.current = null;
+  else if (!order.current && table) order.current = [...list.pinned, ...list.rest].map((r) => r.coin);
+  const side = neighbours(order.current, open, (c: string) => [...view.pinned, ...view.rest].some((r) => r.coin === c));
+  const to = (coin: string | null) => (coin ? { label: coin, go: () => setOpen(coin) } : null);
   const walletsRead = !!table && !table.unread.includes("smart");
   const liveOf = (row: Row): Row => {
     const px = liveMark(live, row.symbol ?? row.coin);
@@ -170,9 +181,9 @@ export function MarketTable() {
         </div>
         <SortPill label="Sort markets" options={MARKET_SORTS} value={sort.col} onChange={(col) => { if (col !== sort.col) pick(nextSort(sort, col)); }} dir={sort.dir as "asc" | "desc"} onDir={() => pick(nextSort(sort, sort.col))} />
       </div>
-      <div role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
+      <div ref={rail} role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
         {MARKET_FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => { setChip(f.id); setAll(false); }}
+          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => pickChip(f.id)}
             style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 12px", fontFamily: UI, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: chip === f.id ? BRIGHT : FOG }}>
             {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
           </button>
@@ -183,22 +194,24 @@ export function MarketTable() {
       <div className="nx-mkt-row nx-mkt-heads">
         {head("coin", "", true)}{head("funding")}{head("oiVol", "nx-mkt-desk")}{head("vol", "nx-mkt-desk")}{head("smart")}{head("reads", "nx-mkt-wide")}{head("oi", "nx-mkt-wide")}<span />
       </div>
+      <div style={{ minHeight: hold && !unread ? "100vh" : undefined }}>
       {feed.data === undefined && <div role="status" style={{ minHeight: "100vh", padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>Reading the markets…</div>}
       {unread && <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
       {table && (empty ? (
         <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>{filterEmpty(chip, table.unread)}</div>
       ) : (
         <div style={{ borderBottom: `1px solid ${C.border}` }}>
-          {kept.pinned.length > 0 && group("Your coins")}
-          {kept.pinned.map(renderRow)}
-          {kept.pinned.length > 0 && shown.length > 0 && group("Every other market")}
+          {list.pinned.length > 0 && group("Your coins")}
+          {list.pinned.map(renderRow)}
+          {list.pinned.length > 0 && shown.length > 0 && group("Every other market")}
           {shown.map(renderRow)}
         </div>
       ))}
+      </div>
 
       {table && (
         <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: "2px 14px", alignItems: "center", fontFamily: UI, fontSize: 12, color: MUTED, lineHeight: 1.5 }}>
-          {kept.rest.length > FIRST && <button type="button" className="nx-text-action" onClick={() => setAll(!all)} style={textButton}>{all ? "Show fewer" : `Show all ${kept.pinned.length + kept.rest.length}`}</button>}
+          {list.rest.length > FIRST && <button type="button" className="nx-text-action" onClick={() => setAll(!all)} style={textButton}>{all ? "Show fewer" : `Show all ${list.pinned.length + list.rest.length}`}</button>}
           <button type="button" className="nx-text-action" aria-expanded={help} onClick={() => setHelp(!help)} style={textButton}>What the columns mean {help ? "▴" : "▾"}</button>
           {table.leftOut > 0 && <span>{table.leftOut} small markets (under $30k open interest) are hidden unless you watch one.</span>}
           {view.missing.length > 0 && <span>Watching {view.missing.join(", ")}: not listed on Orderly right now.</span>}
@@ -213,7 +226,7 @@ export function MarketTable() {
         </div>
       )}
 
-      {picked && <Suspense fallback={null}><CoinSheet key={picked.coin} row={picked} walletsRead={walletsRead} onClose={() => setOpen(null)} /></Suspense>}
+      {picked && <Suspense fallback={null}><CoinSheet row={picked} walletsRead={walletsRead} turn={{ prev: to(side.prev), next: to(side.next) }} onClose={() => setOpen(null)} /></Suspense>}
     </section>
   );
 }

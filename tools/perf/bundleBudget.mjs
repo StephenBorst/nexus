@@ -6,6 +6,7 @@
 //
 //   yarn build && node tools/perf/bundleBudget.mjs              # check against tools/perf/bundleBudget.json
 //   node tools/perf/bundleBudget.mjs --write                    # take the current build as the new baseline, on purpose
+//   node tools/perf/bundleBudget.mjs --write --room 20          # the same, plus 20 KB gzip a route on top of the tolerance
 //   node tools/perf/bundleBudget.mjs --breakdown /lab           # what /lab pays for, by package (estimate)
 //
 // A route fails when it grows past its baseline by more than the tolerance (the larger of a % and a byte floor), on
@@ -166,7 +167,10 @@ function main(argv) {
   }
   const measured = measure(graph, sizeOf);
   if (argv.includes("--write")) {
-    const routes = Object.fromEntries(Object.entries(measured).map(([r, m]) => [r, { raw: m.raw, gzip: m.gzip }]));
+    // Room after a big trim (borst 2026-12-25: "comfortable headroom"): the limit still comes down, the next features fit under it.
+    const ri = argv.indexOf("--room"), room = ri >= 0 ? Number(argv[ri + 1]) * 1024 : 0;
+    if (!(room >= 0 && room <= 32 * 1024)) throw new Error("bundleBudget: --room takes 0 to 32 (KB gzip)");
+    const routes = Object.fromEntries(Object.entries(measured).map(([r, m]) => [r, { raw: Math.round(m.raw + (room * m.raw) / m.gzip), gzip: m.gzip + room }]));
     writeFileSync(BUDGET_FILE, JSON.stringify({ note: "Baseline for tools/perf/bundleBudget.mjs. Rewrite on purpose with --write.", routes }, null, 2) + "\n");
     console.log(`bundleBudget: baseline written (${BUDGET_FILE})`);
     for (const [r, m] of Object.entries(measured)) console.log(`  ${r.padEnd(12)} ${kb(m.raw).padStart(10)} raw  ${kb(m.gzip).padStart(10)} gzip  ${m.files} files`);

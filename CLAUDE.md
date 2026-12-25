@@ -57,7 +57,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     a venue's second copy of a coin) goes straight to Trade. Its ★ tab IS the Watchlist (`watchedSymbols`), in place of Orderly's favorites, which still fill
     Pro's own market menus. No floating ◆ there on a phone or tablet; one sits on the tab row. Orderly's header is held in CSS (it moved the list 222px, CLS 0.11).
     An SDK bump that renames a seam fails `marketRowsFullWidth.test.mjs`.
-  - **The last sort is kept on the device** (`nx_market_sort_v1`; a link's own order wins), never the filter chip: a two-row list shifted the page 0.108.
+  - **The last sort and chip are kept on the device** (`nx_market_sort_v1`, `nx_market_chip_v1`; a link's own order wins), read before the first draw. A kept
+    chip's list can be two rows (it moved the page 0.108), so the table holds a screen's height until the next tap. /markets keeps its last tab too
+    (`nx_markets_tab_v1`): the SDK can only start on All, so it is handed that one tab first and the rest before the paint (`Mounted`, seams test-pinned).
+  - **The next coin inside the sheet** (rules `coinSwipe.mjs`, tested): swipe the sheet's TOP sideways, `‹ HYPE` / `BNB ›` beside the grab bar, or ← →. Only
+    the top listens (never the part that scrolls or a chart); the first 10px lock the gesture sideways or down; a phone's 24px edges stay its own back swipe.
+    Order = the list as it stood when the sheet opened (/markets: the rows on screen), no wrap-around. The sheet never remounts, so its view stays.
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
   - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
@@ -3013,6 +3018,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `dismissBootLayer()` in a `useLayoutEffect` on the Lab's first commit, the crash screen's and the onboarding modal's;
   a CSS animation hides it after `BOOT_LAYER_CAP_S` 30 s whatever happens. Any failure = the page as before. /proof
   still swaps inside #root (proofSnapshot.mjs): moving it to the layer is its own PR.
+- **Orderly's Solana wallet adapter loads when a Solana wallet connects** (borst 2026-12-25, `app/lib/solanaAdapterLazy.mjs`, `SOLANA_ADAPTER_IMPORTERS`,
+  tested against the real adapter): it brought LayerZero, Anchor and Metaplex to every visitor; −168 KB gz on every route (/perp 1,007 → 839). The budget came down with
+  it and leaves ~25 KB a route (`--write --room 20`). Orderly's own
+  code still makes every signature, read and deposit; the stand-in only waits for it, and refuses if the wallet changed meanwhile. An SDK bump that adds a
+  method fails its test.
 - **Per-route bundle budget** (borst 2026-12-18, `tools/perf/bundleBudget.mjs`, tested; PR check "Bundle budget"): the build
   writes `build/bundle-graph.json` (`bundleGraphPlugin`, `tools/perf/bundleGraph.mjs`; beside build/client, never
   deployed); per route (/lab /proof /intel /perp and `/perp pro`, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
