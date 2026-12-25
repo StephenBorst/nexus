@@ -21,7 +21,8 @@ import injectedOnboard from "@web3-onboard/injected-wallets";
 import { getRuntimeConfig } from "./runtime-config";
 import walletConnectOnboard from "@web3-onboard/walletconnect";
 import binanceWallet from "@binance/w3w-blocknative-connector";
-import { isSolanaMobileGated } from "@/lib/solanaMobileGate.mjs";
+import { isPreviewHost, watchMwaBoxes } from "@/lib/solanaMobile.mjs";
+import { createMwaTrace, traceMwaAdapter } from "@/lib/mwaTrace.mjs";
 
 export const getEvmConnectors = (): CreateConnectorFn[] => {
   const walletConnectProjectId = getRuntimeConfig(
@@ -50,36 +51,32 @@ export const getEvmConnectors = (): CreateConnectorFn[] => {
   return connectors;
 };
 
+/** PR previews only: which step a Mobile Wallet Adapter connection is on (MwaPanel.tsx draws it). */
+export const mwaTrace = createMwaTrace(window);
+
+// Mobile Wallet Adapter: previews only, until it has worked on a real phone (app/lib/solanaMobile.mjs).
+let watchingBoxes = false;
+const getMwa = (networkId: NetworkId) => {
+  if (!watchingBoxes) { watchingBoxes = true; watchMwaBoxes(window); }
+  return traceMwaAdapter(new SolanaMobileWalletAdapter({
+    addressSelector: createDefaultAddressSelector(),
+    // what the wallet's approve screen says is asking; `icon` is read against `uri`
+    appIdentity: { name: "Nexus Trading Labs", uri: location.origin, icon: "icon-192.png" },
+    authorizationResultCache: createDefaultAuthorizationResultCache(),
+    chain: networkId === "mainnet" ? WalletAdapterNetwork.Mainnet : WalletAdapterNetwork.Devnet,
+    onWalletNotFound: () => Promise.reject(new WalletNotReadyError("No wallet app on this phone answered.")),
+    // Orderly's Solana code loads on demand (solanaAdapterLazy.mjs): fetched while the wallet is open, so the tap that asks for the
+    // first signature never waits on a download. Android ignores a wallet launch that comes too long after its tap.
+  }), mwaTrace, () => { void import("@orderly.network/default-solana-adapter").catch(() => undefined); }) as SolanaMobileWalletAdapter;
+};
+
 export const getSolanaWallets = (networkId: NetworkId) => {
-  const isBrowser = typeof window !== "undefined";
-
-  if (!isBrowser) {
-    return [];
-  }
-
-  // Temporary mobile gate (see app/lib/solanaMobileGate.mjs): Phantom and Mobile Wallet
-  // Adapter dead-end on mobile main, so they are not offered there. Desktop untouched.
-  const gated = isSolanaMobileGated(window);
-
+  if (typeof window === "undefined") return [];
   return [
-    ...(gated ? [] : [new PhantomWalletAdapter()]),
+    new PhantomWalletAdapter(),
     new SolflareWalletAdapter(),
     new LedgerWalletAdapter(),
-    ...(gated ? [] : [new SolanaMobileWalletAdapter({
-      addressSelector: createDefaultAddressSelector(),
-      appIdentity: {
-        uri: `${location.protocol}//${location.host}`,
-      },
-      authorizationResultCache: createDefaultAuthorizationResultCache(),
-      chain:
-        networkId === "mainnet"
-          ? WalletAdapterNetwork.Mainnet
-          : WalletAdapterNetwork.Devnet,
-      onWalletNotFound: (adapter: SolanaMobileWalletAdapter) => {
-        console.log("-- mobile wallet adapter", adapter);
-        return Promise.reject(new WalletNotReadyError("wallet not ready"));
-      },
-    })]),
+    ...(isPreviewHost(window.location.hostname) ? [getMwa(networkId)] : []),
   ];
 };
 

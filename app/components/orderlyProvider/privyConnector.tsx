@@ -1,58 +1,21 @@
-import { ReactNode, useMemo, useState } from 'react';
+import { lazy, ReactNode, Suspense, useMemo } from 'react';
 import { WalletConnectorPrivyProvider, Network, useWalletConnectorPrivy } from '@orderly.network/wallet-connector-privy';
 import { PrivySolanaContext, type PrivySolana } from '@/hooks/privySolana';
 import type { NetworkId } from "@orderly.network/types";
 import { QueryClient } from "@tanstack/query-core";
-import { getEvmConnectors, getSolanaConfig } from '../../utils/walletConfig';
+import { getEvmConnectors, getSolanaConfig, mwaTrace } from '../../utils/walletConfig';
 import { getRuntimeConfig, getRuntimeConfigBoolean } from '@/utils/runtime-config';
-import { isSolanaMobileGated, SOLANA_MOBILE_NOTICE, hiddenSolanaWallets, HIDDEN_SOLANA_WALLETS_GLOBAL } from '@/lib/solanaMobileGate.mjs';
+import { HIDDEN_SOLANA_WALLETS_GLOBAL, SOLANA_TILE_GLOBAL, hiddenSolanaWallets, isPreviewHost, solanaTile } from '@/lib/solanaMobile.mjs';
 
-// Read by the patched Solana wallet list in Orderly's connect modal (see solanaMobileGate.mjs). Set at module
-// load, before the provider first renders.
+// Read by the patched Solana wallet list in Orderly's connect modal (see solanaMobile.mjs). Set at module load, before the
+// provider first renders.
 if (typeof window !== 'undefined') {
-  (globalThis as Record<string, unknown>)[HIDDEN_SOLANA_WALLETS_GLOBAL] = hiddenSolanaWallets(window);
-}
-import { C, UI } from '@/config/theme';
-
-// Temporary mobile gate label (see app/lib/solanaMobileGate.mjs): Phantom and Mobile Wallet
-// Adapter are not offered on mobile, and this says why instead of leaving a dead end.
-// Dismissal lasts the session.
-function SolanaMobileNotice() {
-  const [dismissed, setDismissed] = useState(() => {
-    try { return sessionStorage.getItem('nx-solana-mobile-notice') === '1'; } catch { return false; }
+  Object.assign(globalThis, {
+    [HIDDEN_SOLANA_WALLETS_GLOBAL]: hiddenSolanaWallets(window.location.hostname),
+    [SOLANA_TILE_GLOBAL]: (name: string) => solanaTile(name, window),
   });
-  if (dismissed || typeof window === 'undefined' || !isSolanaMobileGated(window)) return null;
-  return (
-    <div
-      role="status"
-      style={{
-        position: 'fixed', left: '50%', transform: 'translateX(-50%)',
-        bottom: 'calc(var(--nx-safe-bottom, 0px) + 76px)', zIndex: 99998,
-        display: 'inline-flex', alignItems: 'center', gap: 8,
-        maxWidth: 'calc(100vw - 32px)', padding: '6px 8px 6px 14px', borderRadius: 20,
-        background: 'rgba(20, 20, 20, 0.92)', border: '1px solid rgba(255, 255, 255, 0.15)',
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)', fontFamily: UI,
-      }}
-    >
-      <span style={{ fontSize: 12, color: C.text.bright }}>{SOLANA_MOBILE_NOTICE}</span>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        onClick={() => {
-          try { sessionStorage.setItem('nx-solana-mobile-notice', '1'); } catch { /* private mode */ }
-          setDismissed(true);
-        }}
-        style={{
-          minWidth: 28, minHeight: 28, borderRadius: '50%', border: 'none',
-          background: 'transparent', color: C.text.bright, fontSize: 14, cursor: 'pointer',
-        }}
-      >
-        ×
-      </button>
-    </div>
-  );
 }
+const MwaPanel = typeof window !== 'undefined' && isPreviewHost(window.location.hostname) ? lazy(() => import('./MwaPanel')) : null;
 
 // Privy warns on every load that Solana login is on but no Solana connectors were passed to
 // `config.externalWallets.solana.connectors`. It's noise for us: Orderly's connector handles
@@ -132,7 +95,7 @@ const PrivyConnector = ({ children, networkId }: {
       } : undefined}
     >
       <PrivySolanaBridge>{children}</PrivySolanaBridge>
-      <SolanaMobileNotice />
+      {MwaPanel && <Suspense fallback={null}><MwaPanel trace={mwaTrace} /></Suspense>}
     </WalletConnectorPrivyProvider>
   );
 };

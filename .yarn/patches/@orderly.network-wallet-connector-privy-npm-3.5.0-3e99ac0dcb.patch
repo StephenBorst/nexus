@@ -1,8 +1,54 @@
 diff --git a/dist/index.js b/dist/index.js
-index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..6635e6da519f788b7f65951ced4bb319bbb35f31 100644
+index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2aa07ee88 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -1103,8 +1103,10 @@ var EnabledSolanaWalletProvider = ({
+@@ -861,6 +861,28 @@ function usePrivyWallet() {
+   }
+   return context;
+ }
++var nxSolanaTile = (adapter) => globalThis.__NX_SOLANA_TILE?.(adapter?.name) ?? null;
++var nxSolanaKey = (adapter, methods) => new Promise((resolve, reject) => {
++  const stop = () => {
++    clearInterval(timer);
++    adapter.off("error", failed);
++  };
++  const failed = (error) => {
++    stop();
++    reject(error);
++  };
++  const look = () => {
++    const now = methods();
++    if (!now?.walletSolana) return failed(new Error("Wallet not connected"));
++    if (now.walletSolana.adapter !== adapter) return stop();
++    if (now.publicKey) {
++      stop();
++      resolve();
++    }
++  };
++  const timer = setInterval(look, 100);
++  adapter.on("error", failed);
++});
+ var useSolanaWalletStore = zustand.create((set, get) => ({
+   wallet: null,
+   isConnecting: false,
+@@ -882,7 +904,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
+       await new Promise((resolve) => {
+         const checkWallet = () => {
+           const currentWallet = get().walletMethods?.walletSolana;
+-          if (currentWallet) {
++          if (currentWallet?.adapter.name === walletName) {
+             resolve();
+           } else {
+             setTimeout(checkWallet, 500);
+@@ -896,6 +918,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
+       }
+       if (!updatedWalletMethods.publicKey) {
+         await updatedWalletMethods.connectSolana();
++        if (!get().walletMethods?.publicKey) await nxSolanaKey(updatedWalletMethods.walletSolana.adapter, () => get().walletMethods);
+       }
+       const lastestWalletMethods = get().walletMethods;
+       if (!lastestWalletMethods) {
+@@ -1103,8 +1126,10 @@ var EnabledSolanaWalletProvider = ({
    ]);
    const dedupedWallets = React6.useMemo(() => {
      const seen = /* @__PURE__ */ new Set();
@@ -13,11 +59,87 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..6635e6da519f788b7f65951ced4bb319
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
+@@ -2653,10 +2678,10 @@ function SOLConnectArea({
+           " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
+           isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
+         ),
+-        onClick: () => connect(item.adapter),
++        onClick: () => (nxSolanaTile(item.adapter)?.open ?? (() => connect(item.adapter)))(),
+         children: [
+           /* @__PURE__ */ jsxRuntime.jsx(RenderWalletIcon, { connector: item.adapter }),
+-          /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: item.adapter.name })
++          /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: nxSolanaTile(item.adapter)?.label ?? item.adapter.name })
+         ]
+       },
+       key
+@@ -3349,13 +3374,13 @@ function AddSolanaWallet() {
+           "div",
+           {
+             className: "oui-flex oui-cursor-pointer oui-items-center oui-justify-start  oui-gap-1 oui-bg-base-9 oui-px-2 oui-py-[11px]",
+-            onClick: () => connect({
++            onClick: () => (nxSolanaTile(item.adapter)?.open ?? (() => connect({
+               walletType: "SOL" /* SOL */,
+               walletAdapter: item.adapter
+-            }),
++            })))(),
+             children: [
+               /* @__PURE__ */ jsxRuntime.jsx(RenderWalletIcon, { connector: item.adapter }),
+-              /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: item.adapter.name })
++              /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: nxSolanaTile(item.adapter)?.label ?? item.adapter.name })
+             ]
+           },
+           index
 diff --git a/dist/index.mjs b/dist/index.mjs
-index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..86307d3e325c41dfc063ac5031368e74588e2f73 100644
+index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820886fad05 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -1078,8 +1078,10 @@ var EnabledSolanaWalletProvider = ({
+@@ -836,6 +836,28 @@ function usePrivyWallet() {
+   }
+   return context;
+ }
++var nxSolanaTile = (adapter) => globalThis.__NX_SOLANA_TILE?.(adapter?.name) ?? null;
++var nxSolanaKey = (adapter, methods) => new Promise((resolve, reject) => {
++  const stop = () => {
++    clearInterval(timer);
++    adapter.off("error", failed);
++  };
++  const failed = (error) => {
++    stop();
++    reject(error);
++  };
++  const look = () => {
++    const now = methods();
++    if (!now?.walletSolana) return failed(new Error("Wallet not connected"));
++    if (now.walletSolana.adapter !== adapter) return stop();
++    if (now.publicKey) {
++      stop();
++      resolve();
++    }
++  };
++  const timer = setInterval(look, 100);
++  adapter.on("error", failed);
++});
+ var useSolanaWalletStore = create((set, get) => ({
+   wallet: null,
+   isConnecting: false,
+@@ -857,7 +879,7 @@ var useSolanaWalletStore = create((set, get) => ({
+       await new Promise((resolve) => {
+         const checkWallet = () => {
+           const currentWallet = get().walletMethods?.walletSolana;
+-          if (currentWallet) {
++          if (currentWallet?.adapter.name === walletName) {
+             resolve();
+           } else {
+             setTimeout(checkWallet, 500);
+@@ -871,6 +893,7 @@ var useSolanaWalletStore = create((set, get) => ({
+       }
+       if (!updatedWalletMethods.publicKey) {
+         await updatedWalletMethods.connectSolana();
++        if (!get().walletMethods?.publicKey) await nxSolanaKey(updatedWalletMethods.walletSolana.adapter, () => get().walletMethods);
+       }
+       const lastestWalletMethods = get().walletMethods;
+       if (!lastestWalletMethods) {
+@@ -1078,8 +1101,10 @@ var EnabledSolanaWalletProvider = ({
    ]);
    const dedupedWallets = useMemo(() => {
      const seen = /* @__PURE__ */ new Set();
@@ -28,3 +150,33 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..86307d3e325c41dfc063ac5031368e74
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
+@@ -2628,10 +2653,10 @@ function SOLConnectArea({
+           " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
+           isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
+         ),
+-        onClick: () => connect(item.adapter),
++        onClick: () => (nxSolanaTile(item.adapter)?.open ?? (() => connect(item.adapter)))(),
+         children: [
+           /* @__PURE__ */ jsx(RenderWalletIcon, { connector: item.adapter }),
+-          /* @__PURE__ */ jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: item.adapter.name })
++          /* @__PURE__ */ jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: nxSolanaTile(item.adapter)?.label ?? item.adapter.name })
+         ]
+       },
+       key
+@@ -3324,13 +3349,13 @@ function AddSolanaWallet() {
+           "div",
+           {
+             className: "oui-flex oui-cursor-pointer oui-items-center oui-justify-start  oui-gap-1 oui-bg-base-9 oui-px-2 oui-py-[11px]",
+-            onClick: () => connect({
++            onClick: () => (nxSolanaTile(item.adapter)?.open ?? (() => connect({
+               walletType: "SOL" /* SOL */,
+               walletAdapter: item.adapter
+-            }),
++            })))(),
+             children: [
+               /* @__PURE__ */ jsx(RenderWalletIcon, { connector: item.adapter }),
+-              /* @__PURE__ */ jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: item.adapter.name })
++              /* @__PURE__ */ jsx("div", { className: "oui-text-2xs oui-text-base-contrast", children: nxSolanaTile(item.adapter)?.label ?? item.adapter.name })
+             ]
+           },
+           index
