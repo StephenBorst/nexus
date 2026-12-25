@@ -233,6 +233,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   nothing while gone, and is closed at that price once exec's two witnesses hold for 10 min (`carryDelisted.test.mjs`): never mark a leg at its entry.
   **Paper record restarted 2026-12-24** (borst): a stored state from another `EPOCH` (index.js) is copied once to `carry:archive:{EPOCH}` (`GET /carry/archive`)
   before a new one starts; the old one is also in `docs/paper-archive/`. **No return figure for this sleeve, anywhere**: the backtest read every rate as 8h.
+  **Two paper books since `EPOCH` 2026-12-25** (borst, `carryBooks.mjs`, frozen in `docs/research/carry-low-turnover.md`, tested `carryBooks.test.mjs`): `current` + `low-turnover`
+  (a held coin is replaced only when another's funding is ≥ 2 bps per 8h better). Same coins, cost, snapshot, first tick and clock (01:00 UTC; "24h since the last" drifted). Each
+  fails alone and has its own ops alert; an unreadable state stops a book, never restarts it. Permanent daily rows: `GET /carry/days?book=`; every fill records Orderly's real bid / ask,
+  24h volume and open interest (`carryQuotes.mjs`, public socket, null when unread). Judged after 60 days on funding − costs; price P&L is noise at this size. /proof still shows `current` only.
   **A paper fill costs 1.5 bps** (borst 2026-12-24, `PAPER_COST_BPS` = `CARRY_MAKER_BPS`: 0 maker fee + 1.5 assumed slippage; it used to earn 0.1). Change it
   only with a record reset. Never quote RV-v4's backtest return anywhere: it reads every rate as 8h and hasn't been re-run.
 - **nexus-ledger-anchor**: hourly anchor + `runMonitor` (Telegram ops alerts: signer gas, ledger drift >6h, brain down

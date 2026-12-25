@@ -4,7 +4,7 @@
 
 | What | How often | Tells you |
 |---|---|---|
-| Ops monitor (`workers/nexus-ledger-anchor/monitor.mjs`) | every 10 minutes | Telegram alert when the brain, the order worker, lab-api's jobs, the carry record, the API or the app page is down. Repeats every 3 hours while it lasts, then says "back to normal". |
+| Ops monitor (`workers/nexus-ledger-anchor/monitor.mjs`) | every 10 minutes | Telegram alert when the brain, the order worker, lab-api's jobs, either carry book, the API or the app page is down. Repeats every 3 hours while it lasts, then says "back to normal". |
 | Daily "Nexus ops" line | once a day | What was checked, what is off on purpose, what couldn't be read. **No line for a day = the monitor itself is down.** |
 | Owner digest (`workers/nexus-lab-api/opsDigest.mjs`) | hourly alerts, digest daily from 15:00 UTC | Alert when a market a running strategy trades has not been read for 12 hours, or was delisted (once, and again when it is back). Digest: late background jobs, yesterday's funnel, yesterday's crash screens. |
 | `GET https://og.nexustradinglabs.com/health` | when asked | `200` = every job on time. `503` = something is late; the reply names it. |

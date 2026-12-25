@@ -32,6 +32,20 @@ export function snapshotFromFutures(rows, periods, sectors = SECTORS) {
   return { funding, mark };
 }
 
+// liquidityFromFutures(rows) — { ticker: { vol24h, oi } } in dollars, from the same reply as the snapshot. Unread = null, never 0.
+//   Telemetry beside each paper fill: nothing ranks, sizes or skips a market on it.
+export function liquidityFromFutures(rows, sectors = SECTORS) {
+  const sm = sectorMap(sectors), out = {};
+  const num = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  for (const r of rows || []) {
+    const t = bareTicker(r?.symbol || "");
+    if (!sm[t] || r.symbol !== `PERP_${t}_USDC`) continue;
+    const oi = num(r.open_interest), mark = num(r.mark_price ?? r.index_price);
+    out[t] = { vol24h: num(r["24h_amount"]), oi: oi == null || !(mark > 0) ? null : oi * mark };
+  }
+  return out;
+}
+
 export const PERIODS_KEY = "carry:periods:v1";
 export const PERIODS_FRESH_MS = 50 * 60_000; // re-read by every hourly tick; the */5 tick reuses it
 

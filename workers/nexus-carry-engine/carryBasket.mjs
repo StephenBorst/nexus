@@ -72,6 +72,27 @@ export function buildTargetBook(funding, sectors, config = {}) {
   return { legs, notionalPerLeg, sectorsUsed: [...new Set(legs.map((l) => l.sector))], skipped, config: cfg };
 }
 
+// keepUnlessBetter(target, heldLegs, funding, minSwitchBps) → the legs to hold, same shape as target.legs.
+//   A held coin is replaced only when the new one's funding is at least `minSwitchBps` per 8h better for that side (a long
+//   wants it lower, a short higher). 0 = always take the target, exactly as before. Sectors and sizes come from the target.
+//   A held coin whose funding can't be read now is replaced: it can't be compared. If the rule would leave one coin on both
+//   sides of a sector, that sector takes the target. One name a side only: with more, "which one it replaces" is undefined.
+const BPS = 1e4, FLOAT_SLACK = 1e-9; // 0.0003 − 0.0001 is a hair under 2 bps in floating point
+export function keepUnlessBetter(target, heldLegs, funding, minSwitchBps = 0) {
+  if (!(minSwitchBps > 0)) return target.legs;
+  if (target.config.perSide !== 1) throw new Error("minSwitchBps needs perSide 1");
+  const held = new Map((heldLegs || []).map((l) => [`${l.sector}:${l.side}`, l.symbol]));
+  const legs = target.legs.map((want) => {
+    const have = held.get(`${want.sector}:${want.side}`);
+    if (have == null || have === want.symbol || funding[have] == null) return want;
+    const betterBps = want.side * (Number(funding[have]) - want.funding) * BPS;
+    return betterBps >= minSwitchBps - FLOAT_SLACK ? want : { ...want, symbol: have, funding: Number(funding[have]) };
+  });
+  const seen = new Set(), twice = new Set();
+  for (const l of legs) { if (seen.has(l.symbol)) twice.add(l.sector); seen.add(l.symbol); }
+  return legs.map((l, i) => (twice.has(l.sector) ? target.legs[i] : l));
+}
+
 // diffBook(currentLegs, targetLegs) → rebalance orders.
 //   OPEN  : flat → position ; CLOSE : position → flat ; FLIP : long↔short (close + reverse)
 // currentLegs/targetLegs : [{symbol, side}]. Symbols normalized to bare tickers.

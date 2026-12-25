@@ -17,6 +17,12 @@ export const APP_URL = "https://nexus-trading-lab.pages.dev/lab";
 const ALERT_KEY = (id) => `ops:alert:${id}`;
 const mins = (ms) => Math.max(0, Math.round(ms / MIN));
 
+/** Written by the carry engine when both its books start (START_KEY in its carryBooks.mjs, test-pinned). */
+export const CARRY_START_KEY = "carry:start:2026-12-25";
+
+/** A field of a stored JSON document. A broken document is a stopped book, not an unread one: the engine refuses to run on it. */
+const field = (pick) => (raw) => { try { return pick(JSON.parse(raw)); } catch { return NaN; } };
+
 /** The heartbeats in KV: who stamps, how late is too late, and what stops when it stops. */
 export const BEATS = Object.freeze([
   { id: "brain", store: "NEXUS_AGENT", key: "ops:brain:heartbeat", label: "brain", maxMin: 15,
@@ -27,8 +33,11 @@ export const BEATS = Object.freeze([
     bad: (m) => `🕒 lab-api scheduler down: the minute call check last finished <b>${m} min</b> ago. Calls aren't being settled and the owner digest is silent.` },
   // Read from the carry engine's own KV. It used to be fetched from its workers.dev address, which Cloudflare refuses
   // between two workers of one account, and a refused fetch was skipped without a word.
-  { id: "carry", store: "CARRY", key: "carry:state", label: "carry record", maxMin: 90, timeOf: (raw) => JSON.parse(raw)?.lastTickTs,
-    bad: (m) => `◈ Carry sleeve stalled: last paper tick <b>${m} min</b> ago (hourly). Its record is paused.` },
+  // Two paper books, each its own check: one can stop while the other runs. `since` = when both were due to start, so a book
+  // that never wrote anything is late too, not just "unread".
+  ...[["carry", "carry:state", "carry record"], ["carry_low", "carry:state:low-turnover", "low-turnover carry record"]].map(([id, key, label]) => (
+    { id, store: "CARRY", key, label, maxMin: 90, timeOf: field((s) => s?.lastTickTs), since: { key: CARRY_START_KEY, timeOf: field((s) => s?.t) },
+      bad: (m) => `◈ Carry book stopped updating: no hourly tick of the ${label} in <b>${m} min</b>. It is paused; the other book is checked on its own.` })),
 ]);
 
 /** One heartbeat → a check. Never stamped = unread, never "down" and never "healthy". */
@@ -37,6 +46,7 @@ export async function checkBeat(env, b, now) {
   try {
     const raw = await env[b.store].get(b.key);
     t = Number(raw && b.timeOf ? b.timeOf(raw) : raw);
+    if (!(t > 0) && b.since) t = Number(b.since.timeOf(await env[b.store].get(b.since.key)));
   } catch { return { id: b.id, label: b.label, state: "unread" }; }
   if (!Number.isFinite(t) || t <= 0) return { id: b.id, label: b.label, state: "unread" };
   const age = mins(now - t);
