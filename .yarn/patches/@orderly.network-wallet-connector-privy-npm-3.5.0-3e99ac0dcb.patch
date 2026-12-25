@@ -1,11 +1,12 @@
 diff --git a/dist/index.js b/dist/index.js
-index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2aa07ee88 100644
+index 3da1263..57de02e 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -861,6 +861,28 @@ function usePrivyWallet() {
+@@ -861,6 +861,29 @@ function usePrivyWallet() {
    }
    return context;
  }
++var nxSolanaError = (error, name) => globalThis.__NX_SOLANA_ERROR?.(error, name) ?? "Please switch to a wallet with Solana address.";
 +var nxSolanaTile = (adapter) => globalThis.__NX_SOLANA_TILE?.(adapter?.name) ?? null;
 +var nxSolanaKey = (adapter, methods) => new Promise((resolve, reject) => {
 +  const stop = () => {
@@ -31,7 +32,7 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
  var useSolanaWalletStore = zustand.create((set, get) => ({
    wallet: null,
    isConnecting: false,
-@@ -882,7 +904,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
+@@ -882,7 +905,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
        await new Promise((resolve) => {
          const checkWallet = () => {
            const currentWallet = get().walletMethods?.walletSolana;
@@ -40,7 +41,7 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
              resolve();
            } else {
              setTimeout(checkWallet, 500);
-@@ -896,6 +918,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
+@@ -896,6 +919,7 @@ var useSolanaWalletStore = zustand.create((set, get) => ({
        }
        if (!updatedWalletMethods.publicKey) {
          await updatedWalletMethods.connectSolana();
@@ -48,7 +49,7 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
        }
        const lastestWalletMethods = get().walletMethods;
        if (!lastestWalletMethods) {
-@@ -1103,8 +1126,10 @@ var EnabledSolanaWalletProvider = ({
+@@ -1103,8 +1127,10 @@ var EnabledSolanaWalletProvider = ({
    ]);
    const dedupedWallets = React6.useMemo(() => {
      const seen = /* @__PURE__ */ new Set();
@@ -59,7 +60,16 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
-@@ -2653,10 +2678,10 @@ function SOLConnectArea({
+@@ -1934,7 +1960,7 @@ function useWallet2() {
+             walletType: "SOL" /* SOL */,
+             message: getWalletConnectErrorMessage(
+               err,
+-              "Please switch to a wallet with Solana address."
++              nxSolanaError(err, params.walletAdapter.name)
+             )
+           });
+         });
+@@ -2653,10 +2679,10 @@ function SOLConnectArea({
            " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
            isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
          ),
@@ -72,7 +82,7 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
          ]
        },
        key
-@@ -3349,13 +3374,13 @@ function AddSolanaWallet() {
+@@ -3349,13 +3375,13 @@ function AddSolanaWallet() {
            "div",
            {
              className: "oui-flex oui-cursor-pointer oui-items-center oui-justify-start  oui-gap-1 oui-bg-base-9 oui-px-2 oui-py-[11px]",
@@ -89,14 +99,24 @@ index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..9798dd65b6eec13cdb3a5810bc7e8fe2
              ]
            },
            index
+@@ -4719,7 +4745,7 @@ function InitSolanaProvider({
+       if (error.name === "WalletAccountError") {
+         ee.emit(WALLET_CONNECT_ERROR, {
+           walletType: "SOL" /* SOL */,
+-          message: "Please switch to a wallet with Solana address."
++          message: nxSolanaError(error, adapter?.name)
+         });
+         return;
+       }
 diff --git a/dist/index.mjs b/dist/index.mjs
-index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820886fad05 100644
+index f8de41e..c3089c4 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -836,6 +836,28 @@ function usePrivyWallet() {
+@@ -836,6 +836,29 @@ function usePrivyWallet() {
    }
    return context;
  }
++var nxSolanaError = (error, name) => globalThis.__NX_SOLANA_ERROR?.(error, name) ?? "Please switch to a wallet with Solana address.";
 +var nxSolanaTile = (adapter) => globalThis.__NX_SOLANA_TILE?.(adapter?.name) ?? null;
 +var nxSolanaKey = (adapter, methods) => new Promise((resolve, reject) => {
 +  const stop = () => {
@@ -122,7 +142,7 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
  var useSolanaWalletStore = create((set, get) => ({
    wallet: null,
    isConnecting: false,
-@@ -857,7 +879,7 @@ var useSolanaWalletStore = create((set, get) => ({
+@@ -857,7 +880,7 @@ var useSolanaWalletStore = create((set, get) => ({
        await new Promise((resolve) => {
          const checkWallet = () => {
            const currentWallet = get().walletMethods?.walletSolana;
@@ -131,7 +151,7 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
              resolve();
            } else {
              setTimeout(checkWallet, 500);
-@@ -871,6 +893,7 @@ var useSolanaWalletStore = create((set, get) => ({
+@@ -871,6 +894,7 @@ var useSolanaWalletStore = create((set, get) => ({
        }
        if (!updatedWalletMethods.publicKey) {
          await updatedWalletMethods.connectSolana();
@@ -139,7 +159,7 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
        }
        const lastestWalletMethods = get().walletMethods;
        if (!lastestWalletMethods) {
-@@ -1078,8 +1101,10 @@ var EnabledSolanaWalletProvider = ({
+@@ -1078,8 +1102,10 @@ var EnabledSolanaWalletProvider = ({
    ]);
    const dedupedWallets = useMemo(() => {
      const seen = /* @__PURE__ */ new Set();
@@ -150,7 +170,16 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
-@@ -2628,10 +2653,10 @@ function SOLConnectArea({
+@@ -1909,7 +1935,7 @@ function useWallet2() {
+             walletType: "SOL" /* SOL */,
+             message: getWalletConnectErrorMessage(
+               err,
+-              "Please switch to a wallet with Solana address."
++              nxSolanaError(err, params.walletAdapter.name)
+             )
+           });
+         });
+@@ -2628,10 +2654,10 @@ function SOLConnectArea({
            " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
            isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
          ),
@@ -163,7 +192,7 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
          ]
        },
        key
-@@ -3324,13 +3349,13 @@ function AddSolanaWallet() {
+@@ -3324,13 +3350,13 @@ function AddSolanaWallet() {
            "div",
            {
              className: "oui-flex oui-cursor-pointer oui-items-center oui-justify-start  oui-gap-1 oui-bg-base-9 oui-px-2 oui-py-[11px]",
@@ -180,3 +209,12 @@ index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..c4c8627e77010ea3c3022125e34e5820
              ]
            },
            index
+@@ -4694,7 +4720,7 @@ function InitSolanaProvider({
+       if (error.name === "WalletAccountError") {
+         ee.emit(WALLET_CONNECT_ERROR, {
+           walletType: "SOL" /* SOL */,
+-          message: "Please switch to a wallet with Solana address."
++          message: nxSolanaError(error, adapter?.name)
+         });
+         return;
+       }

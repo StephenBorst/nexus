@@ -6,6 +6,7 @@ import { QueryClient } from "@tanstack/query-core";
 import { getEvmConnectors, getSolanaConfig, mwaTrace } from '../../utils/walletConfig';
 import { getRuntimeConfig, getRuntimeConfigBoolean } from '@/utils/runtime-config';
 import { HIDDEN_SOLANA_WALLETS_GLOBAL, SOLANA_TILE_GLOBAL, hiddenSolanaWallets, isPreviewHost, solanaTile } from '@/lib/solanaMobile.mjs';
+import { SOLANA_ERROR_GLOBAL, solanaConnectError } from '@/lib/solanaConnectError.mjs';
 
 // Read by the patched Solana wallet list in Orderly's connect modal (see solanaMobile.mjs). Set at module load, before the
 // provider first renders.
@@ -13,6 +14,7 @@ if (typeof window !== 'undefined') {
   Object.assign(globalThis, {
     [HIDDEN_SOLANA_WALLETS_GLOBAL]: hiddenSolanaWallets(window.location.hostname),
     [SOLANA_TILE_GLOBAL]: (name: string) => solanaTile(name, window),
+    [SOLANA_ERROR_GLOBAL]: solanaConnectError,
   });
 }
 const MwaPanel = typeof window !== 'undefined' && isPreviewHost(window.location.hostname) ? lazy(() => import('./MwaPanel')) : null;

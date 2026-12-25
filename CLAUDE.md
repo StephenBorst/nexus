@@ -2882,7 +2882,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   last one went stale (Android opens a wallet app only within seconds of a tap, for signing too); both go once that is settled. **The library's own boxes were dead under
   Orderly's open dialog** (it sets `pointer-events: none` on the body; `watchMwaBoxes`): anything drawn beside that dialog needs `takesTaps`. **Orderly's connector called a
   Solana connect cancelled when approval took over about half a second**: our patch waits for the wallet (`nxSolanaKey`).
-  `.yarn/patches/@orderly.network-wallet-connector-privy-*.patch` carries all three; an SDK bump must re-make it (test-pinned). (5) `/spot` → `/token` 301. (6) WooFi
+  **Why a Solana wallet didn't connect** (`app/lib/solanaConnectError.mjs`, tested): Orderly said "Please switch to a wallet with Solana address." both for an account
+  with none and for a wallet the page can't see; each has its own line now, naming the wallet. Phantom is found by its own registration, then `window.phantom.solana`, and
+  the shared `window.solana` only when both are missing.
+  `.yarn/patches/@orderly.network-wallet-connector-privy-*.patch` carries all four; an SDK bump must re-make it (test-pinned). (5) `/spot` → `/token` 301. (6) WooFi
   opens with `initialLineChartVisible: false` + a disconnected line ("0.0000 is a placeholder").
 - PnL posters (`public/pnl/poster_bg_*.png`): keep the left side dark/empty (Orderly overlays text + QR there).
 - **Neutral structure on the trade view** (borst 2026-12-11, rules `app/lib/chartTheme.mjs`, tested
