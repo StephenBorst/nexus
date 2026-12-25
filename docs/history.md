@@ -3125,3 +3125,11 @@ has no such step until the Bankr skill moves.
 - **Funding kinks, killed first:** 90 days, all 137 Orderly markets, 51,188 payments: 70 reached 0.5%, none in the 41 markets with a real order book. BTC, ETH and SOL are capped under it.
 - **Study:** a first 90-day look had BTC at 9.2% a year; the full year is 4.6% before costs. The managed ETH figure was reported to borst as a pass before the
   check that showed funding per dollar held is the same with or without the rule (9.9% / 10.0%).
+
+## 2026-12-25 · Who holds Orderly's open interest: an hourly recorder
+- borst: record wallet concentration (top 1 and top 3 a side) beside Orderly's market-maker-free open interest, compact, permanent, on a fixed UTC clock, with an alert if it stops.
+- Why: one wallet held 62% of every BTC long that morning, and one coin's traders-only longs ran 39 to 1 against its shorts. Our recorded open interest can't tell a crowd from one trader. Orderly serves no past for either.
+- Dry run on the live API: 18 of 18 listed coins (WLD is delisted), 4,000 positions in one call, 190 ms of CPU, about 135 bytes a coin an hour (roughly 1 MB a year a coin).
+- Orderly took 2.5 s for the position list, and 15 s an hour later: the first 10 s timeout would have failed most runs. api.orderly.org also gave our Worker one 403.
+- Broker credit, checked the same day, nothing changed: Orderly's public volume for `nexus_trading` stops on 2026-08-31 because the last fill it credits is from that day. Our 24h-arm
+  wallet's own fills match its broker figure to the dollar on 19 Aug ($26,977) and 31 Aug ($125). Not checked: a real order from the Simple ticket.
