@@ -1,20 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { APP_URL, HOUR, MIN, MONITOR_BEAT_KEY, healthyText, report, runChecks } from "./monitor.mjs";
+import { BOOKS, START_KEY } from "../nexus-carry-engine/carryBooks.mjs";
+import { APP_URL, BEATS, CARRY_START_KEY, HOUR, MIN, MONITOR_BEAT_KEY, healthyText, report, runChecks } from "./monitor.mjs";
 
 const T = Date.UTC(2026, 11, 24, 4, 20);
 const kv = (o = {}) => { const m = new Map(Object.entries(o)); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } }; };
 const down = { get: async () => { throw new Error("KV down"); }, put: async () => { throw new Error("KV down"); }, delete: async () => {} };
 const beats = (over = {}) => ({ "ops:brain:heartbeat": String(T - 3 * MIN), "ops:exec:heartbeat": String(T - MIN), "ops:labapi:beat:m1": String(T - 4 * MIN), ...over });
-const carry = (over = {}) => kv({ "carry:state": JSON.stringify({ lastTickTs: T - 20 * MIN }), ...over });
+const carry = (over = {}) => kv({ "carry:state": JSON.stringify({ lastTickTs: T - 20 * MIN }), "carry:state:low-turnover": JSON.stringify({ lastTickTs: T - 20 * MIN }), ...over });
 const web = (over = {}) => async (url) => { const r = over[url] ?? (url === APP_URL ? [200, '<div id="root"></div>'] : [200, '{"checks":[]}']); if (r instanceof Error) throw r; return new Response(r[1], { status: r[0] }); };
 const run = (env, o = {}) => runChecks(env, { now: T, fetchImpl: web(), wait: async () => {}, ...o });
 const state = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.state]));
 const box = (ok = true) => { const out = []; return { out, send: async (t) => { if (ok) out.push(t); return ok; } }; };
 
 test("all well: every check is ok, and the live carry executor is off until it really runs", async () => {
-  assert.deepEqual(state(await run({ NEXUS_AGENT: kv(beats()), CARRY: carry() })), { brain: "ok", exec: "ok", labapi: "ok", carry: "ok", carry_live: "off", api: "ok", app: "ok" });
+  assert.deepEqual(state(await run({ NEXUS_AGENT: kv(beats()), CARRY: carry() })), { brain: "ok", exec: "ok", labapi: "ok", carry: "ok", carry_low: "ok", carry_live: "off", api: "ok", app: "ok" });
 });
 
 test("a late heartbeat is an alert; a missing or unreadable one is unread, never healthy", async () => {
@@ -24,6 +25,22 @@ test("a late heartbeat is an alert; a missing or unreadable one is unread, never
   assert.deepEqual(["brain", "exec", "labapi", "carry"].map((id) => state(blind)[id]), ["unread", "unread", "unread", "unread"]);
   const s = healthyText(blind);
   assert.match(s, /not everything could be read/); assert.doesNotMatch(s, /every check passed/);
+});
+
+test("each carry book is its own alert: stopped, broken, or never started", async () => {
+  const at = async (over) => { const c = await run({ NEXUS_AGENT: kv(beats()), CARRY: carry(over) }); return { s: state(c), low: c.find((x) => x.id === "carry_low").msg }; };
+  const late = await at({ "carry:state:low-turnover": JSON.stringify({ lastTickTs: T - 91 * MIN }) });
+  assert.deepEqual([late.s.carry, late.s.carry_low], ["ok", "bad"]);
+  assert.match(late.low, /Carry book stopped updating: no hourly tick of the low-turnover carry record in <b>91 min<\/b>/);
+  assert.deepEqual([(await at({ "carry:state": JSON.stringify({ lastTickTs: T - 91 * MIN }) })).s].map((s) => [s.carry, s.carry_low]), [["bad", "ok"]]);
+  const start = (ago) => ({ [CARRY_START_KEY]: JSON.stringify({ t: T - ago * MIN }) });
+  for (const broken of ["", "{not json", "{}"]) {
+    assert.equal((await at({ "carry:state:low-turnover": broken, ...start(200) })).s.carry_low, "bad", `"${broken}" long after the start`);
+    assert.equal((await at({ "carry:state:low-turnover": broken, ...start(30) })).s.carry_low, "ok", "its first tick may still come");
+    assert.equal((await at({ "carry:state:low-turnover": broken })).s.carry_low, "unread", "no start on record: nothing is claimed");
+  }
+  assert.equal(CARRY_START_KEY, START_KEY, "the key the engine writes");
+  assert.deepEqual(BEATS.filter((b) => b.store === "CARRY").map((b) => b.key), BOOKS.map((b) => b.key), "every book is watched");
 });
 
 test("the daily line never claims anchoring or gas while anchoring is off", async () => {
