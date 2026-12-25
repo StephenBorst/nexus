@@ -152,7 +152,7 @@ export function MarketTable() {
             {mark?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ fontSize: 9, color: FOG }}>○</span>}
             {r.thin && <span title="Under $30k of open interest" style={{ fontFamily: UI, fontSize: 10.5, color: MUTED }}>small</span>}
           </span>
-          <span style={{ ...sub, display: "flex", alignItems: "center", gap: 5, minWidth: 0, overflow: "hidden" }}>
+          <span style={{ ...sub, display: "flex", alignItems: "center", gap: 4, marginRight: -7, overflow: "hidden" }}>
             <span>{price(r.price)}</span>
             {ch != null && <span style={{ color: ch > 0 ? C.pos : ch < 0 ? C.neg : MUTED }}>{ch > 0 ? "+" : ch < 0 ? "−" : ""}{Math.abs(ch).toFixed(1)}%</span>}
             {tag && <span title={tag.title} style={{ fontFamily: UI, fontSize: 10, color: tag.strong ? BRIGHT : MUTED }}>{tag.text}</span>}
