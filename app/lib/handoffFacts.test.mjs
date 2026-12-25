@@ -71,7 +71,7 @@ test("wiring: board rows start from the open paper trade; boards hand off what t
   assert.match(rt, /bracketHref\(\{ market: r\.openCoin, source: "proof", read: r\.axis \}\)/);
   assert.match(rt, /chosen: false/);
   assert.doesNotMatch(rt, /chosen: true/, "the read's side is never committed for the trader");
-  assert.match(src("pages/lab/MarketTable.tsx"), /facts: \{ f8: row\.funding8hPct, ov: row\.oiVol, \.\.\.regimeFacts\(regimeNow\) \}/);
+  assert.match(src("pages/lab/CoinSheet.tsx"), /facts: \{ f8: row\.funding8hPct, ov: row\.oiVol, \.\.\.regimeFacts\(regimeNow\) \}/);
   assert.match(src("components/MarketDrawer.tsx"), /"market-drawer", \{ facts \}\)/);
   assert.match(src("components/MarketDrawer.tsx"), /initialSide=\{ticketSide\}/);
   const lab = src("pages/lab/index.tsx");

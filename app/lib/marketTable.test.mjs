@@ -184,10 +184,10 @@ test("moved since you last looked: the Watching panel's baseline to the table's 
   assert.equal(sinceLook({ price: 100 }, undefined), null, "never looked = no number, not 0");
   assert.equal(sinceLook({ price: 100 }, { price: null, at: NOW }), null);
   assert.equal(sinceLookCell(null, NOW), null);
-  // the table never moves the baseline: no markSeen / writeWatch in it
-  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  // the sheet and the table never move the baseline: no markSeen / writeWatch in either
+  const ui = readFileSync(new URL("../pages/lab/CoinSheet.tsx", import.meta.url), "utf8");
   assert.match(ui, /sinceLook\(/);
-  assert.doesNotMatch(ui, /markSeen|writeWatch/);
+  assert.doesNotMatch(ui + readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8"), /markSeen|writeWatch/);
 });
 
 
@@ -242,4 +242,16 @@ test("each market's fee is scaled by its own funding period; an unknown period i
   const blind = marketTable({ futures, ...SOURCES, periods: null, now: NOW });
   assert.deepEqual(blind.unread, ["funding"]);
   assert.ok(blind.rows.every((r) => r.funding8hPct === null && r.fundingPast === null));
+});
+
+test("a market on /markets finds its row by Orderly's own symbol; a venue's second copy of a coin finds none", async () => {
+  const { priceCell } = await import("./marketTable.mjs"), { rowForSymbol } = await import("./marketRows.mjs");
+  const table = { rows: [{ coin: "TRUMP" }], venue: [{ coin: "SAMSUNG", symbol: "PERP_SAMSUNG_USDC_mythos" }], others: [{ coin: "TINY" }] };
+  assert.equal(rowForSymbol(table, "PERP_TRUMP_USDC").coin, "TRUMP");
+  assert.equal(rowForSymbol(table, "PERP_SAMSUNG_USDC_mythos").coin, "SAMSUNG");
+  assert.equal(rowForSymbol(table, "PERP_TINY_USDC").coin, "TINY", "a small market opens too");
+  assert.equal(rowForSymbol(table, "PERP_TRUMP_USDC_mythos"), null, "never the plain coin's numbers for another market");
+  assert.equal(rowForSymbol(table, "PERP_SAMSUNG_USDC"), null);
+  assert.equal(rowForSymbol(null, "PERP_TRUMP_USDC"), null, "table unread");
+  assert.deepEqual([64321.4, 12.345, 0.012345].map(priceCell), ["64,321", "12.35", "0.0123"]);
 });

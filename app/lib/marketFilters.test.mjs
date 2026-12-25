@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MARKET_FILTERS, MARKET_SORTS, filterView, filterCounts, filterEmpty } from "./marketFilters.mjs";
+import { MARKET_FILTERS, MARKET_SORTS, filterView, filterCounts, filterEmpty, parseSort } from "./marketFilters.mjs";
 import { nextSort, sortTable, sortValue, yourCoinsFirst, DEFAULT_SORT } from "./marketTable.mjs";
 import { HIGH_FEE_PCT_YR, feeRow } from "./crowdBoard.mjs";
 
@@ -79,4 +79,13 @@ test("on the screen: one row that scrolls sideways with no bar, 44px to tap, the
   assert.match(ui, /minWidth: "2ch"/, "a count landing late moves nothing");
   assert.match(ui, /<SortPill label="Sort markets" options=\{MARKET_SORTS\}/);
   assert.match(ui, /filterView\(view, chip\)/);
+});
+
+test("the last sort is kept on the device, never the chip; anything unknown opens the table as it always did; a link's order wins", () => {
+  assert.deepEqual(parseSort('{"col":"vol","dir":"asc"}'), { col: "vol", dir: "asc" });
+  for (const bad of [null, "", "{", "[]", '"x"', '{"col":"gone","dir":"asc"}', '{"col":"vol","dir":"up"}']) assert.equal(parseSort(bad), null, String(bad));
+  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.match(ui, /useState<[^>]*>\(\(\) => \(byFee \? \{ \.\.\.FEE_SORT \} : keptSort\(\) \?\? /, "read before the first draw, so nothing moves");
+  assert.equal((ui.match(/localStorage\.setItem/g) || []).length, 1, "written by a tap on a sort only");
+  assert.match(ui, /useState<string>\("all"\)/, "a kept filter moved the page (0.108) and hid coins");
 });

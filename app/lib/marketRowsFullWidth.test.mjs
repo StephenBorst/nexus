@@ -35,11 +35,30 @@ test("the layout is CSS, never measured or switched in script: nothing can jump"
 
 test("/markets (Orderly's own table) wears the same row: our canvas, hairlines, mono numbers, no star in a row", () => {
   assert.match(read("../pages/markets/Index.tsx"), /className="nx-markets-shell"/);
-  assert.match(css, /html:has\(\.nx-markets-shell\) \{ --nx-canvas: #08090b; \}/);
+  assert.match(css, /html:has\(\.nx-markets-shell\) \{ --nx-canvas: #08090b; --nx-inset: #121417; --nx-raised: #181b20;/);
   assert.match(css, /\.nx-markets-shell tbody tr \{[^}]*border-bottom: 1px solid var\(--nx-border\)/);
   // the SDK names these rules hang on: if an upgrade renames one, the star comes back, so this fails first
   const sdk = read("../../node_modules/@orderly.network/markets-core/dist/index.mjs");
   assert.match(sdk, /row-favorite-icon/);
   assert.match(css, /table:has\(\[data-testid\$="row-favorite-icon"\]\) tr > :is\(th, td\):first-child \{ display: none; \}/);
   assert.match(css, /tbody td:first-child \[aria-haspopup="menu"\]:has\(> svg\) \{ display: none; \}/);
+});
+
+test("/markets: a tap opens Every market's own sheet, else Trade; the ★ tab is the one Watchlist, in the place of Orderly's favorites", () => {
+  const page = read("../pages/markets/Index.tsx");
+  assert.match(page, /lazy\(\(\) => import\("\.\.\/lab\/CoinSheet"\)\)/);
+  assert.match(src, /lazy\(\(\) => import\("\.\/CoinSheet"\)\)/);
+  assert.match(page, /rowForSymbol\(table, symbol\) \? setOpen\(symbol\) : navigate\(`\/perp\/\$\{symbol\}`\)/, "never a dead tap");
+  assert.match(page, /t\.type === "favorites"\s*\? \{ id: WATCHLIST,[^\n]*match: \(m\) => mine\.has\(m\.symbol\)/);
+  assert.match(page, /watchedSymbols\(watched, /);
+  assert.match(page, /WATCH_NONE/, "the same words as Every market's Watchlist chip");
+  // the SDK seams it stands on: an upgrade that drops one fails here first
+  const sdk = read("../../node_modules/@orderly.network/markets-core/dist/index.mjs");
+  for (const seam of [/marketsDataList: \[\s*\{ type: "favorites" \}/, /const tabs = props\.tabs \?\? defaultTabs/, /tab\.match\(item\)/, /props\.renderTabContent\?\.\(tab, key/]) assert.match(sdk, seam);
+});
+
+test("/markets: Orderly's own header grew 108px when its lists landed and pushed the table down (CLS 0.063); its space is held", () => {
+  assert.match(css, /#oui-markets-header \.oui-w-full\.oui-py-6 \{ min-height: 180px; \}/);
+  assert.match(css, /#oui-markets-header > \.oui-rounded-xl \{ min-height: 246px; \}/, "its tabs mount a frame late on a phone (0.113)");
+  assert.match(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs"), /isReady === false \|\| !props\.data\?\.length\) && [^\n]*"oui-w-full oui-py-6"/);
 });

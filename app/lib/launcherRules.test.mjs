@@ -30,7 +30,7 @@ test("phone hides the launcher on an open Spot token", () => {
 });
 
 test("phone gets the launcher button on every other page", () => {
-  for (const pathname of ["/feed/trader/0x1", "/feed/x/abc", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
+  for (const pathname of ["/feed/trader/0x1", "/feed/x/abc", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }
 });
@@ -72,6 +72,17 @@ test("a tablet's Trade page is Orderly's stacked phone page: the orb is hidden t
   assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: true }), "hidden");
   assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: false }), "orb", "desktop Trade keeps it");
   for (const pathname of ["/proof", "/proof/studies"]) assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "orb", pathname);
+});
+
+test("/markets has none on a phone or a tablet either: it sat on the price column; the page's tab row carries a ◆ (2026-12-25)", async () => {
+  assert.equal(launcherPlacement({ pathname: "/markets", isMobile: true }), "hidden");
+  assert.equal(launcherPlacement({ pathname: "/markets/", isMobile: false, phonePage: true }), "hidden", "tablet");
+  assert.equal(launcherPlacement({ pathname: "/markets", isMobile: false }), "orb", "desktop keeps it");
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/markets/Index.tsx", import.meta.url), "utf8");
+  assert.match(page, /const \{ isMobile: phonePage \} = useScreen\(\)/);
+  assert.match(page, /\{phonePage && \(\s*<button[^>]*nx-markets-ask/, "the ◆ shows exactly where the button is off");
+  assert.match(page, /nexus:assistant-open/);
 });
 
 test("the Feed list has no floating launcher on a phone or a tablet: it sat on the call cards; the controls carry a ◆ (2026-12-25)", async () => {
