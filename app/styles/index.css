@@ -1657,13 +1657,12 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 }
 /* ── Trade: Simple | Pro (borst 2026-12-23) ───────────────────────────────────────────────────────────────────────────────
    Every height here is the same before and after the data lands, so Simple never shifts while it loads (clsGate.mjs). */
-/* Perps | Spot, top right on both desks up to 1023px (TradeDeskSwitch.tsx). It adds no row to Trade: on a phone Simple | Pro moves
+/* Perps | Spot, top right on both desks across phone, tablet and desktop (TradeDeskSwitch.tsx). On a phone Simple | Pro moves
    down beside the candle sizes, so the order button stays above the dock at 360x800. Spot has a row for it. */
 .nx-desk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 12px; }
 .nx-desk-first { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; white-space: nowrap; }
 .nx-desk-first:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 2px; }
 .nx-simple .nx-desk-first { padding: 0; margin-top: 4px; }
-@media (min-width: 1024px) { .nx-desk-row, .nx-desk-switch, .nx-desk-first { display: none; } }
 @media (max-width: 1023.98px) { .nx-pro-top .nx-mode-switch { margin-left: 0; } }
 @media (max-width: 767px) {
   .nx-pro-top { padding: 0 12px; }
@@ -1671,7 +1670,11 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: absolute; top: 49px; right: 0; z-index: 1; }
 }
 .nx-pro-top { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; }
-@media (min-width: 1024px) { .nx-pro-top .nx-mode-switch { margin-left: auto; } }
+@media (min-width: 1024px) {
+  .nx-desk-row { max-width: 1400px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+  .nx-pro-top { gap: 10px; }
+  .nx-pro-top .nx-mode-switch:not(.nx-desk-switch) { margin-left: auto; }
+}
 .nx-mode-switch { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--nx-border); border-radius: 9999px; background: var(--nx-surface-alt); }
 .nx-mode-switch button, .nx-simple-tfs button { height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
 .nx-mode-switch button[aria-pressed="true"], .nx-simple-tfs button[aria-pressed="true"] { background: var(--nx-glass-active); border-color: var(--nx-border-strong); box-shadow: var(--nx-glass-active-rim); }

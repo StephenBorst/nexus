@@ -288,9 +288,11 @@ export const useOrderlyConfig = () => {
 
 const byHref = (href: string): SdkNavItem | undefined => translatedEnabledMenus.find(m => m.href === href);
 
-// ── One door ── Trade (Orderly perps, the book) + Spot (the token terminal) lead the bar;
-// the utilities collapse under "More". Swap is retired from the nav (/swap → /token in the
-// router). Target bar: Markets · Trade · Spot · Lab · Feed · Proof · Portfolio · More.
+// ── One door ── Trade merges Perps and Spot (matching the phone dock: Markets · Trade · Lab ·
+// Feed · Proof · Portfolio · More). On desktop, Trade lights up on both /perp (/) and /token, and
+// opens whichever desk this device picked first (useNav). The utilities collapse under "More".
+// Swap is retired from the nav (/swap → /token in the router). Mobile keeps Spot in flatMenus /
+// mobileMenus so the drawer groups (navGroups.mjs) and Scaffold's mobile header lookup stay intact.
 const marketsItem   = byHref("/markets");
 const tradeItem     = byHref("/");          // "Trading" → "Trade"
 const portfolioItem = byHref("/portfolio");
@@ -309,10 +311,20 @@ const moreChildren: SdkNavItem[] = [
 ].filter(Boolean) as SdkNavItem[];
 
 // Primary bar, in order. Portfolio stays visible (moved to the tail, after Proof).
-const primaryMenus: SdkNavItem[] = [
+const primaryDesktopMenus: SdkNavItem[] = [
+  marketsItem,
+  tradeItem ? { ...tradeItem, name: "Trade", activeHrefs: ["/", "/perp", "/token"] } : undefined,
+  ...labMenu,
+  ...feedMenu,
+  ...proofMenu,
+  portfolioItem,
+  ...customMenus,
+].filter(Boolean) as SdkNavItem[];
+
+const primaryMobileMenus: SdkNavItem[] = [
   marketsItem,
   tradeItem ? { ...tradeItem, name: "Trade" } : undefined,
-  ...tokenMenu,             // Spot (/token)
+  ...tokenMenu,             // Spot (/token) — kept for mobile drawer grouping & initialMenu lookup
   ...labMenu,
   ...feedMenu,
   ...proofMenu,
@@ -325,9 +337,9 @@ const primaryMenus: SdkNavItem[] = [
 const moreMenu: SdkNavItem[] = moreChildren.length
   ? [{ name: "More", href: moreChildren[0].href, activeHrefs: moreChildren.map((c) => c.href), children: moreChildren }]
   : [];
-const allMenuItems: SdkNavItem[] = [...primaryMenus, ...moreMenu];
+const allMenuItems: SdkNavItem[] = [...primaryDesktopMenus, ...moreMenu];
 // Mobile drawer = fully flat: primary + More's children inline, no "More" wrapper.
-const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
+const flatMenus: SdkNavItem[] = [...primaryMobileMenus, ...moreChildren];
 // Lookup-only additions for the mobile header: /intel and /ops/revenue are not nav items
 // (Intel is a Lab tab, Ops is internal), but their Layouts set initialMenu to those hrefs,
 // so without a top-level match Scaffold gives them the back-chevron sub-page header.

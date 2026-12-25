@@ -36,9 +36,20 @@ test("switching desks never rewrites what opens first; Simple | Pro stays with P
   assert.doesNotMatch(s + src("pages/token/Layout.tsx") + src("pages/token/Index.tsx"), /TradeModeSwitch/);
 });
 
-test("for the dock's widths only, and Trade gains no row: the order button stays above the dock at 360x800", () => {
+test("desktop merges Spot into Trade, highlights Trade on /perp and /token, honors firstDesk, and keeps Perps | Spot visible in Simple, Pro, and Spot", () => {
   const css = src("styles/index.css");
-  assert.match(css, /@media \(min-width: 1024px\) \{ \.nx-desk-row, \.nx-desk-switch, \.nx-desk-first \{ display: none; \} \}/);
+  assert.doesNotMatch(css, /@media \(min-width: 1024px\) \{ \.nx-desk-row, \.nx-desk-switch, \.nx-desk-first \{ display: none; \} \}/);
+  assert.match(css, /\.nx-pro-top \.nx-mode-switch:not\(\.nx-desk-switch\) \{ margin-left: auto; \}/);
   assert.match(src("pages/perp/SimpleView.tsx"), /<TradeModeSwitch \/>\s*<TradeDeskSwitch desk="perps" \/>\s*<\/header>/, "in the header row, not over it");
   assert.doesNotMatch(src("pages/perp/Layout.tsx"), /TradeDesk/);
+
+  const cfg = src("utils/config.tsx");
+  assert.match(cfg, /const primaryDesktopMenus: SdkNavItem\[\] = \[[\s\S]*?activeHrefs: \["\/", "\/perp", "\/token"\][\s\S]*?\];/);
+  const desktopBlock = cfg.slice(cfg.indexOf("const primaryDesktopMenus"), cfg.indexOf("const primaryMobileMenus"));
+  assert.doesNotMatch(desktopBlock, /tokenMenu/, "no standalone Spot link in desktop top bar");
+  const mobileBlock = cfg.slice(cfg.indexOf("const primaryMobileMenus"), cfg.indexOf("const moreMenu"));
+  assert.match(mobileBlock, /\.\.\.tokenMenu/, "mobile drawer/header lookup keeps Spot");
+
+  const nav = src("hooks/useNav.ts");
+  assert.match(nav, /tradeHref\(getSymbol\(\), firstDesk\(\)\)/, "clicking Trade honors Perps first / Spot first");
 });
