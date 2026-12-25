@@ -13,7 +13,6 @@ import { L as C, UI } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { TABLE_URL, TABLE_COPY, tableOk } from "@/lib/feedSources.mjs";
 import { rowForSymbol } from "@/lib/marketRows.mjs";
-import { perpSymbolOf } from "@/lib/ticker.mjs";
 import { WATCH_EVENT, WATCH_NONE, watchedSymbols } from "@/lib/watchlist.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { generatePageTitle } from "@/utils/utils";
@@ -38,21 +37,6 @@ export default function MarketsIndex() {
   const last = useRef<MarketRow | null>(null);
   last.current = open ? found ?? last.current : null;
   const row = last.current;
-  const order = useMemo(() => {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const r of [...(table?.rows ?? []), ...(table?.venue ?? []), ...(table?.others ?? [])]) {
-      const sym = perpSymbolOf(r);
-      if (!seen.has(sym)) { seen.add(sym); out.push(sym); }
-    }
-    return out;
-  }, [table]);
-  const stepSymbol = (dir: 1 | -1) => {
-    if (!open || order.length < 2) return;
-    const i = order.indexOf(open);
-    if (i < 0) return;
-    setOpen(order[(i + dir + order.length) % order.length]);
-  };
 
   const [watched, setWatched] = useState<string[]>(() => readWatch().coins);
   useEffect(() => {
@@ -91,7 +75,7 @@ export default function MarketsIndex() {
           onSymbolChange={({ symbol }) => (rowForSymbol(table, symbol) ? setOpen(symbol) : navigate(`/perp/${symbol}`))}
         />
       </div>
-      {row && <Suspense fallback={null}><CoinSheet row={row} walletsRead={!!table && !table.unread.includes("smart")} onClose={() => setOpen(null)} onStep={order.length > 1 ? stepSymbol : undefined} /></Suspense>}
+      {row && <Suspense fallback={null}><CoinSheet key={row.coin} row={row} walletsRead={!!table && !table.unread.includes("smart")} onClose={() => setOpen(null)} /></Suspense>}
     </>
   );
 }
