@@ -288,11 +288,12 @@ export const useOrderlyConfig = () => {
 
 const byHref = (href: string): SdkNavItem | undefined => translatedEnabledMenus.find(m => m.href === href);
 
-// ── One door ── Trade merges Perps and Spot (matching the phone dock: Markets · Trade · Lab ·
-// Feed · Proof · Portfolio · More). On desktop, Trade lights up on both /perp (/) and /token, and
-// opens whichever desk this device picked first (useNav). The utilities collapse under "More".
-// Swap is retired from the nav (/swap → /token in the router). Mobile keeps Spot in flatMenus /
-// mobileMenus so the drawer groups (navGroups.mjs) and Scaffold's mobile header lookup stay intact.
+// ── One door ── Trade merges Perps and Spot (matching the phone dock). Desktop bar:
+// Markets · Trade · Lab · X-Ray · Feed · Proof · Portfolio · More. On desktop, Trade lights up on
+// both /perp (/) and /token, and opens whichever desk this device picked first (useNav).
+// The utilities collapse under "More". Swap is retired from the nav (/swap → /token in the router).
+// Mobile keeps Spot and Wallet X-Ray in flatMenus / mobileMenus so the drawer groups (navGroups.mjs)
+// and Scaffold's mobile header lookup stay intact.
 const marketsItem   = byHref("/markets");
 const tradeItem     = byHref("/");          // "Trading" → "Trade"
 const portfolioItem = byHref("/portfolio");
@@ -303,18 +304,20 @@ const portfolioItem = byHref("/portfolio");
 const moreChildren: SdkNavItem[] = [
   byHref("/vaults"),
   ...arenaMenu,
-  ...analyzeMenu,            // Wallet X-Ray
+  ...analyzeMenu,            // Wallet X-Ray — kept in mobile Menu drawer
   byHref("/leaderboard"),
   byHref("/points"),
   byHref("/rewards"),
   ...campaignsMenu,
 ].filter(Boolean) as SdkNavItem[];
+const moreDesktopChildren: SdkNavItem[] = moreChildren.filter((c) => c.href !== "/analyze");
 
 // Primary bar, in order. Portfolio stays visible (moved to the tail, after Proof).
 const primaryDesktopMenus: SdkNavItem[] = [
   marketsItem,
   tradeItem ? { ...tradeItem, name: "Trade", activeHrefs: ["/", "/perp", "/token"] } : undefined,
   ...labMenu,
+  { name: "X-Ray", href: "/analyze" },
   ...feedMenu,
   ...proofMenu,
   portfolioItem,
@@ -334,8 +337,8 @@ const primaryMobileMenus: SdkNavItem[] = [
 
 // Desktop = primary + the More dropdown. Parent href = a benign fallback (first child) for a
 // click on the label; `activeHrefs` keeps "More" lit while you're on any of its children.
-const moreMenu: SdkNavItem[] = moreChildren.length
-  ? [{ name: "More", href: moreChildren[0].href, activeHrefs: moreChildren.map((c) => c.href), children: moreChildren }]
+const moreMenu: SdkNavItem[] = moreDesktopChildren.length
+  ? [{ name: "More", href: moreDesktopChildren[0].href, activeHrefs: moreDesktopChildren.map((c) => c.href), children: moreDesktopChildren }]
   : [];
 const allMenuItems: SdkNavItem[] = [...primaryDesktopMenus, ...moreMenu];
 // Mobile drawer = fully flat: primary + More's children inline, no "More" wrapper.
