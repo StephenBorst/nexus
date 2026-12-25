@@ -315,6 +315,9 @@ html, body {
 /* Entrance fade+rise — for panels/cards appearing after data resolves. */
 .nx-fade-in { animation: nx-fade-in 320ms var(--nx-ease) both; }
 @keyframes nx-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* The next coin in an open coin sheet comes in from the side it was swiped from (CrowdSheet.tsx, --nx-turn) */
+.nx-coin-turn { animation: nx-coin-turn 180ms var(--nx-ease); }
+@keyframes nx-coin-turn { from { opacity: 0.2; transform: translateX(var(--nx-turn, 0)); } }
 
 /* ── Background: clean terminal-black ─────────────────────────────────────────
    The signature grid + scan-glow texture was removed — the app background is flat

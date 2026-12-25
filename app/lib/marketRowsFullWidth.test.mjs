@@ -48,7 +48,7 @@ test("/markets: a tap opens Every market's own sheet, else Trade; the ★ tab is
   const page = read("../pages/markets/Index.tsx");
   assert.match(page, /lazy\(\(\) => import\("\.\.\/lab\/CoinSheet"\)\)/);
   assert.match(src, /lazy\(\(\) => import\("\.\/CoinSheet"\)\)/);
-  assert.match(page, /rowForSymbol\(table, symbol\) \? setOpen\(symbol\) : navigate\(`\/perp\/\$\{symbol\}`\)/, "never a dead tap");
+  assert.match(page, /if \(!rowForSymbol\(table, symbol\)\) return navigate\(`\/perp\/\$\{symbol\}`\)/, "never a dead tap");
   assert.match(page, /t\.type === "favorites"\s*\? \{ id: WATCHLIST,[^\n]*match: \(m\) => mine\.has\(m\.symbol\)/);
   assert.match(page, /watchedSymbols\(watched, /);
   assert.match(page, /WATCH_NONE/, "the same words as Every market's Watchlist chip");
@@ -61,4 +61,15 @@ test("/markets: Orderly's own header grew 108px when its lists landed and pushed
   assert.match(css, /#oui-markets-header \.oui-w-full\.oui-py-6 \{ min-height: 180px; \}/);
   assert.match(css, /#oui-markets-header > \.oui-rounded-xl \{ min-height: 246px; \}/, "its tabs mount a frame late on a phone (0.113)");
   assert.match(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs"), /isReady === false \|\| !props\.data\?\.length\) && [^\n]*"oui-w-full oui-py-6"/);
+});
+
+test("/markets opens on the tab last picked: the SDK seams that trick stands on", () => {
+  const page = read("../pages/markets/Index.tsx"), sdk = read("../../node_modules/@orderly.network/markets-core/dist/index.mjs");
+  assert.match(page, /useState<string \| null>\(keptTab\)/, "read before the first draw");
+  assert.match(page, /function Mounted[^\n]*useLayoutEffect/, "the other tabs arrive before the paint");
+  assert.match(sdk, /const \[activeTab, setActiveTab\] = useState\("all"/);
+  assert.match(sdk, /\) \? activeTab : tabs\?\.length \? tabKey\(tabs\[0\], 0\) : activeTab;\s*if \(effectiveActiveTab !== activeTab\) \{\s*setActiveTab\(effectiveActiveTab\)/, "a lone tab is started on, and kept");
+  assert.match(sdk, /return isBuiltInMarketTab\(tab\) \? tab\.type : tab\.id/);
+  assert.match(page, /renderTabAfterContent=\{\(\) => opened\}/, "Orderly's own tabs");
+  assert.match(page, /key === WATCHLIST && opened \? opened/, "ours: the SDK draws no after-content on a custom tab");
 });
