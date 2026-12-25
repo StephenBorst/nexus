@@ -30,7 +30,7 @@ test("phone hides the launcher on an open Spot token", () => {
 });
 
 test("phone gets the launcher button on every other page", () => {
-  for (const pathname of ["/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
+  for (const pathname of ["/feed/trader/0x1", "/feed/x/abc", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }
 });
@@ -71,5 +71,17 @@ test("/proof/studies hides the phone button; desktop keeps its orb; other Proof 
 test("a tablet's Trade page is Orderly's stacked phone page: the orb is hidden there too (it covered Reduce only at 820px)", () => {
   assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: true }), "hidden");
   assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: false }), "orb", "desktop Trade keeps it");
-  for (const pathname of ["/proof", "/feed", "/proof/studies"]) assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "orb", pathname);
+  for (const pathname of ["/proof", "/proof/studies"]) assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "orb", pathname);
+});
+
+test("the Feed list has no floating launcher on a phone or a tablet: it sat on the call cards; the controls carry a ◆ (2026-12-25)", async () => {
+  for (const pathname of ["/feed", "/feed/", "/FEED"]) {
+    assert.equal(launcherPlacement({ pathname, isMobile: true }), "hidden", pathname);
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "hidden", `${pathname} tablet`);
+    assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", `${pathname} desktop: the orb is clear of the 960px column`);
+  }
+  const { readFileSync } = await import("node:fs");
+  const feed = readFileSync(new URL("../pages/feed/index.tsx", import.meta.url), "utf8");
+  assert.match(feed, /launcherPlacement\(\{ pathname: "\/feed", isMobile, phonePage \}\) === "hidden"/, "the ◆ shows exactly where the button is off");
+  assert.match(feed, /nexus:assistant-open/);
 });

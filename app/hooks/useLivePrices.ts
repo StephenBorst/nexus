@@ -29,6 +29,7 @@ export type FuturesRow = {
   "24h_amount"?: number | string;
   est_funding_rate?: number | string | null;
   next_funding_time?: number | null;
+  open_interest?: number | string | null;
 };
 
 type FuturesResponse = {

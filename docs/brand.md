@@ -7,6 +7,9 @@ for the app, every share card and every link preview.
 
 1. **Surfaces are black.** Canvas `#0a0a0b`, surface `#141416`, panel `#0f0f11`, hairline
    borders `#232327` / `#33333a`. Nothing tinted (no green-black, no blue-black).
+   The Lab and the Feed use one ladder of their own (borst 2026-12-25, `SURFACE` in theme.ts): canvas
+   `#08090b` for the page and every table and card on it, recessed `#121417` for strips, wells and
+   inputs, raised `#181b20` for whatever floats over the page. No grey box round a table.
 2. **Type is bone.** Headlines `#f4f4f5`; secondary `#a1a1aa`; labels `#71717a`; hints `#52525b`.
 3. **Bone is the accent mark: `#ededf0`, `C.brand` in the app and `--brand` on the landing** (the
    same value as `C.accent`). It marks things: the 3px rule across the top of every share card and

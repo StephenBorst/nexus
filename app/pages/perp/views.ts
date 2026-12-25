@@ -11,5 +11,6 @@ export const TRADE_VIEW_LOADERS = {
 export const ProView = lazy(TRADE_VIEW_LOADERS.perpPro);
 export const SimpleView = lazy(TRADE_VIEW_LOADERS.perpSimple);
 export const MarketPicker = lazy(() => import("./MarketPicker"));
+export const SimpleOpenOrders = lazy(() => import("./SimpleOpenOrders"));
 export const StopBox = lazy(() => import("./StopBox"));
 export const TimeStopReminder = lazy(() => import("@/components/TimeStopReminder"));

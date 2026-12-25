@@ -194,7 +194,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
                   padding: "9px 10px", minHeight: 36, borderRadius: 4, cursor: "pointer",
-                  background: i === active ? "#1a1a1e" : "transparent",
+                  background: i === active ? "#181b20" : "transparent",
                   border: `1px solid ${i === active ? "#33333a" : "transparent"}`,
                 }}
               >

@@ -3,7 +3,7 @@
 // No third party sees the reader. A feed that failed is named under the list, never shown as "no news". Headlines are
 // inputs, never a direction: nothing here reads tone or adds stories up.
 import { useEffect, useMemo, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { newsAge, NEWS_CATEGORIES } from "@/lib/newsWire.mjs";

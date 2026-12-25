@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
-import { C, MONO, S, RADIUS } from "@/config/theme";
+import { L as C, MONO, S, RADIUS } from "@/config/theme";
 import { adherenceReport, ADHERENCE_LABELS } from "@/lib/adherence.mjs";
 import { leakProfile, needsPostmortem, lossReason } from "@/lib/postmortem.mjs";
 

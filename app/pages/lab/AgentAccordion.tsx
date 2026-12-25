@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 // ── AgentAccordion — a native <details> section for the Agent config (scroll diet, UI only) ─────────────────────
 // Native on purpose: a closed <details> keeps its children MOUNTED, so no form field, draft or in-flight edit is lost

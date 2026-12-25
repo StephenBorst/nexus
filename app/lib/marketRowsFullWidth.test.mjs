@@ -40,7 +40,7 @@ test("colSpan rows (group labels, the call prompt) span the extra column", () =>
 });
 
 test("numeric cells are tabular-nums, right-aligned; the 24h range bar is wider on desktop", () => {
-  assert.equal((src.match(/fontVariantNumeric: "tabular-nums"/g) || []).length, 2, "the shared td and the reads td");
+  assert.equal((src.match(/fontVariantNumeric: "tabular-nums"/g) || []).length, 3, "the shared td, the reads td and the filter counts");
   assert.match(src, /<RangeMark p=\{rangePoint\(live\[`PERP_\$\{r\.coin\}_USDC`\]\)\} w=\{tight \? 52 : 88\} \/>/);
   assert.match(src, /function RangeMark\(\{ p, w = 52, mt = 4 \}/);
 });

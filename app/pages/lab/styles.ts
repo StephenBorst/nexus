@@ -57,12 +57,12 @@ export const fieldLabelStyle: CSSProperties = {
 };
 
 export const STATUS_CONFIG: Record<ThesisStatus, { label: string; color: string; bg: string; border: string }> = {
-  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#1a1a1e", border: "#33333a" },
-  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
+  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#181b20", border: "#33333a" },
+  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#181b20", border: "#33333a" },
   STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
   INVALIDATED: { label: "INVALIDATED", color: "#fbbf24", bg: "#2a1a00", border: "#4a3a00" },
   // A declared order expiry closed it unfilled (callMath fillWindowPlan): not a win, not a loss.
-  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
+  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
 };
 
 export const CLOSED_STATUSES: ThesisStatus[] = ["HIT_TP", "STOPPED_OUT", "INVALIDATED", "EXPIRED"];

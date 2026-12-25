@@ -8,7 +8,7 @@
 // the grader's outcome on the caller's plan, what you changed from it, and how late you copied. The caller's risk in
 // R (/theses/process, the profile's own source) sits beside the record.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";

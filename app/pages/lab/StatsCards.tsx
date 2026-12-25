@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { ProcessedTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
-import { C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS } from "@/config/theme";
 import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from "@/lib/tradeStats.mjs";
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
 import type { ThesisTrade } from "./types";

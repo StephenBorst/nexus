@@ -186,8 +186,8 @@ test("Shelf keeps one primary action per strategy and the paper-only clone", () 
   assert.equal(count(S.shelf, /mode: "PAPER"/g), 2);
 });
 
-test("trader sheet keeps its sticky header fill (surfaceAlt) and the quick-trade guard surface is unchanged", () => {
-  assert.match(S.trader, /position: "sticky", top: 0, background: C\.surfaceAlt/);
+test("trader sheet keeps its sticky header fill (the dialog's own raised step) and the quick-trade guard surface is unchanged", () => {
+  assert.match(S.trader, /position: "sticky", top: 0, background: SURFACE\.raised/);
   assert.equal(count(S.trader, /TrackedRecordCard/g), 4);
 });
 

@@ -80,7 +80,7 @@ test("the percentile: the latest charge among the coin's own; ties count half; s
   assert.equal(up.days, 33);
   assert.equal(feeRank(feeHistory(hist(Array(60).fill(0.0001)))), 50, "always the same charge = the middle, not the top");
   assert.equal(rankText(feeHistory(hist([0.1, 0.2]))), "short history");
-  assert.equal(rankText(undefined), "…");
+  assert.equal(rankText(undefined), "—", "still reading: a quiet dash, never dots in a column of numbers");
   assert.equal(rankText(null), "rank unread");
   assert.equal(feeHistory([]), null);
   assert.equal(feeHistory([{ funding_rate: null, funding_rate_timestamp: 1 }]), null, "a missing rate is not 0");

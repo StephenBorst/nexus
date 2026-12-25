@@ -6,15 +6,17 @@
  * Phase 7: RANKS view — thesis leaderboard aggregated from feed data.
  */
 
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { Fragment, useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { feedRecords, recordLine, repeatedOnFeed, watchedFeed } from "@/lib/feedRecord.mjs";
 import { leverageInline } from "@/lib/leverageText.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { readingShell, readingShellClearLauncher } from "@/lib/pageShell.mjs";
+import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
 import { useNavigate } from "react-router-dom";
+import { useScreen } from "@orderly.network/ui";
 import { useLivePrices, calcUnrealizedPnl, distancePct } from "@/hooks/useLivePrices";
 import { showsLivePnl } from "@/lib/callLifecycle.mjs";
 import { callRR, runnerRR, fmtRR, liveMove, fmtLiveMove, splitRunnerStopped, copiedExitPlan, copiedTimeStop, copiedFillWindow, timeExitLabel, runnerExitLabel } from "@/lib/callMath.mjs";
@@ -28,7 +30,7 @@ import { NexusBuyBar } from "@/components/NexusBuyBar";
 import type { ThesisTrade } from "@/pages/lab/types";
 import { SocialBar } from "@/components/SocialBar";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { Sparkline, SectionHeader } from "@/pages/lab/components";
+import { Sparkline } from "@/pages/lab/components";
 import { agentAuthed } from "@/pages/lab/agentKeys";
 import { configIsLive } from "@/lib/agentSession.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
@@ -43,12 +45,11 @@ import { lifecycleState, describeUpdate, updateKind } from "@/lib/lifecycle.mjs"
 import Desks from "./Desks";
 import XAuthorsBoard, { useXBoardRead } from "./XAuthorsBoard";
 import { showXBoardPill } from "@/lib/xBoardPromo.mjs";
-import WatchOnlyBanner from "./WatchOnlyBanner";
 import ProofAvatar from "@/pages/proof/ProofAvatar";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
-import { C, LINE, SIGNAL } from "@/config/theme";
-import { Button, Pill } from "@/components/ui";
+import { L as C, LINE, SIGNAL, SURFACE } from "@/config/theme";
+import { Button, Pill, SortPill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
 import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
@@ -56,6 +57,8 @@ import { shareImportFromSearch } from "@/lib/shareImport.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+// Reading, or not loaded: one line in a block as tall as the list's first screen, so nothing under it jumps and no void is left.
+const listHold: React.CSSProperties = { display: "flex", justifyContent: "center", paddingTop: 60, boxSizing: "border-box", minHeight: "calc(100svh - 190px)", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: C.text.muted };
 const silverCls = (on: boolean): string | undefined => (on ? "nx-pill-silver" : undefined);
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
@@ -168,11 +171,11 @@ type FeedThesis = {
 };
 
 const STATUS_CONFIG = {
-  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#1a1a1e", border: "#33333a" },
-  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
+  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#181b20", border: "#33333a" },
+  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#181b20", border: "#33333a" },
   STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
   INVALIDATED: { label: "INVALIDATED", color: "#fbbf24", bg: "#2a1a00", border: "#4a3a00" },
-  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
+  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
 };
 
 // ─── Calc helper (mirrors lab/index.tsx calcThesis) ─────────────────────────
@@ -260,7 +263,7 @@ function CopyModal({
   }, [accountSize, riskPct, fundingRate, thesis, hasValidationErr]);
 
   const inputStyle: React.CSSProperties = {
-    background: "#0f0f11",
+    background: "#121417",
     border: "1px solid #232327",
     borderRadius: 3,
     color: "#ededf0",
@@ -347,7 +350,7 @@ function CopyModal({
       }}
     >
       <div style={{
-        background: "#141416",
+        background: SURFACE.raised,
         border: "1px solid #232327",
         borderRadius: 6,
         padding: 20,
@@ -376,7 +379,7 @@ function CopyModal({
         </div>
 
         {/* Original levels (read-only) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 16, padding: 10, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 16, padding: 10, background: "#121417", borderRadius: 4, border: "1px solid #232327" }}>
           {[
             { label: "ENTRY", val: `$${px(thesis.entryPrice)}`, color: "#a1a1aa" },
             { label: "STOP",  val: `$${px(thesis.stopLoss)}`,   color: "#f7525f" },
@@ -431,7 +434,7 @@ function CopyModal({
         {/* Live calc output */}
         <div style={{ marginBottom: 12, marginTop: 10 }}>
           {calc ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 10px", padding: 10, background: "#1a1a1e", borderRadius: 4, border: "1px solid #232327" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 10px", padding: 10, background: "#181b20", borderRadius: 4, border: "1px solid #232327" }}>
               <div>
                 <div style={labelStyle}>YOUR SIZE</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", fontWeight: "bold" }}>${calc.positionSize.toFixed(0)}</div>
@@ -454,7 +457,7 @@ function CopyModal({
               </div>
             </div>
           ) : (
-            <div style={{ padding: 10, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "center" }}>
+            <div style={{ padding: 10, background: "#121417", borderRadius: 4, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "center" }}>
               enter account size + risk % to calculate your position
             </div>
           )}
@@ -472,7 +475,7 @@ function CopyModal({
         </div>
 
         {/* Attribution preview */}
-        <div style={{ marginBottom: 14, padding: 8, background: "#0f0f11", borderRadius: 3, border: "1px solid #232327" }}>
+        <div style={{ marginBottom: 14, padding: 8, background: "#121417", borderRadius: 3, border: "1px solid #232327" }}>
           <div style={labelStyle}>ATTRIBUTION (auto-added to notes)</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#a1a1aa", lineHeight: 1.5 }}>
             Copied from {traderName}
@@ -490,7 +493,7 @@ function CopyModal({
           disabled={saving || saved || !calc || hasValidationErr}
           style={{
             width: "100%",
-            background: saved ? "#1a1a1e" : calc && !hasValidationErr ? "#1a1a1e" : "#0f0f11",
+            background: saved ? "#181b20" : calc && !hasValidationErr ? "#181b20" : "#121417",
             border: `1px solid ${saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#232327"}`,
             color: saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#33333a",
             fontFamily: "var(--nx-font-ui)",
@@ -539,7 +542,7 @@ function Avatar({ pfp, displayName, size = 32 }: { pfp: string | null; displayNa
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      border: "1px solid #232327", background: "#141416",
+      border: "1px solid #232327", background: "#121417",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
       color: "#52525b", flexShrink: 0,
     }}>
@@ -682,11 +685,6 @@ function FeedCard({
               )
             )}
           </div>
-          {!thesis.agent && !repeat?.record && (
-            <div title="Every closed call of this caller in the feed, losses included. Settled from public price." style={{ marginTop: 3, fontFamily: UI, fontSize: 12, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              Record here: {recordLine(record)}
-            </div>
-          )}
         </div>
         {/* The status pill is the ONE open control: it carries the grade and opens the call's page. */}
         <a
@@ -718,6 +716,12 @@ function FeedCard({
               color: isFollowing ? C.text.muted : C.canvas,
             }}
           >{isFollowing ? "Following" : "Follow"}</button>
+        )}
+        {/* The record gets the card's full width, and breaks only between its parts: beside the status pill it was cut mid-word. */}
+        {!thesis.agent && !repeat?.record && (
+          <div title="Every closed call of this caller in the feed, losses included. Settled from public price." style={{ flexBasis: "100%", marginTop: -2, fontFamily: UI, fontSize: 12, lineHeight: 1.4, color: C.text.muted }}>
+            {`Record here: ${recordLine(record)}`.split(" · ").map((part, i) => <Fragment key={part}>{i > 0 && " · "}<span style={{ whiteSpace: "nowrap" }}>{part}</span></Fragment>)}
+          </div>
         )}
       </div>
 
@@ -807,7 +811,7 @@ function FeedCard({
                  onClick={(e) => e.stopPropagation()} style={{ display: "block" }}>
                 <img
                   src={src} alt={`${thesis.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                  style={{ width: "100%", maxHeight: charts.length === 1 ? 260 : 170, objectFit: "contain", borderRadius: 3, border: "1px solid #232327", background: "#0a0a0b" }}
+                  style={{ width: "100%", maxHeight: charts.length === 1 ? 260 : 170, objectFit: "contain", borderRadius: 3, border: "1px solid #232327", background: "#08090b" }}
                 />
               </a>
             ))}
@@ -1249,7 +1253,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   const ticker = bareTicker(t.symbol);
                   return (
                     <div key={t.id} style={{
-                      background: "#08080a", border: `1px solid ${cfg.border}`,
+                      background: "#08090b", border: `1px solid ${cfg.border}`,
                       borderRadius: 5, padding: "10px 12px",
                       display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
                     }}>
@@ -1386,7 +1390,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 26, textAlign: "left" }}>
         {steps.map((s) => (
-          <div key={s.n} style={{ background: "#0a0a0b", border: "1px solid #232327", borderRadius: 4, padding: "12px 14px" }}>
+          <div key={s.n} style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 4, padding: "12px 14px" }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", marginBottom: 6 }}>{s.n}</div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#fff", fontWeight: "bold", marginBottom: 4 }}>{s.title}</div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#52525b", lineHeight: 1.5 }}>{s.desc}</div>
@@ -1414,7 +1418,7 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
   const navigate = useNavigate();
   return (
     <div style={{
-      background: "linear-gradient(180deg,#1a1a1e,#0a0a0b)", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
+      background: "linear-gradient(180deg,#1a1a1e,#08090b)", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
       borderRadius: 6, padding: prominent ? "18px 20px" : "16px 18px", display: "flex", alignItems: "center",
       gap: 14, flexWrap: "wrap", marginBottom: prominent ? 12 : 0, marginTop: prominent ? 0 : 4,
       boxShadow: prominent ? "0 0 0 1px #ededf030, 0 8px 24px -12px #ededf040" : undefined,
@@ -1433,7 +1437,7 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
         onClick={() => navigate("/lab?tab=thesis")}
         style={{
           background: prominent ? "#ededf0" : "#ededf015", border: "1px solid #ededf0", borderRadius: 4,
-          color: prominent ? "#141416" : "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+          color: prominent ? "#121417" : "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
           padding: prominent ? "11px 18px" : "9px 16px", cursor: "pointer", flexShrink: 0,
         }}
       >
@@ -1493,9 +1497,12 @@ type DirFilter = "ALL" | "LONG" | "SHORT";
 
 // Calls per page of the feed (see `shown` in FeedPage).
 const FEED_PAGE = 20;
+const SORTS = [{ id: "latest", label: "Latest" }, { id: "trending", label: "Most copied" }] as const;
+const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 export default function FeedPage() {
   const isMobile = useIsMobile();
+  const { isMobile: phonePage } = useScreen(); // Orderly's phone layout: tablets too
   const [feed, setFeed] = useState<FeedThesis[]>([]);
   // Real social summary per thesis id (batched, off the hot /feed path) → the SocialBar
   // shows true 🔥-like + comment counts (and whether YOU liked) upfront. Refetched when
@@ -1729,22 +1736,19 @@ export default function FeedPage() {
     </div>
   );
 
-  // Editorial header — same signature system as Proof / Arena / the x-ray (mono
-  // eyebrow → sans headline → fading bone rule). The eyebrow is stable brand;
-  // the headline tracks the active view so the page reads as one place.
-  const feedHead = {
-    feed:      { eyebrow: "THE FEED", title: "Every call." },
-    ranks:     { eyebrow: "THE FEED", title: "Verified callers, ranked" },
-    following: { eyebrow: "THE FEED", title: "Traders you follow" },
-    coins:     { eyebrow: "THE FEED", title: `Calls on your coins: ${watchCoins.join(", ")}` },
-  }[view];
+  // The ◆ has a place in the controls wherever its floating button is off (launcherRules.mjs), so it never sits on a card.
+  const askHere = launcherPlacement({ pathname: "/feed", isMobile, phonePage }) === "hidden";
+  const askButton = (
+    <button type="button" className="nx-hit" onClick={() => window.dispatchEvent(new CustomEvent("nexus:assistant-open"))} aria-label="Ask Nexus" title="Ask Nexus"
+      style={{ ...navBtnStyle(false), flexShrink: 0, width: 32, padding: 0 }}>◆</button>
+  );
 
   // Editorial sub-nav — the same treatment as the Lab tabs (Manrope, underline-active,
   // no boxes/glyphs on desktop; compact chip on mobile).
   const feedTab = (active: boolean): React.CSSProperties => isMobile ? {
     background: active ? undefined : "none", border: active ? undefined : `1px solid ${C.border}`,
     color: active ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 13,
-    fontWeight: active ? 600 : 500, height: 34, padding: "0 13px", cursor: "pointer", borderRadius: 17,
+    fontWeight: active ? 600 : 500, height: 32, padding: "0 12px", cursor: "pointer", borderRadius: 16,
     flexShrink: 0, whiteSpace: "nowrap",
   } : {
     background: "none", border: "none", borderBottom: `2px solid ${active ? C.brand : "transparent"}`,
@@ -1754,7 +1758,7 @@ export default function FeedPage() {
   };
 
   return (
-    <div className="nx-sheen" style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0, width: "100%", overflowX: "clip" }}>
+    <div className="nx-sheen" style={{ background: C.canvas, minHeight: "100svh", padding: 0, width: "100%", overflowX: "clip" }}>
       <h1 className="nx-sr-only">Feed</h1>
       {/* Live market tape — same Wall-Street ticker as the Lab, up top. */}
       <NexusTicker />
@@ -1768,29 +1772,17 @@ export default function FeedPage() {
         />
       )}
 
-      {/* Editorial header — leads the page; tabs below act as sub-nav. */}
-      <div style={readingShell(isMobile, isMobile ? { top: 18, bottom: 2 } : { top: 26, bottom: 4 })}>
-        <SectionHeader eyebrow={feedHead.eyebrow} title={feedHead.title} />
-        {view === "feed" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, rowGap: 8, flexWrap: "wrap", margin: "-8px 0 14px" }}>
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, flex: "1 1 260px", minWidth: 0 }}>
-              Every call is settled from public price, first touch of target or stop. The tape marks it, not the trader.
-            </div>
-            <Button size="sm" onClick={() => setImportOpen(true)} style={{ flexShrink: 0, minHeight: 36 }}>Import from X</Button>
-          </div>
-        )}
-        {importOpen && (
-          <Suspense fallback={null}>
-            <XImportDialog walletAddress={walletAddress} initialLink={importLink} onClose={() => { setImportOpen(false); setImportLink(undefined); }} />
-          </Suspense>
-        )}
-      </div>
+      {importOpen && (
+        <Suspense fallback={null}>
+          <XImportDialog walletAddress={walletAddress} initialLink={importLink} onClose={() => { setImportOpen(false); setImportLink(undefined); }} />
+        </Suspense>
+      )}
 
-      {/* Tab bar / header — full-bleed divider, but the controls align to the same
-          860 content column as the header + feed so everything shares one left edge. */}
-      <div style={{ borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-      <div style={{ ...readingShell(isMobile, isMobile ? { top: 10, bottom: 10 } : {}), display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 10 }}>
-        <div role="tablist" aria-label="Feed views" className="nx-noscrollbar" style={{ display: "flex", gap: isMobile ? 6 : 24, overflowX: "auto", scrollbarWidth: "none", width: isMobile ? "100%" : undefined, alignItems: "flex-end" }}>
+      {/* Row 1 of 2 (borst 2026-12-25): the views, then the order and Import. No headline, no rule sentence, no watch-only banner
+          over it: the calls start above the fold, and the page is named by its tab. Straight on the canvas, one hairline under it. */}
+      <div style={{ borderBottom: `1px solid ${C.border}` }}>
+      <div style={{ ...readingShell(isMobile, isMobile ? { top: 8, bottom: 8 } : {}), display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+        <div role="tablist" aria-label="Feed views" className="nx-noscrollbar" style={{ display: "flex", gap: isMobile ? 6 : 24, overflowX: "auto", scrollbarWidth: "none", flex: "1 1 auto", minWidth: 0, alignItems: "flex-end" }}>
           <button role="tab" aria-selected={view === "feed"} className={isMobile ? silverCls(view === "feed") : undefined} onClick={() => setView("feed")} style={feedTab(view === "feed")}>Feed</button>
           <button role="tab" aria-selected={view === "ranks"} className={isMobile ? silverCls(view === "ranks") : undefined} onClick={() => setView("ranks")} style={feedTab(view === "ranks")}>Ranks</button>
           {watchCoins.length > 0 && (
@@ -1800,32 +1792,25 @@ export default function FeedPage() {
             <button role="tab" aria-selected={view === "following"} className={isMobile ? silverCls(view === "following") : undefined} onClick={() => setView("following")} style={feedTab(view === "following")}>Following{following.size > 0 ? ` · ${following.size}` : ""}</button>
           )}
         </div>
-        {view !== "ranks" && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            {(["latest", "trending"] as const).map((mode) => (
-              <button key={mode} aria-pressed={sortMode === mode} className={silverCls(sortMode === mode)} onClick={() => setSortMode(mode)} style={navBtnStyle(sortMode === mode)}>
-                {mode === "latest" ? "Latest" : "Most copied"}
-              </button>
-            ))}
-            {!isMobile && (
-              <span style={{ marginLeft: 10, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                {loading ? "loading…" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
-                {onChainCount !== null && onChainCount > 0 ? ` · ⛓ ${onChainCount} onchain` : ""}
-              </span>
-            )}
-          </div>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          {view !== "ranks" && !isMobile && (
+            <span style={{ marginRight: 6, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+              {loading ? "loading…" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
+              {onChainCount !== null && onChainCount > 0 ? ` · ⛓ ${onChainCount} onchain` : ""}
+            </span>
+          )}
+          {view !== "ranks" && <SortPill label="Sort the calls" options={SORTS} value={sortMode} onChange={setSortMode} />}
+          {view === "feed" && <button type="button" className="nx-hit" onClick={() => setImportOpen(true)} aria-label="Import a call from X" style={navBtnStyle(false)}>{isMobile ? "Import" : "Import from X"}</button>}
+          {askHere && view !== "feed" && view !== "coins" && askButton}
+        </div>
       </div>
       </div>
 
-      <div className="nx-stagger" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: 16, bottom: 16 })}>
-
-        {/* 👁 Watch-only framing for disconnected visitors (non-Ranks tabs) */}
-        {view !== "ranks" && !walletAddress && <WatchOnlyBanner />}
+      <div className="nx-stagger" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: isMobile ? 10 : 16, bottom: 16 })}>
 
         {/* Cold-start: when the feed is sparse, put the "post the first call" CTA up top
             so every visitor sees it immediately (not buried at the bottom). */}
-        {view === "feed" && !loading && feed.length < 3 && <ContributePrompt prominent />}
+        {view === "feed" && !loading && !error && feed.length < 3 && <ContributePrompt prominent />}
 
         {/* ── FOLLOWING VIEW ── */}
         {view === "following" && (
@@ -1869,12 +1854,12 @@ export default function FeedPage() {
         {view === "ranks" && (
           <>
             {loading && (
-              <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+              <div role="status" style={listHold}>
                 loading rankings...
               </div>
             )}
             {error && !loading && (
-              <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#f7525f" }}>
+              <div role="status" style={{ ...listHold, color: C.text.fog }}>
                 Feed didn’t load. Check your connection.
               </div>
             )}
@@ -1913,60 +1898,39 @@ export default function FeedPage() {
                 control); the chip rows hide until asked for. */}
             {(() => {
               const activeBits = [
-                filter !== "ALL" ? STATUS_CONFIG[filter].label : null,
-                dirFilter !== "ALL" ? dirFilter : null,
+                filter !== "ALL" ? sentence(STATUS_CONFIG[filter].label) : null,
+                dirFilter !== "ALL" ? sentence(dirFilter) : null,
               ].filter(Boolean) as string[];
               return (
                 <>
-                  <div style={{ display: "flex", gap: 8, marginBottom: filtersOpen ? 8 : 16, flexWrap: "wrap", alignItems: "center" }}>
-                    <button
-                      onClick={() => setFiltersOpen((v) => !v)}
-                      aria-expanded={filtersOpen}
-                      className={silverCls(activeBits.length > 0 || filtersOpen)}
-                      title={filtersOpen ? "Hide filters" : "Filter by status or direction"}
-                      style={{ ...navBtnStyle(activeBits.length > 0 || filtersOpen), display: "flex", alignItems: "center", gap: 6 }}
-                    >
-                      Filters {filtersOpen ? "−" : "+"}
-                      {activeBits.length > 0 && (
-                        <span style={{ color: C.text.bright }}>· {activeBits.join(" · ")}</span>
-                      )}
-                    </button>
-                    {activeBits.length > 0 && (
-                      <button
-                        onClick={() => { setFilter("ALL"); setDirFilter("ALL"); }}
-                        title="Clear filters"
-                        style={{ ...navBtnStyle(false), color: "#71717a" }}
-                      >
-                        Clear
-                      </button>
-                    )}
+                  {/* Row 2 of 2: search and Filters side by side; an active filter is named on the pill, "Clear" sits with the chips. */}
+                  <div style={{ display: "flex", gap: 8, marginBottom: filtersOpen ? 8 : 12, alignItems: "center" }}>
                     <input
-                      type="text"
+                      type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search market or trader"
                       aria-label="Search market or trader"
-                      style={{
-                        marginLeft: "auto",
-                        background: C.surfaceAlt,
-                        border: `1px solid ${C.border}`,
-                        borderRadius: 15,
-                        color: C.text.bright,
-                        fontFamily: "var(--nx-font-ui)",
-                        fontSize: 13,
-                        height: 30,
-                        padding: "0 14px",
-                        outline: "none",
-                        width: isMobile ? "100%" : 240,
-                        boxSizing: "border-box",
-                      }}
+                      className="nx-feed-search"
+                      style={{ background: C.inset, border: `1px solid ${SURFACE.hairline}`, color: C.text.bright }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setFiltersOpen((v) => !v)}
+                      aria-expanded={filtersOpen}
+                      className={["nx-hit", silverCls(activeBits.length > 0 || filtersOpen)].filter(Boolean).join(" ")}
+                      title={filtersOpen ? "Hide filters" : "Filter by status or direction"}
+                      style={{ ...navBtnStyle(activeBits.length > 0 || filtersOpen), flexShrink: 0 }}
+                    >
+                      {activeBits.length > 0 ? activeBits.join(" · ") : "Filters"} {filtersOpen ? "−" : "+"}
+                    </button>
+                    {askHere && askButton}
                   </div>
                   {filtersOpen && (
                     <div className="nx-fade-in" style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
                       {(["ALL", "ACTIVE", "HIT_TP", "STOPPED_OUT", "INVALIDATED"] as FilterStatus[]).map((f) => (
                         <button key={f} aria-pressed={filter === f} className={silverCls(filter === f)} onClick={() => setFilter(f)} style={navBtnStyle(filter === f)}>
-                          {f === "ALL" ? "All" : STATUS_CONFIG[f].label.charAt(0) + STATUS_CONFIG[f].label.slice(1).toLowerCase()}
+                          {f === "ALL" ? "All" : sentence(STATUS_CONFIG[f].label)}
                         </button>
                       ))}
                       <div style={{ width: 1, height: 18, background: "#232327", margin: "0 2px" }} />
@@ -1983,6 +1947,9 @@ export default function FeedPage() {
                           {d === "ALL" ? "Both sides" : d === "LONG" ? "↑ Long" : "↓ Short"}
                         </button>
                       ))}
+                      {activeBits.length > 0 && (
+                        <button type="button" onClick={() => { setFilter("ALL"); setDirFilter("ALL"); }} style={{ ...navBtnStyle(false), border: "none", color: C.text.muted }}>Clear</button>
+                      )}
                     </div>
                   )}
                 </>
@@ -1990,13 +1957,13 @@ export default function FeedPage() {
             })()}
 
             {loading && (
-              <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+              <div role="status" style={listHold}>
                 loading feed...
               </div>
             )}
 
             {error && !loading && (
-              <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#f7525f" }}>
+              <div role="status" style={{ ...listHold, color: C.text.fog }}>
                 Feed didn’t load. Check your connection.
               </div>
             )}

@@ -3,7 +3,7 @@
 // that copied YOUR graded calls (source_leader). Read-only MVP — a commission for being
 // copied, not a P&L or revenue share. Teaches the mechanic even at $0. Fail-soft.
 import { useEffect, useState } from "react";
-import { C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { useLabWallet } from "@/hooks/useLabAuth";
 

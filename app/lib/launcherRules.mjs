@@ -5,7 +5,8 @@
 //   - Trade (/perp, /perp/:symbol; tablets too, they get the same stacked page) and an open Spot token (/token/:query) hold an order book, so the
 //     launcher is hidden outright and can never touch a quantity column.
 //   - The Lab (/lab): hidden on every screen size; its header has an "Ask ◆" button instead.
-//   - Everywhere else (Lab, Feed, Proof, Spot landing, ...) it is a compact floating button inset from
+//   - The Feed list (/feed; tablets too): hidden, its controls carry a ◆.
+//   - Everywhere else (a call page, Proof, Spot landing, ...) it is a compact floating button inset from
 //     the edge. (Was a slim static pull-tab on the right edge; at 540px it read as a sliver, mostly
 //     off-screen and untappable, so the phone home is a real button, not a tab.)
 
@@ -28,6 +29,9 @@ export function launcherPlacement({ pathname, isMobile, phonePage = isMobile }) 
   if (isMobile && (p === "/proof/studies" || p.startsWith("/proof/studies/"))) return "hidden";
   // Trade: at 820px the orb covered "Reduce only" (2026-12-22). The coin panel's "Ask Nexus about X" is the way in there.
   if ((isMobile || phonePage) && (p === "/perp" || p.startsWith("/perp/"))) return "hidden";
+  // The Feed's own list (2026-12-25): the button sat on the right edge of the call cards. Its controls carry a ◆ there instead; the
+  // pages under /feed (a call, a trader, a handle) keep the button.
+  if ((isMobile || phonePage) && p === "/feed") return "hidden";
   if (!isMobile) return "orb";
   if (p.startsWith("/token/")) return "hidden";
   return "tab";

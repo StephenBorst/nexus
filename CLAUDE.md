@@ -34,9 +34,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   Gap column, the snapshot's tally marks or the paper toasts):
   - **Crowd** (`CrowdBoard.tsx`, rules `app/lib/crowdBoard.mjs`, tested) replaced both boards: fee (8h) with its percentile among the coin's
     own last 100 charges (Orderly's public history, read by the browser, 2 at a time, `useFeeHistory.ts`) beside top wallets S · L. Filters
-    All · Divergent · High fee; a tap opens the fee's schedule. **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2×
+    All · Divergent · High fee; a tap opens the coin's sheet (below). **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2×
     rule) sit on the other**: +0.01% per 8h is Orderly's base rate, never a crowd. `?lens=funding` / `positioning` still open it (`MOVED`).
-    The old detail view (charts, history, the fade as a draft) = `FundingRead.tsx`, behind "Charts and history".
+    The old detail view (charts, history, the fade as a draft) = `FundingRead.tsx`, the sheet's Board side.
+  - **The coin's sheet** (borst 2026-12-25, `CrowdSheet.tsx`, tested `crowdSheet.test.mjs`): Trade + Call, then Summary (the range the coin's own last 30
+    days would make ordinary, never a target; the fee's schedule) | Board (`FundingRead embedded`). Closes by ×, Esc, outside or a pull down.
+    The header says "Fee" on both boards; every rate is still per 8h and the sheet, the help and the tooltip say so.
+  - **Every market's chips + sort pill** (borst 2026-12-25, rules `app/lib/marketFilters.mjs`, tested): All · Watchlist · Smart wallets (2× rule) · High
+    OI/Vol · High fee (Crowd's 12% line) · News, each with its live count; an unread source = "—" and a line, never 0. `SortPill` (`components/ui`) sorts phones.
   - **Every market:** 24h vol in dollars took the exchange gap's place (borst: dollars, not OI change), and the phone card has no range bar. The gap
     lives on Exchanges and in the coin panel.
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
@@ -1658,6 +1663,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   graded calls (else "N so far, M to go"); a range that includes zero says "not yet distinguishable from break-even". No
   Sharpe (calls aren't evenly spaced returns). Served as `risk` on `/theses/process/:w` and `/theses/leaderboard` rows;
   `RiskRecordCard.tsx` on trader profiles + Lab Analytics (`WalletRiskCard`), `riskBrief` on /proof caller rows.
+- **Feed's top** (borst 2026-12-25): no hero, rule sentence or watch-only banner. Row 1 = Feed | Ranks · sort pill · Import; row 2 = search · Filters. On a
+  phone or tablet the floating ◆ is off on `/feed` itself (it sat on the cards) and a ◆ sits in the controls (`launcherRules.mjs`); pages under /feed keep it.
 - **Feed honesty pass** (borst 2026-11-28, pinned by `app/lib/feedHonesty.test.mjs`): Contested = who holds each side +
   each side's own graded record (no weighted split bar, no "% split", no "◆ LONGS have the record here · edge");
   Contrarians = average R against the crowd's lean + the gap vs their with-crowd calls (no "edge"); trader cards show
@@ -1816,7 +1823,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 
 ## Engagement surfaces
 - `/agents/live` (uPnL from public marks; humans opt in via signed `POST /live/publish`, ~6-min TTL), Desks (score =
-  members' graded calls via `computeCallerStats`), `LiveAlerts`, watch-only banner. Sparse at cold start by design.
+  members' graded calls via `computeCallerStats`), `LiveAlerts`. Sparse at cold start by design.
 - **Lab pulse** (`GET /calls/pulse`, `routes-pulse.mjs`, rule `app/lib/callPulse.mjs`, 5-min KV cache, CORS `*`):
   open calls (entry traded) + graded in 7 days + the last grade + the /proof headline read from the scoreboard's
   own cache (`axisbtCacheKey`). **People and our engine callers counted APART, never blended** (borst 2026-11-05):
@@ -2794,15 +2801,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
   A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
   **Ticket layout** (borst 2026-12-23): every control in the ticket + the candle sizes has a 44px tap area on a phone (`::after`, no added height: the main
-  button must stay above the bottom bar at 360×800). The lines above the button are `summary`: only the market's funding rate before a size, and an
-  unread "Funding —" joins the first line, never one of its own. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
+  button must stay above the bottom bar at 360×800). Above the button (2026-12-25): `facts` = Avail · Margin · Est. liq · Fee, each once,
+  shown at all times with an account (dashes before a size, so the button stays put) and in the preview only once there is a size; under them `note` = a day of funding, or what the order closes. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
   **Quick trade** (borst 2026-12-23): TP +2 / 5 / 10% and SL −1 / 2 / 5% chips = a move of the PRICE from the entry, never of the margin. A tapped one
   follows the price until the order is armed, then stays (`armed`); typing takes over. The $ beside each = after the fee in and the taker fee out.
   Limit opens on today's mark every time; its button is **Mid** only while a live `<symbol>@bbo` pair is in (`useBestPrices`, `midPrice`: never
-  rounded across the spread), else it says **Mark**. Free = the SDK's free collateral, only once the balance is read. **No wallet = a preview**
+  rounded across the spread), else it says **Mark**. Avail = the SDK's free collateral, only once the balance is read. **No wallet = a preview**
   (`preview`): 2×, `ASSUMED_TAKER_BPS`, an account holding only this trade's margin, said under the button; it never has a plan, so nothing can be sent.
   **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
   the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
+  **The line under the chart** (borst 2026-12-25, `marketStats`): 24h vol · OI · funding per 8h, the Lab boards' unit whatever the market's own schedule, + the time to its next payment.
+  **Full screen** = our own layer (`.nx-chart-full`; an iPhone has no full screen for part of a page), closed by its × or Esc, everything behind it hidden. The volume bars are a
+  neutral backdrop put on in candleChart.mjs: `fourHourBars.mjs` is shared with the graders and stays prices only. Unread volume = "—", never 0.
   The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
@@ -3065,6 +3075,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 
 ## Brand + voice (read `docs/brand.md` and `marketing/VOICE.md` before any brand-facing work)
 - Tokens in `app/config/theme.ts` (`C`), mirrored by the landing `:root`; share cards read `app/lib/brand.mjs`.
+- **Lab + Feed surfaces = one ladder** (borst 2026-12-25, `SURFACE` in theme.ts, tested `surfaceLadder.test.mjs`): canvas `#08090b` = the page and every table
+  and card on it (hairline, no fill) · recessed `#121417` = strips, wells, inputs · raised `#181b20` = sheets, pop-ups. Their files import `L as C`.
+- A coin with no logo wears its first letter (`CoinLogo.tsx`), same box, so nothing moves.
 - Black surfaces, bone type, **bone `#ededf0` is the accent mark** (card top rule, active nav/tab, PREDICTIVE chip).
   Don't re-open the accent. **Green/red = money and price only.** Amber `SIGNAL.watch` = caution; `C.warn` = danger.
   A new colour gets a named job in theme.ts or isn't used. Not neon green.

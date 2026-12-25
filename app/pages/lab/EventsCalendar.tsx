@@ -5,7 +5,7 @@
 // own clock, then the publisher's figure in mono ink (never green / red: a print isn't money). The board is read once, and
 // again every minute only while a pending row is on screen.
 import { Fragment, useEffect, useState } from "react";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { untilWords, eventParts, actualSlot, anyPending, dayLabel, CALENDAR_NOTE } from "@/lib/eventsCalendar.mjs";

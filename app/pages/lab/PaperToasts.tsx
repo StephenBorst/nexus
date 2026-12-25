@@ -8,7 +8,7 @@
 // swipe (it follows the finger; the page still scrolls up and down under it) or on its ×.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, SURFACE, UI } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
@@ -76,7 +76,7 @@ function Toast({ e, onGone }: { e: Ev; onGone: (key: string) => void }) {
         onPointerUp={(ev) => end(ev, false)} onPointerCancel={(ev) => end(ev, true)}
         onPointerEnter={(ev) => { if (ev.pointerType === "mouse") setHeld(true); }}
         onPointerLeave={(ev) => { if (ev.pointerType === "mouse" && !drag.current) setHeld(false); }}
-        style={{ display: "flex", alignItems: "stretch", touchAction: "pan-y", userSelect: "none", borderRadius: 12, background: C.surface, border: `1px solid ${C.borderStrong}`, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>
+        style={{ display: "flex", alignItems: "stretch", touchAction: "pan-y", userSelect: "none", borderRadius: 12, background: SURFACE.raised, border: `1px solid ${C.borderStrong}`, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>
         <button type="button" onClick={() => { if (moved.current) return; openMarket(e.coin, e.axis); onGone(key); }}
           style={{ flex: 1, minWidth: 0, textAlign: "left", cursor: "pointer", padding: "9px 0 9px 12px", background: "none", border: "none" }}>
           <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paper · {shortName(e.axis, e.name)}</span>

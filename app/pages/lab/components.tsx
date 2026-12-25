@@ -3,7 +3,7 @@
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent, axisLabelsClear } from "@/lib/chartThin.mjs";
-import { C, SERIF } from "@/config/theme";
+import { L as C, SERIF } from "@/config/theme";
 
 // ─── Count-up number ─────────────────────────────────────
 // Animates from 0 → value once on mount (and on value change) with an ease-out
@@ -236,7 +236,7 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
           </linearGradient>
         </defs>
         {grid.map((gy, i) => (
-          <line key={i} x1={0} y1={gy} x2={cw - gutter} y2={gy} stroke="#1a1a1e" strokeWidth="1" />
+          <line key={i} x1={0} y1={gy} x2={cw - gutter} y2={gy} stroke="#181b20" strokeWidth="1" />
         ))}
         {/* Value axis: max (top), 0 baseline, min (bottom) — the numbers the curve was missing. */}
         {showMax && (
@@ -262,7 +262,7 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
         />
         <circle cx={lastX} cy={lastY} r="6" fill={stroke} fillOpacity="0.18" />
         <circle cx={lastX} cy={lastY} r="3.2" fill={stroke} />
-        <circle cx={lastX} cy={lastY} r="3.2" fill="none" stroke="#0a0a0b" strokeWidth="1" />
+        <circle cx={lastX} cy={lastY} r="3.2" fill="none" stroke="#08090b" strokeWidth="1" />
         {/* Final cumulative value, pinned to the end point (the headline number). */}
         <text x={axisX} y={lastY + 3} fill={stroke} fontSize="11" fontWeight="700" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(last)}</text>
       </svg>

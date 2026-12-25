@@ -31,7 +31,7 @@ import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "luci
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { Link } from "react-router-dom";
-import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
+import { L as C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, unreadLine, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";

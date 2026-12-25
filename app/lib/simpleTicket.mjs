@@ -13,7 +13,7 @@
 import { account as orderly } from "@orderly.network/perp";
 import { bracketLiqEst, imrFactorOf } from "./bracketLiqEst.mjs";
 import { answered, entryFrom, errWords, orderIdFrom } from "./orderReply.mjs";
-import { fundingLine, fundingPreview, FUNDING_UNREAD } from "./fundingLine.mjs";
+import { fundingLine, FUNDING_UNREAD } from "./fundingLine.mjs";
 import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
@@ -225,29 +225,31 @@ export function simpleTicket(o) {
   const verb = long ? "Long" : "Short";
   const tooBig = maxQ != null && qty > maxQ; // it can't be opened, so it has no liquidation price
   const sizeText = sizeUsd(notional);
-  const est = `Est. liquidation ${tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${preview && fee >= 0.01 ? "about " : ""}${fee == null ? "—" : feeUsd(fee)}`;
   // this order's own: what it closes stops costing, and an open position's own line is on its card
-  const cost = tooBig ? FUNDING_UNREAD : !(qty > 0) || preview ? fundingPreview({ side, notional: opening, funding: o.funding })
-    : opening <= 0 ? "Funding: none, this order only closes" : fundingLine({ side, notional: opening, funding: o.funding });
+  const cost = tooBig || !(opening > 0) ? FUNDING_UNREAD : fundingLine({ side, notional: opening, funding: o.funding });
+  const sized = qty > 0 && leverage >= 1, blank = !(qty > 0);
   return {
     coin, tick, max, leverage, qty, choices: leverageChoices(max), leverageBox: box,
     label: stop ? stop.label : `${verb} ${coin}`,
     ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
     // the button is the wallet's own before one connects, so what is wrong with the preview is said under it
-    freeText: preview || num(o.free) == null ? null : `Free ${sizeUsd(Math.max(0, num(o.free)))}`,
     tpShown: o.tpPct == null ? null : inputPrice(tp, tick), slShown: o.slPct == null ? null : inputPrice(sl, tick),
     maxText: maxQ && px > 0 ? `Max ${sizeUsd(maxQ * px)}` : null,
     // the box follows a % chip as the price moves; what was typed is never rewritten
     sizeShown: pct != null ? (notional > 0 ? notional.toFixed(2) : "") : null,
     qtyText: qty > 0 ? `${qty.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}` : null,
-    marginText: !(qty > 0) || !(leverage >= 1) ? null
-      : closing === 0 ? `${tooBig ? "Needs" : "Uses"} ${usd(margin)} margin at ${leverage}×`
-        : opening <= 0 ? `Closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
-          : `Closes your ${coin} ${sideWord(held)}, then uses ${usd(margin)} at ${leverage}×`,
+    // what the order takes, each once: before a size a connected account sees its own balance and dashes, a preview nothing
+    facts: preview && blank ? [] : [
+      ...(preview ? [] : [{ label: "Avail", value: num(o.free) == null ? "—" : sizeUsd(Math.max(0, num(o.free))) }]),
+      { label: tooBig ? "Needs" : "Margin", value: !sized ? "—" : usd(margin) },
+      { label: "Est. liq", value: blank || tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—" },
+      { label: "Fee", value: blank || fee == null ? "—" : `${preview && fee >= 0.01 ? "about " : ""}${feeUsd(fee)}` },
+    ],
+    // the line under them: a day of funding, or that the order closes what is open (then no new funding is worth a line)
+    note: blank ? null : closing === 0 ? cost : opening <= 0 ? `Closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
+      : `Closes your ${coin} ${sideWord(held)}, then opens a ${long ? "long" : "short"}`,
     leverageNote: held !== 0 && current >= 1 && leverage >= 1 && leverage !== current ? `Placing this also moves your open ${coin} ${sideWord(held)} from ${current}× to ${leverage}×.` : null,
-    tp: legView(tp), sl: legView(sl), est, funding: cost,
-    // the lines above the button: before a size there is only the market's rate; a funding that isn't read never sits on a line alone
-    summary: !(qty > 0) ? (cost === FUNDING_UNREAD ? [] : [cost]) : cost === FUNDING_UNREAD ? [`${est} · ${cost}`] : [est, cost],
+    tp: legView(tp), sl: legView(sl),
     how: preview ? typed > 0 && !stop.idle ? stop.why || stop.label : PREVIEW_LINE : stop?.why || (o.waiting ? null : !limit ? `Fills now at the market price, up to ${slippage}% slippage.`
       : limitPx == null ? "Rests on Orderly until the market trades at your price."
         : Math.abs(limitPx / mark - 1) <= AT_MARKET ? "Right at the market: it can fill now or rest."

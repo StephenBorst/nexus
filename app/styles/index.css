@@ -585,6 +585,25 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   }
 }
 
+/* A list row that opens something (Crowd): bare on the page, a faint lift under a pointer. */
+.nx-row-tap { background: none; }
+.nx-row-tap:hover, .nx-row-tap[aria-expanded="true"] { background: rgba(255, 255, 255, 0.025); }
+.nx-row-tap:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
+
+/* SortPill (app/components/ui): the pill draws the choice, an invisible native <select> over it opens the device's own picker. */
+.nx-sort-pill { display: inline-flex; align-items: center; flex-shrink: 0; height: 32px; border: 1px solid var(--nx-border); border-radius: 9999px; box-sizing: border-box; }
+.nx-sort-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 11px; font-family: var(--nx-font-ui); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.nx-sort-pick select { position: absolute; inset: -5px 0; width: 100%; height: calc(100% + 10px); margin: 0; border: none; opacity: 0; font-size: 16px; cursor: pointer; z-index: 1; }
+.nx-sort-pick:focus-within { outline: 2px solid var(--nx-bright); outline-offset: 2px; border-radius: 9999px; }
+.nx-sort-dir { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 100%; padding: 0; background: none; border: none; border-left: 1px solid var(--nx-border); cursor: pointer; }
+.nx-sort-dir:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 2px; border-radius: 9999px; }
+
+/* The Feed's search box. 16px on a phone: under that iOS zooms the page on focus. */
+.nx-feed-search { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 14px; border-radius: 9999px; outline: none; box-sizing: border-box; font-family: var(--nx-font-ui); font-size: 13px; appearance: none; -webkit-appearance: none; }
+.nx-feed-search::placeholder { color: var(--nx-muted); font-size: 13px; }
+.nx-feed-search:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 1px; }
+@media (max-width: 767px) { .nx-feed-search { font-size: 16px; height: 36px; } }
+
 /* Restrained hairline pill for status / meta tags (THIN · LOW CONF, SAME WAY, FUNDING ONLY, NOT GRADED, WATCHING). */
 .nx-badge-pill {
   display: inline-flex;
@@ -1419,10 +1438,10 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-ticket-sides button { position: relative; }
   .nx-ticket-sides button::after, .nx-ticket-fold::after { content: ""; position: absolute; inset: -4px 0; }
   .nx-ticket-fold { position: relative; }
-  .nx-ticket-fold::after { inset: -5px 0; }
+  .nx-ticket-fold::after { inset: -4px 0; }
   .nx-simple-tfs .nx-hit::after { top: calc(50% + 4px); } /* grows into the chart's empty top, not the header's buttons */
   /* the main button stays above the bottom bar on a 360x800 phone */
-  .nx-simple .nx-ticket { margin-top: 8px; }
+  .nx-simple .nx-ticket { margin-top: 6px; gap: 8px; }
   .nx-simple .nx-ticket-field { height: 44px; }
   .nx-simple .nx-ticket-sides button { height: 38px; }
   /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
@@ -1536,6 +1555,20 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-simple-tfs { display: flex; gap: 4px; height: 36px; align-items: center; }
 .nx-candles { position: relative; height: 224px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 /* Simple's ticket (app/pages/perp/SimpleTicket.tsx). Boxes are 16px text: under that iOS zooms the page on focus. */
+/* the line under the chart, and the corner button in the empty corner where the two axes meet */
+.nx-simple-chart { box-sizing: border-box; }
+.nx-simple-chart > div { position: relative; }
+.nx-simple-stats { display: flex; justify-content: space-between; gap: 6px; height: 20px; margin: 0; align-items: center; overflow: hidden; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nx-simple-stats > div { display: flex; gap: 3px; }
+.nx-simple-stats dd { margin: 0; }
+.nx-simple-stats dd span { margin-left: 3px; }
+.nx-chart-expand { position: absolute; right: 0; bottom: 18px; display: grid; place-items: end; width: 44px; height: 44px; padding: 4px; background: none; border: none; cursor: pointer; }
+.nx-chart-full { position: fixed !important; inset: 0; z-index: 9990; display: flex; flex-direction: column; box-sizing: border-box; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, var(--nx-safe-bottom, 0px)) max(12px, env(safe-area-inset-left)); background: var(--nx-surface-alt); visibility: visible; }
+.nx-chart-full .nx-candles { flex: 1; min-height: 0; height: auto; touch-action: none; }
+.nx-chart-full .nx-chart-expand { top: max(8px, env(safe-area-inset-top)); right: max(4px, env(safe-area-inset-right)); bottom: auto; place-items: center; }
+.nx-chart-title { display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 44px; padding-right: 48px; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html:has(.nx-chart-full) { overflow: hidden; }
+html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to tab into */
 .nx-ticket { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; margin: 12px auto 20px; }
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
@@ -1544,9 +1577,10 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket-top .nx-ticket-sides { flex: 1; }
 .nx-ticket-lev { align-items: center; }
 .nx-ticket-lev .nx-ticket-field { flex-shrink: 0; }
-.nx-ticket-levname { display: grid; line-height: 1.3; white-space: nowrap; }
+.nx-ticket-levname { white-space: nowrap; }
+.nx-ticket-lev .nx-ticket-field { padding: 0 10px; }
 .nx-ticket-lev .nx-ticket-field input { flex: none; width: 3.5ch; text-align: right; }
-.nx-ticket-lev .nx-ticket-pcts { flex: 1; min-width: 0; }
+.nx-ticket-lev .nx-ticket-pcts { flex: 1; min-width: 0; gap: 4px; }
 .nx-ticket-lev .nx-ticket-pcts button { padding: 0; font-variant-numeric: tabular-nums; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
 .nx-ticket-pills button, .nx-ticket-pcts button, .nx-ticket-chips button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
@@ -1555,8 +1589,8 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket-chips { display: flex; align-items: center; gap: 6px; }
 .nx-ticket-chips button { min-width: 56px; }
 .nx-trail-chips button { min-width: 48px; } /* four chips and Remove on one line at 360px */
-.nx-ticket-free { display: grid; justify-items: end; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.nx-ticket-pcts button:disabled, .nx-stop-box .nx-ticket-chips button:disabled, .nx-stop-box .nx-ticket-pills button:disabled { opacity: 0.5; cursor: default; }
+.nx-ticket-pcts button:disabled { opacity: 0.35; cursor: default; }
+.nx-stop-box .nx-ticket-chips button:disabled, .nx-stop-box .nx-ticket-pills button:disabled { opacity: 0.5; cursor: default; }
 .nx-ticket-sides button[aria-pressed="true"], .nx-ticket-pills button[aria-pressed="true"], .nx-ticket-pcts button[aria-pressed="true"], .nx-ticket-chips button[aria-pressed="true"] { background: var(--nx-glass-active); border-color: var(--nx-border-strong); box-shadow: var(--nx-glass-active-rim); }
 .nx-ticket-field { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1px solid var(--nx-border); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
 .nx-ticket-field:focus-within { border-color: var(--nx-border-strong); }
@@ -1564,13 +1598,15 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: none; outline: none; background: none; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .nx-ticket-field input::placeholder { color: var(--nx-fog); opacity: 0.6; }
 .nx-ticket-link { height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; }
-.nx-ticket-split { display: flex; justify-content: space-between; gap: 10px; min-height: 18px; }
+.nx-ticket-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; font-variant-numeric: tabular-nums; }
+.nx-ticket-facts > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.nx-ticket-facts dd { margin: 0; }
 .nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
 .nx-ticket-how { min-height: 18px; }
-/* two lines always: what happened swaps in here, and the button under it must not move */
-.nx-ticket-said { display: grid; align-content: center; min-height: 36px; }
+/* one height always, with an account: what happened swaps in here, and the button under it must not move */
+.nx-ticket-said { display: grid; align-content: center; gap: 3px; min-height: 56px; }
 .nx-ticket-alarm { padding: 10px 12px; border: 1px solid var(--nx-border-strong); border-radius: 12px; }
 /* the second tap is on this button: it scrolls clear of the bottom bar when the first one lands */
 .nx-ticket-cta { scroll-margin-bottom: calc(var(--nx-nav-reserve, 0px) + 12px); }
@@ -1604,7 +1640,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-simple-head { grid-column: 1 / -1; }
   .nx-simple-chart, .nx-ticket { border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 38%), var(--nx-surface-alt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
   .nx-simple-chart { padding: 8px 6px 8px 14px; }
-  .nx-candles { height: clamp(320px, calc(100dvh - 420px), 640px); margin-top: 6px; }
+  .nx-candles { height: clamp(320px, calc(100dvh - 442px), 640px); margin-top: 6px; }
   .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; }
   .nx-simple-book { grid-column: 1; margin-top: 22px; }
 }
@@ -1631,3 +1667,17 @@ html:has(.nx-simple) .nx-tv-credit, html:has(.nx-simple) div:has(+ .nx-tv-credit
   pointer-events: none;
 }
 .nx-nav-dot[data-tone="signals"] { background: #8e8e93; }
+
+/* The Lab + Feed surface ladder (borst 2026-12-25; the same values as SURFACE in app/config/theme.ts, pinned by surfaceLadder.test.mjs):
+   canvas = the page and every table and card on it, recessed = the strips, wells and inputs inside one, raised = whatever floats over
+   the page. Set on <html>, so sheets drawn into <body> get it too. Cards are flat here: a gradient over a lighter fill read as grey slabs. */
+html:is(.nx-lab-route, .nx-feed-route) {
+  --nx-canvas: #08090b; --nx-surface-alt: #08090b; --nx-surface: #08090b; --nx-inset: #121417; --nx-raised: #181b20;
+  --nx-hairline: rgba(255, 255, 255, 0.06);
+}
+/* Orderly's page frame is a lighter grey: it showed under the last row on a phone */
+html:is(.nx-lab-route, .nx-feed-route) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
+html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian, .nx-obsidian-card) { background: var(--nx-canvas); border-color: rgba(255, 255, 255, 0.10); box-shadow: none; }
+html:is(.nx-lab-route, .nx-feed-route) .nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
+html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian[role="dialog"], .nx-raised) { background: var(--nx-raised); border-color: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+html:is(.nx-lab-route, .nx-feed-route) .nx-recessed { background: var(--nx-inset); border: 1px solid var(--nx-hairline); }

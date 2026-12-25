@@ -14,7 +14,7 @@ import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
 import { humanSignalMode } from "@/config/displayLabels";
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
 
 const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
@@ -63,7 +63,7 @@ export function AgentStrategyLibrary({
         {strategies.length > 0 && (
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {strategies.map((s) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#0a0a0b", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#08090b", border: "1px solid #232327", borderRadius: 3 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
@@ -103,7 +103,7 @@ export function AgentStrategyLibrary({
         ) : (
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {community.map((s) => (
-              <div key={s.owner + s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#0a0a0b", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.owner + s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#08090b", border: "1px solid #232327", borderRadius: 3 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     {s.name} <span style={{ color: "#d4d4d8", fontSize: 9 }}>{s.style}</span>

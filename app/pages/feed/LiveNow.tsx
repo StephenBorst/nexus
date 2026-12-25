@@ -73,7 +73,7 @@ export default function LiveNow() {
             <div
               key={`${p.wallet}-${p.symbol}-${i}`}
               style={{
-                flex: "1 1 132px", minWidth: 132, background: "#0a0a0b",
+                flex: "1 1 132px", minWidth: 132, background: "#08090b",
                 border: `1px solid ${pct == null ? "#232327" : up ? "#33333a" : "#4a1e22"}`,
                 borderRadius: 5, padding: "8px 10px", fontFamily: "var(--nx-font-mono)",
               }}

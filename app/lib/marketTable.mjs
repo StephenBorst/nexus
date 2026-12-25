@@ -17,7 +17,7 @@ export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 /** The columns, in order. `sort` reads the value a column sorts by (null = unread or none, always last). */
 export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
-  { id: "funding", label: "Crowd fee (8h)", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare.` },
+  { id: "funding", label: "Fee", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare.` },
   { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
   // 24h vol took the exchange gap's place (borst 2026-12-24). The gap lives on the Exchanges board and in the coin panel (gapCell).
   { id: "vol", label: "24h vol", help: "Traded on Orderly in the last 24 hours, USD." },
@@ -139,6 +139,7 @@ export function sortValue(row, col) {
     case "coin": return row.coin;
     case "funding": return row.funding8hPct == null ? null : Math.abs(row.funding8hPct);
     case "oiVol": return row.oiVol;
+    case "change": return row.change24hPct;
     case "vol": return row.volUsd;
     case "smart": return row.smart ? row.smart.long + row.smart.short : null;
     case "forecast": return row.forecast ? row.forecast.divergent : null;

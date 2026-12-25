@@ -27,7 +27,7 @@ test("launcher clearance: the shell keeps its rails and top, and the bottom clea
 });
 
 test("only the two X-loop views take the clearance; the shared feed shell is unchanged for every other tab", () => {
-  assert.match(feed, /view === "ranks" && ranksBoard === "x" \? readingShellClearLauncher\(isMobile, \{ top: 16 \}\) : readingShell\(isMobile, \{ top: 16, bottom: 16 \}\)/);
+  assert.match(feed, /view === "ranks" && ranksBoard === "x" \? readingShellClearLauncher\(isMobile, \{ top: 16 \}\) : readingShell\(isMobile, \{ top: isMobile \? 10 : 16, bottom: 16 \}\)/);
   assert.equal((feed.match(/readingShellClearLauncher\(/g) || []).length, 1);
   assert.match(page, /readingShellClearLauncher\(isMobile, \{ top: isMobile \? 18 : 26 \}\)/);
   assert.doesNotMatch(src("../components/orderlyProvider/deferredWallet.tsx"), /readingShellClearLauncher/);

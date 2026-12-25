@@ -4,7 +4,7 @@
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useLabSnapshot } from "@/hooks/useLabSnapshot";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { paperRows, haltLine, liveLine, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";

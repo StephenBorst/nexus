@@ -2,7 +2,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWalletConnector } from "@orderly.network/hooks";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { useSubscription } from "@/hooks/useSubscription";

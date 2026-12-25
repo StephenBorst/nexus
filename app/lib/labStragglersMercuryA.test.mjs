@@ -112,10 +112,10 @@ test("exact .nx-pill-silver counts: only selected chips and toggles, never links
   // Agent: the active preset chip (1). Smart Money: Watchlist-only toggle + Ask Nexus primary CTA (2).
   assert.equal(count(agent, /nx-pill-silver/g), 1);
   assert.equal(count(smart, /nx-pill-silver/g), 2);
-  // Feed: one helper literal, 8 call sites: sort chips (1), Filters toggle (1), status chips (1), direction chips (1),
+  // Feed: one helper literal, 7 call sites (the sort chips became one pill 2026-12-25): Filters toggle (1), status chips (1), direction chips (1),
   // and the four mobile view pills (feed / ranks / coins / following, which only wear it on mobile).
   assert.equal(count(feed, /nx-pill-silver/g), 1);
-  assert.equal(count(feed, /silverCls\(/g), 8);
+  assert.equal(count(feed, /silverCls\(/g), 7);
   assert.match(feed, /const silverCls = \(on: boolean\): string \| undefined => \(on \? "nx-pill-silver" : undefined\)/);
   for (const [name, src] of Object.entries(VIEWS)) assert.doesNotMatch(src, /<(a|Link)\b[^>]*nx-pill-silver/, `${name}: no silver on links`);
   // A silver pill owns its fill and rim: the active inline style must not set them.

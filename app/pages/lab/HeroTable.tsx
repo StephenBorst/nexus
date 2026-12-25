@@ -7,7 +7,7 @@
 // "Bracket" (borst 2026-12-11, proposal #4) opens the same panel with the Bracket Ticket already open: one tap from a row
 // to the house contract's levels and size. It stops the row's own tap (and Enter) so the two never both fire.
 import { useState } from "react";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed, useFeedAge } from "@/hooks/useLabFeed";
 import { TABLE_URL, TABLE_COPY } from "@/lib/feedSources.mjs";
 import { pressKey } from "@/utils/a11y";

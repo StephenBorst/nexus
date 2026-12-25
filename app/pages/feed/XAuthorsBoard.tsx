@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { Button } from "@/components/ui";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { X_BOARD_LINE, X_RANK_MIN_CLOSED, VERIFIED_LABEL, xBoardRowView, parseHandleLookup } from "@/lib/xHandle.mjs";
 import { xBoardShareUrl, xBoardShareIntent } from "@/lib/xBoardCard.mjs";

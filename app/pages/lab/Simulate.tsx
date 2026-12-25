@@ -9,7 +9,7 @@
 import { ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAccount } from "@orderly.network/hooks";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { simRunKey, loadSimRun, saveSimRun } from "@/lib/simRuns.mjs";
 import { AGENT_API } from "./agentTypes";
 import { agentAuthed } from "./agentKeys";

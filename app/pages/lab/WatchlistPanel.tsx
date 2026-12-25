@@ -4,7 +4,7 @@
 // row opens its drawer and marks it seen. Inputs, never a verdict. With nothing watched it's one quiet line.
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { watchRow, markSeen, WATCH_EVENT } from "@/lib/watchlist.mjs";

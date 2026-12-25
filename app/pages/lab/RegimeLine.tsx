@@ -1,7 +1,7 @@
 // The market regime in one line under the Lab header (borst 2026-12-05, Phase 1): "Regime · BTC 4h DOWN · Vol NORMAL ·
 // Macro CLEAR", from GET /intel/regime (lab-api regime.mjs, words app/lib/regimeLine.mjs). A label on the market, not a
 // signal: ink only, no green / red, a plain-words caption on the line itself (the full "Not graded" note stays in the hover + aria-label). Unread says so. Display only.
-import { C, MONO } from "@/config/theme";
+import { L as C, MONO } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { regimeLine, regimeHover, REGIME_NOTE } from "@/lib/regimeLine.mjs";
 import { REGIME_CHIP } from "@/lib/notGradedChip.mjs";

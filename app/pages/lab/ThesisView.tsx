@@ -37,7 +37,7 @@ import { AwaitingFill } from "@/components/AwaitingFill";
 import { showsLivePnl } from "@/lib/callLifecycle.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { bareTicker } from "@/utils/utils";
-import { C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
 import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
 import { openBracket } from "@/lib/marketDrawerEvent.mjs";
@@ -156,7 +156,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
       ...cardStyle,
       border: "1px solid #232327",
       borderLeft: `2px solid ${leftRule}`,
-      background: isClosed ? "#08080a" : "#0f0f11",
+      background: isClosed ? "#08090b" : "#121417",
       opacity: eff === "INVALIDATED" ? 0.7 : 1,
     }}>
       {poster && <SharePoster data={poster} onClose={() => setPoster(null)} />}
@@ -228,8 +228,8 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               const vis = t.isPublic ? "PUBLIC" : t.holdersOnly ? "HOLDERS" : "PRIVATE";
               const meta = {
                 PRIVATE: { label: "PRIVATE", color: "#71717a", border: "#232327", bg: "transparent" },
-                PUBLIC:  { label: "PUBLIC · LOCKED",  color: "#ededf0", border: "#33333a", bg: "#1a1a1e" },
-                HOLDERS: { label: "◆ HOLDERS",  color: "#ededf0", border: "#33333a", bg: "#1a1a1e" },
+                PUBLIC:  { label: "PUBLIC · LOCKED",  color: "#ededf0", border: "#33333a", bg: "#181b20" },
+                HOLDERS: { label: "◆ HOLDERS",  color: "#ededf0", border: "#33333a", bg: "#181b20" },
               }[vis];
               const chip = { ...navBtnStyle, fontSize: 10, minHeight: 36, padding: "6px 12px", color: meta.color, borderColor: meta.border, background: meta.bg };
               if (vis === "PUBLIC") {
@@ -506,7 +506,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               <a key={i} href={src} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
                 <img
                   src={src} alt={`${t.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                  style={{ width: "100%", maxHeight: charts.length === 1 ? 220 : 150, objectFit: "contain", borderRadius: 3, border: "1px solid #232327", background: "#0a0a0b" }}
+                  style={{ width: "100%", maxHeight: charts.length === 1 ? 220 : 150, objectFit: "contain", borderRadius: 3, border: "1px solid #232327", background: "#08090b" }}
                 />
               </a>
             ))}
@@ -518,7 +518,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
       {(t.catalyst || t.targetWindow) && (
         <div style={{ marginTop: 6, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {t.catalyst && (
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", background: "#141416", border: "1px solid #232327", borderRadius: 3, padding: "2px 7px" }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", background: "#121417", border: "1px solid #232327", borderRadius: 3, padding: "2px 7px" }}>
               ⚡ {t.catalyst}
             </span>
           )}
@@ -569,7 +569,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
           <span style={{ color: "#71717a" }}>&#9632;</span> ACCURACY BREAKDOWN
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
-          <div style={{ background: "#141416", border: "1px solid #33333a", borderRadius: 4, padding: "10px 12px" }}>
+          <div style={{ background: "#121417", border: "1px solid #33333a", borderRadius: 4, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginBottom: 6 }}>HIT TP</div>
             <div style={{ fontSize: 28, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{hits}</div>
           </div>
@@ -581,7 +581,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginBottom: 6 }}>INVALIDATED</div>
             <div style={{ fontSize: 28, color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{invalidated}</div>
           </div>
-          <div style={{ background: "#0a0a0b", border: "1px solid #33333a", borderRadius: 4, padding: "10px 12px" }}>
+          <div style={{ background: "#08090b", border: "1px solid #33333a", borderRadius: 4, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginBottom: 6 }}>WIN RATE</div>
             <div style={{ fontSize: 28, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{winRate}%</div>
             <div style={{ height: 3, background: "#232327", borderRadius: 2, marginTop: 8 }}>
@@ -591,7 +591,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
         </div>
         {/* TOTAL P&L — its own full-width row so the number matches the count tiles'
             size (congruent, easy on the eye) without ever overflowing a narrow tile. */}
-        <div style={{ background: "#0a0a0b", border: `1px solid ${totalActualPnl >= 0 ? "#33333a" : "#4a1e22"}`, borderRadius: 4, padding: "10px 14px", marginTop: 8, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ background: "#08090b", border: `1px solid ${totalActualPnl >= 0 ? "#33333a" : "#4a1e22"}`, borderRadius: 4, padding: "10px 14px", marginTop: 8, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginBottom: 6 }}>TOTAL ACTUAL P&amp;L</div>
             <div style={{ fontSize: 28, color: totalActualPnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold", whiteSpace: "nowrap" }}>
@@ -612,7 +612,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
             <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>&#9632; BEST THESIS</div>
             {bestThesis ? (
               <>
-                <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 4, padding: "10px 12px", marginBottom: 8 }}>
+                <div style={{ background: "#121417", border: "1px solid #232327", borderRadius: 4, padding: "10px 12px", marginBottom: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                     <span style={{ fontSize: 15, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{bestThesis.symbol}</span>
                     <span style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(bestThesis.actualPnl ?? 0)}</span>
@@ -786,7 +786,7 @@ export function ThesisAnalyticsView() {
       style={{
         display: "grid", gridTemplateColumns: "1fr 54px 40px 54px", gap: 8,
         padding: "5px 0",
-        borderBottom: i < maxIdx ? "1px solid #141416" : "none",
+        borderBottom: i < maxIdx ? "1px solid #121417" : "none",
         alignItems: "center",
       }}
     >
@@ -1602,7 +1602,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             const px = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 4 : 2 })}`;
             const knob = (on: boolean, accent: string): React.CSSProperties => ({
               fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, padding: "7px 11px", minHeight: 34, borderRadius: 4, cursor: "pointer",
-              border: `1px solid ${on ? accent : "#232327"}`, background: on ? `${accent}1e` : "#0a0a0b", color: on ? accent : "#71717a",
+              border: `1px solid ${on ? accent : "#232327"}`, background: on ? `${accent}1e` : "#08090b", color: on ? accent : "#71717a",
             });
             const canBuild = !!form.symbol && symbolListed;
             return (
@@ -1631,7 +1631,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         return (
                         <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} style={{
                           flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, cursor: "pointer", borderRadius: 3, border: "1px solid",
-                          background: on ? "#1a1a1e" : "#0f0f11",
+                          background: on ? "#181b20" : "#121417",
                           borderColor: on ? "#ededf0" : suggested ? "#a1a1aa" : "#232327",
                           borderStyle: suggested ? "dashed" : "solid", // a suggestion in ink, never a colour (a side is not money)
                           color: on ? "#ededf0" : suggested ? "#a1a1aa" : "#52525b",
@@ -1686,7 +1686,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     <>
                       <button onClick={() => { const sp = atrStopPct ?? quickStopPct; setQuickStopPct(sp); quickSetup(sp, quickTpR); }} disabled={!canBuild || quickBusy || !dirArmed}
                         style={{ marginTop: 12, width: "100%", padding: "12px 0", minHeight: 44, fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, cursor: canBuild && dirArmed && !quickBusy ? "pointer" : "not-allowed", borderRadius: 4,
-                          border: `1px solid ${canBuild && dirArmed ? "#33333a" : "#232327"}`, background: canBuild && dirArmed ? "#1a1a1e" : "#0a0a0b", color: canBuild && dirArmed ? "#ededf0" : "#52525b" }}>
+                          border: `1px solid ${canBuild && dirArmed ? "#33333a" : "#232327"}`, background: canBuild && dirArmed ? "#181b20" : "#08090b", color: canBuild && dirArmed ? "#ededf0" : "#52525b" }}>
                         {quickBusy ? "Building…" : !form.symbol ? "Pick a coin to build" : !dirArmed ? (weakSetup ? "⚠ Pick a side to build" : "Pick a side to build") : atrStopPct != null ? `⚡ Build it · stop 1.2× H4 ATR (${atrStopPct}%)` : "⚡ Build it from live price"}
                       </button>
                       {readEl}
@@ -1702,7 +1702,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   ];
                   return (
                     <>
-                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 6, background: "#0a0a0b" }}>
+                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 6, background: "#08090b" }}>
                         {cells.map(({ l, v, c }) => (
                           <div key={l} style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 8.5, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>{l}</div>
@@ -1741,7 +1741,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                             <input style={inputStyle} type="number" inputMode="decimal" placeholder="10000" value={form.accountSize} onChange={(e) => set("accountSize", e.target.value)} />
                           </div>
                           {Number(availableBalance) > 0 && (
-                            <button onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 10px", borderRadius: 3, border: "1px solid #33333a", background: "#0a0a0b", color: "#d4d4d8", cursor: "pointer", whiteSpace: "nowrap" }}>= My collateral</button>
+                            <button onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 10px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: "#d4d4d8", cursor: "pointer", whiteSpace: "nowrap" }}>= My collateral</button>
                           )}
                         </div>
                       ) : (
@@ -1774,8 +1774,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       <button onClick={publishAsCall} disabled={!formValid || publishing}
                         style={{ marginTop: 12, width: "100%", padding: "13px 0", minHeight: 46, fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, cursor: formValid && !publishing ? "pointer" : "not-allowed", borderRadius: 4,
                           border: `1px solid ${formValid || published ? "#ededf0" : "#232327"}`,
-                          background: published ? "#1a1a1e" : formValid ? "#ededf0" : C.canvas,
-                          color: published ? "#ededf0" : formValid ? "#0a0a0b" : "#52525b" }}>
+                          background: published ? "#181b20" : formValid ? "#ededf0" : C.canvas,
+                          color: published ? "#ededf0" : formValid ? "#08090b" : "#52525b" }}>
                         {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
                       </button>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
@@ -1873,7 +1873,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     <button key={d} aria-pressed={dirArmed && form.direction === d} onClick={() => pickSide(d)} style={{
                       flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
                       cursor: "pointer", borderRadius: 3, border: "1px solid",
-                      background: dirArmed && form.direction === d ? "#1a1a1e" : "#0f0f11",
+                      background: dirArmed && form.direction === d ? "#181b20" : "#121417",
                       borderColor: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a45866" : "#232327",
                       color: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a458" : "#52525b",
                     }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
@@ -1932,7 +1932,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               {(() => {
                 const chip = (extra?: React.CSSProperties): React.CSSProperties => ({
                   fontFamily: "var(--nx-font-mono)", fontSize: 9, padding: "5px 9px", borderRadius: 3,
-                  border: "1px solid #232327", background: "#0a0a0b", color: "#71717a", cursor: "pointer", ...extra,
+                  border: "1px solid #232327", background: "#08090b", color: "#71717a", cursor: "pointer", ...extra,
                 });
                 const hasEntry = parseFloat(form.entryPrice) > 0;
                 const hasStop = parseFloat(form.stopLoss) > 0;
@@ -1982,7 +1982,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   <button
                     onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))}
                     title="Use your connected Orderly free collateral"
-                    style={{ marginTop: 5, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "4px 8px", borderRadius: 3, border: "1px solid #33333a", background: "#0a0a0b", color: "#d4d4d8", cursor: "pointer" }}
+                    style={{ marginTop: 5, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "4px 8px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: "#d4d4d8", cursor: "pointer" }}
                   >
                     = My collateral (${Math.floor(Number(availableBalance)).toLocaleString()})
                   </button>
@@ -2006,7 +2006,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   </span>
                   <button onClick={fillFundingFromLive} disabled={!form.symbol || fundingBusy}
                     title="Fill with the current live 8h funding rate"
-                    style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 7px", borderRadius: 3, border: "1px solid #33333a", background: "#0a0a0b", color: form.symbol ? "#d4d4d8" : "#33333a", cursor: form.symbol ? "pointer" : "not-allowed" }}>
+                    style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 7px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: form.symbol ? "#d4d4d8" : "#33333a", cursor: form.symbol ? "pointer" : "not-allowed" }}>
                     {fundingBusy ? "…" : "⟳ LIVE"}
                   </button>
                 </div>
@@ -2109,7 +2109,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         {src && (
                           <img
                             src={src} alt={`chart ${i + 1} preview`} loading="lazy" referrerPolicy="no-referrer"
-                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 3, border: "1px solid #232327", background: "#0a0a0b" }}
+                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 3, border: "1px solid #232327", background: "#08090b" }}
                           />
                         )}
                       </div>
@@ -2142,7 +2142,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     correction has to land in the empty state, not just at deploy time. */}
                 <div style={{
                   fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa", lineHeight: 1.55,
-                  padding: "8px 10px", background: "#0f0f11", border: "1px solid #232327", borderRadius: 3,
+                  padding: "8px 10px", background: "#121417", border: "1px solid #232327", borderRadius: 3,
                 }}>
                   <strong style={{ color: "#ededf0" }}>You don&apos;t need capital to build a record here.</strong>{" "}
                   A public thesis is settled from public price — first touch of your target vs your
@@ -2202,7 +2202,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   <div style={{
                     fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa",
                     lineHeight: 1.55, marginBottom: 8, padding: "8px 10px",
-                    background: "#0f0f11", border: "1px solid #232327", borderRadius: 3,
+                    background: "#121417", border: "1px solid #232327", borderRadius: 3,
                   }}>
                     <strong style={{ color: "#ededf0" }}>Publishing makes this a public call.</strong>{" "}
                     It&apos;s scored from public price: once price trades at your entry, the first touch
@@ -2232,14 +2232,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   const tk = bareTicker(justPublished.symbol);
                   const { xUrl } = callShareLinks(walletAddress, justPublished, tk);
                   return (
-                    <div role="status" style={{ border: "1px solid #33333a", borderRadius: 6, padding: "12px 12px 10px", marginBottom: 10, background: "#0f0f11" }}>
+                    <div role="status" style={{ border: "1px solid #33333a", borderRadius: 6, padding: "12px 12px 10px", marginBottom: 10, background: "#121417" }}>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600, color: "#f4f4f5" }}>Your {tk} {justPublished.direction === "SHORT" ? "short" : "long"} is live.</div>
                       <div style={{ marginTop: 4, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.45 }}>
                         It’s settled from public price from here, win or lose. Share it now: the result lands on the same link.
                       </div>
                       <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
                         <a href={xUrl} target="_blank" rel="noopener noreferrer" className="nx-text-action"
-                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#0a0a0b", background: "#ededf0", borderRadius: 4, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
+                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#08090b", background: "#ededf0", borderRadius: 4, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
                           𝕏 Share your call
                         </a>
                         <button type="button" onClick={() => setJustPublished(null)} className="nx-text-action"
@@ -2263,8 +2263,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       width: "100%", padding: "10px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
                       cursor: formValid && !publishing ? "pointer" : "not-allowed", borderRadius: 3,
                       border: `1px solid ${formValid ? "#ededf0" : "#33333a"}`,
-                      background: published ? "#1a1a1e" : formValid ? "#ededf0" : "#0f0f11",
-                      color: published ? "#ededf0" : formValid ? "#0a0a0b" : "#33333a",
+                      background: published ? "#181b20" : formValid ? "#ededf0" : "#121417",
+                      color: published ? "#ededf0" : formValid ? "#08090b" : "#33333a",
                       fontWeight: 600, marginBottom: 6,
                     }}>
                       {published ? "◆ Published · on the record" : publishing ? "Publishing…" : "◆ Publish as call"}
@@ -2277,7 +2277,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
                       cursor: formValid ? "pointer" : "not-allowed", borderRadius: 3,
                       border: `1px solid ${deployed ? "#ededf0" : "#33333a"}`,
-                      background: deployed ? "#1a1a1e" : "#0f0f11",
+                      background: deployed ? "#181b20" : "#121417",
                       color: deployed ? "#ededf0" : formValid ? "#d4d4d8" : "#33333a", marginBottom: 6,
                     }}>
                       {/* NB: "&#9632;" as a JS string is NOT decoded by JSX — it rendered
@@ -2295,7 +2295,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
                         cursor: bracketOk.ok ? "pointer" : "not-allowed", borderRadius: 3,
                         border: `1px solid ${bracketOk.ok ? "#52525b" : "#232327"}`,
-                        background: "#0a0a0b",
+                        background: "#08090b",
                         color: bracketOk.ok ? "#ededf0" : "#71717a",
                       }}>
                       Trade it · Bracket {symbolUpper || "ticket"}
@@ -2328,7 +2328,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 9px",
                     cursor: "pointer", borderRadius: 3,
                     border: `1px solid ${active ? (c?.border ?? "#33333a") : "#232327"}`,
-                    background: active ? (c?.bg ?? "#1a1a1e") : "transparent",
+                    background: active ? (c?.bg ?? "#181b20") : "transparent",
                     color: active ? (c?.color ?? "#ededf0") : "#33333a",
                   }}>{f === "ALL" ? "All" : STATUS_CONFIG[f as ThesisStatus].label}</button>
                 );

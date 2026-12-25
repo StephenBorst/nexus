@@ -21,7 +21,7 @@ import { sharedJson } from "@/lib/sharedJson.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { fundingWords, otherReadsLine, sideRecordLine, trendWords } from "@/lib/boardWords.mjs";
 import { Link, useSearchParams } from "react-router-dom";
-import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { cleanEventSlug } from "@/config/displayLabels";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
@@ -587,7 +587,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   {r.play.strong && r.play.dir && (
                     <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
                       title="Draft this fade as a public call. Mark · 1.2× H4 ATR stop · 1.5R · 7d"
-                      style={{ flexShrink: 0, background: "#1a1a1e", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 13, width: 34, height: 30, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1, opacity: draftingSym && !busy ? 0.4 : 1 }}>
+                      style={{ flexShrink: 0, background: "#181b20", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 13, width: 34, height: 30, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1, opacity: draftingSym && !busy ? 0.4 : 1 }}>
                       {busy ? "…" : "→"}
                     </button>
                   )}
@@ -681,7 +681,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       return (
                         <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
                           title="Draft this fade as a public call. Mark · 1.2× H4 ATR stop · 1.5R · 7d" style={{
-                          background: "#1a1a1e", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
+                          background: "#181b20", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
                           width: 26, height: 24, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1,
                           opacity: draftingSym && !busy ? 0.4 : 1,
                         }}>{busy ? "…" : "→"}</button>

@@ -113,7 +113,7 @@ export function LabStanding({ address }: { address?: string | null }) {
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-      padding: "10px 16px", background: "#0f0f11", border: "1px solid #232327",
+      padding: "10px 16px", background: "#121417", border: "1px solid #232327",
       borderRadius: 4, marginBottom: 12,
     }}>
       <span style={label} title="Your published-thesis (CALL) record, settled first-touch vs public price — separate from your trade record in Analytics.">YOUR CALLER RECORD</span>

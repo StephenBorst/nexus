@@ -1,6 +1,6 @@
 // First-run welcome + onboarding checklist. Extracted from index.tsx.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { useState } from "react";
 import { cardStyle, navBtnStyle } from "./styles";
 
@@ -42,7 +42,7 @@ export function LabWelcome() {
         ))}
       </div>
       <div style={{ textAlign: "center" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", border: "1px solid #232327", borderRadius: 4, padding: "10px 18px", background: "#0a0a0b" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", border: "1px solid #232327", borderRadius: 4, padding: "10px 18px", background: "#08090b" }}>
           <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#ededf0", boxShadow: "0 0 8px #ededf0", animation: "pulse 2s infinite" }} />
           Connect your wallet (top right) to load your trades and activate The Lab
         </div>
@@ -127,7 +127,7 @@ export function OnboardingChecklist({
           established trader never carries a 5/5 block). DISMISS clears it. */}
       {allDone || !open ? null : (
       <>
-      <div style={{ height: 4, background: "#0a0a0b", borderRadius: 2, marginBottom: 14, overflow: "hidden" }}>
+      <div style={{ height: 4, background: "#08090b", borderRadius: 2, marginBottom: 14, overflow: "hidden" }}>
         <div style={{ height: "100%", width: `${pct}%`, background: "#ededf0", transition: "width 0.4s", boxShadow: "0 0 8px rgba(237,237,240,0.5)" }} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

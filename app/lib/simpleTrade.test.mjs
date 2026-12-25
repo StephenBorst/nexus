@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SOCKET_FRESH_MS, change24h, headerMark, marketName, marketRows, positionCard, positionCards, positionsNote } from "./simpleTrade.mjs";
+import { SOCKET_FRESH_MS, change24h, headerMark, marketName, marketRows, marketStats, money, positionCard, positionCards, positionsNote } from "./simpleTrade.mjs";
 import { TRADING_ENABLED } from "./bracketView.mjs";
 import { tickPrice as viaBracket } from "./bracketView.mjs";
 import { tickPrice } from "./tickPrice.mjs";
@@ -99,4 +99,13 @@ test("the screens format nothing, green / red is a tone the rules set, and the t
     assert.doesNotMatch(s, /C\.pos|C\.neg|#[0-9a-f]{3,6}\b/i, `${f}: colour comes from the tone only`);
   }
   assert.equal(viaBracket, tickPrice);
+});
+
+test("the line under the chart: volume, open interest at the mark, funding per 8 hours with its countdown; unread is a dash", () => {
+  const row = { "24h_amount": 4_512_695, open_interest: "1558.9163", mark_price: 1571.96, est_funding_rate: 0.000038, next_funding_time: NOW + 100 * 60_000 };
+  const line = (r, i) => marketStats(r, i, NOW).map((s) => [s.label, s.value, s.then].filter(Boolean).join(" "));
+  assert.deepEqual(line(row, { funding_period: 8 }), ["24h vol $4.51M", "OI $2.45M", "Funding/8h +0.0038% in 1h 40m"]);
+  assert.deepEqual(line({ ...row, next_funding_time: NOW - 1 }, { funding_period: 8 })[2], "Funding/8h +0.0038% due now");
+  assert.deepEqual(line(undefined, undefined), ["24h vol —", "OI —", "Funding/8h —"]);
+  assert.deepEqual([null, "", -1, 0, 950, 812_400, 3.21e9].map(money), ["—", "—", "—", "$0", "$950", "$812K", "$3.21B"]);
 });

@@ -2,7 +2,7 @@
 // biggest gap first. One request (GET /intel/funding-venues, 5 min cache); rules app/lib/crossFunding.mjs (tested).
 // An input, not a trade: the note says why a gap isn't free. A tap on a coin opens its drawer.
 import { useEffect, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { CoinLink } from "@/components/CoinLink";

@@ -3,7 +3,7 @@
 // thresholds, tested against evaluateExit); this component lays it out and formats nothing. Ink only: green / red stay
 // on the P&L above it. A dot on a track with ticks, never a filling bar.
 import { agentExitMap } from "@/lib/agentExitMap.mjs";
-import { C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 
 type Props = {
   position: Record<string, unknown> | null | undefined;

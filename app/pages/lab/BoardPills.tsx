@@ -2,7 +2,7 @@
 // Phone: the active pill is centred on mount and on a deep link (the container scrolls, never the page), and the right edge fades while
 // more pills are off-screen, so the later ones read as horizontally scrollable. Desktop: wraps, no fade.
 import { useEffect, useRef, useState } from "react";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 export type BoardPill = { id: string; label: string };
 
@@ -30,7 +30,7 @@ export function BoardPills({ pills, pick, onPick, isMobile }: { pills: BoardPill
 
   const fade = isMobile && more ? FADE_RIGHT : undefined;
   return (
-    <div ref={rowRef} role="group" aria-label="Market boards"
+    <div ref={rowRef} role="group" aria-label="Market boards" className="nx-noscrollbar"
       style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", paddingBottom: isMobile ? 4 : 8, marginBottom: isMobile ? 6 : 10, maskImage: fade, WebkitMaskImage: fade }}>
       {pills.map((b) => {
         const on = pick === b.id;

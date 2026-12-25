@@ -1,5 +1,5 @@
 // Two small marks the market table and the Crowd board share (borst 2026-12-24), so a coin reads the same on both. Ink only.
-import { C, MONO } from "@/config/theme";
+import { L as C, MONO } from "@/config/theme";
 
 /** How often a market charges, when it isn't every 8h. Sits left of the number, so the digits stay lined up. */
 export function EveryTag({ every }: { every: string | null }) {

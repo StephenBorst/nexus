@@ -1,7 +1,7 @@
 // The Lab's board, two ways to look at the same bots: By engine (the open board, what each one made) or By coin (the Hero
 // Table: every market, and which engines hold it). By engine is what opens; the coin table loads when it's asked for.
 import { lazy, Suspense, useState } from "react";
-import { C, UI } from "@/config/theme";
+import { L as C, UI } from "@/config/theme";
 import OpenBoard from "@/components/OpenBoard";
 import { shareLoad } from "@/lib/routePreload.mjs";
 
