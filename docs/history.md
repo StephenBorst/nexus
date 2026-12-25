@@ -3133,3 +3133,8 @@ has no such step until the Bankr skill moves.
 - Orderly took 2.5 s for the position list, and 15 s an hour later: the first 10 s timeout would have failed most runs. api.orderly.org also gave our Worker one 403.
 - Broker credit, checked the same day, nothing changed: Orderly's public volume for `nexus_trading` stops on 2026-08-31 because the last fill it credits is from that day. Our 24h-arm
   wallet's own fills match its broker figure to the dollar on 19 Aug ($26,977) and 31 Aug ($125). Not checked: a real order from the Simple ticket.
+
+## 2026-12-25 · The `demo` broker fallback is gone
+- When `public/config.js` didn't load, the template fell back to Orderly's test broker, `demo`, in two places. An account made in that moment would have belonged to `demo` for good.
+  Now it falls back to `nexus_trading`. Two of our own wallets have empty `demo` accounts; whether this made them isn't known. No sign it cost any volume.
+- The recorder's first live run (16:02 UTC) stored all 18 listed coins in both series. WLD is named as unlisted, which doesn't hold back a complete hour.

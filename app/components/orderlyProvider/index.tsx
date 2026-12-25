@@ -6,7 +6,7 @@ import type { NetworkId } from "@orderly.network/types";
 import { LocaleProvider, LocaleCode, LocaleEnum, defaultLanguages } from "@orderly.network/i18n";
 import { withBasePath } from "@/utils/base-path";
 import { getSEOConfig, getUserLanguage } from "@/utils/seo";
-import { getRuntimeConfigBoolean, getRuntimeConfigArray, getRuntimeConfig } from "@/utils/runtime-config";
+import { getRuntimeConfigBoolean, getRuntimeConfigArray, getRuntimeConfig, getBrokerId } from "@/utils/runtime-config";
 import { createSymbolDataAdapter } from "@/utils/symbol-filter";
 import { DemoGraduationChecker } from "@/components/DemoGraduationChecker";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -169,7 +169,7 @@ const OrderlyProvider = (props: { children: ReactNode }) => {
 
 	const appProvider = (
 		<OrderlyAppProvider
-			brokerId={getRuntimeConfig('VITE_ORDERLY_BROKER_ID') ?? 'demo'}
+			brokerId={getBrokerId()}
 			brokerName={getRuntimeConfig('VITE_ORDERLY_BROKER_NAME')}
 			networkId={networkId}
 			onChainChanged={onChainChanged}
