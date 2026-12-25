@@ -22,7 +22,7 @@ import { RunsBoard } from "./RunsBoard";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
-  NewsWire, MarketTable, FlowMap, SmartMoneyView, CrowdBoard, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
+  NewsWire, MarketTable, FlowMap, SmartMoneyView, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
   FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
   // Default-screen parts a cold first screen doesn't draw. Each waits in its OWN Suspense, so one never blanks the page.
   LabStanding, TimeStopReminder, NexusBriefing, DecisionBoard, CreatorEarnings, NexusPro, CommandPalette, PaperToasts,
@@ -377,7 +377,6 @@ export default function TheLabPage() {
           const pick = deepBoard || BOARD_PILL_DEFAULT;
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
-            if (id === "crowd") return <CrowdBoard />;
             if (id === "venues") return <FundingVenues />;
             if (id === "calendar") return <EventsCalendar />;
             if (id === "catalysts") return <CatalystBoard />;

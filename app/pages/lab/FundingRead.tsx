@@ -1,8 +1,7 @@
 // ── THE FULL FUNDING READ of one coin ─────────────────────────────────────────
-// Opened from a row of the Crowd board ("Charts and history"): price and funding on one time axis, what price did the last
+// The Board side of a coin's sheet in Every market (CrowdSheet.tsx): price and funding on one time axis, what price did the last
 // times funding ran this hot, the crowd / tracked wallets / callers side by side, and the fade as a draft for the Thesis
 // Engine. Paying funding means one side is crowded; betting on the other side (the fade) is a mechanical rule, not measured yet.
-// The list this was the detail view of ("Crowd fee", once the Mispriced board) became the Crowd board on 2026-12-24.
 import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -352,8 +351,8 @@ function shareRead(m: Market, isFade: boolean, draftAnyway: boolean) {
   const verdict = isFade ? `FADE ${m.direction}` : "WATCH";
   const hist = m.edgeQuality ? ` · HIST ${m.edgeQuality.samples}` : "";
   const text = `${coinLabel(m.coin)} · ${verdict} · ${pct}${hist}`;
-  // Link opens the Crowd board — read-only guest (?guest=1 suppresses the wall), scrolled to this coin's
-  // row and opened (?play=). The recipient lands on the firm's verdict, not a
+  // Link opens Every market, by fee — read-only guest (?guest=1 suppresses the wall), with this coin's
+  // sheet open (?play=). The recipient lands on the firm's verdict, not a
   // DexScreener token page or a static card.
   const url = `https://trade.nexustradinglabs.com/lab?lens=crowd&guest=1&play=${encodeURIComponent(m.coin)}`;
   window.open(
@@ -429,13 +428,13 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
   );
 }
 
-/** `embedded` = inside the Crowd board's sheet: the one-column layout at any width, no frame and no back button of its own, the read open. */
+/** `embedded` = inside the coin's sheet: the one-column layout at any width, no frame and no back button of its own, the read open. */
 export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin: string; onBack: () => void; embedded?: boolean }) {
   const phone = useIsMobile();
   const isMobile = phone || embedded;
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address?.toLowerCase() ?? null;
-  // the Crowd board's own read of the fees (one request in the feed)
+  // the sheet's own read of the fees (one request in the feed)
   const markets = useFeed<BoardResp>(FEES_URL, { everyMs: 90_000, copyKey: FEES_COPY, valid: feesOk }).data?.markets ?? null;
   const [lean, setLean] = useState<Record<string, Lean>>({});
   const [pos, setPos] = useState<PosResp | null>(null);

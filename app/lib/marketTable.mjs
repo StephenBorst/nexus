@@ -5,10 +5,14 @@
 // A cell past a STATED line (the Intel tape's lines, app/lib/intelTape.mjs) is marked; nothing adds cells up.
 // A source that fails leaves its column unread (null + named), never 0. Rules pure and tested (marketTable.test.mjs);
 // route workers/nexus-lab-api/routes-table.mjs, UI app/pages/lab/MarketTable.tsx.
+// The ONE list of coins on Boards (borst 2026-12-25; the Crowd board folded in here): a coin Orderly lists only under a venue
+// name (PERP_SAMSUNG_USDC_mythos) is a row too, by its short name and the same floor. Those rows travel in `venue`, beside
+// `rows`, so the Runs board and the Flow map, which read `rows`, are unchanged.
 // Labels are plain words (borst 2026-12-03, plain-language pass): the ids, the help lines and every number are unchanged.
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, MIN_SIGNAL_VOL } from "./intelTape.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
 import { eightHourRate } from "./funding.mjs";
+import { STRETCH_FLOOR_PCT_YR } from "./marketQuotes.mjs";
 
 export const TABLE_MIN_OI_USD = 30_000;   // the recorded universe's Orderly OI floor: thinner books are left out, and counted
 export const TABLE_MAX = 40;
@@ -17,7 +21,7 @@ export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 /** The columns, in order. `sort` reads the value a column sorts by (null = unread or none, always last). */
 export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
-  { id: "funding", label: "Fee", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare.` },
+  { id: "funding", label: "Fee", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare. From ${STRETCH_FLOOR_PCT_YR}% a year (High fee) the row says what it adds up to. Divergent = the top wallets sit on the other side from whoever pays it. The two together aren’t measured, and a high fee can last.` },
   { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
   // 24h vol took the exchange gap's place (borst 2026-12-24). The gap lives on the Exchanges board and in the coin panel (gapCell).
   { id: "vol", label: "24h vol", help: "Traded on Orderly in the last 24 hours, USD." },
@@ -31,24 +35,6 @@ export const TABLE_COLUMNS = Object.freeze([
 // reads first), every other market after them by open interest (sortTable's tie-break). Nothing is hidden; watched coins
 // stay pinned above both (yourCoinsFirst). "Paper open (N)" is the strict view, a chip (paperOpenRows).
 export const DEFAULT_SORT = Object.freeze({ col: "reads", dir: "desc" });
-
-// Tabs over the table (visual pass, borst 2026-11-26: "promote the useful columns to tabs like the Wire's; the full table
-// stays"). A tab shows the coin, its one column and open interest, sorted by that column (biggest first; funding by size); "All columns" is the full table, as before. The same rows and cells: no new data, no score. Each
-// tab names the full board behind it (app/lib/intelLenses.mjs).
-export const TABLE_TABS = Object.freeze([
-  Object.freeze({ id: "all", label: "All columns", col: null, board: null }),
-  Object.freeze({ id: "funding", label: "Crowd fee", col: "funding", board: "crowd" }),
-  Object.freeze({ id: "volume", label: "24h vol", col: "vol", board: "tape" }),
-  Object.freeze({ id: "positioning", label: "How crowded", col: "oiVol", board: "tape" }),
-  Object.freeze({ id: "smart", label: "Top wallets", col: "smart", board: "crowd" }),
-]);
-
-/** The column ids a tab shows, in table order. Unknown tab = every column. */
-export function tabColumns(tabId) {
-  const t = TABLE_TABS.find((x) => x.id === tabId);
-  if (!t || !t.col) return TABLE_COLUMNS.map((c) => c.id);
-  return TABLE_COLUMNS.map((c) => c.id).filter((id) => id === "coin" || id === t.col || id === "oi");
-}
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : null; };
@@ -67,11 +53,12 @@ export function smartLean(c) {
  * `periods` = symbol → funding period in hours (Orderly's own). A market whose period isn't known has no fee shown, never an assumed 8h.
  * @param {{ futures: object[]|null, periods?: Record<string, number>|null, venues?: object|null, smart?: object|null, forecasts?: object|null,
  *   news?: object|null, paperRuns?: Record<string, object>|null, now?: number }} input  any source may be null (unread)
- * @returns {{ rows: object[], others: object[], leftOut: number, unread: string[] }}  others = the thin markets, kept for pins
+ * @returns {{ rows: object[], venue: object[], others: object[], leftOut: number, unread: string[] }}  venue = coins listed only under a
+ *   venue name (each with its full `symbol`), same floor · others = the thin markets of both kinds, kept for pins
  */
 export function marketTable({ futures, periods = null, venues = null, smart = null, forecasts = null, news = null, paperRuns = null, now = Date.now() } = {}) {
   const unread = [];
-  if (!Array.isArray(futures)) return { rows: [], others: [], leftOut: 0, unread: ["markets"] };
+  if (!Array.isArray(futures)) return { rows: [], venue: [], others: [], leftOut: 0, unread: ["markets"] };
   if (!periods) unread.push("funding");
   if (!venues) unread.push("venues");
   if (!smart) unread.push("smart");
@@ -99,13 +86,17 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
     if (o && o.coin) { const c = bare(o.coin); readsBy.set(c, [...(readsBy.get(c) || []), { axis, side: o.side }]); }
   }
 
+  // One row a coin, by marketQuotes' rule: the plain market wins; a venue market stands for its coin only when it is the one listed.
+  const listed = futures.map((r) => ({ r, sym: String(r?.symbol || ""), m: /^PERP_([A-Z0-9]+)_USDC(_[A-Za-z0-9]+)?$/.exec(String(r?.symbol || "")) }))
+    .filter((x) => x.m && n(x.r.mark_price) > 0);
+  const plain = new Set(), onVenues = new Map();
+  for (const { m } of listed) { if (m[2]) onVenues.set(m[1], (onVenues.get(m[1]) || 0) + 1); else plain.add(m[1]); }
+
   const all = [];
-  for (const r of futures) {
-    const sym = String(r?.symbol || "");
-    if (!/^PERP_[A-Z0-9]+_USDC$/.test(sym)) continue;
-    const coin = bare(sym);
+  for (const { r, sym, m } of listed) {
+    const coin = m[1], onVenue = !!m[2];
+    if (onVenue && (plain.has(coin) || onVenues.get(coin) > 1)) continue;
     const mark = n(r.mark_price);
-    if (!(mark > 0)) continue;
     const oiUsd = (n(r.open_interest) ?? 0) * mark;
     const volUsd = n(r["24h_amount"]);
     const open24 = n(r["24h_open"]);
@@ -113,7 +104,7 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
     const funding8hPct = f == null ? null : Math.round(f * 100 * 1e5) / 1e5;
     const oiVol = volUsd && volUsd > 0 ? Math.round((oiUsd / volUsd) * 100) / 100 : null;
     all.push({
-      coin, price: mark,
+      coin, ...(onVenue ? { symbol: sym } : {}), price: mark,
       change24hPct: open24 && open24 > 0 ? Math.round(((mark - open24) / open24) * 1e4) / 100 : null,
       oiUsd: Math.round(oiUsd), volUsd: volUsd == null ? null : Math.round(volUsd),
       funding8hPct, fundingPeriodH: n(periods?.[sym]) || null,
@@ -126,11 +117,12 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
       reads: paperRuns ? (readsBy.get(coin) || []) : null,
     });
   }
-  const kept = all.filter((x) => x.oiUsd >= TABLE_MIN_OI_USD).sort((a, b) => b.oiUsd - a.oiUsd).slice(0, TABLE_MAX);
-  const shown = new Set(kept.map((x) => x.coin));
+  const big = all.filter((x) => x.oiUsd >= TABLE_MIN_OI_USD).sort((a, b) => b.oiUsd - a.oiUsd);
+  const kept = big.filter((x) => !x.symbol).slice(0, TABLE_MAX), venue = big.filter((x) => x.symbol).slice(0, TABLE_MAX);
+  const shown = new Set([...kept, ...venue].map((x) => x.coin));
   // the markets left out stay available so a coin someone WATCHES can still be pinned (your coins first, 2026-11-20)
   const others = all.filter((x) => !shown.has(x.coin)).sort((a, b) => b.oiUsd - a.oiUsd);
-  return { rows: kept, others, leftOut: others.length, unread };
+  return { rows: kept, venue, others, leftOut: others.length, unread };
 }
 
 /** The number a column sorts by. Funding sorts by size either way; null = nothing to sort on. */
@@ -200,18 +192,19 @@ export const readsCell = (r) => (r.reads == null ? "unread" : r.reads.length ? S
 // coin under the OI floor still pins (from `others`, marked `thin`). A watched coin Orderly doesn't list is named, not
 // invented. No new data: the same rows, in a different order.
 /**
- * @param {{rows: object[], others?: object[]}} table @param {string[]} watched bare coins
+ * @param {{rows: object[], venue?: object[], others?: object[]}} table @param {string[]} watched bare coins
  * @param {string} [col] @param {string} [dir]
  * @returns {{ pinned: object[], rest: object[], missing: string[] }}
  */
 export function yourCoinsFirst(table, watched, col = DEFAULT_SORT.col, dir = DEFAULT_SORT.dir) {
   const want = [...new Set((watched || []).map((c) => bare(String(c).replace(/^\$/, ""))).filter(Boolean))];
-  const byCoin = new Map([...(table?.others ?? []).map((r) => [r.coin, { ...r, thin: true }]), ...(table?.rows ?? []).map((r) => [r.coin, r])]);
+  const listed = [...(table?.rows ?? []), ...(table?.venue ?? [])];
+  const byCoin = new Map([...(table?.others ?? []).map((r) => [r.coin, { ...r, thin: true }]), ...listed.map((r) => [r.coin, r])]);
   const pinned = want.filter((c) => byCoin.has(c)).map((c) => ({ ...byCoin.get(c), pinned: true }));
   const pinSet = new Set(pinned.map((r) => r.coin));
   return {
     pinned: sortTable(pinned, col, dir),
-    rest: sortTable((table?.rows ?? []).filter((r) => !pinSet.has(r.coin)), col, dir),
+    rest: sortTable(listed.filter((r) => !pinSet.has(r.coin)), col, dir),
     missing: want.filter((c) => !byCoin.has(c)),
   };
 }
@@ -265,24 +258,8 @@ export function sinceLookCell(s, now = Date.now()) {
   return { move: `${sign}${Math.abs(s.pct).toFixed(Math.abs(s.pct) < 10 ? 2 : 1)}%`, ago, dir: sign === "+" ? 1 : sign === "−" ? -1 : 0 };
 }
 
-// ── The table, level two (borst 2026-12-04, PR 2 of the Lab polish) ─────────────────────────────────────────────────
-// The intro line moved into "What the columns mean", so the chips and the table sit higher. Same words.
-export const TABLE_INTRO = "One row per coin, one column per input. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin, ☆ to keep a coin at the top. A highlighted cell is past its stated limit. Nothing here adds up to a call.";
-
-// Prediction bets and News were mostly "—": they leave the column row and show as a small tag on the rows that have
-// one (rowBadges). Their data, words and help line are unchanged; only where they sit moved.
-export const INLINE_COLUMNS = Object.freeze(["forecast", "news"]);
-/** The columns a tab draws as columns (tabColumns without the ones shown as row tags). */
-export function tableColumns(tabId) {
-  return tabColumns(tabId).filter((id) => !INLINE_COLUMNS.includes(id));
-}
-/** A row's tags for the inline columns, only where the count isn't zero; unread = no tag (the footer names it). */
-export function rowBadges(r) {
-  const out = [];
-  if (r?.forecast && r.forecast.divergent > 0) out.push({ id: "forecast", text: `bets ${r.forecast.divergent} of ${r.forecast.total}`, title: `Prediction bets: ${r.forecast.divergent} of ${r.forecast.total} price-target markets lean against funding` });
-  if (typeof r?.news === "number" && r.news > 0) out.push({ id: "news", text: `${r.news} news`, title: `${r.news} headline${r.news === 1 ? "" : "s"} named ${r.coin} in the last day` });
-  return out;
-}
+// ── What the table says about itself ────────────────────────────────────────────────────────────────────────────────
+export const TABLE_INTRO = "One row per coin. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin; ☆ there keeps it at the top. An amber number is past its stated limit. Nothing here adds up to a call.";
 
 /**
  * Top wallets as a point on a track (borst 2026-12-04, "ink, not red/green": a side is not money). 0 = every tracked
@@ -294,16 +271,6 @@ export function leanPoint(smart) {
   const L = n(smart.long) ?? 0, S = n(smart.short) ?? 0;
   if (L + S <= 0) return null;
   return { pos: Math.round((L / (L + S)) * 1000) / 1000, side: smart.side ?? "NONE" };
-}
-
-/**
- * Where the live mark sits in the last 24h's range (Orderly's own 24h_low / 24h_high on the live feed's row). 0 = at the
- * low, 1 = at the high. A fact about the tape, never a cue. null = no range on the row.
- */
-export function rangePoint(liveRow) {
-  const lo = n(liveRow?.["24h_low"]), hi = n(liveRow?.["24h_high"]), m = n(liveRow?.mark_price);
-  if (lo == null || hi == null || m == null || !(hi > lo)) return null;
-  return { pos: Math.min(1, Math.max(0, Math.round(((m - lo) / (hi - lo)) * 1000) / 1000)), low: lo, high: hi };
 }
 
 /** The word under a funding cell past its stated line, the Intel tape's own words (intelTape.mjs FLAG_LABEL); else null. */

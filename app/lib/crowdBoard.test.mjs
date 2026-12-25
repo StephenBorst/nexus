@@ -1,7 +1,8 @@
-// The Crowd board: one row a coin (borst 2026-12-24). Run: node --test app/lib/crowdBoard.test.mjs
+// A coin's fee beside its top wallets, in Every market and its sheet. Run: node --test app/lib/crowdBoard.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CROWD_NOTE, HIGH_FEE_PCT_YR, crowdEmpty, crowdFilter, crowdRows, feeHistory, feeRank, feeSchedule, rankText, tagLine } from "./crowdBoard.mjs";
+import { TABLE_COLUMNS } from "./marketTable.mjs";
+import { HIGH_FEE_PCT_YR, NO_READ, RANGE_NOTE, TAG_TEXT, feeHistory, feeRow, feeRank, feeSchedule, rankText, rowTag, tagLine } from "./crowdBoard.mjs";
 
 const T = (coin, fee, smart = null, o = {}) => ({ coin, funding8hPct: fee, fundingPeriodH: 8, oiUsd: 100_000, volUsd: 50_000, smart, ...o });
 const TABLE = { unread: [], rows: [
@@ -13,12 +14,10 @@ const TABLE = { unread: [], rows: [
   T("BNB", 0, { long: 0, short: 6, side: "SHORT" }),
   T("NEW", null),
 ] };
-const by = (rows) => Object.fromEntries(rows.map((r) => [r.key, r]));
+const by = (walletsRead = true) => Object.fromEntries(TABLE.rows.map((r) => [r.coin, feeRow(r, walletsRead)]));
 
-test("one row a coin, the biggest fee first either way, an unread fee last", () => {
-  const rows = crowdRows({ table: TABLE });
-  assert.deepEqual(rows.map((r) => r.key), ["XAU", "XRP", "PEPE", "TRX", "BTC", "BNB", "NEW"]);
-  const r = by(rows);
+test("a row's fee and wallets in words; unread is never 0", () => {
+  const r = by();
   assert.equal(r.TRX.feeText, "+0.0123%");
   assert.equal(r.TRX.paysText, "longs pay 13%/yr");
   assert.equal(r.PEPE.paysText, "shorts pay 21%/yr");
@@ -31,7 +30,7 @@ test("one row a coin, the biggest fee first either way, an unread fee last", () 
 });
 
 test("Divergent needs a high fee AND a wallet side: Orderly's base rate is no crowd", () => {
-  const r = by(crowdRows({ table: TABLE }));
+  const r = by();
   assert.equal(HIGH_FEE_PCT_YR, 12);
   assert.equal(r.BTC.tag, null, "+0.01% per 8h is what every quiet coin pays");
   assert.equal(r.TRX.tag, "DIVERGENT", "longs pay, wallets short");
@@ -43,31 +42,19 @@ test("Divergent needs a high fee AND a wallet side: Orderly's base rate is no cr
   assert.equal(tagLine(r.BTC), null);
 });
 
-test("the filters keep the order and say why they are empty", () => {
-  const rows = crowdRows({ table: TABLE });
-  assert.equal(crowdFilter(rows, "all").length, 7);
-  assert.deepEqual(crowdFilter(rows, "divergent").map((r) => r.key), ["TRX"]);
-  assert.deepEqual(crowdFilter(rows, "high").map((r) => r.key), ["XAU", "XRP", "PEPE", "TRX"]);
-  assert.equal(crowdFilter(rows, "nope").length, 7);
-  const calm = crowdRows({ table: { unread: [], rows: [T("BTC", 0.01)] } });
-  assert.match(crowdEmpty(calm, "divergent"), /No coin right now/);
-  assert.match(crowdEmpty(calm, "high"), /12% a year/);
-  const noWallets = crowdRows({ table: { unread: ["smart"], rows: [T("BTC", 0.05)] } });
-  assert.equal(noWallets[0].walletsText, "unread");
-  assert.match(crowdEmpty(noWallets, "divergent"), /didn’t load/, "unread wallets are not 'nobody disagrees'");
-  assert.match(crowdEmpty([], "all"), /Couldn’t load/);
+test("the one word beside a row's price: Divergent, else today's headlines, else nothing", () => {
+  const r = by(), text = (c, news = 0, x = r[c]) => rowTag({ coin: c, news }, x)?.text ?? null;
+  assert.equal(text("TRX", 4), "Divergent", "it comes before the news");
+  assert.equal(text("PEPE"), null, "Same side is said in the sheet, not on the row");
+  assert.equal(text("BTC", 4), "4 news");
+  assert.deepEqual([text("BTC"), text("BTC", null)], [null, null], "none and unread are both no tag (the footer names what didn’t load)");
+  assert.equal(text("TRX", 0, by(false).TRX), null, "the wallets didn’t load: no side is claimed");
+  assert.equal(by(false).TRX.walletsText, "unread");
 });
 
-test("the fee board adds the venue-suffixed markets, by the market's own symbol, and marks the coins with a full read", () => {
-  const board = { markets: [
-    { symbol: "PERP_SPY_USDC_mythos", coin: "SPY_USDC_MYTHOS", funding8hPct: 0.0156, oiUsd: 152_449 },
-    { symbol: "PERP_TRX_USDC", coin: "TRX", funding8hPct: 0.5, oiUsd: 1, smartMoney: { side: "LONG", long: 9, short: 0 } },
-  ] };
-  const r = by(crowdRows({ table: TABLE, board }));
-  assert.deepEqual([r.SPY_USDC_MYTHOS.label, r.SPY_USDC_MYTHOS.symbol, r.SPY_USDC_MYTHOS.fullRead], ["SPY", "PERP_SPY_USDC_mythos", true]);
-  assert.deepEqual([r.TRX.feeText, r.TRX.fullRead, r.BTC.fullRead], ["+0.0123%", true, false], "the table's row wins; one row a coin");
-  assert.equal(by(crowdRows({ board })).TRX.tag, "SAME", "the table unread: the fee board still draws, by the same 2x rule");
-  assert.deepEqual(crowdRows({}), []);
+test("a coin listed only under a venue name keeps its short name and reads its own market", () => {
+  const r = feeRow({ coin: "KORU", symbol: "PERP_KORU_USDC_mythos", funding8hPct: -0.29985, fundingPeriodH: 8, oiUsd: 40_352, volUsd: 35_824, smart: null });
+  assert.deepEqual([r.key, r.label, r.symbol, r.paysText], ["KORU", "KORU", "PERP_KORU_USDC_mythos", "shorts pay 328%/yr"]);
 });
 
 const HOUR = 3_600_000, T0 = Date.UTC(2026, 11, 24, 4);
@@ -90,7 +77,7 @@ test("the percentile: the latest charge among the coin's own; ties count half; s
 });
 
 test("the schedule: how often, when next, the estimate, what $1,000 costs a day, the range", () => {
-  const xau = by(crowdRows({ table: TABLE })).XAU;
+  const xau = by().XAU;
   const h = feeHistory(hist(Array.from({ length: 100 }, (_, i) => (i === 0 ? 0.00023364 : 0.00005 + i / 1e6)), 4));
   const lines = Object.fromEntries(feeSchedule(xau, { live: { next_funding_time: T0 + 4 * HOUR, est_funding_rate: 0.0002 }, history: h, now: T0 + 2.5 * HOUR }).map((l) => [l.label, l.value]));
   assert.equal(lines.Charged, "every 4 hours");
@@ -98,7 +85,8 @@ test("the schedule: how often, when next, the estimate, what $1,000 costs a day,
   assert.equal(lines["Estimate for it"], "+0.0200% · longs pay");
   assert.equal(lines["On $1,000"], "a long pays about $1.40 a day", "0.0467% three times a day");
   assert.equal(lines["Last 17 days"], "+0.0051% to +0.0234% a charge");
-  const bare = Object.fromEntries(feeSchedule(by(crowdRows({ table: TABLE })).NEW, { now: T0 }).map((l) => [l.label, l.value]));
+  assert.equal(lines.Percentile, "99th of its own last 100 charges", "what Crowd printed on every row is said here");
+  const bare = Object.fromEntries(feeSchedule(by().NEW, { now: T0 }).map((l) => [l.label, l.value]));
   assert.deepEqual([bare["Next charge"], bare["Estimate for it"], bare["On $1,000"]], ["unread", "unread", undefined]);
   const mythos = { ...xau, periodH: null };
   assert.equal(feeSchedule(mythos, { history: h, now: T0 })[0].value, "every 4 hours", "the market's own charges say how often");
@@ -106,6 +94,7 @@ test("the schedule: how often, when next, the estimate, what $1,000 costs a day,
 });
 
 test("facts, never a side to take", () => {
-  assert.doesNotMatch(CROWD_NOTE, /buy|sell|should|edge|fade|overcrowd/i);
-  assert.match(CROWD_NOTE, /aren’t measured/);
+  const help = TABLE_COLUMNS.find((c) => c.id === "funding").help;
+  for (const t of [help, NO_READ, RANGE_NOTE, ...Object.values(TAG_TEXT)]) assert.doesNotMatch(t, /buy|sell|should|\bedge\b|fade|overcrowd/i);
+  assert.match(help, /aren’t measured/);
 });

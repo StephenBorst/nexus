@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MARKET_FILTERS, MARKET_SORTS, filterView, filterCounts, filterEmpty } from "./marketFilters.mjs";
 import { nextSort, sortTable, sortValue, yourCoinsFirst, DEFAULT_SORT } from "./marketTable.mjs";
-import { HIGH_FEE_PCT_YR, crowdRow } from "./crowdBoard.mjs";
+import { HIGH_FEE_PCT_YR, feeRow } from "./crowdBoard.mjs";
 
 const row = (coin, o = {}) => ({ coin, oiUsd: 1000, reads: [], smart: null, oiVolPast: false, funding8hPct: 0.01, news: 0, change24hPct: 0, ...o });
 const TABLE = {
@@ -20,12 +20,11 @@ const coins = (v) => [...v.pinned, ...v.rest].map((r) => r.coin);
 const view = (watched = [], col, dir) => yourCoinsFirst(TABLE, watched, col, dir);
 
 test("the chips, in borst's order; each keeps the rows its one fact is true of, in the table's order", () => {
-  assert.deepEqual(MARKET_FILTERS.map((f) => f.label), ["All", "Watchlist", "Smart wallets", "High OI/Vol", "High fee", "News"]);
+  assert.deepEqual(MARKET_FILTERS.map((f) => f.label), ["All", "Watchlist", "Smart wallets", "High fee", "Divergent", "High OI/Vol"]);
   assert.deepEqual(coins(filterView(view(), "all")), ["BTC", "ETH", "ARB", "NEW"]);
   assert.deepEqual(coins(filterView(view(), "smart")), ["BTC", "ARB"], "a 3 to 3 split is no side");
   assert.deepEqual(coins(filterView(view(), "oiVol")), ["ARB"]);
   assert.deepEqual(coins(filterView(view(), "fee")), ["ETH"], "either way; an unread fee is not a high one");
-  assert.deepEqual(coins(filterView(view(), "news")), ["BTC"]);
   assert.deepEqual(coins(filterView(view(), "nope")), ["BTC", "ETH", "ARB", "NEW"]);
 });
 
@@ -34,21 +33,30 @@ test("your watchlist: its own chip, small markets included; a starred coin has t
   assert.deepEqual(coins(filterView(v, "watch")), ["ETH", "TINY"]);
   assert.deepEqual(coins(filterView(v, "smart")), ["TINY", "BTC", "ARB"], "ETH is starred and has no side: gone; TINY stays on top");
   assert.deepEqual(filterView(v, "smart").missing, ["GONE"], "filtered out is never called unlisted");
-  assert.deepEqual(filterCounts(v), { all: 5, watch: 2, smart: 3, oiVol: 1, fee: 1, news: 1 });
+  assert.deepEqual(filterCounts(v), { all: 5, watch: 2, smart: 3, oiVol: 1, fee: 1, divergent: 0 });
+});
+
+test("Divergent: a high fee paid by one side, the top wallets by the 2x rule on the other", () => {
+  const S = (side) => ({ long: side === "LONG" ? 6 : 1, short: side === "LONG" ? 1 : 6, side });
+  const rows = [row("AGAINST", { funding8hPct: 0.03, smart: S("SHORT") }), row("WITH", { funding8hPct: -0.03, smart: S("SHORT") }), row("QUIET", { smart: S("SHORT") }), row("SPLIT", { funding8hPct: 0.03, smart: { long: 3, short: 3, side: "NONE" } })];
+  const v = yourCoinsFirst({ rows, others: [] }, []);
+  assert.deepEqual(coins(filterView(v, "divergent")), ["AGAINST"]);
+  assert.deepEqual(filterCounts(v).divergent, 1);
+  for (const u of ["smart", "funding"]) { assert.equal(filterCounts(v, [u]).divergent, null, `${u} unread`); assert.match(filterEmpty("divergent", [u]), /didn’t load/); }
 });
 
 test("a source that didn't load is said, never counted as 0", () => {
-  const n = filterCounts(view(), ["smart", "news", "funding"]);
-  assert.deepEqual([n.smart, n.news, n.fee, n.oiVol], [null, null, null, 1]);
+  const n = filterCounts(view(), ["smart", "funding"]);
+  assert.deepEqual([n.smart, n.fee, n.divergent, n.oiVol], [null, null, null, 1]);
   for (const f of MARKET_FILTERS.filter((x) => x.id !== "all")) assert.ok(filterEmpty(f.id, []), f.id);
-  for (const f of MARKET_FILTERS.filter((x) => x.source)) { assert.match(filterEmpty(f.id, [f.source]), /didn’t load/); assert.doesNotMatch(filterEmpty(f.id, []), /didn’t load/); }
+  for (const f of MARKET_FILTERS.filter((x) => x.needs)) { assert.match(filterEmpty(f.id, f.needs), /didn’t load/); assert.doesNotMatch(filterEmpty(f.id, []), /didn’t load/); }
   assert.equal(filterEmpty("all"), null);
 });
 
-test("High fee is the Crowd board's own line: the two screens agree at it and either side of it", () => {
+test("the High fee chip and the rate a year on a row agree at the line and either side of it", () => {
   for (const yr of [-40, -HIGH_FEE_PCT_YR, -11.9, 0, 10.95, 11.99, HIGH_FEE_PCT_YR, 90]) {
     const fee = yr / 1095;
-    const crowd = crowdRow({ key: "X", symbol: "PERP_X_USDC", fee, periodH: 8, oiUsd: 1, volUsd: 1, wallets: null }).high;
+    const crowd = feeRow(row("X", { funding8hPct: fee })).high;
     assert.equal(coins(filterView({ pinned: [], rest: [row("X", { funding8hPct: fee })] }, "fee")).length === 1, crowd, `${yr}%/yr`);
   }
 });

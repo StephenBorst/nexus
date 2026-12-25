@@ -1,7 +1,7 @@
 // ── One ticker label for every screen (borst 2026-12-05) ─────────────────────────────────────────────────────────────
 // Orderly lists some markets with an extra segment after the quote: PERP_NATGAS_USDC_mythos, PERP_BVIV_USDC_mythos. The
 // server's `coin` field keeps it ("NATGAS_USDC_MYTHOS") because that string is also the market's KEY (the drawer, the
-// table, /intel/market/:coin). A label strips it: "NATGAS". The two boards the Crowd board replaced printed the raw
+// table, /intel/market/:coin). A label strips it: "NATGAS". Two old funding boards printed the raw
 // key while Market snapshot printed the clean name. DISPLAY ONLY: never use a label to look a market up (a Mythos market
 // is a different market from a plain one); keep the key, or the full `symbol`, for that. Pure; tested (ticker.test.mjs).
 

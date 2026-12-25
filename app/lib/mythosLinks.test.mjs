@@ -27,9 +27,9 @@ test("a Trade link opens the market Orderly lists, suffix and all", () => {
 test("Spot only where a spot pair exists; a board row is listed by its own symbol", () => {
   assert.equal(hasSpotPair("PERP_ETH_USDC"), true);
   assert.equal(hasSpotPair("PERP_NATGAS_USDC_mythos"), false);
-  // The Crowd board trades each row by the market's own symbol (it has no Spot link since 2026-12-24).
-  assert.match(code("../pages/lab/CrowdBoard.tsx"), /navigate\(`\/perp\/\$\{r\.symbol\}`\)/);
-  assert.match(code("./crowdBoard.mjs"), /symbol: perpSymbolOf\(m\)/);
+  // Every market's sheet trades each row by the market's own symbol.
+  assert.match(code("../pages/lab/MarketTable.tsx"), /navigate\(`\/perp\/\$\{r\.symbol\}`\)/);
+  assert.match(code("./crowdBoard.mjs"), /symbol: t\.symbol \?\? perpSymbolOf\(t\)/);
 });
 
 test("18 of 19, named as the board names it", () => {

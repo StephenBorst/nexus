@@ -42,15 +42,6 @@ test("the Mispriced board calls the funding fade a rule, not an edge", () => {
   assert.doesNotMatch(m, /mean-revert edge|FUNDING-EDGE|fade edge|sorted by edge|\|edge\|/);
 });
 
-test("the Lab's funding board section doesn't promise that fades paid", () => {
-  // The funding board is a chip on Lab home's lens card since 2026-11-14 (app/lib/intelLenses.mjs).
-  const lenses = read("./intelLenses.mjs");
-  const line = lenses.slice(lenses.indexOf('id: "crowd"'), lenses.indexOf('id: "venues"'));
-  assert.ok(line.length > 0);
-  assert.doesNotMatch(line, /PAID|paid vs trap|Funding edges|edge/i);
-});
-
-
 test("the Thesis Engine opens on Quick Call, and nothing on it picks a side", () => {
   const src = read("../pages/lab/ThesisView.tsx");
   const quick = src.indexOf("⚡ QUICK CALL");
@@ -68,7 +59,7 @@ test("nothing ungraded is called an edge: your own splits, inverted configs, NOI
     ["../pages/lab/AnalyticsView.tsx", /YOUR EDGE|coach my edge/],
     ["../pages/lab/ProcessView.tsx", /Your edge lives in|It disappears in|&#9632; REGIME EDGE/],
     ["./operatorProfile.mjs", /your edge is real/],
-    ["../pages/lab/CrowdBoard.tsx", /\bedge\b|proven/i],
+    ["../pages/lab/CrowdSheet.tsx", /\bedge\b|proven/i],
     ["../pages/lab/DecisionBoard.tsx", /on your settled edge/],
     ["../pages/lab/NexusBriefing.tsx", /the edge only pays/],
     ["../components/NexusAssistant.tsx", /Where's my edge/],

@@ -1,4 +1,4 @@
-// The last 100 fees each market charged (Orderly's public funding_rate_history), for the Crowd board's percentile
+// The last 100 fees each market charged (Orderly's public funding_rate_history), for the percentile in a coin's sheet
 // (borst 2026-12-24). Read by the browser itself, for the rows on screen, a few at a time: Orderly allows 10 requests a second
 // per address and the page's own price feed needs its share. Kept in memory for half an hour (a market charges every 1 to 8
 // hours), so going back to the board asks for nothing. A failed read is null ("unread") and is asked again next time.

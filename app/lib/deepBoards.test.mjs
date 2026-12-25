@@ -6,11 +6,13 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const visible = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
-test("Crowd: funding beside the wallets is a fact about two inputs, never confluence or conviction; sides in ink", () => {
-  const ui = visible(read("../pages/lab/CrowdBoard.tsx")), rules = visible(read("./crowdBoard.mjs"));
-  for (const s of [ui, rules]) assert.doesNotMatch(s, /confluence|conviction|\bedge\b|\bscore\b|better odds|smart money/i);
-  assert.doesNotMatch(ui, /C\.pos|C\.neg|"#3ecf8e"|"#f7525f"/);
-  assert.match(rules, /The two together aren’t measured/);
+test("Every market: funding beside the wallets is a fact about two inputs, never confluence or conviction; sides in ink", () => {
+  const ui = visible(read("../pages/lab/MarketTable.tsx")), rules = visible(read("./crowdBoard.mjs")), sheet = visible(read("../pages/lab/CrowdSheet.tsx"));
+  for (const s of [ui, rules, sheet]) assert.doesNotMatch(s, /confluence|conviction|\bedge\b|\bscore\b|better odds/i);
+  assert.doesNotMatch(rules, /C\.pos|C\.neg|"#3ecf8e"|"#f7525f"/);
+  for (const s of [ui, sheet]) for (const [, on] of s.matchAll(/(\w+) [<>] 0 \? C\.(?:pos|neg)/g)) assert.match(on, /^(ch|change24hPct)$/, "colour is the price’s own move, never a side");
+  for (const s of [ui, sheet]) assert.equal((s.match(/C\.(pos|neg)/g) || []).length, 2);
+  assert.match(read("./marketTable.mjs"), /The two together aren’t measured/);
 });
 
 test("Funding board: the ungraded FADE verdict doesn't wear the scoreboard's ◆", () => {

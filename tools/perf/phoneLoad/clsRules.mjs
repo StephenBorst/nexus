@@ -28,7 +28,7 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
 export const CONTENT = {
   "/perp": [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", ".nx-simple-read"],
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
-  "/lab": ['section[aria-label="Every market"] [role=button][aria-label^="Open "]'],
+  "/lab": ['section[aria-label="Every market"] button[aria-label^="Open "]'],
 };
 /** Pro is two different pages: the desktop one has cards the phone one doesn't, and no tab row. */
 export const PRO_CONTENT = [".oui-orderEntry", ".oui-trading-topTab .oui-tab-trigger", ".oui-orderBook"];

@@ -30,20 +30,24 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
-- **Boards, one row a coin** (borst 2026-12-24; wins over every older line here about Crowd fee, Crowd vs top wallets, the market table's
-  Gap column, the snapshot's tally marks or the paper toasts):
-  - **Crowd** (`CrowdBoard.tsx`, rules `app/lib/crowdBoard.mjs`, tested) replaced both boards: fee (8h) with its percentile among the coin's
-    own last 100 charges (Orderly's public history, read by the browser, 2 at a time, `useFeeHistory.ts`) beside top wallets S · L. Filters
-    All · Divergent · High fee; a tap opens the coin's sheet (below). **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2×
-    rule) sit on the other**: +0.01% per 8h is Orderly's base rate, never a crowd. `?lens=funding` / `positioning` still open it (`MOVED`).
-    The old detail view (charts, history, the fade as a draft) = `FundingRead.tsx`, the sheet's Board side.
-  - **The coin's sheet** (borst 2026-12-25, `CrowdSheet.tsx`, tested `crowdSheet.test.mjs`): Trade + Call, then Summary (the range the coin's own last 30
-    days would make ordinary, never a target; the fee's schedule) | Board (`FundingRead embedded`). Closes by ×, Esc, outside or a pull down.
-    The header says "Fee" on both boards; every rate is still per 8h and the sheet, the help and the tooltip say so.
-  - **Every market's chips + sort pill** (borst 2026-12-25, rules `app/lib/marketFilters.mjs`, tested): All · Watchlist · Smart wallets (2× rule) · High
-    OI/Vol · High fee (Crowd's 12% line) · News, each with its live count; an unread source = "—" and a line, never 0. `SortPill` (`components/ui`) sorts phones.
-  - **Every market:** 24h vol in dollars took the exchange gap's place (borst: dollars, not OI change), and the phone card has no range bar. The gap
-    lives on Exchanges and in the coin panel.
+- **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
+  the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
+  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas, a hairline between coins, two tight lines, the whole row
+    one button. Coin (icon + ticker · price, 24h, then ONE quiet tag: Divergent, else "4 news") | Fee per 8h (a 4h / 1h tag; under it "shorts pay
+    41%/yr" at 12%+ a year, else OI/Vol · 24h vol) | Top wallets S · L + the lean. 768px+ adds OI/Vol + 24h vol, 1080px+ Paper trades + Open bets.
+    Never a button, a star or a grey strip in a row.
+  - **Chips** (`marketFilters.mjs`, tested): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
+    source = "—" and a line, never 0. `SortPill` + the column names sort.
+  - **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2× rule) sit on the other** (`crowdBoard.mjs`, tested): +0.01% per 8h is
+    Orderly's base rate, never a crowd. The strict bar stays even when it keeps nothing. "Same side" is said in the sheet only.
+  - **Coins listed only under a venue name** (SAMSUNG = `PERP_SAMSUNG_USDC_mythos`) are in it: `venue` on `/intel/table`, the same $30k floor, `symbol` =
+    the real market. Kept OUT of `rows`, so the Hero Table and the Flow Map don't change. No Call and no Bracket on them (neither can use one yet).
+  - **A tap opens the coin's sheet** (`CrowdSheet.tsx`, tested `crowdSheet.test.mjs`, loaded then): Trade · Bracket · Call + ☆ (the ONLY star), Summary (the range
+    the coin's own last 30 days would make ordinary, never a target; the fee, its schedule and its percentile among the coin's own last 100 charges; open
+    interest by venue; news) | Board (`FundingRead embedded`), and a link to the full coin panel. Closes by ×, Esc, outside or a pull down.
+  - The Crowd pill is gone. `?lens=crowd` / `funding` / `positioning` land here, biggest fee first (`feeFirst`); `&play=COIN` opens its sheet once.
+  - **/markets wears the same row** (Orderly's own table, so CSS only, `.nx-markets-shell`): our canvas, hairlines, mono numbers, star hidden. An SDK bump that
+    renames `row-favorite-icon` fails `marketRowsFullWidth.test.mjs`.
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
   - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`

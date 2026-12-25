@@ -590,6 +590,23 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-row-tap:hover, .nx-row-tap[aria-expanded="true"] { background: rgba(255, 255, 255, 0.025); }
 .nx-row-tap:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
 
+/* Every market (app/pages/lab/MarketTable.tsx): one row on every width, laid out here so nothing is measured in the page.
+   Phone: Coin · Fee · Top wallets. A tablet adds OI/Vol and 24h vol, a desktop paper trades and open bets. */
+.nx-mkt-row { display: grid; grid-template-columns: minmax(0, 1fr) 108px 62px 12px; gap: 7px; align-items: center; width: 100%; min-height: 44px; padding: 5px 0; box-sizing: border-box; border: none; text-align: left; color: inherit; cursor: pointer; }
+.nx-mkt-row.nx-mkt-heads { min-height: 30px; margin-top: 4px; padding-block: 0; cursor: default; }
+.nx-mkt-head { min-width: 0; min-height: 30px; }
+.nx-mkt-phone { display: block; }
+.nx-mkt-desk, .nx-mkt-wide { display: none; }
+@media (min-width: 768px) {
+  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) 124px 80px 80px 104px 16px; gap: 14px; min-height: 50px; padding: 6px 8px; }
+  .nx-mkt-phone { display: none; }
+  .nx-mkt-desk { display: block; }
+}
+@media (min-width: 1080px) {
+  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) 130px 96px 96px 110px 104px 96px 16px; }
+  .nx-mkt-wide { display: block; }
+}
+
 /* SortPill (app/components/ui): the pill draws the choice, an invisible native <select> over it opens the device's own picker. */
 .nx-sort-pill { display: inline-flex; align-items: center; flex-shrink: 0; height: 32px; border: 1px solid var(--nx-border); border-radius: 9999px; box-sizing: border-box; }
 .nx-sort-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 11px; font-family: var(--nx-font-ui); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -687,6 +704,34 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-markets-shell button.oui-tabs-trigger[data-state="inactive"]:hover {
   border-color: var(--nx-border-strong) !important;
   color: var(--nx-bright) !important;
+}
+/* /markets wears Every market's row (borst 2026-12-25): the Lab's canvas, a hairline between coins, mono numbers, no star in a row
+   (the left edge is the icon and the ticker). It is Orderly's own table, so this is CSS on its classes. */
+html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
+.nx-markets-shell .oui-bg-base-9 { background-color: transparent !important; }
+.nx-markets-shell .oui-rounded-2xl.oui-bg-base-9 { border-radius: 0 !important; border-top: 1px solid var(--nx-border); padding-inline: 0 !important; }
+.nx-markets-shell table { font-family: var(--nx-font-mono); font-variant-numeric: tabular-nums; }
+.nx-markets-shell .oui-table-root { padding-inline-start: 0 !important; }
+.nx-markets-shell thead th { font-family: var(--nx-font-ui); font-size: 11px; font-weight: 400; color: var(--nx-muted); }
+.nx-markets-shell tbody tr { height: 50px !important; border-bottom: 1px solid var(--nx-border) !important; }
+.nx-markets-shell tbody td { font-size: 12.5px; font-weight: 400; }
+.nx-markets-shell tbody td .oui-font-semibold.oui-text-xs { font-size: 13.5px; font-weight: 600; color: var(--nx-bright); }
+.nx-markets-shell tbody td .oui-bg-primary\/15 { height: 14px; padding: 0; background: none; font-size: 10.5px; font-weight: 400; line-height: 14px; color: var(--nx-muted); }
+.nx-markets-shell tr > :is(th, td):first-child { padding-inline-start: 0 !important; }
+.nx-markets-shell tr > :is(th, td):last-child { padding-inline-end: 0 !important; }
+/* a fee is not money made or lost: ink, as on Every market (the desktop table's last number) */
+.nx-markets-shell table:has([data-testid$="row-favorite-icon"]) tbody td:nth-child(7) :is(.oui-text-trade-profit, .oui-text-trade-loss) { color: var(--nx-fog); }
+/* the star: its own column on a desktop, a mark inside the first cell on a phone */
+.nx-markets-shell table:has([data-testid$="row-favorite-icon"]) tr > :is(th, td):first-child { display: none; }
+.nx-markets-shell table:has([data-testid$="row-favorite-icon"]) tr > :is(th, td):nth-child(2) { padding-inline-start: 0 !important; }
+.nx-markets-shell tbody td:first-child [aria-haspopup="menu"]:has(> svg) { display: none; }
+@media (max-width: 1023.98px) {
+  .nx-markets-shell tbody tr { height: 44px !important; }
+  .nx-markets-shell tbody td .oui-gap-y-1 { row-gap: 0; }
+  .nx-markets-shell tbody td .oui-text-2xs { font-size: 11px; }
+  .nx-markets-shell .oui-rounded-2xl.oui-bg-base-9 div.oui-px-3 { padding-inline: 0 !important; }
+  /* Orderly's fixed widths (150 + 100 + 100) are wider than a 360px phone: the last column was cut off */
+  .nx-markets-shell table :is(th, td) { width: auto !important; }
 }
 /* Global footer "Operational" status indicator is not money/PnL — keep it monochrome per docs/brand.md. */
 .oui-scaffold-footer .oui-text-success-light,
@@ -1675,6 +1720,8 @@ html:is(.nx-lab-route, .nx-feed-route) {
   --nx-canvas: #08090b; --nx-surface-alt: #08090b; --nx-surface: #08090b; --nx-inset: #121417; --nx-raised: #181b20;
   --nx-hairline: rgba(255, 255, 255, 0.06);
 }
+/* /markets shares the canvas only: its cards keep their own surface */
+html:has(.nx-markets-shell) { --nx-canvas: #08090b; }
 /* Orderly's page frame is a lighter grey: it showed under the last row on a phone */
 html:is(.nx-lab-route, .nx-feed-route) :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
 html:is(.nx-lab-route, .nx-feed-route) :is(.nx-obsidian, .nx-obsidian-card) { background: var(--nx-canvas); border-color: rgba(255, 255, 255, 0.10); box-shadow: none; }

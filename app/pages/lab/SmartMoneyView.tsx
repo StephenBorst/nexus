@@ -815,7 +815,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
       {/* ── WHERE TRACKED TRADERS AGREE — one line (borst 2026-12-11, PR A of the Lab synthesis audit). It used to be a
           hero card with its own Ask / Share / Draft / ⚡ Trade per coin, a second copy of the coin panel's actions and of
-          the "Crowd" board. Now each coin is a tap into its panel (call, trade, every lens); the fused
+          the old Crowd board. Now each coin is a tap into its panel (call, trade, every lens); the fused
           board has ONE home under Market boards. The 2× rule (smartConsensus.mjs) is unchanged. */}
       {(consensus.length > 0 || consensusRead.splits.length > 0) && (
         <div style={{ ...agentCardStyle, marginBottom: 12 }}>
@@ -839,7 +839,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           )}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
             Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a strategy. Tap a coin for its panel.{" "}
-            <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Funding vs these wallets, every market →</Link>
+            <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, biggest fee first →</Link>
           </div>
         </div>
       )}
@@ -922,10 +922,10 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       {/* ── More: the stretched-funding scan and the tier changes (secondary lists, one tap away) ── */}
       <div style={{ borderBottom: "1px solid #232327", marginTop: 4 }}>
         <Fold title="More" note="Wallets crossing a tier bar. Stretched funding across every market lives on Market boards.">
-          {/* The stretched-funding scan moved to ONE home (borst 2026-12-11): the Crowd board, and per coin the
+          {/* The stretched-funding scan moved to ONE home (borst 2026-12-11): Every market, and per coin the
               coin panel. A link, not a third copy. */}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, marginBottom: 12 }}>
-            Stretched funding across every market: <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Crowd board →</Link>
+            Stretched funding across every market: <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, by fee →</Link>
           </div>
 
       {/* ── Tier changes (low-noise, ~daily) ── */}

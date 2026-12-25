@@ -1,4 +1,4 @@
-// One coin of the Crowd board, opened in a sheet (borst 2026-12-25). Run: node --test app/lib/crowdSheet.test.mjs
+// One coin of Every market, opened in a sheet (borst 2026-12-25). Run: node --test app/lib/crowdSheet.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,13 +6,30 @@ import { RANGE_NOTE, swipeCloses } from "./crowdBoard.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-const board = strip(read("../pages/lab/CrowdBoard.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx"));
+const board = strip(read("../pages/lab/MarketTable.tsx")), sheet = strip(read("../pages/lab/CrowdSheet.tsx"));
 
-test("a tap opens the sheet; the row never grows in place; a shared link opens its coin", () => {
-  assert.match(board, /aria-haspopup="dialog" aria-expanded=\{on\} onClick=\{\(\) => setOpen\(r\.key\)\}/);
-  assert.doesNotMatch(board, /OpenRow|feeSchedule/);
-  assert.match(board, /useState<string \| null>\(play \|\| null\)/);
-  assert.match(board, /<span style=\{head\}>Fee<\/span>/);
+test("a tap opens the sheet on a phone and on a desktop; a shared link opens its coin once", () => {
+  assert.match(board, /aria-haspopup="dialog" aria-label=\{`Open \$\{r\.coin\}`\} onClick=\{\(\) => setOpen\(r\.coin\)\}/, "the row is the button, on every width");
+  assert.match(board, /const play = coinLabel\(params\.get\("play"\)\)/);
+  assert.match(board, /n\.delete\("play"\)/, "coming back to the tab doesn't open it again");
+  assert.match(board, /lazy\(\(\) => import\("\.\/CrowdSheet"\)\)/, "loaded on the first tap");
+  assert.doesNotMatch(board, /useFeeHistory|FEES_URL/, "the table asks Orderly for no coin's history; the open sheet asks for one");
+  assert.match(sheet, /useFeeHistory\(useMemo\(\(\) => \[r\.symbol\]/);
+});
+
+test("everything the Crowd board said is one tap away: the rate a year, the percentile, the range, the coin's own panel", () => {
+  assert.match(sheet, /\{r\.paysText\}\{rank/);
+  assert.match(sheet, /onClick=\{onOpen\}/);
+  for (const part of ["<OiVenues coin={r.key} />", "<NewsWire coin={r.key}", "toggleWatchCoin(r.key)", "onClick={onBracket}"]) assert.ok(sheet.includes(part), part);
+  assert.match(board, /onOpen=\{\(\) => \{ close\(\); openMarket\(r\.key\); \}\}/);
+});
+
+test("a venue-only coin can't be posted as a call yet, so no Call or Bracket is offered on it", () => {
+  assert.match(board, /onCall=\{row\.symbol \? null : /);
+  assert.match(board, /offer = row\.symbol \? null : bracketOffer\(row\.coin\)/);
+  assert.match(board, /onBracket=\{offer \? /);
+  assert.match(sheet, /\{onCall && <button/);
+  assert.match(sheet, /\{onBracket && <button/);
 });
 
 test("the sheet: Trade and Call first, then Summary | Board; the range is a range, with no lean and no target", () => {
@@ -20,7 +37,7 @@ test("the sheet: Trade and Call first, then Summary | Board; the range is a rang
   assert.ok(at("onClick={onTrade}") < at('"summary", "board"') && at('"summary", "board"') < at("<ProjectionBand"));
   assert.match(sheet, /<ProjectionBand symbol=\{r\.symbol\} showLean=\{false\}/);
   assert.match(sheet, /per 8h/, "the header says Fee, so the sheet says per what");
-  assert.match(sheet, /<FundingRead coin=\{r\.key\} onBack=\{[^}]*\} embedded \/>/);
+  assert.match(sheet, /<FundingRead coin=\{full\} onBack=\{[^}]*\} embedded \/>/);
   assert.match(RANGE_NOTE, /isn’t a target or a direction/);
 });
 
@@ -29,9 +46,10 @@ test("it never picks a side: a high fee is a suggestion, anything else asks", ()
   assert.match(board, /handOffCall\(r\.symbol, fade, navigate, "crowd-smart", \{ chosen: false, facts \}\)/);
 });
 
-test("same words and colours rule as the board", () => {
+test("no verdict words; green and red only on the price's own move", () => {
   assert.doesNotMatch(sheet, /confluence|conviction|\bedge\b|\bscore\b|better odds|smart money|proven/i);
-  assert.doesNotMatch(sheet, /C\.pos|C\.neg|"#3ecf8e"|"#f7525f"/);
+  assert.deepEqual(sheet.match(/[^?:{]*\? C\.(pos|neg)/g).map((x) => x.trim()), ["change24hPct > 0 ? C.pos", "change24hPct < 0 ? C.neg"]);
+  assert.doesNotMatch(sheet, /"#3ecf8e"|"#f7525f"/);
 });
 
 test("it closes by ×, Esc, a tap outside or a pull down; a small nudge doesn't close it", () => {
