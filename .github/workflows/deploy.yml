@@ -70,10 +70,12 @@ jobs:
       # Minified (Vite's default esbuild pass). `--no-minify` was added in May 2026 to dodge a runner OOM; it
       # didn't matter (minified peaks at the same ~7.3 GB, measured 2026-09-27) and it shipped phones a
       # 7.5 MB entry instead of 3.6 MB. The swap step above is what keeps the build alive.
+      # Heap limit: 6144 left ~0.2 GB of room (5.9 GB still in use after a full collection, measured 2026-12-25) and
+      # one deploy died on it with ~13 GB of the runner free. Given room the build uses ~6.5 GB.
       - name: Build
         run: yarn tsx scripts/generate-manifest.ts && yarn vite build && yarn tsx scripts/generate-manifest.ts
         env:
-          NODE_OPTIONS: '--max-old-space-size=6144'
+          NODE_OPTIONS: '--max-old-space-size=8192'
 
       - name: Create Pages project (if not exists)
         run: npx wrangler@3 pages project create nexus-trading-lab --production-branch=main
