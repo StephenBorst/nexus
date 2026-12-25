@@ -11,7 +11,7 @@ const lazyTabs = read("../pages/lab/labTabs.lazy.ts");
 
 const TAB_MODULES = [
   "./AnalyticsView", "./TradeLog", "./ThesisView", "./AgentView", "./CopiesView", "./MarketIntel", "./NewsWire",
-  "./MarketTable", "./FlowMap", "./SmartMoneyView", "./CrowdBoard", "./CatalystBoard", "./ForecastDivergence",
+  "./MarketTable", "./FlowMap", "./SmartMoneyView", "./CatalystBoard", "./ForecastDivergence",
   "./QSignals", "./DeepBoard", "./FundingVenues", "./EventsCalendar", "@/components/HoldersRoom",
 ];
 
@@ -50,7 +50,7 @@ test("the parts below or beside the first screen are their own chunks, each wait
 test("every loader is prefetched, once, after the page has loaded and gone idle (the overlays' rule), not on Data Saver", () => {
   const keys = [...lazyTabs.slice(lazyTabs.indexOf("LAB_TAB_LOADERS = {"), lazyTabs.indexOf("} as const;")).matchAll(/^\s+(\w+): shareLoad\(/gm)].map((m) => m[1]);
   const order = [...lazyTabs.slice(lazyTabs.indexOf("PREFETCH_ORDER"), lazyTabs.indexOf("]);", lazyTabs.indexOf("PREFETCH_ORDER"))).matchAll(/"(\w+)"/g)].map((m) => m[1]);
-  assert.equal(keys.length, 18);
+  assert.equal(keys.length, 17);
   assert.deepEqual([...order].sort(), [...keys].sort(), "PREFETCH_ORDER names every loader exactly once");
   assert.match(lazyTabs, /scheduleDeferredMount\(window,/);
   assert.match(lazyTabs, /saveData/);

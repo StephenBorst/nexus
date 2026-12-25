@@ -19,8 +19,8 @@ test("the tape, the market table and the coin panel all read the one live feed",
   assert.match(tape, /useLiveRows\(\)/);
   assert.doesNotMatch(tape, /fetch\(PROXY\)/, "the tape no longer polls its own copy");
   const table = read("../pages/lab/MarketTable.tsx");
-  assert.match(table, /liveMark\(live, row\.coin\)/);
-  assert.match(table, /liveChange24h\(live, row\.coin\)/);
+  assert.match(table, /liveMark\(live, row\.symbol \?\? row\.coin\)/);
+  assert.match(table, /liveChange24h\(live, row\.symbol \?\? row\.coin\)/);
   const panel = read("../components/MarketDrawer.tsx");
   assert.match(panel, /liveMark\(live, coin\) \?\? data\?\.price/);
   assert.match(panel, /liveChange24h\(live, coin\) \?\? data\?\.change24hPct/);

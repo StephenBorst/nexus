@@ -31,10 +31,9 @@ test("every Lab and Feed screen takes its surfaces from the ladder; none paints 
   }
 });
 
-test("Crowd and Every market sit on the page with hairlines: no box round either table", () => {
-  const crowd = read("../pages/lab/CrowdBoard.tsx"), table = read("../pages/lab/MarketTable.tsx");
-  assert.doesNotMatch(crowd, /nx-obsidian/);
-  assert.match(table, /<div ref=\{setBox\} style=/, "the scroll box carries no card class");
+test("Every market sits on the page with hairlines: no box round it", () => {
+  const table = read("../pages/lab/MarketTable.tsx");
+  assert.doesNotMatch(table, /nx-obsidian|nx-recessed|SURFACE\./, "no card, strip or raised fill");
 });
 
 test("what floats is raised: the Crowd sheet, the trader dialog, the toasts", () => {

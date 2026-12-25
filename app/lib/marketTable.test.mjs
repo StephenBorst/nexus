@@ -54,6 +54,20 @@ test("each input in its own column, with the stated lines marked", () => {
   assert.deepEqual(btc.reads, [{ axis: "oi_div_reversal_4h", side: "LONG" }]);
 });
 
+test("a coin listed only under a venue name is a row too: short name, own symbol, same floor; the plain market wins its coin", () => {
+  const V = (coin, tail, o) => ({ ...fut(coin, o), symbol: `PERP_${coin}_USDC_${tail}` });
+  const futures = [...FUT, V("SAMSUNG", "mythos", { oi: 1800 }), V("KORU", "mythos", { oi: 400 }), V("TINY", "mythos", { oi: 1 }), V("BTC", "mythos", { oi: 9000 }), V("TWO", "a", { oi: 9000 }), V("TWO", "b", { oi: 9000 })];
+  const t = marketTable({ futures, ...SOURCES, periods: { ...PERIODS, PERP_KORU_USDC_mythos: 4 }, now: NOW });
+  assert.deepEqual(t.rows.map((r) => r.coin), ["BTC", "RAY", "XAU"], "the Runs board and the Flow map read `rows`: unchanged");
+  assert.ok(t.rows.every((r) => !("symbol" in r)));
+  assert.deepEqual(t.venue.map((r) => [r.coin, r.symbol]), [["SAMSUNG", "PERP_SAMSUNG_USDC_mythos"], ["KORU", "PERP_KORU_USDC_mythos"]]);
+  assert.deepEqual([t.venue[1].funding8hPct, t.venue[1].fundingPeriodH, t.venue[0].funding8hPct], [0.02, 4, null], "its own period; unknown = unread");
+  assert.deepEqual([t.others.map((r) => r.coin), t.leftOut], [["DUST", "TINY"], 2], "small ones of both kinds are counted, and can be pinned");
+  const v = yourCoinsFirst(t, ["KORU"], "coin", "asc");
+  assert.deepEqual([v.pinned.map((r) => r.coin), v.rest.map((r) => r.coin), v.missing], [["KORU"], ["BTC", "RAY", "SAMSUNG", "XAU"], []], "one list");
+  assert.deepEqual(yourCoinsFirst({ rows: t.rows }, []).rest.length, 3, "a copy saved before this has no `venue`");
+});
+
 test("OI vs volume is marked only on a market that trades", () => {
   const t = marketTable({ futures: [fut("A", { oi: 1000, vol: 50_000 }), fut("B", { oi: 2000, vol: 120_000 })], ...SOURCES, now: NOW });
   const a = t.rows.find((r) => r.coin === "A"), b = t.rows.find((r) => r.coin === "B");
@@ -69,7 +83,7 @@ test("a failed source = its column unread (null) and named, never 0", () => {
   for (const k of ["gap", "smart", "forecast", "news", "reads"]) assert.equal(btc[k], null, k);
   assert.equal(newsCell(btc), "unread");
   assert.equal(readsCell(btc), "unread");
-  assert.deepEqual(marketTable({ futures: null }), { rows: [], others: [], leftOut: 0, unread: ["markets"] });
+  assert.deepEqual(marketTable({ futures: null }), { rows: [], venue: [], others: [], leftOut: 0, unread: ["markets"] });
 });
 
 test("the 2× smart rule", () => {
@@ -176,26 +190,6 @@ test("moved since you last looked: the Watching panel's baseline to the table's 
   assert.doesNotMatch(ui, /markSeen|writeWatch/);
 });
 
-test("tabs over the table: one column + OI, sorted by it, full table under All (visual pass 2026-11-26)", async () => {
-  const { TABLE_TABS, tabColumns, TABLE_COLUMNS } = await import("./marketTable.mjs");
-  const { INTEL_LENSES } = await import("./intelLenses.mjs");
-  assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Crowd fee", "24h vol", "How crowded", "Top wallets"], "plain words (2026-12-03)");
-  assert.deepEqual(TABLE_TABS.map((t) => t.id), ["all", "funding", "volume", "positioning", "smart"]);
-  assert.deepEqual(tabColumns("all"), TABLE_COLUMNS.map((c) => c.id), "All = the full table, unchanged");
-  assert.deepEqual(tabColumns("funding"), ["coin", "funding", "oi"]);
-  assert.deepEqual(tabColumns("volume"), ["coin", "vol", "oi"]);
-  assert.deepEqual(tabColumns("smart"), ["coin", "smart", "oi"]);
-  for (const t of TABLE_TABS) if (t.board) assert.ok(INTEL_LENSES.some((l) => l.id === t.board), `${t.id}: its full board exists`);
-  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  // The pills left the screen (borst 2026-12-06): the table shows every column, one view; the rules above stay.
-  assert.doesNotMatch(ui, /TABLE_TABS\.map/, "no column pills");
-  assert.match(ui, /const tab = "all"/);
-  assert.match(ui, /TABLE_COLUMNS\.filter\(\(c\) => shows\(c\.id\)\)/, "headers follow the tab");
-  for (const id of ["funding", "oiVol", "vol", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
-  assert.match(ui, /rowBadges\(r\)/, "Prediction bets + News ride the row as tags (2026-12-04)");
-  assert.match(ui, /const cols = tableColumns\(tab\)/);
-  assert.doesNotMatch(ui, /colSpan=\{TABLE_COLUMNS\.length\}/);
-});
 
 // borst 2026-11-29 ("engine-first markets table: keep every market"): reads holding a paper trade rise first, most reads
 // first, the rest by open interest; nothing hidden by default; "Paper open (N)" is the strict view.
@@ -214,35 +208,12 @@ test("engine-first: paper-open coins on top, every other market after by OI", as
   assert.doesNotMatch(ui, /Paper open \(/);
 });
 
-// The phone layout (borst 2026-12-04): #502's overflowWrap "anywhere" on the coin cell let the column collapse to ~32px and
-// broke every word in it ("HYP" / "E", a vertical "Call"). No layout harness exists, so the three rules are pinned in source.
-test("market table phone fit: coin cell breaks between words only, holds 76px, Call one line, phone = cards, desktop floor 760", () => {
-  const src = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(src, /overflowWrap:\s*tight\s*\?\s*"anywhere"/, "the coin cell must not break mid-word");
-  assert.match(src, /width: tight \? 76 : undefined, minWidth: tight \? 76 : undefined/, "the coin column needs a real floor");
-  assert.match(src, />Call<\/button>/);
-  const call = src.slice(src.lastIndexOf("<button", src.indexOf(">Call</button>")), src.indexOf(">Call</button>"));
-  assert.match(call, /whiteSpace: "nowrap"/, "Call must never wrap");
-  // A phone renders tight 2-line cards (PR #691), so the table and its old 560px phone floor only draw off the phone.
-  assert.match(src, /isMobile \? \(/, "a phone draws the cards");
-  assert.match(src, /minWidth: tab === "all" \? \(tight \? undefined : 760\) : undefined/, "desktop floor 760, no phone floor");
-});
-
-test("the table, level two (2026-12-04): inline tags, the lean point, the range point, the funding word", async () => {
+test("the lean point and the funding word", async () => {
   const m = await import("./marketTable.mjs");
-  assert.deepEqual(m.tableColumns("all"), ["coin", "funding", "oiVol", "vol", "smart", "reads", "oi"], "Prediction bets and News leave the column row");
-  assert.deepEqual(m.tableColumns("funding"), ["coin", "funding", "oi"]);
-  assert.deepEqual(m.rowBadges({ coin: "BTC", forecast: { divergent: 3, total: 20 }, news: 26 }).map((b) => b.text), ["bets 3 of 20", "26 news"]);
-  assert.deepEqual(m.rowBadges({ coin: "X", forecast: { divergent: 0, total: 7 }, news: 0 }), [], "zero = no tag");
-  assert.deepEqual(m.rowBadges({ coin: "X", forecast: null, news: null }), [], "unread = no tag (the footer names it)");
   assert.deepEqual(m.leanPoint({ long: 3, short: 11, side: "SHORT" }), { pos: 0.214, side: "SHORT" });
   assert.deepEqual(m.leanPoint({ long: 2, short: 2, side: "NONE" }), { pos: 0.5, side: "NONE" });
   assert.equal(m.leanPoint({ long: 0, short: 0 }), null);
   assert.equal(m.leanPoint(null), null);
-  assert.deepEqual(m.rangePoint({ mark_price: 75, "24h_low": 50, "24h_high": 100 }), { pos: 0.5, low: 50, high: 100 });
-  assert.equal(m.rangePoint({ mark_price: 120, "24h_low": 50, "24h_high": 100 }).pos, 1, "clamped");
-  assert.equal(m.rangePoint({ mark_price: 1, "24h_low": 1, "24h_high": 1 }), null, "no range, no point");
-  assert.equal(m.rangePoint(undefined), null);
   assert.equal(m.fundingWord({ fundingPast: "LONGS" }), "stretched long");
   assert.equal(m.fundingWord({ fundingPast: "SHORTS" }), "stretched short");
   assert.equal(m.fundingWord({ fundingPast: null }), null, "only past the stated line");
@@ -253,21 +224,10 @@ test("the table's marks stay ink and claim nothing (2026-12-04)", () => {
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /Crowded Short|Spot-Led|Crowded Long/, "no ungraded verdict words");
   assert.match(ui, /<LeanMark /);
-  assert.match(ui, /<RangeMark /);
   const marks = readFileSync(new URL("../pages/lab/marketMarks.tsx", import.meta.url), "utf8");
   assert.match(marks, /function LeanMark/);
   assert.doesNotMatch(marks, /C\.pos|C\.neg/, "the lean is ink, never green/red");
   assert.match(ui, /\{TABLE_INTRO\}/, "the intro lives in the columns drawer");
-});
-
-// The phone's column headers (borst 2026-12-11): sideways scroll must settle with a header just right of the sticky Coin
-// column, not half under it. Source-pinned (no layout harness).
-test("market table phone: columns snap clear of the sticky Coin column, headers hold a floor", () => {
-  const src = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(src, /scrollPaddingLeft: tight && coinW > 0 \? coinW : undefined/, "scroll-padding = the measured Coin width");
-  assert.match(src, /scrollSnapType: tight \? "x proximity" : undefined/);
-  assert.match(src, /minWidth: tight && col !== "coin" \? 72 : undefined, scrollSnapAlign: tight && col !== "coin" \? "start" : undefined/);
-  assert.match(src, /width: tight \? 76 : undefined, minWidth: tight \? 76 : undefined/, "the Coin column floor is untouched");
 });
 
 test("each market's fee is scaled by its own funding period; an unknown period is unread, never 8h", () => {

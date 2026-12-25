@@ -58,8 +58,3 @@ test("the sheen: pure CSS, 4-7% white, behind content, never catches a click, fa
     assert.match(src(f), hit, `${f} wears the sheen`);
   }
 });
-
-test("Crowd rows: the coin column takes what is left, so no number is cut at 360px (borst 2026-12-24)", () => {
-  const src = readFileSync(new URL("../pages/lab/CrowdBoard.tsx", import.meta.url), "utf8");
-  assert.match(src, /isMobile \? "minmax\(0,1fr\) auto 68px 14px"/);
-});

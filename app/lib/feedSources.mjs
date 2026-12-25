@@ -25,7 +25,7 @@ export const TABLE_URL = `${API}/intel/table`;
 export const TABLE_COPY = "nx_table_last_v1";
 export const tableOk = (b) => Array.isArray(b?.rows) && b.rows.length > 0;
 
-/** Every fee on the liquid perps (GET /intel/mispriced): the Crowd board and the full funding read behind a row. */
+/** Every fee on the liquid perps (GET /intel/mispriced): the full funding read in a coin's sheet, read once one is open. */
 export const FEES_URL = `${API}/intel/mispriced`;
 export const FEES_COPY = "nx_fees_last_v1";
 export const feesOk = (b) => Array.isArray(b?.markets) && b.markets.length > 0;

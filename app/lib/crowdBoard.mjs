@@ -1,10 +1,7 @@
-// ── The Crowd board: one row a coin (borst 2026-12-24) ──────────────────────────────────────────────────────────────
-// "Crowd fee" and "Crowd vs top wallets" were two boards about the same coin. This is both in one row: what the paying side
-// is charged (8h, with how that ranks against the coin's own past charges), and how many tracked wallets sit on each side.
-//
-// Sources, all already read by the Lab: /intel/table (every listed market with >= $30k of open interest: fee scaled to 8h by
-// the market's own period, wallets by the 2x rule) and /intel/mispriced (the same fee for the venue-suffixed markets the
-// table leaves out, and which coins have a full read behind them). Rank: Orderly's own last 100 charges for the market.
+// ── A coin's fee beside its top wallets (borst 2026-12-24; the Crowd board folded into Every market 2026-12-25) ───────
+// What the paying side is charged, and how many tracked wallets sit on each side. Every market (MarketTable.tsx) prints the
+// tag only where it is true (rowTag) and the rate a year of a high fee; the coin's sheet (CrowdSheet.tsx) says where the
+// charge ranks among the coin's own last 100 (Orderly's public history), the schedule and the expected range.
 //
 // "Divergent" = the paying side and the wallets' side are different, and only where BOTH are real: a fee of HIGH_FEE a year
 // or more (most coins sit at +0.01% per 8h all day, which is Orderly's base rate and no crowd at all), and a wallet side by
@@ -12,7 +9,7 @@
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT } from "./intelTape.mjs";
 import { FUNDING_PERIODS_PER_YEAR } from "./funding.mjs";
 import { STRETCH_FLOOR_PCT_YR } from "./marketQuotes.mjs";
-import { smartLean, usdShort } from "./marketTable.mjs";
+import { usdShort } from "./marketTable.mjs";
 import { coinLabel, perpSymbolOf } from "./ticker.mjs";
 
 /** The fee boards' own line, in % a year: at or past it, either way, a fee is "high". */
@@ -25,25 +22,9 @@ const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
 export const pct8h = (v) => (v == null ? "—" : `${sign(v)}${Math.abs(v).toFixed(4)}%`);
 const pctYr = (v) => `${sign(v)}${Math.abs(v) >= 10 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}%/yr`;
 
-/**
- * @param {{ table?: any, board?: any }} sources  /intel/table and /intel/mispriced replies; null = not read
- * @returns {any[]} biggest fee first, either way; a coin whose fee wasn't read sorts last
- */
-export function crowdRows({ table = null, board = null } = {}) {
-  const rows = new Map();
-  const walletsRead = !!table && !(table.unread || []).includes("smart");
-  const add = (r) => { if (!rows.has(r.key)) rows.set(r.key, r); };
-  for (const t of table?.rows ?? []) {
-    add(crowdRow({ key: t.coin, symbol: `PERP_${t.coin}_USDC`, fee: num(t.funding8hPct), periodH: num(t.fundingPeriodH), oiUsd: num(t.oiUsd), volUsd: num(t.volUsd), wallets: walletsRead ? t.smart ?? null : undefined }));
-  }
-  const full = new Set();
-  for (const m of board?.markets ?? []) {
-    full.add(m.coin);
-    add(crowdRow({ key: m.coin, symbol: perpSymbolOf(m), fee: num(m.funding8hPct), periodH: null, oiUsd: num(m.oiUsd), volUsd: null, wallets: m.smartMoney ? smartLean(m.smartMoney) : null }));
-  }
-  return [...rows.values()].map((r) => ({ ...r, fullRead: full.has(r.key) }))
-    .sort((a, b) => (b.yr == null ? -1 : Math.abs(b.yr)) - (a.yr == null ? -1 : Math.abs(a.yr)) || (b.oiUsd ?? 0) - (a.oiUsd ?? 0));
-}
+/** Every market's row (marketTable.mjs) → its fee and wallets, worded. `walletsRead` false = the wallets didn't load. */
+export const feeRow = (t, walletsRead = true) => crowdRow({ key: t.coin, symbol: t.symbol ?? perpSymbolOf(t), fee: num(t.funding8hPct), periodH: num(t.fundingPeriodH),
+  oiUsd: num(t.oiUsd), volUsd: num(t.volUsd), wallets: walletsRead ? t.smart ?? null : undefined });
 
 /** `wallets`: undefined = not read · null = no tracked wallet on it · { long, short, side } by the 2x rule. */
 export function crowdRow({ key, symbol, fee, periodH, oiUsd, volUsd, wallets }) {
@@ -65,31 +46,20 @@ export function crowdRow({ key, symbol, fee, periodH, oiUsd, volUsd, wallets }) 
 
 export const TAG_TEXT = Object.freeze({ DIVERGENT: "Divergent", SAME: "Same side" });
 
-// ── Filters ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-export const CROWD_FILTERS = Object.freeze([
-  Object.freeze({ id: "all", label: "All" }),
-  Object.freeze({ id: "divergent", label: "Divergent" }),
-  Object.freeze({ id: "high", label: "High fee" }),
-]);
-const PASS = { all: () => true, divergent: (r) => r.tag === "DIVERGENT", high: (r) => r.high };
-
-/** The rows a filter keeps, in the order given; an unknown filter keeps them all. */
-export const crowdFilter = (rows, id) => (rows || []).filter(PASS[id] ?? PASS.all);
-
-/** Said when a filter keeps nothing: never "none" for something that wasn't read. */
-export function crowdEmpty(rows, id) {
-  if (!(rows || []).length) return "Couldn’t load the markets right now. Retrying.";
-  if (id === "divergent" && rows.every((r) => r.walletsText === "unread")) return "The top wallets didn’t load, so nothing can be compared right now.";
-  return id === "divergent" ? "No coin right now where the paying side and the top wallets sit on opposite sides." : `No fee at ${HIGH_FEE_PCT_YR}% a year or more right now.`;
+/** The one quiet word beside a row's price: the fee and the top wallets on opposite sides, else today's headlines, else nothing. */
+export function rowTag(t, r = feeRow(t)) {
+  if (r.tag === "DIVERGENT") return { id: "side", text: TAG_TEXT.DIVERGENT, title: tagLine(r), strong: true };
+  return t?.news > 0 ? { id: "news", text: `${t.news} news`, title: `${t.news} headline${t.news === 1 ? "" : "s"} named ${t.coin} in the last day` } : null;
 }
 
 /** Under the sheet's range chart (ProjectionBand without its lean): what the box is, and what it isn't. */
 export const RANGE_NOTE = "How far the coin’s own last 30 days of moves would ordinarily take it. The box is the middle half of outcomes. It isn’t a target or a direction.";
 
+/** The sheet's Board on a coin the fee board leaves out (its own floor, logic.mjs minOiUsd). */
+export const NO_READ = "The full board starts at $50k of open bets, and this coin is under it. The Summary has everything we read on it.";
+
 /** A pull down on the sheet's top closes it: far enough, or a quick flick. */
 export const swipeCloses = (dy, ms) => dy > 90 || (dy > 28 && ms > 0 && dy / ms > 0.5);
-
-export const CROWD_NOTE = `Fee = what the crowded side pays the other, per 8 hours. Plus: longs pay. Minus: shorts pay. Percentile = where that charge ranks among the coin’s own last 100: 99th is the highest it has been, 1st the lowest. High fee = ${HIGH_FEE_PCT_YR}% a year or more, either way. Top wallets = the traders we track, shorts · longs; a side counts at twice the other. Divergent = a high fee paid by one side while the top wallets sit on the other. The two together aren’t measured, and a high fee can last.`;
 
 // ── The coin's own past charges ─────────────────────────────────────────────────────────────────────────────────────
 /** Orderly's funding_rate_history rows → the charges, newest first, or null when there are too few to say anything. */
@@ -145,6 +115,7 @@ export function feeSchedule(row, { live = null, history = null, now = Date.now()
   }
   if (history?.rates?.length >= RANK_MIN) {
     const lo = Math.min(...history.rates) * 100, hi = Math.max(...history.rates) * 100;
+    lines.push({ label: "Percentile", value: `${rankText(history).replace(" pct", "")} of its own last ${history.rates.length} charges` });
     lines.push({ label: `Last ${history.days} days`, value: `${pct8h(lo)} to ${pct8h(hi)} a charge` });
   }
   if (row.wallets) lines.push({ label: "Top wallets", value: `${row.wallets.short} short · ${row.wallets.long} long` });
