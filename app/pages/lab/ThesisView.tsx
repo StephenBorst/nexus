@@ -1923,7 +1923,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               </div>
               <span style={{ display: "block", fontFamily: "var(--nx-font-sans)", fontSize: 12, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
                 {fillWindowFromForm(form)
-                  ? `An entry away from the market price hasn’t reached ${fillWindowFromForm(form)}h after you post expires: not a win, not a loss. A breakout entry whose stop is reached first is void.`
+                  ? `An entry away from the market expires if price hasn’t reached it ${fillWindowFromForm(form)}h after you post: not a win, not a loss. A breakout entry whose stop is reached first is void.`
                   : "Only matters for an entry away from the market. Never = the order waits until price reaches it."}
               </span>
             </div>
