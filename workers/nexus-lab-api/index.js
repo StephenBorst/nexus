@@ -168,6 +168,7 @@ import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
+import { runOrderlyCrowd, handleOrderlyCrowd, CROWD_RUN_MINUTES, CROWD_LEASE_MS } from "./orderlyCrowd.mjs";
 import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
@@ -1043,6 +1044,16 @@ const worker = {
             if (!r.skipped) console[r.ok ? "log" : "error"](`[gpos] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "gpos");
           } catch (e) { console.error("[gpos] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly: who holds Orderly's open interest, into orpos:* (orderlyCrowd.mjs). Recording only: no strategy reads it.
+      if (CROWD_RUN_MINUTES.includes(minute)) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runOrderlyCrowd(env, { lock: lockFor(env, { ttlMs: CROWD_LEASE_MS }) });
+            if (!r.skipped) console[r.ok ? "log" : "error"](`[orpos] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "orpos");
+          } catch (e) { console.error("[orpos] run failed:", String(e?.message || e)); }
         })());
       }
       // Hyperliquid's settled funding, 90 days back then kept current (hlFundingHistory.mjs): at most 5 paced pages a run.
@@ -3268,6 +3279,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const gposRes = await handleGlobalPositioning(parts, request, env);
       if (gposRes) return gposRes;
+    }
+
+    // ── GET /intel/orderly-positioning[/:coin] — who holds Orderly's open interest, read-only (orderlyCrowd.mjs).
+    {
+      const crowdRes = await handleOrderlyCrowd(parts, request, env);
+      if (crowdRes) return crowdRes;
     }
 
     // ── GET /intel/basis-coverage — how complete basis:hist is over the last 24 hours (basisRecorder.mjs).

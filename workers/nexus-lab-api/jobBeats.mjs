@@ -34,6 +34,9 @@ export const JOBS = Object.freeze([
   { id: "gpos", label: "Hyperliquid positioning", maxMin: 180 },
   // Hyperliquid's settled funding (hlFundingHistory.mjs): stamped by a run with no failure. It refills what it missed.
   { id: "hlfund", label: "Hyperliquid funding history", maxMin: 24 * 60 },
+  // Who holds Orderly's open interest (orderlyCrowd.mjs): stamped when the hour is recorded in both its series.
+  { id: "orpos", label: "Orderly wallet-concentration recorder", maxMin: 180, alert: true,
+    why: "Orderly keeps no past for it, so every missed hour is gone. Nothing trades on it. What failed: /intel/orderly-positioning." },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,

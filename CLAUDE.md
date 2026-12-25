@@ -1191,6 +1191,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   **Its settled funding + premium** (`gpos:hlfund:{COIN}:{2026Q4}`, `hlFundingHistory.mjs`, tested): 90 days back for the 19 coins, then kept
   current. A trickle: :14 / :32 / :56, ≤ 5 pages (500 rows each) a run, one at a time 2.5 s apart (225 of the 1,200 weight a minute), so one coin a
   run, all in ~6½ h; then each coin once a day. A failed page ends the run, never a burst of retries. Its own lease. `readHlFunding` for a future read.
+- **Who holds Orderly's open interest (`orpos:*`, `workers/nexus-lab-api/orderlyCrowd.mjs`, borst 2026-12-25):** RECORDING ONLY (test-pinned like gpos). Two
+  series an hour for the 19 coins, quarter chunks, never trimmed: `orpos:pos` = every open position (dollars and wallets per side, the share held by the
+  biggest wallet and the biggest three; one wallet = its address across all builders; no address stored) and `orpos:tr` = Orderly's open interest without its
+  market makers, in coins. lab-api at :02; :09 and :39 only fill what is missing. No past is served: a missed hour is gone. A partial position list = no row.
+  Positions = ONE Public Info call (its own request pool; 2.5 to 15 s; api-evm then api.orderly.org, which sometimes 403s our Workers). Job `orpos` is stamped only when
+  both series are in; 3h without = an owner alert. `GET /intel/orderly-positioning[/:coin]?days=`. A future read uses `readOrderlyCrowd`.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on
