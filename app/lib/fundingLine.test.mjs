@@ -44,14 +44,16 @@ test("one formula with the risk desk, and Simple never reads the SDK's once-a-lo
   for (const f of ["SimpleView", "SimpleTicket", "SimplePositions"]) assert.doesNotMatch(readFileSync(new URL(`../pages/perp/${f}.tsx`, import.meta.url), "utf8"), /useFundingRate/, f);
 });
 
-test("under the chart: per 8 hours like the Lab, whatever the market's own schedule, with its real countdown", () => {
+test("under the chart: each market's own period and rate (8h, 4h, 2h, 1h), with its real countdown", () => {
   const now = 1_798_040_000_000, row = { est_funding_rate: 0.0001, next_funding_time: now + 134 * 60_000 + 5_000 };
-  const at = (r, h) => { const s = fundingStat(r, { funding_period: h }, now); return [s.rate, s.left]; };
-  assert.deepEqual(at(row, 8), ["+0.0100%", "2h 14m"]);
-  assert.deepEqual(at(row, 4), ["+0.0200%", "2h 14m"], "a 4h market charges it twice in 8 hours");
-  assert.deepEqual(at({ ...row, est_funding_rate: -0.0001, next_funding_time: now + 9 * 60_000 }, 1), ["−0.0800%", "9m"]);
-  assert.deepEqual(at({ ...row, est_funding_rate: 0, next_funding_time: now - 1_000 }, 8), ["0.0000%", "now"]);
-  assert.deepEqual(at({ ...row, next_funding_time: null }, 8), ["+0.0100%", null]);
-  for (const h of [null, 0]) assert.deepEqual(at(row, h), ["—", null], "an unknown schedule is never 8h");
-  assert.match(fundingStat(row, { funding_period: 4 }, now).says, /per 8 hours\. Longs pay shorts right now; this market pays every 4 hours/);
+  const at = (r, h) => { const s = fundingStat(r, { funding_period: h }, now); return [s.rate, s.periodH, s.left]; };
+  assert.deepEqual(at(row, 8), ["+0.0100%", 8, "2h 14m"]);
+  assert.deepEqual(at(row, 4), ["+0.0100%", 4, "2h 14m"]);
+  assert.deepEqual(at(row, 2), ["+0.0100%", 2, "2h 14m"]);
+  assert.deepEqual(at({ ...row, est_funding_rate: -0.0001, next_funding_time: now + 9 * 60_000 }, 1), ["−0.0100%", 1, "9m"]);
+  assert.deepEqual(at({ ...row, est_funding_rate: 0, next_funding_time: now - 1_000 }, 8), ["0.0000%", 8, "now"]);
+  assert.deepEqual(at({ ...row, next_funding_time: null }, 8), ["+0.0100%", 8, null]);
+  for (const h of [null, 0]) assert.deepEqual(at(row, h), ["—", null, null], "an unknown schedule is never 8h");
+  assert.match(fundingStat(row, { funding_period: 4 }, now).says, /per 4 hours\. Longs pay shorts right now; this market pays every 4 hours/);
+  assert.match(fundingStat(row, { funding_period: 1 }, now).says, /per hour\. Longs pay shorts right now; this market pays every hour/);
 });

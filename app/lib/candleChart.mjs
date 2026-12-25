@@ -114,8 +114,8 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   }
   const pad = (hi - lo) * 0.07 || hi * 0.002;
   lo -= pad; hi += pad;
-  // a level past the edge keeps a strip of its own there, so its label never pushes another off its line
-  const strip = (n) => Math.min(n, 2) * TAG_GAP, top = strip(lines.filter((l) => l.price > hi).length), inner = plotH - top - strip(lines.filter((l) => l.price < lo).length);
+  // leave breathing room above the plot so the live price badge doesn't hug the timeframe/toggle row; levels past an edge keep their own strip
+  const HEADROOM = 16, strip = (n) => Math.min(n, 2) * TAG_GAP, top = HEADROOM + strip(lines.filter((l) => l.price > hi).length), inner = plotH - top - strip(lines.filter((l) => l.price < lo).length);
   const y = (p) => r1(top + ((hi - p) / (hi - lo)) * inner);
   const x = (i) => r1(x0 + slot * (i + 0.5));
   const half = Math.max(1, Math.round(slot * 0.32 * 2) / 2);

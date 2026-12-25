@@ -2,7 +2,6 @@
 // Simple's ticket and position card. The rate is Orderly's current estimate from the 5 s public read, never the SDK's store:
 // that one is read once a page load and turns null after a payout, and Number(null) is a free position. The period is the
 // market's own (8, 4 or 1 hour). Either one unread = "Funding —": never $0, never a guessed 8 hours. Pure, tested.
-import { eightHourRate } from "./funding.mjs";
 import { fundingADay, usd } from "./riskDesk.mjs";
 
 const num = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -32,16 +31,17 @@ export function fundingLine({ side, notional, funding }) {
 }
 
 /**
- * The market's own rate for the line under the chart, in the Lab boards' unit: per 8 hours, whatever its own schedule, beside
+ * The market's own funding rate for the line under the chart, matching its actual settlement period (8h, 4h, 2h, 1h), beside
  * the time left to its next payment. A payment due any second says "now"; a part that isn't read is a dash.
  */
 export function fundingStat(row, info, now) {
-  const f = liveFunding(row, info, now), pct = f ? eightHourRate(f.rate, f.periodH) * 100 : null, next = num(row?.next_funding_time);
+  const f = liveFunding(row, info, now), pct = f ? f.rate * 100 : null, next = num(row?.next_funding_time);
   const min = f && next > 0 ? Math.floor((next - now) / 60_000) : null;
   return {
     rate: pct == null ? "—" : `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(4)}%`,
+    periodH: f ? f.periodH : null,
     left: min == null ? null : min < 1 ? "now" : min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`,
-    says: pct == null ? "Funding not read" : `Funding per 8 hours. ${pct === 0 ? "Nobody pays" : pct > 0 ? "Longs pay shorts" : "Shorts pay longs"} right now; ${coinEvery(f.periodH)}`,
+    says: pct == null ? "Funding not read" : `Funding per ${f.periodH === 1 ? "hour" : `${f.periodH} hours`}. ${pct === 0 ? "Nobody pays" : pct > 0 ? "Longs pay shorts" : "Shorts pay longs"} right now; ${coinEvery(f.periodH)}`,
   };
 }
 const coinEvery = (h) => `this market pays every ${h === 1 ? "hour" : `${h} hours`}`;
