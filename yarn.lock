@@ -4691,7 +4691,7 @@ __metadata:
 
 "@orderly.network/wallet-connector-privy@patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch":
   version: 3.5.0
-  resolution: "@orderly.network/wallet-connector-privy@patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch::version=3.5.0&hash=58ebc6"
+  resolution: "@orderly.network/wallet-connector-privy@patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch::version=3.5.0&hash=5a1c9e"
   dependencies:
     "@abstract-foundation/agw-client": "npm:^1.6.2"
     "@abstract-foundation/agw-react": "npm:^1.6.4"
@@ -4720,7 +4720,7 @@ __metadata:
     zustand: "npm:^4.5.5"
   peerDependencies:
     react: ">=18"
-  checksum: 10c0/7fb5aaabb799014b216e18004c81897f5fadf8630938961c176ad1057229f54a96bf6f564bca1f3f190df60520d2bf958327d5714f2ae88de388a25bdbba18d0
+  checksum: 10c0/3c43820b68fb309fde15c85c7282d234e3fad04fe85d9281a1c4d062ac1e559c49d5e4a59f27e0fb3da760a49a1f8416b1a3c203f9b12b9136700e801c2c521e
   languageName: node
   linkType: hard
 

@@ -2874,11 +2874,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `connector.somethingWentWrong` are overridden in `public/locales/extend/en.json`. (3) `AccountSetupBar.tsx` tops the
   Trade page (rules `app/lib/accountSetupBar.mjs`): a connected wallet that can't trade gets its state in words + ONE
   step from Orderly's status: Create account (NotSignedIn) → Enable trading (SignedIn / DisabledTrading) → Deposit
-  (EnableTrading AND USDC holding READ as 0; unread never counts). Opens Orderly's dialogs by registered id. (4) Solana's
-  `WalletProvider` ADDS a stock Mobile Wallet Adapter on Android web when our list has none, so #800's removal didn't
-  hide it: `.yarn/patches/@orderly.network-wallet-connector-privy-*.patch` drops names in
-  `globalThis.__NX_HIDDEN_SOLANA_WALLETS` (set by privyConnector.tsx from `hiddenSolanaWallets`, solanaMobileGate.mjs)
-  from the modal's Solana grid. An SDK bump must re-make the patch (test-pinned). (5) `/spot` → `/token` 301. (6) WooFi
+  (EnableTrading AND USDC holding READ as 0; unread never counts). Opens Orderly's dialogs by registered id. (4) **Solana on a phone** (borst
+  2026-12-25, rules `app/lib/solanaMobile.mjs`, tested; replaced the 2026-12-18 gate and its floating notice): inside Phantom's browser Phantom is the
+  normal tile; in any other phone browser the tile reads "Open in Phantom" and opens THIS page there, straight from the tap. **Mobile Wallet Adapter is
+  offered on PR previews only** (`isPreviewHost`) until it has connected and enabled trading on a real phone; the Solana library adds its own copy on Android
+  when our list has none, so it is hidden by name too. `MwaPanel` + `mwaTrace.mjs` (previews only) name the step it stops on and ask for a new tap when the
+  last one went stale (Android opens a wallet app only within seconds of a tap, for signing too); both go once that is settled. **The library's own boxes were dead under
+  Orderly's open dialog** (it sets `pointer-events: none` on the body; `watchMwaBoxes`): anything drawn beside that dialog needs `takesTaps`. **Orderly's connector called a
+  Solana connect cancelled when approval took over about half a second**: our patch waits for the wallet (`nxSolanaKey`).
+  **Why a Solana wallet didn't connect** (`app/lib/solanaConnectError.mjs`, tested): Orderly said "Please switch to a wallet with Solana address." both for an account
+  with none and for a wallet the page can't see; each has its own line now, naming the wallet. Phantom is found by its own registration, then `window.phantom.solana`, and
+  the shared `window.solana` only when both are missing.
+  `.yarn/patches/@orderly.network-wallet-connector-privy-*.patch` carries all four; an SDK bump must re-make it (test-pinned). (5) `/spot` → `/token` 301. (6) WooFi
   opens with `initialLineChartVisible: false` + a disconnected line ("0.0000 is a placeholder").
 - PnL posters (`public/pnl/poster_bg_*.png`): keep the left side dark/empty (Orderly overlays text + QR there).
 - **Neutral structure on the trade view** (borst 2026-12-11, rules `app/lib/chartTheme.mjs`, tested
