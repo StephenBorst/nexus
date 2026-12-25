@@ -212,6 +212,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   origin back and every board read failed. Branch URLs 404'd before because nothing ever deployed a non-main branch.
 - "pages build and deployment" runs = GitHub's own Pages workflow, not Cloudflare (Settings → Pages → Source: None stops them).
 - A deploy run failing in ~21s is almost always a `yarn install` flake.
+- **Build memory** (2026-12-25, `tools/buildMemory.test.mjs`): the build needs ~5.9 GB of heap at its peak (rendering chunks), so every workflow and `yarn build` allow 8192. "Reached heap limit" = that
+  limit, not the runner (16 GB + swap).
 - **Deploys queue in commit order** (2026-12-04, `concurrency: deploy-production`, cancel-in-progress false;
   `tools/deployConcurrency.test.mjs`): a queued run waits; GitHub keeps only the newest pending one.
 - **If Actions runs stop:** trigger a `workflow_dispatch` first. "Actions has been disabled for this user." = an

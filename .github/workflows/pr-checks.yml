@@ -126,7 +126,7 @@ jobs:
       - name: Build
         run: yarn tsx scripts/generate-manifest.ts && yarn vite build && yarn tsx scripts/generate-manifest.ts
         env:
-          NODE_OPTIONS: '--max-old-space-size=6144'
+          NODE_OPTIONS: '--max-old-space-size=8192'
       # Hands the built site to the preview job (same-repo PRs only: a fork PR gets no preview).
       - name: Keep the build for the preview
         if: github.event.pull_request.head.repo.full_name == github.repository
