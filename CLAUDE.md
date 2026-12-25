@@ -186,6 +186,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Repos:** prod = `StephenBorst/nexus` (fork of Orderly's `nexus-4421`, which deploys only to GitHub Pages). The
   `dex.orderly.network` config UI writes to Orderly's fork, NOT prod: make every config change in `public/config.js`.
   Don't sync the two repos.
+- **Broker id** (borst 2026-12-25, `app/lib/brokerId.mjs`, tested): Orderly ties an account to one broker for good when it's created. `getBrokerId()` is the
+  one place the app decides it: `public/config.js`, else `nexus_trading`. Never `demo` (Orderly's test broker) outside a local dev server.
 - **Live app** = Cloudflare Pages project `nexus-trading-lab` (`trade.nexustradinglabs.com`, `nexus-trading-lab.pages.dev`),
   NO Git connection: deployed only by `.github/workflows/deploy.yml` (push to main, or `workflow_dispatch` "Build &
   Deploy to Cloudflare Pages"). deploy.yml runs tests, builds, `wrangler pages deploy build/client`, and redeploys

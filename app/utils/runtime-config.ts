@@ -1,6 +1,8 @@
 // Runtime configuration utility
 // This allows reading config from window.__RUNTIME_CONFIG__ with fallbacks to import.meta.env
 
+import { brokerIdFrom } from "@/lib/brokerId.mjs";
+
 declare global {
   interface Window {
     __RUNTIME_CONFIG__?: Record<string, string>;
@@ -12,6 +14,17 @@ declare global {
  * This allows changing config without rebuilds by modifying public/config.js
  */
 export function getRuntimeConfig(key: string): string | undefined {
+  return key === "VITE_ORDERLY_BROKER_ID" ? getBrokerId() : readConfig(key);
+}
+
+/** The broker every Orderly account made here belongs to. Never Orderly's test broker in production (brokerId.mjs). */
+export function getBrokerId(): string {
+  const key = "VITE_ORDERLY_BROKER_ID";
+  const runtime = typeof window !== "undefined" ? window.__RUNTIME_CONFIG__?.[key] : undefined;
+  return brokerIdFrom({ runtime, env: import.meta.env[key], dev: import.meta.env.DEV });
+}
+
+function readConfig(key: string): string | undefined {
   if (typeof window !== "undefined" && window.__RUNTIME_CONFIG__) {
     const value = window.__RUNTIME_CONFIG__[key];
     if (value !== undefined && value !== "") {
@@ -19,13 +32,7 @@ export function getRuntimeConfig(key: string): string | undefined {
     }
   }
 
-  const envValue: string | undefined = import.meta.env[key];
-
-  if (key === "VITE_ORDERLY_BROKER_ID" && (!envValue || envValue === "")) {
-    return "demo";
-  }
-
-  return envValue;
+  return import.meta.env[key];
 }
 
 /**
