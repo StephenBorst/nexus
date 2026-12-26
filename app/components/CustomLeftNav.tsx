@@ -29,55 +29,42 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
     <Sheet open={visible} onOpenChange={onOpenChange}>
       <SheetContent
         side="left"
-        className="oui-w-[276px] oui-bg-base-8"
+        className="oui-w-[276px] nx-menu-sheet"
         style={{ maxWidth: "calc(100vw - 32px)", overflowX: "clip" }}
         closeable
         closeableSize={24}
         closeOpacity={0.54}
       >
-        <div className="oui-relative oui-flex oui-h-full oui-flex-col oui-gap-3">
+        <div className="nx-menu">
           {/* The Nexus lockup — transparent mark (blends seamlessly, no box/border) +
               UI wordmark, congruent with the desktop/mobile header. */}
-          <div className="oui-mt-[6px] oui-flex oui-h-[44px] oui-items-center" style={{ gap: 9 }}>
+          <div className="nx-menu-head">
             <img src={withBasePath("/logo-mark.png")} alt="Nexus Trading Labs" className="oui-h-[30px]" style={{ width: "auto", flexShrink: 0 }} />
             <span style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 19, fontWeight: 700, color: "#f4f4f5", letterSpacing: "0.01em", lineHeight: 1 }}>Nexus</span>
           </div>
-          
-          <div className="oui-flex oui-h-[calc(100vh-120px)] oui-flex-col oui-items-start oui-overflow-y-auto">
+
+          <div className="nx-menu-scroll">
             {/* Four groups, Trade / Lab / Social / Rewards (navGroups.mjs). Phone drawer only. */}
-            {Array.isArray(props?.menus) && props.menus.length > 0 && (
-              <>
-                {(groupDrawer(props.menus) as { label: string; items: LeftNavItem[] }[]).map((group, gi) => (
-                  <div key={`group-${group.label}`} className="oui-w-full" role="group" aria-label={group.label}>
-                    <div
-                      className="oui-px-3"
-                      style={{ paddingTop: gi === 0 ? 4 : 14, paddingBottom: 2, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#71717a", borderTop: gi === 0 ? "none" : "1px solid #232327", marginTop: gi === 0 ? 0 : 6 }}
-                    >
-                      {group.label}
-                    </div>
-                    {group.items.map((item) => (
-                      <NavItem
-                        item={item}
-                        key={`item-${item.name}`}
-                        onLinkClick={hide}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </>
-            )}
-            
+            {Array.isArray(props?.menus) && props.menus.length > 0 &&
+              (groupDrawer(props.menus) as { label: string; items: LeftNavItem[] }[]).map((group) => (
+                <div key={`group-${group.label}`} className="nx-menu-group" role="group" aria-label={group.label}>
+                  <div className="nx-menu-label">{group.label}</div>
+                  {group.items.map((item) => (
+                    <NavItem item={item} key={`item-${item.name}`} onLinkClick={hide} />
+                  ))}
+                </div>
+              ))}
+
             {Array.isArray(props?.externalLinks) && props.externalLinks.length > 0 && (
-              <>
-                <div className="oui-w-full oui-border-t oui-border-line-12 oui-my-2 oui-bg-base-3"></div>
+              <div className="nx-menu-group">
                 {props.externalLinks?.map((item) => (
-                  <ExternalNavItem
-                    item={item}
-                    key={`external-${item.name}`}
-                  />
+                  <ExternalNavItem item={item} key={`external-${item.name}`} />
                 ))}
-              </>
+              </div>
             )}
+          </div>
+
+          <div className="nx-menu-foot">
             <LanguageRow />
             <SiteLinks place="menu" />
           </div>
@@ -95,7 +82,7 @@ function LanguageRow() {
   if (picker.languages.length <= 1) return null;
   const current = picker.languages.find((l) => l.localCode === picker.selectedLang)?.displayName;
   return (
-    <div className="oui-w-full" style={{ borderTop: "1px solid #232327", marginTop: 10, paddingTop: 6, paddingBottom: "calc(8px + var(--nx-safe-bottom, 0px))" }}>
+    <div className="oui-w-full" style={{ paddingTop: 4 }}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -123,7 +110,7 @@ const NavItem: FC<NavItemProps> = ({ item, onLinkClick }) => {
       to={href}
       onClick={onLinkClick}
       className="oui-flex oui-items-center oui-px-3 oui-w-full hover:oui-bg-base-7 oui-no-underline"
-      style={{ minHeight: 36, paddingTop: 8, paddingBottom: 8, display: "flex", flexShrink: 0 }}
+      style={{ minHeight: 34, paddingTop: 5, paddingBottom: 5, display: "flex", flexShrink: 0 }}
     >
       <div style={{ flexShrink: 0 }}>{icon}</div>
       <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80" style={{ overflowWrap: "anywhere" }}>
@@ -149,7 +136,7 @@ const ExternalNavItem: FC<ExternalNavItemProps> = ({ item }) => {
       target={item.target || "_blank"}
       rel="noopener noreferrer"
       className="oui-flex oui-items-center oui-justify-between oui-px-3 oui-py-4 oui-w-full hover:oui-bg-base-7 oui-no-underline"
-      style={{ minHeight: 36, paddingTop: 8, paddingBottom: 8, display: "flex", flexShrink: 0 }}
+      style={{ minHeight: 34, paddingTop: 5, paddingBottom: 5, display: "flex", flexShrink: 0 }}
     >
       <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80" style={{ overflowWrap: "anywhere" }}>
         {item.name}

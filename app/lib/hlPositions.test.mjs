@@ -98,5 +98,5 @@ test("200 seeded tapes: every dollar is in exactly one closed or open position, 
 });
 
 test("nothing in, nothing out", () => {
-  for (const v of [undefined, null, [], [null]]) assert.deepEqual(closedPositions(v), { positions: [], booked: [], unmatched: 0, gaps: 0 });
+  for (const v of [undefined, null, [], [null]]) assert.deepEqual(closedPositions(v), { positions: [], booked: [], unmatched: 0, gaps: 0, openDays: 0 });
 });

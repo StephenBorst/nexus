@@ -31,10 +31,12 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import type { ProcessedTrade } from "@/pages/lab/types";
 import { deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
-import { fetchHLTape, fetchHLPortfolio, fetchHLPositions, HL_FILLS_MAX, type HLFill, type HLPosition } from "@/utils/hyperliquid";
+import { fetchHLTape, fetchHLPortfolio, fetchHLPositions, fetchBtcDays, HL_FILLS_MAX, type BtcDay, type HLFill, type HLPosition } from "@/utils/hyperliquid";
 import {
   sinceFirstRead, xraySummary, closedInWindow, watchedWindow, hlCoinToOrderly, closedWord, closedText, countNote,
 } from "@/lib/xrayGrade.mjs";
+import { luckView } from "@/lib/xrayLuck.mjs";
+import { LuckCard } from "./LuckCard";
 import { XrayHome, XrayCompare, type CompareSide } from "./XrayExtras";
 import { parseWalletInput, pushRecent, readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
 import { resolveEnsName, primaryEnsName } from "./ens";
@@ -155,6 +157,9 @@ export default function AnalyzePage() {
   const [hlPosFailed, setHlPosFailed] = useState(false);
   const [hlDexFailed, setHlDexFailed] = useState<string[]>([]);
   const [series, setSeries] = useState<SeriesPt[] | null>(null); // watched Orderly record, daily points
+  // "Is it luck?": Hyperliquid's own profit history + Bitcoin's daily prices. undefined = still reading, null = couldn't be read.
+  const [perpPoints, setPerpPoints] = useState<Array<[number, string]> | null | undefined>(undefined);
+  const [btcDays, setBtcDays] = useState<BtcDay[] | null | undefined>(undefined);
   const [marks, setMarks] = useState<Record<string, number> | null>(null);
   const [win, setWin] = useState<WindowKey | null>(null);        // null = use the default (30D, or ALL fallback)
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
@@ -222,6 +227,8 @@ export default function AnalyzePage() {
     const live = () => id === runRef.current;
     setLoading(true); setError(null); setFills(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setPartialTape(false); setTape(null); setHlDexFailed([]);
     setHlPos([]); setHlPosFailed(false); setSeries(null); setWin(null); setLoadedAt(Date.now());
+    setPerpPoints(undefined); setBtcDays(undefined);
+    fetchBtcDays().then((d) => { if (live()) setBtcDays(d); }).catch(() => { if (live()) setBtcDays(null); });
     const [hl, ord, pf, ob] = await Promise.allSettled([fetchHLTape(addr), fetchOrderlyXray(addr), fetchHLPortfolio(addr), fetchOrderlyBook(addr)]);
     // Live positions + marks are context, never a blocker — fail-soft, off the critical path.
     if (!live()) return;
@@ -232,6 +239,7 @@ export default function AnalyzePage() {
 
     const got = hl.status === "fulfilled" ? hl.value.fills : [];
     setFills(got);
+    setPerpPoints(pf.status === "fulfilled" ? pf.value.perpPoints : null);
     setPartialTape(hl.status === "fulfilled" && hl.value.truncated);
     setTape(hl.status === "fulfilled"
       ? { fills: got.length, oldestTs: hl.value.oldestTs, source: hl.value.source, seededAt: hl.value.seededAt }
@@ -398,6 +406,10 @@ export default function AnalyzePage() {
     for (const k of WINDOW_KEYS) out[k] = watchedWindow(series, k, loadedAt) as WatchedWin;
     return out;
   }, [series, loadedAt]);
+  // Days opened on are counted only when the whole tape is here: a failed or cut-short one would undercount them.
+  const luck = useMemo(() => luckView({
+    points: perpPoints, btc: btcDays, openDays: tape && !partialTape ? sum.openDays : null, onOrderly: !!orderly && orderly.venues.length > 0,
+  }), [perpPoints, btcDays, tape, partialTape, sum, orderly]);
   const decay = sum.decay as DecayCell[] | null;
   // The gate reads 30D whatever tab is showing — "is the edge alive NOW" decides copy.
   const gate = sum.gate as Gate;
@@ -491,7 +503,8 @@ export default function AnalyzePage() {
         note={XRAY_NOTE}
       />
 
-      {!hasResult && (
+      {/* Only before a wallet is picked: dropping it when a result landed pulled the whole page up. */}
+      {!address && (
         <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, maxWidth: 760, lineHeight: 1.65, margin: "0 0 22px" }}>
           Paste any wallet. We read its perp record from <b style={{ color: BRIGHT }}>Hyperliquid</b> and
           from the <b style={{ color: BRIGHT }}>Orderly network</b> — including Nexus — straight off
@@ -637,6 +650,7 @@ export default function AnalyzePage() {
           under it and only opens when the 30D record clears the bar (xrayGrade.mjs). */}
       {!loading && address && (hasTape || (orderly && orderly.venues.length > 0)) && (
         <>
+          <LuckCard view={luck} isMobile={isMobile} />
           <WindowGradeCard
             hasTape={hasTape}
             grades={grades}

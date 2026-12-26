@@ -18,12 +18,11 @@ test("launcher clearance: the shell keeps its rails and top, and the bottom clea
     const b = readingShell(m, { top: 8 });
     assert.deepEqual({ ...a, padding: 0 }, { ...b, padding: 0 }, "same width, centering and box model");
   }
-  // The numbers come from the launcher: a 44px button at 84px (phone), a 52px orb at 16px (desktop), plus a gap. If the launcher moves, this fails.
+  // The numbers come from the launcher: the 36px Ask pill, 12px up (phone) or 16px (desktop), plus a gap. If the launcher moves, this fails.
   const l = src("../components/NexusAssistant.tsx");
   assert.match(l, /\$\{12 \+ bannerH\}px/);
-  assert.match(l, /width: 44, height: 44/);
-  assert.match(l, /width: 52, height: 52/);
-  assert.ok(LAUNCHER_CLEAR_PHONE >= 12 + 44 + 8 && LAUNCHER_CLEAR_DESKTOP >= 16 + 52 + 8);
+  assert.match(l, /const LAUNCHER_H = 36;/);
+  assert.ok(LAUNCHER_CLEAR_PHONE >= 12 + 36 + 8 && LAUNCHER_CLEAR_DESKTOP >= 16 + 36 + 8);
 });
 
 test("only the two X-loop views take the clearance; the shared feed shell is unchanged for every other tab", () => {

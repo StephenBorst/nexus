@@ -76,6 +76,57 @@ test("OI vs volume is marked only on a market that trades", () => {
   assert.equal(b.oiVolPast, true);
 });
 
+test("OI/Vol enforces a $25K 24h volume floor for both display and asc/desc sorting (raw server ratios included)", () => {
+  // marketTable computation: exact boundary $24,999 vs $25,000 + thin markets like MU/KORU/XAU/SPX500
+  const built = marketTable({
+    futures: [
+      fut("MU", { mark: 100, oi: 840, vol: 646 }),         // OI $84k, vol $646 (< $25K)
+      fut("KORU", { mark: 100, oi: 411, vol: 594 }),       // OI $41.1k, vol $594 (< $25K)
+      fut("XAU", { mark: 100, oi: 630, vol: 1_000 }),      // OI $63k, vol $1k (< $25K)
+      fut("SPX500", { mark: 100, oi: 3270, vol: 10_000 }), // OI $327k, vol $10k (< $25K)
+      fut("EDGE", { mark: 100, oi: 500, vol: 24_999 }),    // just below $25K floor
+      fut("FLOOR", { mark: 100, oi: 500, vol: 25_000 }),   // at $25K floor -> 2.0×
+      fut("LIQ", { mark: 100, oi: 1200, vol: 100_000 }),   // liquid -> 1.2×
+    ],
+    ...SOURCES,
+    now: NOW,
+  }).rows;
+  const byCoin = new Map(built.map((r) => [r.coin, r]));
+  for (const c of ["MU", "KORU", "XAU", "SPX500", "EDGE"]) {
+    assert.equal(byCoin.get(c).oiVol, null, `${c} built oiVol null`);
+    assert.equal(oiVolCell(byCoin.get(c)), "—", `${c} cell renders —`);
+    assert.equal(sortValue(byCoin.get(c), "oiVol"), null, `${c} sortValue null`);
+  }
+  assert.equal(oiVolCell(byCoin.get("FLOOR")), "2.0×");
+  assert.equal(oiVolCell(byCoin.get("LIQ")), "1.2×");
+
+  // Also defend against pre-served raw oiVol ratios from an older worker response
+  const rawServed = [
+    { coin: "MU", oiUsd: 84_000, volUsd: 646, oiVol: 130.2 },
+    { coin: "KORU", oiUsd: 41_100, volUsd: 594, oiVol: 69.2 },
+    { coin: "XAU", oiUsd: 63_000, volUsd: 1_000, oiVol: 63.0 },
+    { coin: "SPX500", oiUsd: 327_000, volUsd: 10_000, oiVol: 32.7 },
+    { coin: "NOVOL", oiUsd: 90_000, volUsd: null, oiVol: 15.0 },
+    { coin: "FLOOR", oiUsd: 50_000, volUsd: 25_000, oiVol: 2.0 },
+    { coin: "LIQ", oiUsd: 120_000, volUsd: 100_000, oiVol: 1.2 },
+  ];
+  for (const thin of ["MU", "KORU", "XAU", "SPX500", "NOVOL"]) {
+    const r = rawServed.find((x) => x.coin === thin);
+    assert.equal(oiVolCell(r), "—", `${thin} raw server row renders —`);
+    assert.equal(sortValue(r, "oiVol"), null, `${thin} raw server row sorts as null`);
+  }
+  // Descending: liquid rows highest first, thin "—" rows at the bottom (tie-broken by OI desc)
+  assert.deepEqual(
+    sortTable(rawServed, "oiVol", "desc").map((r) => r.coin),
+    ["FLOOR", "LIQ", "SPX500", "NOVOL", "MU", "XAU", "KORU"],
+  );
+  // Ascending: liquid rows lowest first, thin "—" rows STILL at the bottom (never on top)
+  assert.deepEqual(
+    sortTable(rawServed, "oiVol", "asc").map((r) => r.coin),
+    ["LIQ", "FLOOR", "SPX500", "NOVOL", "MU", "XAU", "KORU"],
+  );
+});
+
 test("a failed source = its column unread (null) and named, never 0", () => {
   const t = marketTable({ futures: FUT, now: NOW });
   assert.deepEqual(t.unread, ["funding", "venues", "smart", "forecasts", "news", "reads"]);

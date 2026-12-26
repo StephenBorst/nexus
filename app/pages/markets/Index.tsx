@@ -18,6 +18,7 @@ import { neighbours, orderOfLines } from "@/lib/coinSwipe.mjs";
 import { perpSymbolOf } from "@/lib/ticker.mjs";
 import { WATCH_EVENT, WATCH_NONE, watchedSymbols } from "@/lib/watchlist.mjs";
 import { readWatch } from "@/lib/watchStore";
+import { AskNexusButton } from "@/components/AskNexusButton";
 import { generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { getRuntimeConfig, getRuntimeConfigBoolean } from "@/utils/runtime-config";
@@ -86,8 +87,7 @@ export default function MarketsIndex() {
       {renderSEOTags(pageMeta, pageTitle)}
       <div ref={shell} className="nx-markets-shell" onClickCapture={keepTab} style={{ position: "relative" }}>
         {phonePage && (
-          <button type="button" className="nx-hit nx-markets-ask" onClick={() => window.dispatchEvent(new CustomEvent("nexus:assistant-open"))} aria-label="Ask Nexus" title="Ask Nexus"
-            style={{ border: `1px solid ${C.border}`, color: C.text.fog }}>◆</button>
+          <AskNexusButton className="nx-markets-ask" />
         )}
         <MarketsHomePage
           comparisonProps={{

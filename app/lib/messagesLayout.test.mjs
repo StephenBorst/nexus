@@ -22,6 +22,6 @@ test("every state of the page wears it, and tells CSS where it starts", () => {
 
 test("SEND stops short of the floating launcher", () => {
   assert.match(page, /className="nx-msg-compose"/);
-  assert.match(css, /\n\.nx-msg-compose \{\s*padding-right: 80px !important;/);
-  assert.match(css, /\n  \.nx-msg-compose \{\s*padding-right: 68px !important;/);
+  assert.match(css, /\n\.nx-msg-compose \{\s*padding-right: 100px !important;/);
+  assert.match(css, /\n  \.nx-msg-compose \{\s*padding-right: 96px !important;/);
 });

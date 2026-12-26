@@ -1843,12 +1843,21 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
   Agent tab's own ranges (test-pinned). (5) **Basis fade is paper only** (`PAPER_ONLY_MODES`): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
   closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
-- **Trades from chat** (borst 2026-12-26, step 3A; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
-  `routes-trade.test.mjs`): `POST /trade` + `/close-position`, market only (limit = 3B, moving a stop = 3C). Stop + target go INSIDE the entry (one BRACKET, body pinned to
+- **Trades from chat** (borst 2026-12-26, steps 3A + 3B + 3C; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
+  `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` + `/set-sl-tp` + `/trail-stop`. Stop + target go INSIDE the entry (one BRACKET, body pinned to
   Simple's), then the stop is read back over ~6 s; not there = what THIS trade added is closed, reduce-only (409 `closed_no_stop`); a close nobody confirmed = 502
   `check_positions`, never ok. **One trade, once:** the id = wallet + market + side + dollars (or the caller's `clientOrderId`), a lease held 10 min, Orderly's lists searched
   first, and that question comes before margin / stop checks (a retry must never read "nothing was placed"). Leverage is set for the ONE market (without `symbol` Orderly
   changes every market on the account), over its max = lowered and said, refused = no trade. No stop = still placed, with "No stop set". A close is sized from the position.
+  **Limit orders** (3B, `limitRun.mjs`): `orderType:"LIMIT"` + `price` (snapped a buy down, a sell up, and said). Stop + target sit inside the order and are judged against the LIMIT price; while it waits they are
+  "attached", never "on". An order that doesn't show its stop is cancelled. Part filled at once with no stop seen = the rest cancelled, that part closed. Nobody watches a waiting order: `/order-status` says loudly when a
+  fill has no stop to be seen. `/cancel` takes a waiting entry only, never a stop or a position, and says done only when Orderly reads it done. An identical limit still waiting is never placed twice.
+  A stop still inside a waiting order is never counted as on, and closing a position leaves it. An unread stop list is "not known", never "no stop".
+  **An open position's stops** (3C, `exitRun.mjs`): `/set-sl-tp` sets or MOVES (edit in place, a missing one added beside; this path cancels nothing, so a failed move leaves the old stop). EVERY stop on
+  that position goes to the new price, and one must cover all of it. Wrong side of the mark or past liquidation = refused. `stopLoss:"breakeven"` = both taker fees at the market's own rate
+  (`marketFees`), refused until the price is past it, and never loosens a better stop. `/trail-stop` `percent` | `distance` = Orderly's `TRAILING_STOP` by Simple's own `runStop`.
+  `/close-position` `percent` | `quantity`: reduce only, once per ten minutes (a new `clientOrderId` = again); a misspelled part field is refused, never "close all". Afterwards sized exits + the
+  trail are cut to what's left (never a waiting order's), and one Orderly dropped is put back. A full close cancels sized exits + the trail. Chat can never take a stop off.
 - **Every live loss counts, and no live trade risks more than the day has left** (borst 2026-12-26, Tier 1 PR B; tested on the deployed exec, `liveExecution.test.mjs` 1g + 1h). LIVE only: no
   paper record's size or count changed. (1) **A close the agent didn't make** (Orderly's stop, its owner by hand, a liquidation; `nexus-agent-exec/outsideClose.mjs`) is read from Orderly's `/v1/trades`, then
   `/v1/position_history`, and booked like any other: daily P&L, losing streak, `agent_trades` (reason `SL` when a resting stop fired, `OUTSIDE`, `LIQUIDATED`), callback. Part closed by hand = its own row.
@@ -2744,6 +2753,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   order of fills in a millisecond; older rows get it from one re-read on a view. A close with no known size is left out and counted
   (`countNote`), never guessed. Money booked on a position still open is said apart and can only lock a copy. Spot fills don't count. Say
   "closed positions", never "trades" (`unit="position"` on the shared analytics; the Lab keeps "trades").
+- **"Is it luck?"** (borst 2026-12-26, `app/lib/xrayLuck.mjs`, tested; `LuckCard.tsx` only draws it): one trading week = one bet. A week's result = the change in
+  Hyperliquid's own `perpAllTime.pnlHistory` (open trades, fees, funding in; deposits and withdrawals out), never the change in account value. Points come a week or two apart: a
+  result is ONE point to the next 6.5+ days on, so a two-week one counts once. Floor `LUCK_MIN_WEEKS` 30 results, + `LUCK_MIN_OPEN_DAYS` 30 separate days opened on when the whole
+  tape is visible (cut short or unread = not asked, said). Coin flips of the same sizes (fixed seed), again with Bitcoin's move taken out, the WEAKER shown; ≤ 1 in 100 = "Hard to call
+  luck". The unfinished week is in the money, not in the count. Bitcoin's prices unread = "Couldn't check", never a pass. Orderly has no weekly history = "Too few weeks to tell".
+  It feeds nothing: the copy lock, the windows, the share card and Ask Nexus don't read it.
 - Windows 24H/7D/30D/ALL with minimums 5/10/20/20 closed positions (else ACCRUING). Every COPY goes through `edgeGate` (30D net > 0 and
   PF > 1, or a ≥20-day watched record; any negative graded evidence vetoes). Never estimate Orderly leverage/liq.
   **A partial 30D is not a 30-day record** (2026-11-21): when the HL tape reaches back < 30 days (`hl30CoveredDays`,
@@ -3161,6 +3176,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 
 ## Brand + voice (read `docs/brand.md` and `marketing/VOICE.md` before any brand-facing work)
 - Tokens in `app/config/theme.ts` (`C`), mirrored by the landing `:root`; share cards read `app/lib/brand.mjs`.
+- **Ask Nexus has one trigger** (borst 2026-12-26): the "Ask ◆" pill, `AskNexusButton.tsx` / `.nx-ask` (Lab header, /markets, Feed, and the
+  floating launcher). Where it shows is still `launcherRules.mjs`. Inline "Ask Nexus about X →" links are prompts, not the trigger.
+- **The two shell drawers** (`mercuryShell.test.mjs`): Menu = fixed head, scrolling links, pinned foot (`.nx-menu-*`). Connect Wallet is Orderly's own
+  component, painted by CSS alone, named by its side + width classes; an SDK bump that renames a seam fails the test.
 - **Lab + Feed surfaces = one ladder** (borst 2026-12-25, `SURFACE` in theme.ts, tested `surfaceLadder.test.mjs`): canvas `#08090b` = the page and every table
   and card on it (hairline, no fill) · recessed `#121417` = strips, wells, inputs · raised `#181b20` = sheets, pop-ups. Their files import `L as C`.
 - A coin with no logo wears its first letter (`CoinLogo.tsx`), same box, so nothing moves.
