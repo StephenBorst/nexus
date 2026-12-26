@@ -37,8 +37,8 @@ function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
   const to = canRunOnPaper(axis) ? paperHref(axis) : null;
   if (!to) return <span aria-hidden="true" />;
   return (
-    <Link to={to} title="Run this on paper as your own agent" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="nx-btn"
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: "0 12px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6, width: full ? "100%" : undefined }}>
+    <Link to={to} title="Run this on paper as your own agent" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="nx-pill-silver"
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: "0 14px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, textDecoration: "none", width: full ? "100%" : undefined }}>
       Paper <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginLeft: 4, flexShrink: 0 }} />
     </Link>
   );
@@ -61,7 +61,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
     </div>
   );
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, background: open ? C.surfaceAlt : undefined }}>
+    <div style={{ borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", background: open ? "var(--nx-canvas)" : undefined }}>
       <div role="row" tabIndex={0} aria-expanded={open} onClick={onToggle} onKeyDown={pressKey(onToggle)}
         style={{ cursor: "pointer", padding: isMobile ? 12 : "8px 14px", ...(isMobile ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 } : { display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center" }) }}>
         {isMobile ? (
@@ -137,7 +137,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: C.surfaceAlt }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: "var(--nx-canvas)" }}>
             {group("Status", STATUS_FILTERS.map((s) => pill(s.id, s.label, status === s.id, () => setStatus(s.id), count[s.id])))}
             {group("Side", DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id))))}
             {cards && (
@@ -149,13 +149,13 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
             )}
           </div>
           {!cards && (
-            <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center", padding: "0 14px", borderTop: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+            <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center", padding: "0 14px", borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", background: "var(--nx-canvas)" }}>
               {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip))}<span aria-hidden="true" />
             </div>
           )}
           {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} />)}
           {rows.length === 0 && (
-            <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>
+            <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span>{emptyLine(status, direction)}</span>{pill("reset", "Show all", false, () => { setStatus("all"); setDirection("all"); })}
             </div>
           )}

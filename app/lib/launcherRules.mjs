@@ -5,8 +5,8 @@
 //   - Trade (/perp, /perp/:symbol; tablets too, they get the same stacked page) and an open Spot token (/token/:query) hold an order book, so the
 //     launcher is hidden outright and can never touch a quantity column.
 //   - The Lab (/lab): hidden on every screen size; its header has an "Ask ◆" button instead.
-//   - The Feed list (/feed), /markets, and /vaults (tablets too): hidden, so the button never sits on cards, prices, or vault returns.
-//   - Everywhere else (a call page, Proof, Spot landing, ...) it is a compact floating button inset from
+//   - The Feed list (/feed), /markets, /vaults, and /proof (tablets too): hidden, so the button never sits on cards, prices, vault returns, or Net P&L.
+//   - Everywhere else (a call page, Spot landing, ...) it is a compact floating button inset from
 //     the edge. (Was a slim static pull-tab on the right edge; at 540px it read as a sliver, mostly
 //     off-screen and untappable, so the phone home is a real button, not a tab.)
 
@@ -33,7 +33,8 @@ export function launcherPlacement({ pathname, isMobile, phonePage = isMobile }) 
   // pages under /feed (a call, a trader, a handle) keep the button.
   // /markets the same day: it sat on the price column.
   // /vaults the same day: it sat on the "All-time return" metric.
-  if ((isMobile || phonePage) && (p === "/feed" || p === "/markets" || p === "/vaults")) return "hidden";
+  // /proof (2026-12-26): it sat on the bottom-right Net P&L figure on strategy cards.
+  if ((isMobile || phonePage) && (p === "/feed" || p === "/markets" || p === "/vaults" || p === "/proof")) return "hidden";
   if (!isMobile) return "orb";
   if (p.startsWith("/token/")) return "hidden";
   return "tab";

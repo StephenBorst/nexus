@@ -25,7 +25,7 @@ type View = {
 };
 type Reply = { status: number | null; body: { error?: string; autopsy?: object } | null };
 
-const card: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, minWidth: 0 };
+const card: React.CSSProperties = { border: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", borderRadius: 10, background: "var(--nx-canvas)", minWidth: 0 };
 const kickerStyle: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 8 };
 
 function Block({ label, text, pad }: { label: string; text: string | null | undefined; pad: string }) {

@@ -282,7 +282,7 @@ export const useOrderlyConfig = () => {
   const feedMenu     = [{ name: "Feed",     href: "/feed"     }];
   const arenaMenu    = [{ name: "Arena",    href: "/arena"    }];
   const proofMenu    = [{ name: "Proof",    href: "/proof"    }];
-  const analyzeMenu  = [{ name: "Wallet X-Ray",  href: "/analyze"  }];
+  const analyzeMenu  = [{ name: "X-Ray",    href: "/analyze"  }];
   const tokenMenu    = [{ name: "Spot",     href: "/token"    }];
   // INTEL lives as a tab inside LAB — not in the top nav
 
@@ -292,8 +292,8 @@ const byHref = (href: string): SdkNavItem | undefined => translatedEnabledMenus.
 // Markets · Trade · Lab · X-Ray · Feed · Proof · Portfolio · More. On desktop, Trade lights up on
 // both /perp (/) and /token, and opens whichever desk this device picked first (useNav).
 // The utilities collapse under "More". Swap is retired from the nav (/swap → /token in the router).
-// Mobile keeps Spot and Wallet X-Ray in flatMenus / mobileMenus so the drawer groups (navGroups.mjs)
-// and Scaffold's mobile header lookup stay intact.
+// Mobile drawer omits Spot (Trade covers both) and matches desktop's "X-Ray" label; mobileMenus keeps
+// /token as a lookup-only entry so Scaffold's mobile header lookup stays intact.
 const marketsItem   = byHref("/markets");
 const tradeItem     = byHref("/");          // "Trading" → "Trade"
 const portfolioItem = byHref("/portfolio");
@@ -304,7 +304,7 @@ const portfolioItem = byHref("/portfolio");
 const moreChildren: SdkNavItem[] = [
   byHref("/vaults"),
   ...arenaMenu,
-  ...analyzeMenu,            // Wallet X-Ray — kept in mobile Menu drawer
+  ...analyzeMenu,            // X-Ray — kept in mobile Menu drawer
   byHref("/leaderboard"),
   byHref("/points"),
   byHref("/rewards"),
@@ -327,7 +327,6 @@ const primaryDesktopMenus: SdkNavItem[] = [
 const primaryMobileMenus: SdkNavItem[] = [
   marketsItem,
   tradeItem ? { ...tradeItem, name: "Trade" } : undefined,
-  ...tokenMenu,             // Spot (/token) — kept for mobile drawer grouping & initialMenu lookup
   ...labMenu,
   ...feedMenu,
   ...proofMenu,
@@ -343,11 +342,10 @@ const moreMenu: SdkNavItem[] = moreDesktopChildren.length
 const allMenuItems: SdkNavItem[] = [...primaryDesktopMenus, ...moreMenu];
 // Mobile drawer = fully flat: primary + More's children inline, no "More" wrapper.
 const flatMenus: SdkNavItem[] = [...primaryMobileMenus, ...moreChildren];
-// Lookup-only additions for the mobile header: /intel and /ops/revenue are not nav items
-// (Intel is a Lab tab, Ops is internal), but their Layouts set initialMenu to those hrefs,
-// so without a top-level match Scaffold gives them the back-chevron sub-page header.
-// The drawer still gets flatMenus, so neither appears in navigation.
-const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel" }, { name: "Ops", href: "/ops/revenue" }];
+// Lookup-only additions for the mobile header: /token (Spot), /intel, and /ops/revenue are not
+// drawer items, but their Layouts set initialMenu to those hrefs, so without a top-level match
+// Scaffold gives them the back-chevron sub-page header. The drawer still gets flatMenus.
+const mobileMenus: SdkNavItem[] = [...flatMenus, ...tokenMenu, { name: "Intel", href: "/intel" }, { name: "Ops", href: "/ops/revenue" }];
 
     const supportedBottomNavMenus = [
       "Trading",
