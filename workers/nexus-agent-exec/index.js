@@ -24,6 +24,8 @@ import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./deliste
 import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, stopCheckDue, stopStillThere, BACKSTOP_MULT, STOP_UNREAD_ALERT_MS } from "./backstop.mjs";
 import { saveTrade, alreadySaved, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
 import { outsideClose, ownExits, tradesPath, historyPath, dustOf, worstPrice, GONE_WAIT_MS, OUTSIDE, LIQUIDATED } from "./outsideClose.mjs";
+import { judgePrice, nearPrice, LOOK_AGAIN_MS } from "./priceCheck.mjs";
+import { marketRefusal as unfitMarket, bookOf, maxLeverage, accountOf, liquidationPrice, liquidationRefusal, ENTRY_SLIPPAGE } from "./entryQuality.mjs";
 import { budgetLeft, fitBudget, ladderAdds, budgetRefusal, budgetCutLine } from "./dailyBudget.mjs";
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
 import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
@@ -354,13 +356,54 @@ async function orderlyRequest(keyData, method, path, body = null) {
 // once per user. Stores the in-flight promise so concurrent users in a batch
 // dedupe onto the same request.
 function getMarkPrice(symbol, env, cache) {
-  if (!cache.has(symbol)) {
-    cache.set(symbol, (async () => {
-      const data = await orderlyPublicGet(`${ORDERLY_API}/v1/public/futures/${symbol}`);
-      return parseFloat(data.data.mark_price);
+  if (!cache.has(symbol)) cache.set(symbol, getMarketRow(symbol, cache).then((row) => parseFloat(row.mark_price)));
+  return cache.get(symbol);
+}
+
+// The whole public row behind that price (index, 24h volume): the same one request a tick. No row = throws, as the price does.
+function getMarketRow(symbol, cache, look = "row") {
+  const key = `${look}:${symbol}`;
+  if (!cache.has(key)) {
+    cache.set(key, (async () => {
+      const { data } = await orderlyPublicGet(`${ORDERLY_API}/v1/public/futures/${symbol}`);
+      if (!data) throw new TypeError(`no market data for ${symbol}`);
+      return data;
     })());
   }
-  return cache.get(symbol);
+  return cache.get(key);
+}
+
+// The price a LIVE position may be closed on (priceCheck.mjs, 2026-12-26): the public one, checked against the one Orderly gives
+// this very position (`own`, read a moment ago). Doubtful = both are read again; still doubtful = the last good price, so
+// nothing exits on a bad number while the time limit and the stop resting on Orderly carry on.
+async function livePrice(address, state, env, cache, keyData, own) {
+  const pos = state.current_position, now = Date.now();
+  const read = async (look) => { try { return parseFloat((await getMarketRow(pos.symbol, cache, look)).mark_price); } catch (e) { return { e }; } };
+  let mark = await read("row");
+  if (mark?.e) {
+    console.error(`[exec] ${address.slice(0, 10)} mark price fetch failed:`, mark.e.message);
+    pos.delist = nextDelist(pos.delist, !refusedRead(mark.e) && await marketDelisted(pos.symbol, cache), now);
+    if (delistConfirmed(pos.delist) && !pos.delist_said) {
+      pos.delist_said = now;
+      await liveAlert(address, env, `🚨 <b>Orderly has delisted ${coinOf(pos.symbol)} and the agent holds a ${pos.direction}</b>\nIts price is gone, so the agent's own stop and target can't work. Close it yourself on the Trade page, or press KILL.`);
+    }
+    mark = null;
+  } else delete pos.delist;
+  const seen = { last: pos.current_price, lastAt: pos.price_at, doubt: pos.price_doubt ?? null, now };
+  let r = judgePrice({ mark, own, ...seen });
+  if (r.look) {
+    await sleepMs(LOOK_AGAIN_MS);
+    mark = await read("again"); // one second look a market a tick, whoever asks
+    if (keyData) { try { own = parseFloat((await orderlyRequest(keyData, "GET", `/v1/position/${pos.symbol}`))?.data?.mark_price); } catch { own = null; } }
+    r = judgePrice({ mark: mark?.e ? null : mark, own, ...seen, again: true });
+  }
+  if (r.doubt) {
+    if (!pos.price_doubt) noteIncident(address, state, { kind: "price_doubt", symbol: pos.symbol, detail: `public ${mark?.e ? "unread" : mark}, own position ${own || "unread"}, last ${pos.current_price}` });
+    pos.price_doubt = r.doubt;
+  } else delete pos.price_doubt;
+  if (r.price === null) return pos.current_price;
+  pos.price_at = now;
+  return r.price;
 }
 
 // Is this market gone from Orderly right now (delisted.mjs)? Its own strict reads: orderlyPublicGet hands back the JSON of
@@ -1036,6 +1079,30 @@ async function noteSkip(address, state, env, by, reason) {
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
 }
 
+// A live entry held because of the market itself, not the agent. Written once an hour a reason (the numbers in it move every
+// minute). A direct order keeps waiting until it fits or expires, so its owner is told why it hasn't gone in.
+async function holdEntry(address, state, env, symbol, { by, why }, directive = null) {
+  console.log(`[exec] ${address.slice(0, 10)} live entry held on ${symbol} (${by}): ${why}`);
+  const p = state.last_skip, now = Date.now(), id = `${by}:${symbol}`;
+  if (p?.by === id && now - p.at < 3600_000) return;
+  state.last_skip = { by: id, reason: why, at: now, until: null };
+  await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  if (directive) await notifyTelegram(address, env, `⏳ <b>Your ${directive.direction === "SHORT" ? "short" : "long"} ${coinOf(symbol)} order is waiting</b>\nNot placed yet: ${why}. It is tried again every minute until it expires.`);
+}
+
+// A market with no price at entry. Delisted (both witnesses, delisted.mjs) = no live entry there, its owner and ops told once a
+// day, a direct order for it ended. Anything else = just not this minute.
+async function noPrice(address, state, env, cache, symbol, e, directive) {
+  if (refusedRead(e) || !(await marketDelisted(symbol, cache))) { await holdEntry(address, state, env, symbol, { by: "price_unread", why: `${coinOf(symbol)}’s price couldn’t be read` }, directive); return; }
+  const why = `Orderly has delisted ${coinOf(symbol)}`, now = Date.now(), told = state.delisted_told || {};
+  if (now - (told[symbol] || 0) >= 24 * 3600_000) {
+    state.delisted_told = { ...told, [symbol]: now };
+    await liveAlert(address, env, `⚠️ <b>${why}</b>\nThe agent opens nothing there. Take ${coinOf(symbol)} off its markets.`);
+  }
+  if (directive) await endDirectOrder(address, state, env, directive, why);
+  else await noteSkip(address, state, env, "delisted", why);
+}
+
 // A direct order is over and nothing filled. The agent stops (unless `resumeSignals`): it was switched on for that one trade.
 // State first: if the second write is lost the agent is already off, never on with nothing left to say why.
 async function endDirectOrder(address, state, env, directive, result) {
@@ -1224,14 +1291,16 @@ async function enterPosition(address, state, config, signal, env, cache) {
     console.error(`[exec] ${address.slice(0, 10)} fixed-risk sizing refused: ${riskRefusal}`);
     return;
   }
-  const effLeverage = (directive && directive.leverage > 0) ? directive.leverage : config.leverage;
+  let effLeverage = (directive && directive.leverage > 0) ? directive.leverage : config.leverage;
   let effCapital = (directive && directive.capitalPerTrade > 0) ? directive.capitalPerTrade : config.capitalPerTrade;
 
   const symbol = signal.symbol;
   const side = signal.direction === "SHORT" ? "SELL" : "BUY";
 
   // Fetch current mark price (shared per-symbol cache) + tick size
-  const markPrice = await getMarkPrice(symbol, env, cache);
+  let markPrice;
+  try { markPrice = await getMarkPrice(symbol, env, cache); }
+  catch (e) { if (paper) throw e; await noPrice(address, state, env, cache, symbol, e, directive); return; }
 
   // B — volatility-targeted sizing (opt-in). Scale capital inversely to recent
   // realized vol so risk-per-trade is steady across symbols/regimes. Gated on
@@ -1261,6 +1330,13 @@ async function enterPosition(address, state, config, signal, env, cache) {
   const baseMin = info.base_min || baseTick;
   const minNotional = info.min_notional || 0;
   const quoteTick = Number(info.quote_tick) > 0 ? Number(info.quote_tick) : null;
+  // LIVE: never more leverage than this market allows (entryQuality.mjs). Lowered = the same margin, a smaller trade.
+  let levLine = null;
+  if (!paper) {
+    const top = maxLeverage(info), open = info.status === undefined || info.status === "ACTIVE";
+    if (!top || !open) { await holdEntry(address, state, env, symbol, top ? { by: "market_closed", why: `${coinOf(symbol)} isn’t open for trading on Orderly` } : { by: "rules_unread", why: `${coinOf(symbol)}’s trading rules couldn’t be read` }, directive); return; }
+    if (effLeverage > top) { levLine = `Leverage lowered from ${effLeverage}× to ${top}×, the most ${coinOf(symbol)} allows.`; effLeverage = top; }
+  }
 
   // DCA mode reserves the rest of capitalPerTrade for safety orders, so the BASE
   // order is only a fraction of it (the ladder sums back to capitalPerTrade). DCA is
@@ -1445,6 +1521,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
     // the running blended position; TP is taken off avg_entry, not the base.
     ...(dca ? { dca: { ...dca, takeProfitPct: config.tpPercent }, filled_safety_orders: 0 } : {}),
     ...(cut ? { cut } : {}),
+    ...(levLine ? { lev_line: levLine } : {}),
+    ...(paper ? {} : { price_at: Date.now() }),
   };
   const note = {
     at: Date.now(), mark: markPrice, plan, signal: { symbol, direction: signal.direction, confidence: signal.confidence },
@@ -1474,11 +1552,24 @@ async function enterPosition(address, state, config, signal, env, cache) {
     return;
   }
 
-  await orderlyRequest(keyData, "POST", "/v1/client/leverage", { symbol, leverage: effLeverage });
+  // Is the market itself fit for this, right now? (entryQuality.mjs: a real price, traded enough, cheap to get in and out of, and a
+  // stop that comes before liquidation.) The last thing read before the order.
+  const usd = qty * markPrice, whole = usd + ladderAdds(cut?.capital ?? config.capitalPerTrade, dca, effLeverage), coin = coinOf(symbol);
+  const unfit = await marketUnfit(keyData, cache, { symbol, mark: markPrice, notional: usd, dayUsd: whole }) ?? liquidationRefusal({
+    coin, direction: plan.direction, mark: markPrice,
+    stop: backstopTrigger({ direction: plan.direction, entryPrice: markPrice, slPercent: stopPctOf(plan), quoteTick }),
+    liq: liquidationPrice({ direction: plan.direction, mark: markPrice, notional: whole, info, account: accountOf(await answer("/v1/positions")) }),
+  });
+  if (unfit) { await holdEntry(address, state, env, symbol, unfit, directive); return; }
+
+  // Orderly has to take the leverage first: its refusal used to be ignored, and the order went out on whatever was set before.
+  let lev = null;
+  try { lev = await orderlyRequest(keyData, "POST", "/v1/client/leverage", { symbol, leverage: effLeverage }); } catch { /* no answer = not set */ }
+  if (lev?.success !== true) { await holdEntry(address, state, env, symbol, { by: "leverage", why: `Orderly didn’t take ${effLeverage}× leverage on ${coin}${lev?.message ? ` (${String(lev.message).slice(0, 80)})` : ""}` }, directive); return; }
   const noteKey = `agent:entry:${address}`;
   const sent = await sendOrder({
     cid,
-    body: { symbol, order_type: "MARKET", side, order_quantity: qty, broker_id: "nexus_trading" },
+    body: { symbol, order_type: "MARKET", side, order_quantity: qty, slippage: ENTRY_SLIPPAGE, broker_id: "nexus_trading" },
     io: orderIo(keyData, symbol, {
       claim: claimOrder(env, cid),
       // Written before the order, so a tick that dies between the two leaves something to find it by (recoverEntry).
@@ -1500,6 +1591,14 @@ async function enterPosition(address, state, config, signal, env, cache) {
     await env.NEXUS_AGENT.delete(noteKey);
   }
   // "unknown" keeps the note: the next tick looks the order up before anything else.
+}
+
+// The market checks of entryQuality.mjs on live reads: the order book through the agent's own key, the public row this tick already has.
+async function marketUnfit(keyData, cache, { symbol, mark, notional, dayUsd }) {
+  let row = null, book = null;
+  try { row = await getMarketRow(symbol, cache); } catch { /* unread = refused */ }
+  try { book = bookOf(await orderlyRequest(keyData, "GET", `/v1/orderbook/${symbol}?max_level=100`), notional); } catch { /* unread = refused */ }
+  return unfitMarket({ coin: coinOf(symbol), mark, notional, dayUsd, row, book });
 }
 
 // An entry that filled (or a paper one): protect it first, then save and tell. Also the end of a recovered entry.
@@ -1543,7 +1642,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   if (PUBLISH_AGENT_FEED && (!paper || PUBLISH_PAPER_TO_FEED)) {
     try {
       // Feed card should reflect the levels/leverage actually used (directive overrides).
-      const feedConfig = directive ? { ...config, leverage: effLeverage, tpPercent: effTp, slPercent: effSl } : config;
+      const feedConfig = directive ? { ...config, leverage: effLeverage, tpPercent: effTp, slPercent: effSl } : pos.lev_line ? { ...config, leverage: effLeverage } : config;
       state.current_position.feed_id = await publishAgentEntry(address, env, { config: feedConfig, signal, markPrice, qty });
     } catch (e) {
       console.error(`[exec] ${address.slice(0, 10)} agent feed publish failed:`, e.message);
@@ -1558,7 +1657,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   const tkEnter = symbol.replace("PERP_", "").replace("_USDC", "");
   await notifyTelegram(address, env,
     `${paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
-    `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}`);
+    `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}${pos.lev_line ? `\n${pos.lev_line}` : ""}`);
 
   await fireCallback(address, config, env, "ENTRY", {
     symbol, direction: signal.direction, qty, price: markPrice, leverage: effLeverage, paper,
@@ -1811,6 +1910,7 @@ async function monitorPosition(address, state, config, env, cache) {
   // Paper positions have no exchange counterpart — skip reconciliation entirely.
   const keyData = pos.paper ? null : await tradingKeyOf(address, env);
   let liveKey = null; // the key, once the reconcile read worked (the backstop uses it below)
+  let ownMark = null; // Orderly's price on this very position, from the same read: the second opinion on the public one
   if (!pos.paper && !keyData) { await keyGone(address, state, env); return; }
   delete pos.key_gone;
   if (keyData) {
@@ -1836,6 +1936,7 @@ async function monitorPosition(address, state, config, env, cache) {
         if (await clearGone(address, state, config, env, cache, keyData, { open: liveQty > 1e-9 && !flipped })) return;
       }
       liveKey = keyData;
+      ownMark = parseFloat(posRes.data?.mark_price);
     } catch (e) {
       if (pos.gone) { console.error(`[exec] ${address.slice(0, 10)} ${pos.symbol} close not settled yet:`, e.message); return; }
       console.error(`[exec] ${address.slice(0, 10)} position reconcile failed, managing on cached data:`, e.message);
@@ -1859,23 +1960,24 @@ async function monitorPosition(address, state, config, env, cache) {
   // to the last known price so the SAFETY-NET exits still run — otherwise a price
   // hiccup strands the position open indefinitely past its max hold (the exit
   // checks live below getMarkPrice, so an unguarded throw here skips them).
+  // A LIVE position asks for more than one number before it exits on price (livePrice, priceCheck.mjs).
   let currentPrice;
-  try {
+  if (!pos.paper) currentPrice = await livePrice(address, state, env, cache, keyData, ownMark);
+  else try {
     currentPrice = await getMarkPrice(pos.symbol, env, cache);
     delete pos.delist; // Orderly still answers for this market
   } catch (e) {
     currentPrice = pos.current_price;
     console.error(`[exec] ${address.slice(0, 10)} mark price fetch failed, using cached ${currentPrice}:`, e.message);
-    // PAPER only: no price because Orderly DELISTED the market? A refused read (429, timeout, challenge page) is an
+    // No price because Orderly DELISTED the market? A refused read (429, timeout, challenge page) is an
     // OrderlyError and is never asked. Ten minutes of the exact delisted answer (delisted.mjs) closes the position at the
     // last mark read; anything else in between starts the count again.
-    if (pos.paper) {
-      pos.delist = nextDelist(pos.delist, !refusedRead(e) && await marketDelisted(pos.symbol, cache), Date.now());
-      if (delistConfirmed(pos.delist) && Number.isFinite(currentPrice) && currentPrice > 0) {
-        console.log(`[exec] ${address.slice(0, 10)} ${pos.symbol} is delisted on Orderly: closing the paper position at the last mark ${currentPrice}`);
-        await closePosition(address, state, config, env, "DELISTED", cache, currentPrice);
-        return;
-      }
+    // Paper only: a live position is told to its owner instead (livePrice).
+    pos.delist = nextDelist(pos.delist, !refusedRead(e) && await marketDelisted(pos.symbol, cache), Date.now());
+    if (delistConfirmed(pos.delist) && Number.isFinite(currentPrice) && currentPrice > 0) {
+      console.log(`[exec] ${address.slice(0, 10)} ${pos.symbol} is delisted on Orderly: closing the paper position at the last mark ${currentPrice}`);
+      await closePosition(address, state, config, env, "DELISTED", cache, currentPrice);
+      return;
     }
   }
 
@@ -1919,7 +2021,7 @@ async function monitorPosition(address, state, config, env, cache) {
       await closePosition(address, state, config, env, "TIMEOUT", cache, currentPrice); return;
     }
     const so = nextSafetyOrder(pos, currentPrice, pos.cut?.capital ?? config.capitalPerTrade, pos.dca);
-    if (so.shouldAdd) { await addSafetyOrder(address, state, config, env, so, currentPrice); return; }
+    if (so.shouldAdd) { await addSafetyOrder(address, state, config, env, so, currentPrice, cache); return; }
     pos.next_safety_price = so.trigger ?? pos.next_safety_price;
     // Final stop — only after the whole ladder is spent (averaging is done).
     if ((pos.filled_safety_orders || 0) >= maxSO && pos.slPercent && dcaPnl <= -pos.slPercent) {
@@ -2041,13 +2143,14 @@ async function orderNotFilled(address, state, env, r, what) {
 // this safety order's margin, blend it into avg_entry/total_qty, advance the ladder.
 // Not reduce-only — it ADDS to the position. The whole ladder is pre-budgeted within
 // capitalPerTrade so total exposure stays bounded.
-async function addSafetyOrder(address, state, config, env, so, price) {
+async function addSafetyOrder(address, state, config, env, so, price, cache) {
   const pos = state.current_position;
   if (!pos) return;
   const paper = !!pos.paper;
   const tick = pos.base_tick || 0.001;
   const snap = snapQty({
-    capitalPerTrade: so.soMargin, leverage: config.leverage,
+    // Live: the leverage the position was opened on (this market may allow less than the settings ask for).
+    capitalPerTrade: so.soMargin, leverage: paper ? config.leverage : Math.min(config.leverage, pos.leverage || config.leverage),
     markPrice: price, baseTick: tick, baseMin: pos.base_min || tick, minNotional: pos.min_notional || 0,
   });
   if (!snap.ok) {
@@ -2066,8 +2169,17 @@ async function addSafetyOrder(address, state, config, env, so, price) {
     if (keyRaw) {
       try {
         const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
+        // Adding to a position asks the same of the market as opening one. Not fit = not this minute, and every exit above ran
+        // first. The final stop only runs once the ladder is spent, so a refused order must not hold it up: past it = closed.
+        const unfit = await marketUnfit(keyData, cache, { symbol: pos.symbol, mark: price, notional: addQty * price, dayUsd: (pos.total_qty + addQty) * price });
+        if (unfit) {
+          if (Math.abs(price / stopEntryOf(pos) - 1) * 100 >= (stopPctOf(pos) ?? Infinity)) { await closePosition(address, state, config, env, "SL", cache, price); return; }
+          await holdEntry(address, state, env, pos.symbol, unfit);
+          await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+          return;
+        }
         const cid = await clientOrderId("add", address, pos.symbol, pos.opened_at, so.level, pos.order_try || 0);
-        const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side, order_quantity: addQty, broker_id: "nexus_trading" },
+        const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side, order_quantity: addQty, slippage: ENTRY_SLIPPAGE, broker_id: "nexus_trading" },
           io: orderIo(keyData, pos.symbol, { claim: claimOrder(env, cid) }) });
         if (!(r.qty > 0)) { await orderNotFilled(address, state, env, r, `DCA SO${so.level}`); return; }
         addQty = r.qty; // what Orderly executed, never what was asked for
@@ -2090,7 +2202,7 @@ async function addSafetyOrder(address, state, config, env, so, price) {
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}DCA SO${so.level} +${addQty} @ ${price} → avg ${pos.avg_entry.toFixed(4)} qty ${pos.total_qty}`);
   await fireCallback(address, config, env, "DCA_ADD", {
-    symbol: pos.symbol, direction: pos.direction, qty: addQty, price, leverage: config.leverage, paper,
+    symbol: pos.symbol, direction: pos.direction, qty: addQty, price, leverage: paper ? config.leverage : pos.leverage ?? config.leverage, paper,
   });
 }
 
@@ -2347,7 +2459,9 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     exitPrice = resolveExitPrice({ paper, decisionPrice, fetchedPrice: exitPrice });
   } else {
     try {
-      exitPrice = resolveExitPrice({ paper, decisionPrice, fetchedPrice: await getMarkPrice(pos.symbol, env, cache) });
+      const seen = await getMarkPrice(pos.symbol, env, cache);
+      // Live: a number far from the price this exit was decided on is the bad read, not the fill (priceCheck.mjs).
+      exitPrice = resolveExitPrice({ paper, decisionPrice, fetchedPrice: !paper && decisionPrice > 0 && !nearPrice(seen, decisionPrice) ? decisionPrice : seen });
     } catch { /* best-effort */ }
   }
 

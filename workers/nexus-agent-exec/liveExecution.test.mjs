@@ -19,14 +19,16 @@ async function loadWorker() {
 }
 const worker = await loadWorker();
 
-const MIN = 60_000, T0 = Date.UTC(2026, 11, 24, 12), ETH = "PERP_ETH_USDC", MARK = 2000;
+const MIN = 60_000, T0 = Date.UTC(2026, 11, 24, 12), ETH = "PERP_ETH_USDC", WLD = "PERP_WLD_USDC", MARK = 2000;
 const ADDR = "0x00000000000000000000000000000000000000aa";
 const r8 = (n) => parseFloat(n.toFixed(8));
 const TIMEOUT = Symbol("no answer"), LOST = Symbol("done, reply lost");
 
 /** Orderly, as far as exec can see it. `rule(kind, ctx)` returns a fault for a request, or nothing. */
 function orderly(rule = () => {}) {
-  const x = { pos: 0, avg: 0, orders: [], algos: [], trades: [], history: [], sent: [], stopPosts: 0, stopCancels: 0, nextId: 100, mark: MARK, fills: 0 };
+  const x = { pos: 0, avg: 0, orders: [], algos: [], trades: [], history: [], sent: [], stopPosts: 0, stopCancels: 0, nextId: 100, mark: MARK, fills: 0,
+    // The market as PR D's checks see it. `pub` = a public price that differs from the real one; `spread` in dollars; `depth` in ETH a level.
+    pub: null, row: {}, info: {}, spread: 0.2, depth: 500, collateral: 50_000, others: [], leverage: [], reads: [] };
   const ok = (data) => [200, { success: true, data }];
   const fill = (side, qty, price, order_id) => x.trades.unshift({ id: x.nextId++, symbol: ETH, side, order_id, executed_price: price, executed_quantity: qty, executed_timestamp: x.clock(), fee: 0, realized_pnl: 0 });
   // Closed by someone other than exec: Orderly's stop, its owner by hand, a liquidation. `shown: false` = no list has it yet.
@@ -50,9 +52,21 @@ function orderly(rule = () => {}) {
   x.apply = apply;
   x.handle = (method, path, q, body) => {
     const fault = (kind, ctx) => rule(kind, ctx, x);
-    if (path === `/v1/public/futures/${ETH}`) return ok({ mark_price: x.mark });
-    if (path === `/v1/public/info/${ETH}`) return ok({ base_tick: 0.001, base_min: 0.001, min_notional: 10, quote_tick: 0.01 });
-    if (path === "/v1/client/leverage") return ok({});
+    x.reads.push(path);
+    if (path === `/v1/public/futures/${ETH}`) {
+      const f = fault("public"); if (f) return f;
+      return ok({ mark_price: x.pub ?? x.mark, index_price: x.mark, "24h_amount": 5e6, ...x.row });
+    }
+    if (path === `/v1/public/futures/${WLD}`) return [200, { success: true }]; // delisted: Orderly's exact answer for one
+    if (path === "/v1/public/info") return ok({ rows: ["PERP_BTC_USDC", ETH, ...Array.from({ length: 60 }, (_, i) => `PERP_C${i}_USDC`)].map((symbol) => ({ symbol })) });
+    if (path === `/v1/public/info/${ETH}`) return ok({ base_tick: 0.001, base_min: 0.001, min_notional: 10, quote_tick: 0.01, base_imr: 0.01, base_mmr: 0.006, imr_factor: 1.724e-7, status: "ACTIVE", ...x.info });
+    if (path === "/v1/client/leverage") { const f = fault("leverage", body); if (f) return f; x.leverage.push(body.leverage); return ok({}); }
+    if (path === `/v1/orderbook/${ETH}`) {
+      const f = fault("book"); if (f) return f;
+      const side = (s) => Array.from({ length: 5 }, (_, i) => ({ price: x.mark + s * (x.spread / 2 + i * 0.1), quantity: x.depth }));
+      return ok({ asks: side(1), bids: side(-1) });
+    }
+    if (path === "/v1/positions") { const f = fault("account"); return f ?? ok({ total_collateral_value: x.collateral, rows: x.others }); }
     if (path.startsWith("/v1/position/")) { const f = fault("position"); return f ?? ok({ symbol: ETH, position_qty: x.pos, average_open_price: x.avg, mark_price: x.mark }); }
     if (path === "/v1/order" && method === "POST") {
       const exit = !!body.reduce_only;
@@ -894,17 +908,124 @@ test("KILL with no key stored: it says it couldn't close, keeps the record, and 
   assert.deepEqual(w.told.filter((t) => /couldn't close LONG ETH/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"]);
 });
 
+// ── 1j. Entry safety (Tier 1 PR D, 2026-12-26): one bad price closes nothing, a bad market opens nothing ──────────────────────
+const skip = (w) => w.state().last_skip;
+
+test("one bad price tick (half the real price) closes nothing; the position, its size and its stop are untouched", async () => {
+  for (const pub of [1000, 4000, 1900]) { // half, double, and just past the 4% stop
+    const w = world(); await tick(w, 2); w.x.pub = pub; await tick(w); w.x.pub = null; await tick(w, 3);
+    assert.equal(w.closes().length, 0, `public ${pub}`); assert.equal(w.x.pos, 1); assert.equal(w.ledger.length, 0); assert.equal(w.x.algos.length, 1);
+    assert.equal(w.state().current_position.price_doubt, undefined); assert.equal(w.state().current_position.current_price, MARK);
+    assert.equal(w.state().live_incidents.filter((i) => i.kind === "price_doubt").length, 1, "kept for the record");
+  }
+});
+
+test("a bad tick while Orderly's position read is down closes nothing either", async () => {
+  let down = false; const w = world({ rule: (k) => (down && k === "position" ? LIMITED : undefined) }); await tick(w, 2);
+  down = true; w.x.pub = 1000; await tick(w); w.x.pub = null; await tick(w); down = false; await tick(w, 2);
+  assert.equal(w.closes().length, 0); assert.equal(w.x.pos, 1);
+});
+
+test("a real crash still exits in the same minute, whatever its size", async () => {
+  for (const mark of [1900, 1600, 1000]) { const w = world(); await tick(w, 2); w.x.mark = mark; await tick(w); assert.equal(w.x.pos, 0, `crash to ${mark}`); assert.equal(w.ledger[0].reason, "SL"); }
+  const s = world({ signal: { direction: "SHORT" } }); await tick(s, 2); s.x.mark = 2600; await tick(s); assert.equal(s.x.pos, 0);
+});
+
+test("a real crash with one of the two prices missing or stuck exits within three minutes", async () => {
+  const stuck = world(); await tick(stuck, 2); stuck.x.mark = 1700; stuck.x.pub = MARK; await tick(stuck, 3); assert.equal(stuck.x.pos, 0, "the public price is stuck: our own position's decides");
+  let gone = false; const w = world({ rule: (k) => (gone && k === "public" ? LIMITED : undefined) }); await tick(w, 2); gone = true; w.x.mark = 1700; await tick(w, 2); assert.equal(w.x.pos, 0, "no public price at all");
+  let own = false; const v = world({ rule: (k) => (own && k === "position" ? LIMITED : undefined) }); await tick(v, 2); own = true; v.x.mark = 1700; await tick(v, 2); own = false; await tick(v, 1); assert.equal(v.x.pos, 0, "no position read");
+});
+
+test("the time limit and KILL don't wait for a price that is in doubt", async () => {
+  const w = world({ config: { maxHoldHours: 1 } }); await tick(w, 59); w.x.pub = 1000; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "TIMEOUT");
+  const k = world(); await tick(k, 2); k.x.pub = 1000; k.kv.set(`agent:kill:${ADDR}`, "1"); await tick(k); assert.equal(k.x.pos, 0); assert.equal(k.ledger[0].reason, "KILLED");
+});
+
+test("a price nobody else agrees with opens nothing, and the entry goes in once it is right", async () => {
+  for (const bad of [{ pub: 1000 }, { pub: 2050 }, { row: { index_price: 1000 } }, { row: { index_price: null } }]) {
+    const w = world(); Object.assign(w.x, bad); await tick(w); assert.equal(w.x.sent.length, 0, JSON.stringify(bad)); assert.match(skip(w).by, /^price_/);
+    Object.assign(w.x, { pub: null, row: {} }); await tick(w); assert.equal(w.x.pos, 1);
+  }
+});
+
+test("an unfit market opens nothing and says why: spread, thin book, no volume, closed, unread", async () => {
+  const cases = [
+    ["spread", { spread: 8 }, /apart/], ["depth", { depth: 0.1 }, /too thin/], ["volume", { row: { "24h_amount": 1362 } }, /only \$1,362 of ETH traded/],
+    ["volume", { row: { "24h_amount": 30_000 } }, /more than 5%/], ["volume_unread", { row: { "24h_amount": null } }, /couldn’t be read/],
+    ["market_closed", { info: { status: "SUSPENDED" } }, /isn’t open/], ["rules_unread", { info: { base_imr: undefined } }, /rules/],
+  ];
+  for (const [by, bad, why] of cases) { const w = world(); Object.assign(w.x, bad); await tick(w, 3); assert.equal(w.x.sent.length, 0, by); assert.equal(skip(w).by, `${by}:${ETH}`); assert.match(skip(w).reason, why); assert.equal(w.x.leverage.length, 0, "nothing touched on the account"); }
+  for (const [kind, by] of [["book", "book_unread"], ["account", "liq_unread"], ["public", "price_unread"]]) { const w = world({ rule: (k) => (k === kind ? LIMITED : undefined) }); await tick(w); assert.equal(w.x.sent.length, 0, kind); assert.equal(skip(w).by, `${by}:${ETH}`); }
+});
+
+test("live entries carry a slippage cap; exits carry none", async () => {
+  const w = world(); await tick(w); w.x.mark = 1900; await tick(w);
+  assert.equal(w.entries()[0].slippage, 0.005); assert.equal(w.closes().length, 1); assert.equal("slippage" in w.closes()[0], false);
+});
+
+test("Orderly refuses the leverage, or doesn't answer: no order", async () => {
+  for (const bad of [[400, { success: false, code: -1101, message: "leverage too high" }], TIMEOUT]) {
+    let on = true; const w = world({ rule: (k) => (on && k === "leverage" ? bad : undefined) }); await tick(w); assert.equal(w.x.sent.length, 0); assert.equal(skip(w).by, `leverage:${ETH}`);
+    on = false; await tick(w); assert.equal(w.x.pos, 1);
+  }
+});
+
+test("more leverage than the market allows: lowered, the trade smaller, and said", async () => {
+  const w = world({ config: { leverage: 5 } }); w.x.info = { base_imr: 0.5, base_mmr: 0.01 }; await tick(w);
+  assert.deepEqual(w.x.leverage, [2]); assert.equal(w.x.pos, 0.4, "$400 × 2 at 2,000"); assert.equal(w.state().current_position.leverage, 2);
+  assert.ok(w.told.some((t) => /Leverage lowered from 5× to 2×, the most ETH allows/.test(t.text)));
+});
+
+test("Orderly would liquidate before the stop: no trade; with room for it, the trade goes in", async () => {
+  const w = world(); w.x.collateral = 120; await tick(w); assert.equal(w.x.sent.length, 0); assert.equal(skip(w).by, `liquidation:${ETH}`); assert.match(skip(w).reason, /would liquidate this ETH long near \$1,?89/);
+  w.x.collateral = 400; await tick(w); assert.equal(w.x.pos, 1);
+  const busy = world(); busy.x.collateral = 400; busy.x.others = [{ symbol: "PERP_BTC_USDC", position_qty: -0.5, mark_price: 100_000, mmr: 0.006 }]; await tick(busy); assert.equal(skip(busy).by, `liquidation:${ETH}`, "the margin other trades hold counts");
+});
+
+test("a DCA safety order asks the same of the market, and never touches the exits", async () => {
+  const dca = { maxSafetyOrders: 2, safetyOrderStepPct: 2, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1 };
+  const w = world({ config: { dcaEnabled: true, dca } }); await tick(w, 2); const n = w.entries().length; w.x.spread = 10; w.x.mark = 1955; await tick(w, 2);
+  assert.equal(w.entries().length, n); assert.equal(skip(w).by, `spread:${ETH}`); w.x.spread = 0.2; await tick(w); assert.equal(w.entries().length, n + 1); assert.equal(w.entries()[0].slippage, 0.005);
+  w.x.spread = 10; w.x.mark = 2200; await tick(w); assert.equal(w.x.pos, 0, "its target still closes it");
+  const down = world({ config: { dcaEnabled: true, dca } }); await tick(down, 2); down.x.spread = 10;
+  for (const [mark, open] of [[1950, true], [1905, true], [1880, false]]) { down.x.mark = mark; await tick(down, 2); assert.equal(down.x.pos !== 0, open, `at ${mark}`); } // ladder 2% + 2%, then its 4% stop: ~5.9% down
+  assert.equal(down.ledger[0].reason, "SL", "a refused safety order never holds up the final stop");
+});
+
+test("a direct order in an unfit market waits, its owner told once, then goes in", async () => {
+  const w = world(); w.x.spread = 8;
+  w.kv.set(`agent:directive:${ADDR}`, JSON.stringify({ id: "d1", status: "ARMED", symbol: ETH, direction: "LONG", entryType: "MARKET", stopLoss: 1940, takeProfit1: 2100, validUntil: T0 + 600 * MIN, createdAt: T0 }));
+  await tick(w, 5); assert.equal(w.x.sent.length, 0); assert.equal(w.state().active, true); assert.equal(w.told.filter((t) => /order is waiting/.test(t.text)).length, 1);
+  w.x.spread = 0.2; await tick(w); assert.equal(w.x.pos, 1); assert.equal(JSON.parse(w.kv.get(`agent:directive:${ADDR}`)).status, "LIVE");
+});
+
+test("a delisted market: no live entry, owner + ops told once a day; an open live position there is said, never guessed closed", async () => {
+  const w = world({ config: { symbols: [ETH, WLD] }, signal: { symbol: WLD } }); await tick(w, 5);
+  assert.equal(w.x.sent.length, 0); assert.equal(skip(w).by, "delisted"); assert.deepEqual(w.told.map((t) => t.chat_id), ["owner", "ops"]); assert.match(w.told[0].text, /has delisted WLD/);
+  const open = world(); await tick(open);
+  const s = open.state(); s.current_position.symbol = WLD; open.kv.set(`agent:state:${ADDR}`, JSON.stringify(s)); open.x.algos[0].symbol = WLD; open.told.length = 0; await tick(open, 15);
+  assert.equal(open.x.pos, 1); assert.equal(open.ledger.length, 0); assert.deepEqual(open.told.filter((t) => /delisted WLD and the agent holds a LONG/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"]);
+});
+
+test("paper is untouched: no order book, account or second price is read, and it fills and exits on the public price as before", async () => {
+  const w = world({ config: { mode: "PAPER", leverage: 5 } }); Object.assign(w.x, { spread: 50, depth: 0.001, row: { "24h_amount": 0, index_price: 1 }, info: { base_imr: 0.5, status: "SUSPENDED" } }); await tick(w, 2);
+  const p = w.state().current_position; assert.equal(p.qty, 1); assert.equal(p.leverage, 5); for (const k of ["price_at", "price_doubt", "lev_line"]) assert.equal(k in p, false);
+  w.x.pub = 1000; await tick(w); assert.equal(w.state().paper_trades[0].exit_price, 1000); assert.deepEqual([...new Set(w.x.reads)], [`/v1/public/futures/${ETH}`, `/v1/public/info/${ETH}`]);
+});
+
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────
-test("250 seeded runs of mixed faults, some closed by hand: one order a signal, never flipped, all of it settles, every close counted once", async () => {
+test("300 seeded runs of mixed faults, some closed by hand: one order a signal, never flipped, all of it settles, every close counted once", async () => {
   const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let flattened = 0, recovered = 0, byHand = 0, checked = 0;
-  for (let seed = 1; seed <= 250; seed++) {
+  for (let seed = 1; seed <= 300; seed++) {
     const r = rng(seed); let calm = false, part = false;
     const p = 0.05 + r() * 0.35, noStops = seed % 4 === 0; // every fourth run: Orderly takes no stop at all
     const w = world({
       signal: { direction: r() < 0.5 ? "LONG" : "SHORT" },
       kvRule: (op, k) => (!calm && op === "put" && /agent:(state|entry):/.test(k) && r() < p / 4 ? new Error("KV 500") : undefined),
       rule: (k) => {
+        if (seed <= 250 && ["public", "book", "account", "leverage"].includes(k)) return undefined; // the last 50 runs lose the market reads too
         if (!calm && noStops && k === "stop") return REFUSED;
         if (calm || r() >= p) return undefined;
         const f = r();

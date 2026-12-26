@@ -10,7 +10,8 @@
 //   2. the full market list answers 2xx, is a real list, and doesn't carry the market.
 // for DELIST_CONFIRM_MS, at least DELIST_MIN_CHECKS checks, none further apart than DELIST_MAX_GAP_MS. ANY other answer (a
 // price, 429, 5xx, timeout, challenge page, error body, short list) starts the count again from zero.
-// PAPER only: a live position is settled by Orderly itself and cleared by the reconcile.
+// Only a PAPER position is closed by this. A live one is settled by Orderly itself: its owner and ops are told, and no live entry
+// opens in a market both witnesses call gone (2026-12-26, index.js livePrice / noPrice).
 import { OrderlyError } from "../nexus-lab-api/orderlyGet.mjs";
 
 export const DELIST_CONFIRM_MS = 10 * 60_000;

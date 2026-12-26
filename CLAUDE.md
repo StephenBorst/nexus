@@ -1870,6 +1870,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   order** (`dailyBudget.mjs`): loss at its own stop + 3 bps each way must fit in `maxDailyLossUsdc` + the day's P&L; too big = made smaller (`position.cut`, a DCA ladder whole), too small to
   place = `last_skip` `daily_budget`, and a direct order ends. It bounds the loss at the STOP, not a gap past it; the day's P&L itself is price only, no fees. (3) **One close, one row:** `logAgentTrade` asks the
   record for the closing order's id before it writes; `state.last_entry_cid` keeps an old entry note from being booked twice.
+- **Entry safety** (borst 2026-12-26, Tier 1 PR D; LIVE only, no paper record changed; tested on the deployed exec, `liveExecution.test.mjs` 1j). (1) **One bad price closes nothing**
+  (`nexus-agent-exec/priceCheck.mjs`): an exit on price needs Orderly's public price AND the price it gives our own position to agree; a jump over 5% is read twice; apart = no price exit, and on the
+  third minute our own position's price decides. A real crash both agree on still exits the same minute. The time limit, KILL and the resting stop never wait. (2) **Before every live order that adds**
+  (entry, DCA order; `entryQuality.mjs`, unread = no order): price near its index (3%) and its order book (1%), $10,000+ traded in 24h, the position ≤ 5% of that, spread ≤ 30 bps, the
+  size fits the book both ways within 30 bps, and a 0.5% `slippage` cap on the order. **An exit never carries a cap.** (3) Leverage above the market's own max is lowered and said; Orderly refusing it =
+  no order (the reply used to be ignored). (4) The stop resting on Orderly must sit within 90% of the way to liquidation (Orderly's formula, pinned to `bracketLiqEst`). (5) Delisted = no live entry, owner +
+  ops told. A held entry is kept once an hour as `last_skip` `by:SYMBOL`; a waiting direct order's owner is told. No whale rule: that would be a read of its own.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
   own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
   leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new
