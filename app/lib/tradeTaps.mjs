@@ -9,7 +9,6 @@
 //   · Half = half of what is still open, at market, reduce only. The targets left keep their shares of the rest.
 // House paper runs are never asked: exec doesn't read these keys for them. Pure; shared by exec, lab-api and the Lab.
 import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
-import { fmtPrice } from "./tradeLog.mjs";
 
 export const TAP_KINDS = Object.freeze(["breakeven", "half"]);
 export const TAP_TTL_MS = 10 * 60_000;
@@ -113,14 +112,15 @@ export function tapHint(pos, kind, exits) {
 /** What the server says once the ask is stored. */
 export const tapSent = (kind) => (kind === "breakeven" ? "Asked. The agent moves the stop on its next check, within a minute or two." : "Asked. The agent takes half off on its next check, within a minute or two.");
 
+const px = (v) => `$${parseFloat(Number(v).toPrecision(6)).toLocaleString("en-US", { maximumFractionDigits: 10 })}`;
 /** The result, for the card: { kind, at, ok, text }, newest first. */
 export function tapResults(pos) {
   return TAP_KINDS.flatMap((kind) => {
     const t = pos?.taps?.[kind];
     if (!t) return [];
     const text = kind === "breakeven"
-      ? t.ok ? `Stop moved to break-even after fees, ${fmtPrice(t.price)}.` : `Stop not moved. ${FAIL[t.why] ?? ""}`.trim()
-      : t.ok ? `Half is off at ${fmtPrice(t.price)}.` : `Half not taken off. ${FAIL[t.why] ?? ""}`.trim();
+      ? t.ok ? `Stop moved to break-even after fees, ${px(t.price)}.` : `Stop not moved. ${FAIL[t.why] ?? ""}`.trim()
+      : t.ok ? `Half is off at ${px(t.price)}.` : `Half not taken off. ${FAIL[t.why] ?? ""}`.trim();
     return [{ kind, at: Number(t.at), ok: !!t.ok, text }];
   }).sort((a, b) => b.at - a.at);
 }
