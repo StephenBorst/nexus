@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { readBlock, blockView, recordLine, statusWordOf, NOT_REGISTERED_LINE, BLOCK_UNREAD_LINE, MINE_UNREAD_LINE, LIVE_LINE, PAPER_ONLY_LINE, PAIRS_SHOWN } from "./readBlock.mjs";
 import { OWN_RUN_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
 
-const reg = (axis, over = {}) => ({ axis, status: "running", live: false, registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 }, ...over });
+const reg = (axis, over = {}) => ({ axis, status: "running", live: false, registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2, bets: { days: 40, pct: 71.2 } }, ...over });
 const READS = [reg("a_run"), reg("b_live", { live: true }), reg("c_stopped", { status: "stopped", live: true })];
 const GAP = {
   ok: true, read: "a_run", refWallet: "0xref", house: true, line: "Paired 3 of the read's own 4 trades · missed 1 · extra 0.",
@@ -23,8 +23,9 @@ test("the switches as served: running, live, stopped; a stopped read is never li
 });
 
 test("the record in plain numbers: no bar, no verdict, a missing number left out", () => {
-  assert.equal(view("a_run").line, "85 signals since Nov 8 · average +0.31R · beat 99% of random entries");
+  assert.equal(view("a_run").line, "85 signals since Nov 8 · average +0.31R · beat 71% of random tries over 40 separate bets", "the same number as /proof's column");
   assert.equal(recordLine(reg("x", { numbers: { events: 1, meanR: -0.5, beatsRandomPct: null } })), "1 signal since Nov 8 · average −0.50R");
+  assert.equal(recordLine(reg("x", { numbers: { events: 44, meanR: 0.51, beatsRandomPct: 100, bets: { days: 6, pct: null } } })), "44 signals since Nov 8 · average +0.51R · 6 separate bets, too few to compare with random");
   assert.equal(recordLine(reg("x", { numbers: { events: 0, meanR: 0, beatsRandomPct: null } })), "0 signals since Nov 8");
   assert.equal(recordLine(reg("x", { numbers: null })), "Its record is unread right now.");
 });

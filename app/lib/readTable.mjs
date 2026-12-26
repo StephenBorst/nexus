@@ -1,7 +1,8 @@
 // ── The /proof read table: every registered strategy, one row of raw numbers (open testing, borst 2026-12-23) ─────────
 // Pure, tested (readTable.test.mjs). A row is the paper bot's WHOLE record, finished by GET /signals/story (openBoard.mjs
 // boardRow): trades, win rate beside the rate it needed, net and drawdown in dollars ($100 risked a trade, after fees and
-// funding), since when. Beside it, one plain number from the scoreboard: the share of random entries its signals beat.
+// funding), since when. Beside it, one plain number from the scoreboard: the share of random tries its signals beat, with
+// signals that fired together kept together, and how many separate bets that rests on (separateBets.mjs).
 // Win rate, expectancy and the realized reward to risk lead a row (`heroStats`), worked out here from the served record.
 // `Running` / `Stopped` and `Live` are the registry's two hand-set switches (readPipeline.mjs). Nothing here grades.
 
@@ -10,6 +11,7 @@ import { sortBoard } from "./openBoardView.mjs";
 import { ownExitLine } from "./readExit.mjs";
 import { ownCoinsLine } from "./readCoins.mjs";
 import { trendCheckLine } from "./trendCheck.mjs";
+import { vsRandom, MIN_SEPARATE_BETS } from "./separateBets.mjs";
 
 export const TABLE_TITLE = "Every strategy, one row";
 export const TABLE_NOTE = "Paper trades since each one started, $100 risked per trade, after fees and funding. Losers stay up.";
@@ -21,7 +23,7 @@ export const COLUMNS = Object.freeze([
   Object.freeze({ key: "book", label: "After slippage", tip: "Net again, with what crossing Orderly’s real order book would have cost on both legs. Only trades opened since the books began being kept. Under it: the same trades as booked." }),
   Object.freeze({ key: "dd", label: "Drawdown", tip: "The deepest its running total fell from its own high." }),
   Object.freeze({ key: "closed", label: "Trades", tip: "Closed paper trades since it started." }),
-  Object.freeze({ key: "random", label: "Vs random", tip: "Share of 300 random entries its signals beat: same coins, same side, random hours. 50% is a coin toss." }),
+  Object.freeze({ key: "random", label: "Vs random", tip: `Share of random tries its signals beat. Each try moves all of them to another time together: same coins, same sides. 50% is a coin toss. Under it: separate bets. A day counts as one, however many coins it signalled. Under ${MIN_SEPARATE_BETS} is too few to say.` }),
   Object.freeze({ key: "days", label: "Running" , tip: "How long its paper record has been running." }),
 ]);
 
@@ -52,9 +54,9 @@ export function heroStats(r) {
   };
 }
 
-/** The card's last line: how many trades, vs random entries, for how long. An unread part is a dash. */
-export const footerLine = (closed, beat, days) =>
-  `${closed == null ? "— trades" : `${closed} ${closed === 1 ? "trade" : "trades"}`} · vs random ${beat == null ? "—" : `${Math.round(beat)}%`} · running ${days ?? "—"}`;
+/** The card's last line: how many trades, for how long. An unread part is a dash. */
+export const footerLine = (closed, days) =>
+  `${closed == null ? "— trades" : `${closed} ${closed === 1 ? "trade" : "trades"}`} · running ${days ?? "—"}`;
 
 /**
  * The table's rows: the story's board rows with the scoreboard's one number beside them.
@@ -66,18 +68,18 @@ export function readRows(story, sc) {
   if (!Array.isArray(story?.board?.rows)) return null;
   const nums = new Map((sc?.pipeline?.reads || []).map((r) => [r.axis, r.numbers || {}]));
   return story.board.rows.map((r) => {
-    const beat = num(nums.get(r.axis)?.beatsRandomPct);
+    const vs = vsRandom(nums.get(r.axis));
     const hero = heroStats(r);
     const stopped = r.status === "stopped", live = !stopped && r.live === true;
     return {
       ...r, hero, stopped, live, statusWord: stopped ? "Stopped" : "Running",
-      random: beat == null ? "—" : `${Math.round(beat)}%`,
-      footer: footerLine(r.closed, beat, r.days),
-      sort: { ...(r.sort || {}), random: beat, winPct: hero.winPct, exp: hero.expR },
+      random: vs.value, randomUnder: vs.under, randomLine: vs.short,
+      footer: footerLine(r.closed, r.days),
+      sort: { ...(r.sort || {}), random: vs.pct, winPct: hero.winPct, exp: hero.expR },
       notes: [
         ownCoinsLine(r.axis),
         ownExitLine(r.axis),
-        beat == null ? null : `Its signals beat ${Math.round(beat)}% of random entries on the same coins and side.`,
+        vs.line,
         sc?.trendGate ? trendCheckLine(sc.trendGate, r.axis) : null,
       ].filter(Boolean),
     };

@@ -5,9 +5,11 @@ import { recordShareText, recordShareHref } from "./recordShare.mjs";
 const NOW = Date.parse("2026-11-05T20:00:00Z");
 const H = 3600e3;
 
-test("people and engines on their own lines; a quiet week shows the last grade's age", () => {
+test("people and engines on their own lines; a week with no people leaves their line out", () => {
   const t = recordShareText({ ok: true, open: 0, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 2, gradedWeek: 10, last: null } }, NOW);
-  assert.equal(t, "The record · Nov 5.\n\nPeople: 0 open · last settled 63d ago.\nOur engines: 2 open · 10 settled this week.\n\nEvery call settled from public price. Losses stay up.");
+  assert.equal(t, "The record · Nov 5.\n\nOur engines: 2 open · 10 settled this week.\n\nEvery call settled from public price. Losses stay up.");
+  const busy = recordShareText({ ok: true, open: 1, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 2, gradedWeek: 10, last: null } }, NOW);
+  assert.match(busy, /\n\nPeople: 1 open · last settled 63d ago\.\nOur engines: 2 open/);
 });
 
 test("a live read prints its paper COUNT only; no money number leaves", () => {
@@ -39,15 +41,16 @@ test("the X link carries the text and the /proof url", () => {
 
 test("record card: people and engines as columns, a live read's paper count; unreadable = honest card", async () => {
   const { recordCard, recordCardVersion, recordShareLink } = await import("./recordShare.mjs");
-  const p = { ok: true, open: 0, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 1, gradedWeek: 10, last: null },
+  const p = { ok: true, open: 2, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 1, gradedWeek: 10, last: null },
     headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1 } }] };
   const c = recordCard(p, NOW);
   assert.equal(c.stamp, "Nov 5, 2026");
   assert.deepEqual(c.cols, [
-    { label: "PEOPLE", value: "0 open", sub: "last settled 63d ago" },
+    { label: "PEOPLE", value: "2 open", sub: "last settled 63d ago" },
     { label: "OUR ENGINES", value: "1 open", sub: "10 settled this week" },
   ]);
   assert.deepEqual(c.signal, { title: "Live now: Level reclaim", sub: "On paper: 1 closed trade." });
+  assert.deepEqual(recordCard({ ...p, open: 0 }, NOW).cols, [{ label: "OUR ENGINES", value: "1 open", sub: "10 settled this week" }], "no people this week = our engines alone, under their own name");
   assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null });
   assert.equal(recordCard({ ...p, headline: null }, NOW).signal, null, "an unread board claims nothing");
   // the version moves with the numbers and the day, not with the clock inside a day
