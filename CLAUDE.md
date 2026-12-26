@@ -2237,7 +2237,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Bracket Ticket after-fees line (borst 2026-12-20; `app/lib/bracketNetRR.mjs`, tested `bracketNetRR.test.mjs`):** a read-only
   row under Size: reward to risk before and after a round-trip taker fee, and a quiet note (in ink: this component is pinned ink-only, no amber) when the fees at the stop are
   25%+ of the stop distance ("Fees eat ~28% of your stop distance."). Pure math on the levels already shown; it feeds nothing
-  in `ready`, `button`, `plan` or the freshness gate. The rate is the connected account's own futures taker rate (`useAccountInfo().data.futures_taker_fee_rate`, bps; `accountTakerBps` in
+  in `ready`, `button`, `plan` or the freshness gate. The rate is the connected account's own taker rate on that market (bps; `accountTakerBps` in
   `bracketNetRR.mjs`), worded "At your X bps taker rate". Not connected, loading, missing or invalid, it falls back to `ASSUMED_TAKER_BPS`
   (paperCosts.mjs, 3 bps a side) and says "Estimate". A failed or missing read is never a 0 fee, and the rate never reaches `ready`,
   `button`, `plan` or the stale-source gate. Entry, stop and target all fill at market on Orderly, so all three legs take the
@@ -2883,6 +2883,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
   as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, not enabled and flat are four different lines, never "no positions".
+- **An account has two fee sets** (borst 2026-12-26, `app/lib/marketFees.mjs`, tested): crypto (`futures_*_fee_rate`) and RWA (`rwa_*_fee_rate`), both bps on `/v1/client/info`.
+  `marketFees(info, symbol, useRwaSymbolsInfoStore())` is the ONE place a rate is picked (Simple's ticket, position cards + Breakeven, the Bracket Ticket): RWA = the market is on Orderly's own
+  `/v1/public/rwa/info`, never a list of ours; no RWA rate = the crypto one; list unread = the higher of the two. No other app file may read those fields (test-pinned).
 - **Perps | Spot in the Trade tab** (borst 2026-12-24, `app/lib/tradeDesk.mjs`, `TradeDeskSwitch.tsx`, tested): the phone dock's Trade tab holds both
   desks and opens straight on the device's own pick ("Perps first" / "Spot first", `nx_trade_desk_v1`, set only by its button; switching desks never
   changes it). `/token` lights the Trade tab. The switch sits top right and adds NO row to Trade: on a phone Simple | Pro moved beside the candle

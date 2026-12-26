@@ -2,7 +2,7 @@
 // Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
-  useAccount, useAccountInfo, useCollateral, useHoldingStream, useLocalStorage, useMarginModeBySymbol, usePositions, useSymbolLeverageMap, useWsStatus,
+  useAccount, useAccountInfo, useCollateral, useHoldingStream, useLocalStorage, useMarginModeBySymbol, usePositions, useRwaSymbolsInfoStore, useSymbolLeverageMap, useWsStatus,
 } from "@orderly.network/hooks";
 import { useCanTrade } from "@orderly.network/react-app";
 import { MarginMode } from "@orderly.network/types";
@@ -72,6 +72,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const holdings = useHoldingStream();
   const positions = usePositions();
   const accountInfo = useAccountInfo().data;
+  const rwaMarkets = useRwaSymbolsInfoStore();
   const { marginMode, isLoading: modeLoading, error: modeError } = useMarginModeBySymbol(symbol, MarginMode.CROSS);
   const { getSymbolLeverage, isLoading: levLoading, error: levError } = useSymbolLeverageMap();
   const currentLeverage = getSymbolLeverage(symbol, MarginMode.CROSS) ?? null;
@@ -83,7 +84,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const t = simpleTicket({
     preview: !canTrade && !account.validating, tpPct: exits ? tpPct : null, slPct: exits ? slPct : null, armed: armed?.plan ?? null, free: balanceRead ? freeCollateral : null,
     symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
-    accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding,
+    accountInfo, rwaMarkets, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding,
     waiting: canTrade ? waitingFor({
       priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: balanceRead, positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
     }) : null,

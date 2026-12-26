@@ -14,6 +14,7 @@ import { account as orderly } from "@orderly.network/perp";
 import { bracketLiqEst, imrFactorOf } from "./bracketLiqEst.mjs";
 import { answered, entryFrom, errWords, orderIdFrom } from "./orderReply.mjs";
 import { fundingLine, FUNDING_UNREAD } from "./fundingLine.mjs";
+import { marketFees } from "./marketFees.mjs";
 import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
@@ -93,9 +94,9 @@ const marginRate = (notional, leverage, info, factor) => Math.max(1 / leverage, 
  * The most Orderly will let this side open now, in coins, at `leverage`. null = an input isn't read.
  * `positions` = every row Orderly keeps (a market with only resting orders has one too, at size 0: its margin is taken).
  */
-export function maxOrderQty({ side, symbol, mark, leverage, collateral, positions, accountInfo, infos }) {
+export function maxOrderQty({ side, symbol, mark, leverage, collateral, positions, accountInfo, infos, rwaMarkets }) {
   const info = infos?.[symbol], m = num(mark), lev = num(leverage), col = num(collateral);
-  const fee = num(accountInfo?.futures_taker_fee_rate);
+  const fee = marketFees(accountInfo, symbol, rwaMarkets).taker;
   if (!info || !(m > 0) || !(lev >= 1) || col == null || !Array.isArray(positions) || fee == null) return null;
   const cross = positions.filter((p) => p && p.margin_mode !== "ISOLATED");
   const here = cross.find((p) => p.symbol === symbol), others = cross.filter((p) => p.symbol !== symbol);
@@ -144,7 +145,7 @@ export function midPrice({ best, side, mark, tick, now }) {
  * `tpPct` / `slPct` = a tapped exit, which follows the price until the order is `armed`, then stays where it was armed.
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
- *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
+ *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any, rwaMarkets?: Record<string, unknown>|null,
  *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
@@ -164,7 +165,7 @@ export function simpleTicket(o) {
 
   const rows = preview ? [] : Array.isArray(o.positions) ? o.positions : null;
   const held = rows ? rows.filter((p) => p?.symbol === symbol && p.margin_mode !== "ISOLATED").reduce((a, p) => a + (num(p.position_qty) ?? 0), 0) : 0;
-  const maxQ = rows && !preview ? maxOrderQty({ side, symbol, mark, leverage, collateral: o.collateral, positions: rows, accountInfo, infos: o.infos }) : null;
+  const maxQ = rows && !preview ? maxOrderQty({ side, symbol, mark, leverage, collateral: o.collateral, positions: rows, accountInfo, infos: o.infos, rwaMarkets: o.rwaMarkets }) : null;
   const pct = num(o.pct);
   const typed = num(o.sizeText);
   const qty = pct != null ? (maxQ ? snap((maxQ * pct) / 100, step, Math.floor) : 0) : px > 0 && typed > 0 ? snap(typed / px, step, Math.floor) : 0;
@@ -176,8 +177,8 @@ export function simpleTicket(o) {
   const opening = (qty - closing) * (px ?? 0);
   const margin = leverage >= 1 && opening > 0 ? opening * marginRate(opening, leverage, info, factor) : 0;
 
-  const taker = num(accountInfo?.futures_taker_fee_rate);
-  const feeBps = limit && !crosses ? num(accountInfo?.futures_maker_fee_rate) : taker;
+  const { taker, maker } = marketFees(accountInfo, symbol, o.rwaMarkets);
+  const feeBps = limit && !crosses ? maker : taker;
   const exitAt = (away, text, held) => (num(away) == null ? snap(text, tick, Math.round) : num(held) ?? snap(fillPx * (1 + (dir * away) / 100), tick, Math.round)) || null;
   const tp = exitAt(o.tpPct, o.tpText, o.armed?.tp), sl = exitAt(o.slPct == null ? null : -o.slPct, o.slText, o.armed?.sl);
   // what it leaves once the fee in and the taker fee out are paid
