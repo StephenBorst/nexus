@@ -193,13 +193,16 @@ function AgentPanel() {
     } catch { /* ignore malformed draft */ }
   }, []);
 
+  // A direct order runs inside the agent's own leverage (the server refuses more), so the card shows and sends no more than that.
+  const directiveLeverage = (d: DirectiveDraft) => (d.leverage ? Math.min(d.leverage, config.leverage) : undefined);
+
   async function armDirective() {
     if (!walletAddress || !directiveDraft) return;
     setDirectiveBusy(true); setError(null);
     try {
       // Fold the entry-type choice into the directive: MARKET fills now; LIMIT waits
       // for the given trigger price (defaults to the thesis entry).
-      const dir: DirectiveDraft = { ...directiveDraft, entryType: directiveEntry };
+      const dir: DirectiveDraft = { ...directiveDraft, entryType: directiveEntry, leverage: directiveLeverage(directiveDraft) };
       if (directiveEntry === "LIMIT") dir.entryPrice = parseFloat(directiveLimitPrice) || directiveDraft.entryPrice;
       const payload: Record<string, unknown> = { directive: dir, mode: directiveMode };
       if (directiveMode === "AUTONOMOUS") payload.confirm = "GO LIVE";
@@ -236,7 +239,7 @@ function AgentPanel() {
       }, { fallback: "Could not cancel directive" }));
       if (!res.ok) { setError(res.line); return; }
       setActiveDirective(null);
-      setSuccess("Directive cancelled."); setTimeout(() => setSuccess(null), 3000);
+      setSuccess((res.data as { note?: string } | null)?.note || "Directive cancelled."); setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Cancel failed");
     } finally { setDirectiveBusy(false); }
@@ -1015,7 +1018,7 @@ function AgentPanel() {
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 18, color: "#fff", fontWeight: "bold" }}>{tk}</span>
               <span style={{ fontSize: 13, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
-              {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveDraft.leverage}x</span> : null}
+              {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveLeverage(directiveDraft)}x{directiveDraft.leverage > config.leverage ? " (your agent’s limit)" : ""}</span> : null}
               <span style={{ fontSize: 12, color: rr >= 2 ? "#ededf0" : "#fbbf24" }}>R:R 1:{rr.toFixed(2)}</span>
             </div>
             {/^0x[a-f0-9]{40}$/i.test(directiveDraft.source || "") && (
@@ -1108,7 +1111,7 @@ function AgentPanel() {
             <div style={agentLabelStyle}>
               {"// "}DIRECTIVE <span style={{ color: armed ? "#d4d4d8" : "#ededf0" }}>{armed ? "◷ ARMED" : "● LIVE"}</span>
               <span style={{ color: "#71717a" }}> — {armed
-                ? (activeDirective.entryType === "LIMIT" ? `waiting for ${num(activeDirective.entryPrice)}` : "waiting to fill (next tick ~1 min)")
+                ? (activeDirective.entryType === "LIMIT" ? `waiting for ${num(activeDirective.entryPrice)}` : "waiting to fill (next tick ~1 min)") + ". Nothing else opens while it waits"
                 : "position open, managed by the agent"}</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>

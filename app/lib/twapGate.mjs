@@ -7,6 +7,13 @@
 // Asked three times: lab-api before a TWAP starts, lab-api before an agent goes live, exec before every slice.
 // Pure. Tests: twapGate.test.mjs.
 
+// Closed for everyone (borst 2026-12-26): every TWAP trades real money, and its slices are still bare orders, so one that times
+// out can be sent twice. lab-api starts none and exec stops any still running. Opening it = processTwap sends through sendOrder
+// first (twapGate.test.mjs fails otherwise); the live-agent rule below still applies then.
+export const TWAP_OPEN = false;
+export const TWAP_CLOSED_LINE = "TWAP is switched off for now: we’re moving its orders onto the same checked path the agent uses. Nothing was placed.";
+export const TWAP_CLOSED_STOP_LINE = "Stopped: TWAP is switched off while we move its orders onto the agent’s checked path. Slices already filled remain your position.";
+
 export const TWAP_AGENT_LIVE_LINE = "Your live agent is on, and a TWAP can’t run beside it: its orders skip the agent’s safety checks. Switch the agent to paper or deactivate it, then start the TWAP. Nothing was placed.";
 export const TWAP_STOPPED_LINE = "Stopped: your live agent is on, and a TWAP can’t run beside it. Slices already filled remain your position.";
 export const TWAP_UNREAD_LINE = "Couldn’t check whether a live agent is running on this wallet. Nothing was placed: try again in a minute.";

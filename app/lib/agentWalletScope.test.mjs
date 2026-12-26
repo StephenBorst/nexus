@@ -12,7 +12,7 @@ import { CONNECT_LINE } from "./agentSig.mjs";
 const A = "0xAbCd000000000000000000000000000000000001";
 const B = "0xbbbb000000000000000000000000000000000002";
 const SOL = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
-const cfg = (over = {}) => ({ mode: "AUTONOMOUS", maxDailyLossUsdc: 20, maxTradesPerDay: 3, capitalPerTrade: 25, leverage: 2,
+const cfg = (over = {}) => ({ mode: "AUTONOMOUS", maxDailyLossUsdc: 20, maxTradesPerDay: 3, capitalPerTrade: 25, leverage: 2, slPercent: 2, maxHoldHours: 24,
   symbols: ["PERP_ETH_USDC"], dca: { levels: [1, 2] }, ...over });
 const both = (w) => ({ account: w, connected: w });
 

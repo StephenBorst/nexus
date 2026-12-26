@@ -23,7 +23,9 @@ import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./deliste
 import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, stopCheckDue, stopStillThere, BACKSTOP_MULT, STOP_UNREAD_ALERT_MS } from "./backstop.mjs";
 import { saveTrade, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
-import { twapBlocked, TWAP_STOPPED_LINE } from "../../app/lib/twapGate.mjs";
+import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
+import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
+import { marketApproved, marketRefusal, directOrderRefusal, directOrderState, directOrderEnd, orderEndedBefore } from "../../app/lib/agentEntryRules.mjs";
 import { sendOrder, clientOrderId, entryOrderId, entryBlock, filledPosition, trimQty, CLAIM_TTL_MS } from "./liveOrder.mjs";
 import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
@@ -35,7 +37,7 @@ import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFr
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
-import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveExpired, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
+import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const COOLDOWN_MS = 15 * 60 * 1000; // 15 min between trades
@@ -485,21 +487,23 @@ async function processTwap(address, env, cache) {
     await twapRemoveUser(address, env);
     return;
   }
+  const stop = async (by, line) => {
+    Object.assign(state, { status: "CANCELLED", endedAt: now, stoppedBy: by });
+    await env.NEXUS_AGENT.put(`twap:${address}`, JSON.stringify(state));
+    await twapRemoveUser(address, env);
+    const p = twapProgress(state);
+    console.warn(`[twap] ${address.slice(0, 10)} stopped at ${p.filled}/${p.total}: ${by}`);
+    await notifyTelegram(address, env, `⏹ <b>TWAP on ${coinOf(state.symbol)} stopped at ${p.filled} of ${p.total} slices</b>\n${line}`);
+  };
+  // Closed for everyone until these slices go through sendOrder (app/lib/twapGate.mjs): one started before that ends here.
+  if (!TWAP_OPEN) { await stop("closed", TWAP_CLOSED_STOP_LINE); return; }
   if (!due.length) return;
 
   // Never beside a live agent (app/lib/twapGate.mjs): these slices have no stop, no lock and no fill check. lab-api refuses
   // both ways round; this is the check that counts. Unread = no slice this tick.
   const blocked = await twapBlocked(env.NEXUS_AGENT, address);
   if (blocked === null) { console.error(`[twap] ${address.slice(0, 10)} couldn't check for a live agent: no slice this tick`); return; }
-  if (blocked) {
-    Object.assign(state, { status: "CANCELLED", endedAt: now, stoppedBy: "live_agent" });
-    await env.NEXUS_AGENT.put(`twap:${address}`, JSON.stringify(state));
-    await twapRemoveUser(address, env);
-    const p = twapProgress(state);
-    console.warn(`[twap] ${address.slice(0, 10)} stopped at ${p.filled}/${p.total}: a live agent is on`);
-    await notifyTelegram(address, env, `⏹ <b>TWAP on ${coinOf(state.symbol)} stopped at ${p.filled} of ${p.total} slices</b>\n${TWAP_STOPPED_LINE}`);
-    return;
-  }
+  if (blocked) { await stop("live_agent", TWAP_STOPPED_LINE); return; }
 
   // Decrypt the order-only key once for this tick's fires.
   const keyRaw = await env.NEXUS_AGENT.get(`twap:key:${address}`);
@@ -701,8 +705,9 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   }
 
   if (!state.active) return;
-  if (state.auto_pause) { // its owner switched it back on
+  if (state.auto_pause || state.direct_order) { // its owner switched it back on
     delete state.auto_pause;
+    delete state.direct_order;
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   }
 
@@ -761,18 +766,20 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   // sizing/levels via signal.directive (enterPosition reads them). Priority over the
   // brain, bypasses cooldown, retired on close. Only read when flat + no webhook, so
   // it adds no subrequest for holding users. See docs/directional-agent-spec.md.
-  let directiveSignal = null;
-  if (!whSignal && !state.current_position) {
+  // While one waits nothing else opens (app/lib/agentEntryRules.mjs, 2026-12-26: a waiting SHORT used to let the agent's own
+  // LONG through); one that ended unfilled stops the agent below, once the state is known to be flat.
+  let directiveSignal = null, waiting = null, ended = null;
+  if (!state.current_position) {
     const dirRaw = await env.NEXUS_AGENT.get(`agent:directive:${address}`);
     if (dirRaw) {
       let dir = null;
       try { dir = JSON.parse(dirRaw); } catch { /* ignore malformed */ }
-      if (dir && dir.status === "ARMED") {
-        if (directiveExpired(dir, now)) {
-          dir.status = "DONE"; dir.result = "expired";
-          await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify(dir), { expirationTtl: 3600 });
-          console.log(`[exec] ${address.slice(0, 10)} directive expired unfilled`);
+      const stand = directOrderState(dir, now);
+      if (stand) {
+        if (stand !== "waiting") {
+          ended = { directive: dir, result: stand };
         } else {
+          waiting = dir;
           // MARKET fills immediately; LIMIT (Phase 2) only inside the entry band.
           let fillOk = true;
           if ((dir.entryType || "MARKET") !== "MARKET") {
@@ -824,6 +831,13 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   if (config.mode === "AUTONOMOUS" && await adoptOrphanPosition(address, state, config, env, cache)) return;
   if (!entriesOk) return;
 
+  // A direct order that ended unfilled ends the agent's run with it, unless its owner asked for its strategy to carry on.
+  if (ended && orderEndedBefore(ended.directive, state.activated_at)) {
+    if (now - state.activated_at < PROPAGATE_MS) return; // the record may be a stale copy of an order replaced since: look again
+    ended = null;
+  }
+  if (ended) { await endDirectOrder(address, state, env, ended.directive, ended.result); return; }
+
   // Daily limits gate NEW entries only (tested in logic.mjs). They sit below the position monitor and
   // ghost adoption on purpose: until 2026-11-06 this check ran first, so the day's last allowed trade
   // (trades_today is bumped at entry) was never monitored again until the 24h reset: no SL, TP or
@@ -845,6 +859,14 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
 
   // Flat: make sure no published feed card is still stuck ACTIVE (zombie cleanup).
   if (PUBLISH_AGENT_FEED) await reconcileStaleFeed(address, env);
+
+  // Your waiting direct order comes first: a webhook, a copy or the strategy opens nothing beside it.
+  if (waiting && !directiveSignal) {
+    if (whSignal) await noteSkip(address, state, env, "direct_order", `your ${waiting.direction === "SHORT" ? "short" : "long"} ${coinOf(waiting.symbol)} order is still waiting, so the ${coinOf(whSignal.symbol)} webhook was skipped`);
+    return;
+  }
+  // The market list and the paper-only rule are asked of every agent but a house paper run, whose record is frozen.
+  const house = isHousePaper(address);
 
   // ── AUTOCOPY — mirror a followed leader's OPEN position ───
   // Trustless copy-trading: the follower opted into config.autocopy.leaders (via the
@@ -871,7 +893,11 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
       } catch { /* no recent call */ }
       return { wallet: lw, position, latestCall };
     }));
-    const pick = selectCopySignal(config, leaders, state.last_copy_key, now);
+    // Only trades in this agent's own markets are copied; one outside them is passed over for the next.
+    const ok = (x) => (x && marketApproved(config, x.symbol) ? x : null);
+    const pick = selectCopySignal(config, leaders.map((l) => ({ ...l, position: ok(l.position), latestCall: ok(l.latestCall) })), state.last_copy_key, now);
+    const outside = pick ? null : selectCopySignal(config, leaders, state.last_copy_key, now);
+    if (outside) await noteSkip(address, state, env, "market_list", marketRefusal(config, outside.symbol));
     if (pick) {
       copySignal = { symbol: pick.symbol, direction: pick.direction, confidence: 100, price: 0, funding: 0, timestamp: now, source: "COPY", leader: pick.leader, key: pick.key };
       state.last_copy_key = pick.key;             // persisted by enterPosition → mirror once
@@ -881,7 +907,7 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
 
   // ── NO POSITION — CHECK FOR SIGNAL ────────────────────
   // Prefer the user's own intent (webhook, directive, autocopy); otherwise the brain's.
-  let signal = whSignal || directiveSignal || copySignal;
+  let signal = directiveSignal || whSignal || copySignal;
   if (!signal) {
     const signalRaw = await env.NEXUS_AGENT.get(`agent:signal:${address}`);
     if (!signalRaw) return;
@@ -902,6 +928,19 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   if (!userAuthored && state.last_trade_time && now - state.last_trade_time < COOLDOWN_MS) return;
   // One entry per signal: the brain repeats a read until its next row lands (logic.mjs).
   if (!userAuthored && alreadyTradedSignal(state, signal)) return;
+
+  if (!house) {
+    // Whoever asked for it, only a market on the agent's list (agentEntryRules.mjs). lab-api refuses these first; this is the
+    // check that counts (the list may have changed since).
+    const off = marketRefusal(config, signal.symbol);
+    if (off) {
+      if (directiveSignal) await endDirectOrder(address, state, env, directiveSignal.directive, off);
+      else await noteSkip(address, state, env, "market_list", off);
+      return;
+    }
+    const paperOnly = userAuthored ? null : paperOnlyRefusal(config);
+    if (paperOnly) { await noteSkip(address, state, env, "paper_only", paperOnly); return; }
+  }
 
   // Mode check
   if (config.mode === "ASSISTED") {
@@ -950,6 +989,44 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
 
   // ── AUTONOMOUS MODE — EXECUTE ─────────────────────────
   await enterPosition(address, state, config, signal, env, cache);
+}
+
+// Why an entry was held back, kept for the Agent tab (state.last_skip). The same reason is written once an hour, not every tick.
+async function noteSkip(address, state, env, by, reason) {
+  console.log(`[exec] ${address.slice(0, 10)} entry held (${by}): ${reason}`);
+  const p = state.last_skip, now = Date.now();
+  if (p?.by === by && p.reason === reason && now - p.at < 3600_000) return;
+  state.last_skip = { by, reason, at: now, until: null };
+  await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+}
+
+// A direct order is over and nothing filled. The agent stops (unless `resumeSignals`): it was switched on for that one trade.
+// State first: if the second write is lost the agent is already off, never on with nothing left to say why.
+async function endDirectOrder(address, state, env, directive, result) {
+  const now = Date.now();
+  const end = directOrderEnd(directive, result, now);
+  if (!directive.resumeSignals) { state.active = false; state.direct_order = end; } // the Agent tab says why it is off
+  state.last_trade_time = now; // carrying on, its strategy still waits out the usual 15 minutes
+  await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify({ ...directive, status: "DONE", result, closedAt: now }), { expirationTtl: 3600 });
+  console.log(`[exec] ${address.slice(0, 10)} direct order over (${result})${directive.resumeSignals ? "" : " → agent off"}`);
+  await notifyTelegram(address, env, `⏹ <b>Direct order over</b>\n${end.line}`);
+}
+
+// The trade a direct order opened is over, however it closed: retire the order so it can never fill again, and switch the agent
+// off unless its owner asked for its strategy to carry on. The caller saves the state.
+async function retireFilledOrder(address, state, env, id, result) {
+  if (!id) return;
+  try {
+    const d = JSON.parse((await env.NEXUS_AGENT.get(`agent:directive:${address}`)) || "null");
+    if (!d || (d.id && d.id !== id)) return;
+    Object.assign(d, { status: "DONE", result, closedAt: Date.now() });
+    await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify(d), { expirationTtl: 24 * 3600 });
+    if (!d.resumeSignals) {
+      state.active = false;
+      console.log(`[exec] ${address.slice(0, 10)} directive done (${result}) → agent idle`);
+    }
+  } catch { /* best-effort — never block the close */ }
 }
 
 // ── The stop on Orderly (backstop.mjs): a reduce-only stop resting on the exchange, wider than exec's own, so a
@@ -1161,12 +1238,10 @@ async function enterPosition(address, state, config, signal, env, cache) {
   let directiveLv = null;
   if (directive) {
     directiveLv = directiveLevels(directive, markPrice);
-    if (directiveLv.error) {
-      directive.status = "DONE"; directive.result = `rejected: ${directiveLv.error}`;
-      await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify(directive), { expirationTtl: 3600 });
-      console.error(`[exec] ${address.slice(0, 10)} directive rejected at fill: ${directiveLv.error}`);
-      return;
-    }
+    // Inside the agent's own margin and leverage, its stop in the live range, measured at today's price (agentEntryRules.mjs).
+    const why = directiveLv.error ? "the price had already passed its stop or its target"
+      : directOrderRefusal({ directive, config, slPercent: directiveLv.slPercent, atFill: true });
+    if (why) { await endDirectOrder(address, state, env, directive, why); return; }
   }
 
   // Graded-exit levels are read BEFORE anything is placed (and before sizing: fixed-risk needs the stop): no H4 ATR → sit this one out, never a
@@ -1364,11 +1439,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
   if (sent.state === "none") { // finished with nothing executed: this signal has had its one order
     if (note.signalKey) state.last_signal_key = note.signalKey;
     state.last_trade_time = Date.now();
-    if (directive) {
-      directive.status = "DONE"; directive.result = "not filled";
-      await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify(directive), { expirationTtl: 3600 });
-    }
-    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); // also keeps last_copy_key
+    if (directive) await endDirectOrder(address, state, env, directive, "not filled");
+    else await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); // also keeps last_copy_key
     await env.NEXUS_AGENT.delete(noteKey);
   }
   // "unknown" keeps the note: the next tick looks the order up before anything else.
@@ -1438,7 +1510,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
 
 // An entry order an earlier tick sent and never finished (the worker died, KV or Orderly didn't answer): find out what it
 // became, by its id, and pick the position up with the plan it was opened on. Never sends anything.
-// "clear" = nothing left to settle · "opened" = picked up (and protected) · "wait" = not known yet, so nothing opens.
+// "clear" = nothing left to settle · "spent" = it filled and is over already · "opened" = picked up (and protected) · "wait" = not known yet, so nothing opens.
 async function recoverEntry(address, state, config, env, cache, { protect = true } = {}) {
   const key = `agent:entry:${address}`;
   const raw = await env.NEXUS_AGENT.get(key);
@@ -1477,11 +1549,12 @@ async function recoverEntry(address, state, config, env, cache, { protect = true
   if (Date.now() - note.at < PROPAGATE_MS) return "wait"; // the order or its position may still be on its way
   if (r.qty > 0) { // it filled and is already closed (its stop, or by hand): this signal is spent
     if (note.signalKey) state.last_signal_key = note.signalKey;
+    await retireFilledOrder(address, state, env, note.plan.directive_id, "closed on Orderly");
     state.last_trade_time = Date.now();
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   }
   await env.NEXUS_AGENT.delete(key);
-  return "clear";
+  return r.qty > 0 ? "spent" : "clear"; // spent: this tick may still hold the same direct order in memory, so it opens nothing
 }
 
 // The rest of a part-filled entry that wouldn't cancel at the time: cancel it now, and count anything it filled since.
@@ -1567,6 +1640,7 @@ async function clearGone(address, state, env, cache, keyData) {
     }
   }
   state.current_position = null;
+  await retireFilledOrder(address, state, env, pos.directive_id, "closed on Orderly"); // its one trade is over: the strategy doesn't take its place
   state.last_trade_time = Date.now(); // respect cooldown before any re-entry
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
 }
@@ -2186,20 +2260,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // directive means "make THIS trade" — so the agent goes idle afterward rather than
   // silently drifting into brain-signal trades the user never asked for. A user who
   // wants the signal bot to keep running sets resumeSignals on the directive.
-  if (pos.directive_id) {
-    try {
-      const dRaw = await env.NEXUS_AGENT.get(`agent:directive:${address}`);
-      if (dRaw) {
-        const d = JSON.parse(dRaw);
-        d.status = "DONE"; d.result = reason; d.closedAt = Date.now();
-        await env.NEXUS_AGENT.put(`agent:directive:${address}`, JSON.stringify(d), { expirationTtl: 24 * 3600 });
-        if (!d.resumeSignals) {
-          state.active = false;
-          console.log(`[exec] ${address.slice(0, 10)} directive done (${reason}) → agent idle`);
-        }
-      }
-    } catch { /* best-effort — never block the close */ }
-  }
+  await retireFilledOrder(address, state, env, pos.directive_id, reason);
 
   // Resolve the published feed thesis (if this trade was published on entry).
   // NOT gated by PUBLISH_AGENT_FEED: if an entry was published (has a feed_id),
