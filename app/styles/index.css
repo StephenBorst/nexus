@@ -21,10 +21,17 @@
     flex-shrink: 0 !important;
   }
   .oui-dialog-content,
-  .oui-sheet-content,
   .oui-wallet-connect-dialog-content {
     max-width: calc(100vw - 16px) !important;
     overflow-x: clip !important;
+  }
+  /* Orderly bottom/top sheets span edge-to-edge (left: 0; right: 0). Clamping them to calc(100vw - 16px)
+     left a 16px right-side gap on <=500px phones; keep side drawers (Menu, Connect) untouched. */
+  .oui-sheet-content {
+    overflow-x: clip !important;
+  }
+  .oui-sheet-content.oui-inset-x-0 {
+    max-width: 100% !important;
   }
   /* Primary wallet actions: 44px touch targets */
   .oui-wallet-connect-dialog-content button.oui-button-primary,
