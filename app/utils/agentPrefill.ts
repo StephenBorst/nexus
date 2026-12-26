@@ -97,7 +97,7 @@ export function thesisToAgentConfig(t: {
     if (t.stopLoss && t.stopLoss > 0) cfg.slPercent = Math.round((Math.abs(t.stopLoss - e) / e) * 10000) / 100;
   }
   // Carry the thesis's leverage as a starting point, clamped to the agent's band.
-  if (t.leverage && t.leverage > 0) cfg.leverage = Math.max(1, Math.min(50, Math.round(t.leverage)));
+  if (t.leverage && t.leverage > 0) cfg.leverage = Math.max(1, Math.min(20, Math.round(t.leverage)));
   return cfg;
 }
 

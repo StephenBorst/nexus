@@ -676,10 +676,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     "gone" (asked every tick, said once at 15 min). Stop placements keep 1.1 s apart: Orderly takes ONE `POST /v1/algo/order` a second.
   - **2 forced closes (`NO_STOP`) in 24h = the agent switches itself off**, once flat (`app/lib/autoPause.mjs`: `state.forced_closes`,
     `state.auto_pause`). Only its owner turns it on again; the count stays, so a third inside the day pauses it at once.
-  - **TWAP never beside a live agent** (`app/lib/twapGate.mjs`, until TWAP uses `sendOrder`): refused both ways round by lab-api, and exec
-    asks before every slice (a live agent = the TWAP is stopped; unread = no slice). An agent that is off never blocks one, even with a position
-    a kill gave up on (only a kill still pending does). A TWAP on a wallet with no live agent still runs
-    unguarded, and the live-entry pause doesn't stop it.
+  - **TWAP is closed for everyone** (`TWAP_OPEN` false, `app/lib/twapGate.mjs`, borst 2026-12-26) until its slices use `sendOrder`; a running one is stopped by exec. Once open again it is
+    still never beside a live agent: refused both ways round by lab-api, asked by exec before every slice (unread = no slice). An agent that is off never blocks one.
   - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`, and every
     reader puts it back (`restoreReason`, `app/lib/tradeReason.mjs`; `/agents/ledger` serves the stored word, its hash covers it); a row
     the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. DEACTIVATE keeps the wallet on
@@ -1839,6 +1837,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   stopped or unread, never with the stored config). `paper/reset` zeroes the
   day's counts only for a PAPER agent (`paperReset.mjs`): nothing else in lab-api may touch a running day. The old walletSig path has no such
   step (the Bankr skill still uses it): it closes when the skill moves.
+- **Which entries an agent may open** (borst 2026-12-26, Tier 1 PR A; rules `app/lib/agentEntryRules.mjs`, tested on the deployed exec in `liveExecution.test.mjs` 1f). House paper
+  runs skip every line of this (`isHousePaper`): their records are frozen. (1) **A waiting direct order holds everything else**: no strategy, webhook or copy entry. Ended unfilled
+  (expired / cancelled / refused / not filled) or closed on Orderly = the agent switches off, unless `resumeSignals`; `DELETE directive` marks it CANCELLED for exec, never deletes an armed
+  one. `state.activated_at` (stamped by all three ways on) = an older order never switches it off again. (2) **Only `config.symbols`, for every source**; an empty list = none, except a paper `EXTERNAL`
+  agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
+  Agent tab's own ranges (test-pinned). (5) **Basis fade is paper only** (`PAPER_ONLY_MODES`): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
+  closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
 - **Trades from chat** (borst 2026-12-26, steps 3A + 3B; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
   `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` (moving a stop = 3C). Stop + target go INSIDE the entry (one BRACKET, body pinned to
   Simple's), then the stop is read back over ~6 s; not there = what THIS trade added is closed, reduce-only (409 `closed_no_stop`); a close nobody confirmed = 502
@@ -2241,7 +2246,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Bracket Ticket after-fees line (borst 2026-12-20; `app/lib/bracketNetRR.mjs`, tested `bracketNetRR.test.mjs`):** a read-only
   row under Size: reward to risk before and after a round-trip taker fee, and a quiet note (in ink: this component is pinned ink-only, no amber) when the fees at the stop are
   25%+ of the stop distance ("Fees eat ~28% of your stop distance."). Pure math on the levels already shown; it feeds nothing
-  in `ready`, `button`, `plan` or the freshness gate. The rate is the connected account's own futures taker rate (`useAccountInfo().data.futures_taker_fee_rate`, bps; `accountTakerBps` in
+  in `ready`, `button`, `plan` or the freshness gate. The rate is the connected account's own taker rate on that market (bps; `accountTakerBps` in
   `bracketNetRR.mjs`), worded "At your X bps taker rate". Not connected, loading, missing or invalid, it falls back to `ASSUMED_TAKER_BPS`
   (paperCosts.mjs, 3 bps a side) and says "Estimate". A failed or missing read is never a 0 fee, and the rate never reaches `ready`,
   `button`, `plan` or the stale-source gate. Entry, stop and target all fill at market on Orderly, so all three legs take the
@@ -2887,6 +2892,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
   as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, not enabled and flat are four different lines, never "no positions".
+- **An account has two fee sets** (borst 2026-12-26, `app/lib/marketFees.mjs`, tested): crypto (`futures_*_fee_rate`) and RWA (`rwa_*_fee_rate`), both bps on `/v1/client/info`.
+  `marketFees(info, symbol, useRwaSymbolsInfoStore())` is the ONE place a rate is picked (Simple's ticket, position cards + Breakeven, the Bracket Ticket): RWA = the market is on Orderly's own
+  `/v1/public/rwa/info`, never a list of ours; no RWA rate = the crypto one; list unread = the higher of the two. No other app file may read those fields (test-pinned).
 - **Perps | Spot in the Trade tab** (borst 2026-12-24, `app/lib/tradeDesk.mjs`, `TradeDeskSwitch.tsx`, tested): the phone dock's Trade tab holds both
   desks and opens straight on the device's own pick ("Perps first" / "Spot first", `nx_trade_desk_v1`, set only by its button; switching desks never
   changes it). `/token` lights the Trade tab. The switch sits top right and adds NO row to Trade: on a phone Simple | Pro moved beside the candle

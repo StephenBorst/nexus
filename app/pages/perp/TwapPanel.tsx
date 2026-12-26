@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getWalletAddress, agentAuthed } from "@/pages/lab/agentKeys";
 import { keyMissing, TWAP_KEY_LINE } from "@/lib/agentSession.mjs";
-import { TWAP_STOPPED_LINE } from "@/lib/twapGate.mjs";
+import { TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_LINE, TWAP_CLOSED_STOP_LINE } from "@/lib/twapGate.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
@@ -25,7 +25,7 @@ type Side = "BUY" | "SELL";
 interface TwapSlice { seq: number; qty: number; notionalEst: number; offsetMs: number; done: boolean; skipped?: boolean; attempts?: number; orderId: string | null; error: string | null; firedAt?: number; filledNotional?: number }
 interface TwapState {
   status: "ACTIVE" | "COMPLETE" | "CANCELLED";
-  stoppedBy?: "live_agent";
+  stoppedBy?: "live_agent" | "closed";
   symbol: string; side: Side; leverage: number; totalNotional: number;
   startedAt: number; intervalMs: number; slices: TwapSlice[];
   progress: { total: number; filled: number; filledNotional: number; remaining: number; skipped?: number };
@@ -173,6 +173,9 @@ export function TwapPanel({ symbol }: { symbol: string }) {
                 </span>
               </div>
             </div>
+          ) : !TWAP_OPEN ? (
+            /* Closed on the server for everyone (twapGate.mjs): say so instead of offering a Start that is refused. */
+            <div style={{ color: C.text.fog, fontSize: 12, lineHeight: 1.5 }}>{twap?.stoppedBy === "closed" ? TWAP_CLOSED_STOP_LINE : TWAP_CLOSED_LINE}</div>
           ) : (
             /* ── Configure + launch ── */
             <div>

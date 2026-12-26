@@ -4,7 +4,7 @@
 // (`readAt`, the newest bar's time and Orderly's live-connection status) so a stale source turns the place button off
 // (bracketExec.mjs staleSources). Read-only: this hook places nothing and signs nothing (useBracketExec.ts does).
 import { useEffect, useState } from "react";
-import { useAccount, useAccountInfo, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
+import { useAccount, useAccountInfo, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useRwaSymbolsInfoStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS, TRADING_ENABLED } from "@/lib/bracketView.mjs";
 import { accountTakerBps } from "@/lib/bracketNetRR.mjs";
@@ -33,7 +33,7 @@ export type TicketReads = {
   account: { balance: boolean; positions: boolean; note: string | null; loading?: { balance: boolean; positions: boolean } };
   loading: { atr: boolean; rules: boolean; mark: boolean };
   stale: string[];
-  /** The account's futures taker rate in bps, null until it reads. Only the after-fees line uses it. */
+  /** The account's taker rate on this market in bps, null until it reads: the after-fees line and the liquidation estimate. */
   takerFeeBps: number | null;
   /** The liquidation estimate for a plan on THIS market, from this hook's own reads (no order book, no page state). */
   liqFor: (plan: { symbol: string; side: "LONG" | "SHORT" | null; qty: number }) => LiqEst;
@@ -106,10 +106,11 @@ export function useBracketTicket(symbol: string): TicketReads {
   const rates = useFundingRatesStore();
   const symbols = useSymbolsInfoStore();
   const accountInfo = useAccountInfo();
+  const rwaMarkets = useRwaSymbolsInfoStore();
   const takerFeeBps = accountTakerBps({
     connected: (state as { status?: number })?.status === TRADING_ENABLED,
     loading: accountInfo.isLoading,
-    info: accountInfo.data as { futures_taker_fee_rate?: unknown } | undefined,
+    info: accountInfo.data, symbol, rwaMarkets,
   }) as number | null;
 
   const account = accountReads({

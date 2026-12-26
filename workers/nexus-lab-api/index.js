@@ -109,8 +109,9 @@ import { runOpsDigest, sendOwner } from "./opsDigest.mjs";
 import { DIGEST_RUN_MINUTE } from "../../app/lib/opsDigest.mjs";
 import { readsWithClaims } from "../../app/lib/paperClaim.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, publicHalt } from "../../app/lib/liveHalt.mjs";
-import { capsRefusal, killRefusal, liveArmingRefusal, liveConfirmRefusal, twapRefusal as liveTwapRefusal } from "../../app/lib/liveArming.mjs";
-import { twapBlocked, twapRunning, TWAP_AGENT_LIVE_LINE, TWAP_UNREAD_LINE } from "../../app/lib/twapGate.mjs";
+import { capsRefusal, killRefusal, liveArmingRefusal, liveConfirmRefusal, paperOnlyRefusal, paperOnlyStoreRefusal, twapRefusal as liveTwapRefusal } from "../../app/lib/liveArming.mjs";
+import { directOrderRefusal, marketRefusal } from "../../app/lib/agentEntryRules.mjs";
+import { twapBlocked, twapRunning, TWAP_AGENT_LIVE_LINE, TWAP_UNREAD_LINE, TWAP_OPEN, TWAP_CLOSED_LINE } from "../../app/lib/twapGate.mjs";
 import { handlePush } from "./routes-push.mjs";
 import { handleThesisRegistration, indexRegistration, makeRpc } from "./routes-thesisreg.mjs";
 import { handleCallStatus } from "./routes-callstatus.mjs";
@@ -4804,6 +4805,14 @@ document.getElementById("btn").addEventListener("click",go);
           hint: "Wiring verified. Send {action: BUY|SELL|CLOSE, symbol, passphrase} to trade.",
         }, request);
       }
+      // Only this agent's own markets (agentEntryRules.mjs; exec asks again). CLOSE always goes through. An unread config = refused.
+      if (parsed.action !== "CLOSE") {
+        let cfg = null;
+        try { cfg = JSON.parse((await AGENT_KV.get(`agent:config:${meta.address}`)) || "null"); }
+        catch { return json({ error: "agent_unread", hint: "Couldn’t read this agent’s markets. Nothing was queued: send it again." }, request, 503); }
+        const why = cfg ? marketRefusal(cfg, parsed.symbol) : null;
+        if (why) return json({ error: "market_not_approved", hint: why }, request, 409);
+      }
       const intent = {
         action: parsed.action, direction: parsed.direction, symbol: parsed.symbol,
         sizeOverride: parsed.sizeOverride, timestamp: Date.now(), source: "WEBHOOK",
@@ -4845,6 +4854,8 @@ document.getElementById("btn").addEventListener("click",go);
       if (request.method === "POST" && parts[2] === "start") {
         let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
         { const denied = await twapRefusal(body); if (denied) return denied; }
+        // Closed for everyone until its slices are checked orders (app/lib/twapGate.mjs). Status and cancel stay open.
+        if (!TWAP_OPEN) return json({ error: "twap_closed", hint: TWAP_CLOSED_LINE }, request, 409);
         // One active TWAP per wallet (child orders net per symbol/account anyway).
         const existing = await TWAP_KV.get(`twap:${address}`);
         if (existing) { const s = JSON.parse(existing); if (s.status === "ACTIVE") return json({ error: "twap_active", hint: "A TWAP is already running for this wallet — cancel it first." }, request, 409); }
@@ -5221,6 +5232,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
+        { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // Going live (liveArming.mjs): real limits, your confirmation of exactly these limits, no kill still closing, live
@@ -5263,6 +5276,7 @@ document.getElementById("btn").addEventListener("click",go);
         const existingState = await AGENT_KV.get(`agent:state:${address}`);
         const state = existingState ? JSON.parse(existingState) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: Date.now(), started_at: Date.now(), current_position: null, last_signal: null };
         state.active = true;
+        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
         await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
         const usersRaw = await AGENT_KV.get("agent:users");
         const users = usersRaw ? JSON.parse(usersRaw) : [];
@@ -5290,6 +5304,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
+        { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // A live config always runs under real limits; changing them, or going live, needs your confirmation (liveArming.mjs).
@@ -5396,6 +5412,20 @@ document.getElementById("btn").addEventListener("click",go);
         if (!(Number(d.entryPrice) > 0)) return json({ error: "entryPrice required", hint: "Provide the entry price (MARKET: to validate stop/target sides; LIMIT: the fill trigger)." }, request, 400);
         const lv = directiveLevels({ ...d, direction }, Number(d.entryPrice));
         if (lv.error) return json({ error: "invalid_levels", hint: lv.error }, request, 400);
+        // Inside the agent's own markets, margin and leverage, its stop in the live range (agentEntryRules.mjs; exec asks again at
+        // the fill). No agent saved yet = this order's own size becomes the agent's below. An unread config is never "none".
+        let savedCfg;
+        try { savedCfg = JSON.parse((await AGENT_KV.get(`agent:config:${address}`)) || "null"); }
+        catch { return json({ error: "agent_unread", hint: "Couldn’t read your agent’s limits. Nothing was placed: try again in a minute." }, request, 503); }
+        { const why = directOrderRefusal({ directive: d, config: savedCfg, slPercent: lv.slPercent }); if (why) return json({ error: "order_outside_limits", hint: why }, request, 400); }
+        const orderCfg = { ...(savedCfg || { symbols: [symbol], leverage: Number(d.leverage) || 5, capitalPerTrade: Number(d.capitalPerTrade) || 30, tpPercent: 1.5, slPercent: 0.75, maxHoldHours: 4, maxTradesPerDay: 4, maxDailyLossUsdc: 5, fundingThreshold: 0.01, signalMode: "FUNDING_ONLY" }), mode };
+        if (mode === "AUTONOMOUS") {
+          const caps = capsRefusal(orderCfg);
+          if (caps) return json({ error: "caps_invalid", hint: caps }, request, 400);
+          // The order itself isn't the strategy's trade; carrying on with that strategy live afterwards would be.
+          const why = d.resumeSignals ? paperOnlyRefusal(orderCfg) : null;
+          if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409);
+        }
 
         // One active directive per wallet.
         const existingRaw = await AGENT_KV.get(`agent:directive:${address}`);
@@ -5426,10 +5456,7 @@ document.getElementById("btn").addEventListener("click",go);
         }
 
         // Ensure a config exists + set the execution mode so the exec dispatches it.
-        const cfgRaw = await AGENT_KV.get(`agent:config:${address}`);
-        const baseCfg = cfgRaw ? JSON.parse(cfgRaw) : { symbols: [symbol], leverage: 5, capitalPerTrade: 30, tpPercent: 1.5, slPercent: 0.75, maxHoldHours: 4, maxTradesPerDay: 4, maxDailyLossUsdc: 5, fundingThreshold: 0.01, signalMode: "FUNDING_ONLY" };
-        baseCfg.mode = mode;
-        await AGENT_KV.put(`agent:config:${address}`, JSON.stringify(baseCfg));
+        await AGENT_KV.put(`agent:config:${address}`, JSON.stringify(orderCfg));
 
         // Build + store the ARMED directive.
         const now = Date.now();
@@ -5455,6 +5482,7 @@ document.getElementById("btn").addEventListener("click",go);
         const stRaw = await AGENT_KV.get(`agent:state:${address}`);
         const state = stRaw ? JSON.parse(stRaw) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: now, started_at: now, current_position: null, last_signal: null };
         state.active = true;
+        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
         await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
         const usersRaw2 = await AGENT_KV.get("agent:users");
         const users2 = usersRaw2 ? JSON.parse(usersRaw2) : [];
@@ -5476,8 +5504,11 @@ document.getElementById("btn").addEventListener("click",go);
         if (!raw) return json({ ok: true, cancelled: false }, request);
         let ex = null; try { ex = JSON.parse(raw); } catch { /* ignore */ }
         if (ex && ex.status === "LIVE") return json({ error: "directive_live", hint: "This directive already has an open position — use /agent/:address/kill to close it." }, request, 409);
-        await AGENT_KV.delete(`agent:directive:${address}`);
-        return json({ ok: true, cancelled: true }, request);
+        // Marked, not deleted: exec ends it (the agent stops, or carries on with `resumeSignals`). Deleting it left the agent on,
+        // trading its own strategy in place of the order (2026-12-26).
+        if (ex?.status === "ARMED") await AGENT_KV.put(`agent:directive:${address}`, JSON.stringify({ ...ex, status: "CANCELLED", cancelledAt: Date.now() }), { expirationTtl: 3600 });
+        else await AGENT_KV.delete(`agent:directive:${address}`);
+        return json({ ok: true, cancelled: true, note: ex?.resumeSignals ? "Order cancelled. The agent carries on with its strategy." : "Order cancelled. The agent switches off within about a minute." }, request);
       }
 
       // ── POST /agent/:address/bankr/activate — deploy the agent from a Bankr chat ──
@@ -5520,6 +5551,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
+        { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // Live from chat runs under the same limits check as the Lab (liveArming.mjs; caps, no pending kill, live open).
@@ -5557,6 +5590,7 @@ document.getElementById("btn").addEventListener("click",go);
         const existingState = await AGENT_KV.get(`agent:state:${address}`);
         const state = existingState ? JSON.parse(existingState) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: Date.now(), started_at: Date.now(), current_position: null, last_signal: null };
         state.active = true;
+        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
         await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
         const usersRaw = await AGENT_KV.get("agent:users");
         const users = usersRaw ? JSON.parse(usersRaw) : [];
@@ -5586,8 +5620,11 @@ document.getElementById("btn").addEventListener("click",go);
         if (!configRaw) return json({ error: "no_agent", hint: "Activate the agent first via /agent/:address/bankr/activate." }, request, 400);
         const config = JSON.parse(configRaw);
         // Live runs under real limits only (liveArming.mjs): a stored config without them stays where it is.
-        if (mode !== "PAPER") { const why = capsRefusal(config); if (why) return json({ error: "caps_invalid", hint: why }, request, 400); }
-        if (mode === "AUTONOMOUS") { const why = liveArmingRefusal(config, await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        // Stepping a live agent down to ASSISTED is always allowed: it opens nothing, and it is the way to pause one.
+        const stepsDown = mode === "ASSISTED" && config.mode === "AUTONOMOUS";
+        if (mode !== "PAPER" && !stepsDown) { const why = capsRefusal(config); if (why) return json({ error: "caps_invalid", hint: why }, request, 400); }
+        if (mode === "AUTONOMOUS") { const why = liveArmingRefusal({ ...config, mode }, await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        { const why = paperOnlyStoreRefusal(config, { ...config, mode }); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The one-wallet live lift (app/lib/liveLift.mjs, build #3, disarmed: the var is empty in wrangler.toml).
         { const cfgL = { ...config, mode }; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
