@@ -363,7 +363,6 @@ export function EmptyState({ message, unlock, onAction, actionLabel, framed = fa
   return (
     <div className={framed ? "nx-obsidian" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
       {framed && <span aria-hidden className="nx-sheen-panel" style={EMPTY_SHEEN} />}
-      <div style={{ fontSize: 20, marginBottom: 8 }}>&#9632;</div>
       {message}
       {unlock && (
         <div style={{ marginTop: 10, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>

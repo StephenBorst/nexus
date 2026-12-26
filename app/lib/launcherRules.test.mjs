@@ -30,7 +30,7 @@ test("phone hides the launcher on an open Spot token", () => {
 });
 
 test("phone gets the launcher button on every other page", () => {
-  for (const pathname of ["/feed/trader/0x1", "/feed/x/abc", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/"]) {
+  for (const pathname of ["/feed/trader/0x1", "/feed/x/abc", "/proof/graveyard", "/intel", "/arena", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }
 });
@@ -106,6 +106,14 @@ test("/vaults has no floating launcher on a phone or a tablet: it covered the Al
 
 test("/proof has no floating launcher on a phone or a tablet: it covered the bottom-right Net P&L (2026-12-26)", () => {
   for (const pathname of ["/proof", "/proof/", "/PROOF"]) {
+    assert.equal(launcherPlacement({ pathname, isMobile: true }), "hidden", pathname);
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "hidden", `${pathname} tablet`);
+    assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", `${pathname} desktop keeps it`);
+  }
+});
+
+test("/portfolio has no floating launcher on a phone or a tablet: it covered the monthly P&L calendar (2026-12-26)", () => {
+  for (const pathname of ["/portfolio", "/portfolio/", "/PORTFOLIO"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "hidden", pathname);
     assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "hidden", `${pathname} tablet`);
     assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", `${pathname} desktop keeps it`);
