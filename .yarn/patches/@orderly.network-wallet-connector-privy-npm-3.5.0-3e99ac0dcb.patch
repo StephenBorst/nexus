@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 3da1263..57de02e 100644
+index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..b7a386140c0aa1c64a989afc8273229d88cd527a 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -861,6 +861,29 @@ function usePrivyWallet() {
@@ -60,6 +60,38 @@ index 3da1263..57de02e 100644
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
+@@ -1743,19 +1769,19 @@ var StepItem = (props) => {
+     }
+   );
+ };
+-var OrderlyOSS = "https://oss.orderly.network";
+-var PrivyConnectorImagePath = `${OrderlyOSS}/static/sdk/privy`;
++var OrderlyOSS = "";
++var PrivyConnectorImagePath = `${OrderlyOSS}/connect/privy`;
+ var WALLET_ICONS = {
+-  metamask: "https://oss.orderly.network/static/sdk/evm_wallets/metamask.png",
+-  walletconnect: "https://oss.orderly.network/static/sdk/evm_wallets/walletConnect.png",
+-  binance: "https://oss.orderly.network/static/sdk/evm_wallets/binance.png",
+-  ledger: "https://oss.orderly.network/static/sdk/evm_wallets/ledger.png",
+-  coinbase: "https://oss.orderly.network/static/sdk/evm_wallets/coinbase.png",
+-  magic: "https://oss.orderly.network/static/sdk/evm_wallets/magic.png",
+-  trezor: "https://oss.orderly.network/static/sdk/evm_wallets/trezor.png",
+-  exodus: "https://oss.orderly.network/static/sdk/evm_wallets/exodus.png",
+-  frame: "https://oss.orderly.network/static/sdk/evm_wallets/frame.png",
+-  rabby: "https://oss.orderly.network/static/sdk/evm_wallets/rabby.png"
++  metamask: "/connect/evm_wallets/metamask.png",
++  walletconnect: "/connect/evm_wallets/walletConnect.png",
++  binance: "/connect/evm_wallets/binance.png",
++  ledger: "/connect/evm_wallets/ledger.png",
++  coinbase: "/connect/evm_wallets/coinbase.png",
++  magic: "/connect/evm_wallets/magic.png",
++  trezor: "/connect/evm_wallets/trezor.png",
++  exodus: "/connect/evm_wallets/exodus.png",
++  frame: "/connect/evm_wallets/frame.png",
++  rabby: "/connect/evm_wallets/rabby.png"
+ };
+ var getWalletIcon = (type) => {
+   return WALLET_ICONS[type.toLowerCase()];
 @@ -1934,7 +1960,7 @@ function useWallet2() {
              walletType: "SOL" /* SOL */,
              message: getWalletConnectErrorMessage(
@@ -69,6 +101,91 @@ index 3da1263..57de02e 100644
              )
            });
          });
+@@ -2391,7 +2417,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsxRuntime.jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/email.svg",
++              src: "/connect/privy/email.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2410,7 +2436,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsxRuntime.jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/google.svg",
++              src: "/connect/privy/google.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2429,7 +2455,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsxRuntime.jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/twitter.svg",
++              src: "/connect/privy/twitter.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2479,8 +2505,8 @@ var PrivyConnectAreaMobile = ({
+   const { connectorWalletType, privyConfig } = useWalletConnectorPrivy();
+   const loginMethods = privyConfig.loginMethods;
+   return /* @__PURE__ */ jsxRuntime.jsxs(ui.Flex, { direction: "column", className: "oui-w-full", children: [
+-    /* @__PURE__ */ jsxRuntime.jsx(ui.Grid, { cols: 2, rows: 2, className: "oui-w-full", gap: 2, children: /* @__PURE__ */ jsxRuntime.jsx(RenderLoginMethodsDom, { connect, loginMethods }) }),
+-    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-mt-4 oui-h-px oui-w-full oui-bg-line md:oui-mt-5" })
++    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-mb-4 oui-h-px oui-w-full oui-bg-line md:oui-mb-5" }),
++    /* @__PURE__ */ jsxRuntime.jsx(ui.Grid, { cols: 2, rows: 2, className: "oui-w-full", gap: 2, children: /* @__PURE__ */ jsxRuntime.jsx(RenderLoginMethodsDom, { connect, loginMethods }) })
+   ] });
+ };
+ var PrivyConnectAreaDesktop = ({
+@@ -2490,8 +2516,8 @@ var PrivyConnectAreaDesktop = ({
+   const { connectorWalletType, privyConfig } = useWalletConnectorPrivy();
+   const loginMethods = privyConfig.loginMethods;
+   return /* @__PURE__ */ jsxRuntime.jsxs(ui.Flex, { direction: "column", itemAlign: "start", className: "oui-w-full", children: [
+-    /* @__PURE__ */ jsxRuntime.jsx(ui.Grid, { cols: 1, gap: 2, className: "oui-w-full", children: /* @__PURE__ */ jsxRuntime.jsx(RenderLoginMethodsDom, { connect, loginMethods }) }),
+-    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-mt-4 oui-h-px oui-w-full oui-bg-line md:oui-mt-5" })
++    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "oui-mb-4 oui-h-px oui-w-full oui-bg-line md:oui-mb-5" }),
++    /* @__PURE__ */ jsxRuntime.jsx(ui.Grid, { cols: 1, gap: 2, className: "oui-w-full", children: /* @__PURE__ */ jsxRuntime.jsx(RenderLoginMethodsDom, { connect, loginMethods }) })
+   ] });
+ };
+ function PrivyConnectArea({
+@@ -2512,7 +2538,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsxRuntime.jsx(
+       "img",
+       {
+-        src: `https://oss.orderly.network/static/sdk/privy/email${black ? "-black" : ""}.svg`,
++        src: `/connect/privy/email${black ? "-black" : ""}.svg`,
+         width: size
+       }
+     );
+@@ -2521,7 +2547,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsxRuntime.jsx(
+       "img",
+       {
+-        src: "https://oss.orderly.network/static/sdk/privy/google.svg",
++        src: "/connect/privy/google.svg",
+         width: size
+       }
+     );
+@@ -2530,7 +2556,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsxRuntime.jsx(
+       "img",
+       {
+-        src: `https://oss.orderly.network/static/sdk/privy/twitter${black ? "-black" : ""}.svg`,
++        src: `/connect/privy/twitter${black ? "-black" : ""}.svg`,
+         width: size
+       }
+     );
+@@ -2557,7 +2583,7 @@ function RenderPrivyTypeIcon({
+   return /* @__PURE__ */ jsxRuntime.jsx(
+     "img",
+     {
+-      src: `https://oss.orderly.network/static/sdk/privy/email${black ? "-black" : ""}.svg`,
++      src: `/connect/privy/email${black ? "-black" : ""}.svg`,
+       width: size
+     }
+   );
 @@ -2653,10 +2679,10 @@ function SOLConnectArea({
            " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
            isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
@@ -82,6 +199,62 @@ index 3da1263..57de02e 100644
          ]
        },
        key
+@@ -2806,8 +2832,8 @@ function RenderConnector() {
+     }
+   };
+   return /* @__PURE__ */ jsxRuntime.jsx(ui.ScrollArea, { className: "oui-flex oui-grow oui-shrik oui-basis-auto oui-custom-scrollbar", children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: ui.cn("oui-flex oui-flex-col oui-gap-4", "md:oui-gap-5"), children: [
+-    renderPrivyConnectArea(),
+-    orderedWalletKeys.map((key) => /* @__PURE__ */ jsxRuntime.jsx(React6__default.default.Fragment, { children: renderByKey(key) }, key))
++    orderedWalletKeys.map((key) => /* @__PURE__ */ jsxRuntime.jsx(React6__default.default.Fragment, { children: renderByKey(key) }, key)),
++    renderPrivyConnectArea()
+   ] }) });
+ }
+ function SwitchNetworkTips({
+@@ -2927,7 +2953,7 @@ function WalletCard(props) {
+               position: "absolute",
+               top: 0,
+               right: -20,
+-              background: "url('https://oss.orderly.network/static/sdk/wallet-card-bg.png')",
++              background: "url('/connect/wallet-card-bg.png')",
+               width: "110px",
+               height: "110px",
+               backgroundSize: "contain",
+@@ -3033,7 +3059,7 @@ var RenderWalletType = ({ walletType }) => {
+       /* @__PURE__ */ jsxRuntime.jsx("div", { className: "", children: /* @__PURE__ */ jsxRuntime.jsx(
+         "img",
+         {
+-          src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++          src: "/connect/solana-logo.png",
+           className: "oui-w-4"
+         }
+       ) }),
+@@ -3058,7 +3084,7 @@ var RenderWalletType = ({ walletType }) => {
+         /* @__PURE__ */ jsxRuntime.jsx(
+           "img",
+           {
+-            src: "https://oss.orderly.network/static/sdk/chains.png",
++            src: "/connect/chains.png",
+             className: "oui-h-[18px] oui-w-[49px]"
+           }
+         ),
+@@ -3214,7 +3240,7 @@ function AddEvmWallet() {
+             /* @__PURE__ */ jsxRuntime.jsx(
+               "img",
+               {
+-                src: "https://oss.orderly.network/static/sdk/chains.png",
++                src: "/connect/chains.png",
+                 className: "oui-relative oui-z-0 oui-h-[18px]"
+               }
+             ),
+@@ -3315,7 +3341,7 @@ function AddSolanaWallet() {
+           /* @__PURE__ */ jsxRuntime.jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++              src: "/connect/solana-logo.png",
+               className: "oui-size-[15px]"
+             }
+           ),
 @@ -3349,13 +3375,13 @@ function AddSolanaWallet() {
            "div",
            {
@@ -99,6 +272,42 @@ index 3da1263..57de02e 100644
              ]
            },
            index
+@@ -3498,7 +3524,7 @@ function NoWallet() {
+         /* @__PURE__ */ jsxRuntime.jsx(
+           "img",
+           {
+-            src: "https://oss.orderly.network/static/sdk/privy/no-wallet.png",
++            src: "/connect/privy/no-wallet.png",
+             className: "oui-size-[64px]"
+           }
+         ),
+@@ -3546,7 +3572,7 @@ function CreateEVMWallet() {
+       /* @__PURE__ */ jsxRuntime.jsx(
+         "img",
+         {
+-          src: "https://oss.orderly.network/static/sdk/chains.png",
++          src: "/connect/chains.png",
+           className: "oui-relative oui-z-0 oui-h-[18px]"
+         }
+       ),
+@@ -3590,7 +3616,7 @@ function CreateSOLWallet() {
+     /* @__PURE__ */ jsxRuntime.jsx(
+       "img",
+       {
+-        src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++        src: "/connect/solana-logo.png",
+         className: "oui-size-[15px]"
+       }
+     ),
+@@ -3855,7 +3881,7 @@ function ConnectDrawer(props) {
+           "oui-pb-2 oui-text-[20px]",
+           "md:oui-py-0 md:oui-text-base"
+         ),
+-        children: isConnected ? t("connector.privy.myWallet") : t("connector.connectWallet")
++        children: isConnected ? t("connector.privy.myWallet") : [t("connector.connectWallet"), /* @__PURE__ */ jsxRuntime.jsx("div", { className: "nx-connect-note oui-mt-1 oui-text-2xs oui-font-normal oui-text-base-contrast-54", children: t("connector.nx.noFunds", { defaultValue: "Connecting moves no funds." }) }, "nx-note")]
+       }
+     );
+   }, [isConnected, t]);
 @@ -4719,7 +4745,7 @@ function InitSolanaProvider({
        if (error.name === "WalletAccountError") {
          ee.emit(WALLET_CONNECT_ERROR, {
@@ -109,7 +318,7 @@ index 3da1263..57de02e 100644
          return;
        }
 diff --git a/dist/index.mjs b/dist/index.mjs
-index f8de41e..c3089c4 100644
+index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..7b6363064f75a1be1adc423d5df809eb9752c565 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -836,6 +836,29 @@ function usePrivyWallet() {
@@ -170,6 +379,38 @@ index f8de41e..c3089c4 100644
        if (!name || seen.has(name)) return !name;
        seen.add(name);
        return true;
+@@ -1718,19 +1744,19 @@ var StepItem = (props) => {
+     }
+   );
+ };
+-var OrderlyOSS = "https://oss.orderly.network";
+-var PrivyConnectorImagePath = `${OrderlyOSS}/static/sdk/privy`;
++var OrderlyOSS = "";
++var PrivyConnectorImagePath = `${OrderlyOSS}/connect/privy`;
+ var WALLET_ICONS = {
+-  metamask: "https://oss.orderly.network/static/sdk/evm_wallets/metamask.png",
+-  walletconnect: "https://oss.orderly.network/static/sdk/evm_wallets/walletConnect.png",
+-  binance: "https://oss.orderly.network/static/sdk/evm_wallets/binance.png",
+-  ledger: "https://oss.orderly.network/static/sdk/evm_wallets/ledger.png",
+-  coinbase: "https://oss.orderly.network/static/sdk/evm_wallets/coinbase.png",
+-  magic: "https://oss.orderly.network/static/sdk/evm_wallets/magic.png",
+-  trezor: "https://oss.orderly.network/static/sdk/evm_wallets/trezor.png",
+-  exodus: "https://oss.orderly.network/static/sdk/evm_wallets/exodus.png",
+-  frame: "https://oss.orderly.network/static/sdk/evm_wallets/frame.png",
+-  rabby: "https://oss.orderly.network/static/sdk/evm_wallets/rabby.png"
++  metamask: "/connect/evm_wallets/metamask.png",
++  walletconnect: "/connect/evm_wallets/walletConnect.png",
++  binance: "/connect/evm_wallets/binance.png",
++  ledger: "/connect/evm_wallets/ledger.png",
++  coinbase: "/connect/evm_wallets/coinbase.png",
++  magic: "/connect/evm_wallets/magic.png",
++  trezor: "/connect/evm_wallets/trezor.png",
++  exodus: "/connect/evm_wallets/exodus.png",
++  frame: "/connect/evm_wallets/frame.png",
++  rabby: "/connect/evm_wallets/rabby.png"
+ };
+ var getWalletIcon = (type) => {
+   return WALLET_ICONS[type.toLowerCase()];
 @@ -1909,7 +1935,7 @@ function useWallet2() {
              walletType: "SOL" /* SOL */,
              message: getWalletConnectErrorMessage(
@@ -179,6 +420,91 @@ index f8de41e..c3089c4 100644
              )
            });
          });
+@@ -2366,7 +2392,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/email.svg",
++              src: "/connect/privy/email.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2385,7 +2411,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/google.svg",
++              src: "/connect/privy/google.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2404,7 +2430,7 @@ var RenderLoginMethodsDom = ({
+           icon: /* @__PURE__ */ jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/privy/twitter.svg",
++              src: "/connect/privy/twitter.svg",
+               className: "oui-size-[18px]"
+             }
+           ),
+@@ -2454,8 +2480,8 @@ var PrivyConnectAreaMobile = ({
+   const { connectorWalletType, privyConfig } = useWalletConnectorPrivy();
+   const loginMethods = privyConfig.loginMethods;
+   return /* @__PURE__ */ jsxs(Flex, { direction: "column", className: "oui-w-full", children: [
+-    /* @__PURE__ */ jsx(Grid, { cols: 2, rows: 2, className: "oui-w-full", gap: 2, children: /* @__PURE__ */ jsx(RenderLoginMethodsDom, { connect, loginMethods }) }),
+-    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsx("div", { className: "oui-mt-4 oui-h-px oui-w-full oui-bg-line md:oui-mt-5" })
++    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsx("div", { className: "oui-mb-4 oui-h-px oui-w-full oui-bg-line md:oui-mb-5" }),
++    /* @__PURE__ */ jsx(Grid, { cols: 2, rows: 2, className: "oui-w-full", gap: 2, children: /* @__PURE__ */ jsx(RenderLoginMethodsDom, { connect, loginMethods }) })
+   ] });
+ };
+ var PrivyConnectAreaDesktop = ({
+@@ -2465,8 +2491,8 @@ var PrivyConnectAreaDesktop = ({
+   const { connectorWalletType, privyConfig } = useWalletConnectorPrivy();
+   const loginMethods = privyConfig.loginMethods;
+   return /* @__PURE__ */ jsxs(Flex, { direction: "column", itemAlign: "start", className: "oui-w-full", children: [
+-    /* @__PURE__ */ jsx(Grid, { cols: 1, gap: 2, className: "oui-w-full", children: /* @__PURE__ */ jsx(RenderLoginMethodsDom, { connect, loginMethods }) }),
+-    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsx("div", { className: "oui-mt-4 oui-h-px oui-w-full oui-bg-line md:oui-mt-5" })
++    (!connectorWalletType.disableWagmi || !connectorWalletType.disableSolana) && /* @__PURE__ */ jsx("div", { className: "oui-mb-4 oui-h-px oui-w-full oui-bg-line md:oui-mb-5" }),
++    /* @__PURE__ */ jsx(Grid, { cols: 1, gap: 2, className: "oui-w-full", children: /* @__PURE__ */ jsx(RenderLoginMethodsDom, { connect, loginMethods }) })
+   ] });
+ };
+ function PrivyConnectArea({
+@@ -2487,7 +2513,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsx(
+       "img",
+       {
+-        src: `https://oss.orderly.network/static/sdk/privy/email${black ? "-black" : ""}.svg`,
++        src: `/connect/privy/email${black ? "-black" : ""}.svg`,
+         width: size
+       }
+     );
+@@ -2496,7 +2522,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsx(
+       "img",
+       {
+-        src: "https://oss.orderly.network/static/sdk/privy/google.svg",
++        src: "/connect/privy/google.svg",
+         width: size
+       }
+     );
+@@ -2505,7 +2531,7 @@ function RenderPrivyTypeIcon({
+     return /* @__PURE__ */ jsx(
+       "img",
+       {
+-        src: `https://oss.orderly.network/static/sdk/privy/twitter${black ? "-black" : ""}.svg`,
++        src: `/connect/privy/twitter${black ? "-black" : ""}.svg`,
+         width: size
+       }
+     );
+@@ -2532,7 +2558,7 @@ function RenderPrivyTypeIcon({
+   return /* @__PURE__ */ jsx(
+     "img",
+     {
+-      src: `https://oss.orderly.network/static/sdk/privy/email${black ? "-black" : ""}.svg`,
++      src: `/connect/privy/email${black ? "-black" : ""}.svg`,
+       width: size
+     }
+   );
 @@ -2628,10 +2654,10 @@ function SOLConnectArea({
            " oui-flex oui-flex-1 oui-cursor-pointer oui-items-center oui-justify-start oui-gap-1 oui-rounded-[6px]  oui-px-2 oui-py-[11px]",
            isMobile ? "oui-bg-base-5" : "oui-bg-base-10"
@@ -192,6 +518,62 @@ index f8de41e..c3089c4 100644
          ]
        },
        key
+@@ -2781,8 +2807,8 @@ function RenderConnector() {
+     }
+   };
+   return /* @__PURE__ */ jsx(ScrollArea, { className: "oui-flex oui-grow oui-shrik oui-basis-auto oui-custom-scrollbar", children: /* @__PURE__ */ jsxs("div", { className: cn("oui-flex oui-flex-col oui-gap-4", "md:oui-gap-5"), children: [
+-    renderPrivyConnectArea(),
+-    orderedWalletKeys.map((key) => /* @__PURE__ */ jsx(React6.Fragment, { children: renderByKey(key) }, key))
++    orderedWalletKeys.map((key) => /* @__PURE__ */ jsx(React6.Fragment, { children: renderByKey(key) }, key)),
++    renderPrivyConnectArea()
+   ] }) });
+ }
+ function SwitchNetworkTips({
+@@ -2902,7 +2928,7 @@ function WalletCard(props) {
+               position: "absolute",
+               top: 0,
+               right: -20,
+-              background: "url('https://oss.orderly.network/static/sdk/wallet-card-bg.png')",
++              background: "url('/connect/wallet-card-bg.png')",
+               width: "110px",
+               height: "110px",
+               backgroundSize: "contain",
+@@ -3008,7 +3034,7 @@ var RenderWalletType = ({ walletType }) => {
+       /* @__PURE__ */ jsx("div", { className: "", children: /* @__PURE__ */ jsx(
+         "img",
+         {
+-          src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++          src: "/connect/solana-logo.png",
+           className: "oui-w-4"
+         }
+       ) }),
+@@ -3033,7 +3059,7 @@ var RenderWalletType = ({ walletType }) => {
+         /* @__PURE__ */ jsx(
+           "img",
+           {
+-            src: "https://oss.orderly.network/static/sdk/chains.png",
++            src: "/connect/chains.png",
+             className: "oui-h-[18px] oui-w-[49px]"
+           }
+         ),
+@@ -3189,7 +3215,7 @@ function AddEvmWallet() {
+             /* @__PURE__ */ jsx(
+               "img",
+               {
+-                src: "https://oss.orderly.network/static/sdk/chains.png",
++                src: "/connect/chains.png",
+                 className: "oui-relative oui-z-0 oui-h-[18px]"
+               }
+             ),
+@@ -3290,7 +3316,7 @@ function AddSolanaWallet() {
+           /* @__PURE__ */ jsx(
+             "img",
+             {
+-              src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++              src: "/connect/solana-logo.png",
+               className: "oui-size-[15px]"
+             }
+           ),
 @@ -3324,13 +3350,13 @@ function AddSolanaWallet() {
            "div",
            {
@@ -209,6 +591,42 @@ index f8de41e..c3089c4 100644
              ]
            },
            index
+@@ -3473,7 +3499,7 @@ function NoWallet() {
+         /* @__PURE__ */ jsx(
+           "img",
+           {
+-            src: "https://oss.orderly.network/static/sdk/privy/no-wallet.png",
++            src: "/connect/privy/no-wallet.png",
+             className: "oui-size-[64px]"
+           }
+         ),
+@@ -3521,7 +3547,7 @@ function CreateEVMWallet() {
+       /* @__PURE__ */ jsx(
+         "img",
+         {
+-          src: "https://oss.orderly.network/static/sdk/chains.png",
++          src: "/connect/chains.png",
+           className: "oui-relative oui-z-0 oui-h-[18px]"
+         }
+       ),
+@@ -3565,7 +3591,7 @@ function CreateSOLWallet() {
+     /* @__PURE__ */ jsx(
+       "img",
+       {
+-        src: "https://oss.orderly.network/static/sdk/solana-logo.png",
++        src: "/connect/solana-logo.png",
+         className: "oui-size-[15px]"
+       }
+     ),
+@@ -3830,7 +3856,7 @@ function ConnectDrawer(props) {
+           "oui-pb-2 oui-text-[20px]",
+           "md:oui-py-0 md:oui-text-base"
+         ),
+-        children: isConnected ? t("connector.privy.myWallet") : t("connector.connectWallet")
++        children: isConnected ? t("connector.privy.myWallet") : [t("connector.connectWallet"), /* @__PURE__ */ jsx("div", { className: "nx-connect-note oui-mt-1 oui-text-2xs oui-font-normal oui-text-base-contrast-54", children: t("connector.nx.noFunds", { defaultValue: "Connecting moves no funds." }) }, "nx-note")]
+       }
+     );
+   }, [isConnected, t]);
 @@ -4694,7 +4720,7 @@ function InitSolanaProvider({
        if (error.name === "WalletAccountError") {
          ee.emit(WALLET_CONNECT_ERROR, {
