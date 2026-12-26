@@ -18,7 +18,7 @@ function trailDetail(o, tick, mark) {
 const EXITS = new Set(["TP_SL", "POSITIONAL_TP_SL"]);
 
 /** The TP / SL legs still armed under an order: { TP, SL } prices; a leg that isn't there is null. */
-function armedExits(o) {
+export function armedExits(o) {
   const legs = [], walk = (c) => { if (!c) return; if (["TAKE_PROFIT", "STOP_LOSS"].includes(c.algo_type)) legs.push(c); (c.child_orders ?? []).forEach(walk); };
   (o?.child_orders ?? []).forEach(walk);
   const armed = legs.filter((l) => num(l.trigger_price) > 0 && !["CANCELLED", "REJECTED", "FILLED"].includes(String(l.algo_status ?? "").toUpperCase()));

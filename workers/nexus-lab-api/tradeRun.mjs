@@ -14,6 +14,7 @@
 // Pure orchestration: the network, the lock and the clock come in through `io`. Tests: tradeRun.test.mjs, routes-trade.test.mjs.
 import { sendOrder, clientOrderId, orderView, trimQty, CLAIM_TTL_MS } from "../nexus-agent-exec/liveOrder.mjs";
 import { exchangePositionRows } from "../nexus-agent-exec/logic.mjs";
+import { algoOrderIdFrom } from "../nexus-agent-exec/backstop.mjs";
 import { LOCK_KEYS } from "./lock.mjs";
 import { tickPrice } from "../../app/lib/tickPrice.mjs";
 
@@ -22,19 +23,21 @@ export const STOP_READS_MS = [300, 500, 800, 1200, 1600, 2000]; // waits before 
 export const CLOSE_TRIES = 3;
 const MAX_REPEATS = 5; // ids tried when an earlier one is spent on an order that never filled
 
-const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
-const up = (v) => String(v ?? "").toUpperCase();
-const attempt = async (fn) => { try { return { reply: await fn(), why: null }; } catch (e) { return { reply: null, why: String(e?.message || "no answer") }; } };
-const words = (r) => String(r.reply?.message || r.reply?.code || r.why || "no answer");
-const modeOf = (o) => (up(o?.margin_mode) === "ISOLATED" ? "ISOLATED" : "CROSS");
+export const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+export const up = (v) => String(v ?? "").toUpperCase();
+export const attempt = async (fn) => { try { return { reply: await fn(), why: null }; } catch (e) { return { reply: null, why: String(e?.message || "no answer") }; } };
+export const words = (r) => String(r.reply?.message || r.reply?.code || r.why || "no answer");
+export const modeOf = (o) => (up(o?.margin_mode) === "ISOLATED" ? "ISOLATED" : "CROSS");
 const q = encodeURIComponent;
+/** An order or exit still working at Orderly: the statuses the agent (backstop.mjs) and the Trade page read as live. */
+export const LIVE = new Set(["NEW", "REPLACED", "PARTIAL_FILLED"]);
 
 /** @typedef {{ call: (method: string, path: string, body?: object) => Promise<any>, lease: (key: string, ttlMs: number) => Promise<null | { release: () => Promise<void> }>,
  *   sleep: (ms: number) => Promise<any>, now: () => number }} Io `call` throws when there was no clear answer (timeout, 5xx, not JSON) */
 
 // ── Reading Orderly ──
 /** This market's open rows, or null when the positions can't be read (never "flat"). */
-async function positionRows(io, symbol, tries = 2) {
+export async function positionRows(io, symbol, tries = 2) {
   for (let i = 0; i < tries; i++) {
     if (i) await io.sleep(500);
     const rows = exchangePositionRows((await attempt(() => io.call("GET", "/v1/positions"))).reply);
@@ -42,14 +45,14 @@ async function positionRows(io, symbol, tries = 2) {
   }
   return null;
 }
-const signedQty = (rows, mode) => rows.filter((r) => modeOf(r) === mode).reduce((s, r) => s + num(r.position_qty), 0);
+export const signedQty = (rows, mode) => rows.filter((r) => modeOf(r) === mode).reduce((s, r) => s + num(r.position_qty), 0);
 
-const rowsOf = (reply) => (reply?.success === true && Array.isArray(reply.data?.rows) ? reply.data.rows : null);
-const algoRows = async (io, symbol) => rowsOf((await attempt(() => io.call("GET", `/v1/algo/orders?symbol=${q(symbol)}&page=1&size=100`))).reply);
-const plainRows = async (io, symbol) => rowsOf((await attempt(() => io.call("GET", `/v1/orders?symbol=${q(symbol)}&page=1&size=100`))).reply);
+export const rowsOf = (reply) => (reply?.success === true && Array.isArray(reply.data?.rows) ? reply.data.rows : null);
+export const algoRows = async (io, symbol) => rowsOf((await attempt(() => io.call("GET", `/v1/algo/orders?symbol=${q(symbol)}&page=1&size=100`))).reply);
+export const plainRows = async (io, symbol) => rowsOf((await attempt(() => io.call("GET", `/v1/orders?symbol=${q(symbol)}&page=1&size=100`))).reply);
 
 /** A BRACKET's own row, in the shape sendOrder reads a plain order. */
-function bracketAsOrder(o) {
+export function bracketAsOrder(o) {
   const asked = num(o.quantity), read = [o.total_executed_quantity, o.executed_quantity].map(num).find(Number.isFinite);
   const ex = up(o.algo_status) === "FILLED" && !(read > 0) ? undefined : read; // FILLED with nothing executed = the field isn't kept there, never "0 filled"
   return { order_id: o.algo_order_id, client_order_id: o.client_order_id, quantity: o.quantity, side: o.side, created_time: o.created_time,
@@ -57,7 +60,7 @@ function bracketAsOrder(o) {
 }
 
 /** The order sent under `cid`, plain or bracket. null = can't tell · { row: null } = Orderly answered and it isn't there. */
-async function findByOurId(io, cid, plain, algos) {
+export async function findByOurId(io, cid, plain, algos) {
   if (!plain || !algos) return null;
   const p = plain.find((r) => r?.client_order_id === cid);
   const brackets = algos.filter((o) => o?.algo_type === "BRACKET");
@@ -72,7 +75,7 @@ async function findByOurId(io, cid, plain, algos) {
   return reply.success === true && reply.data?.algo_order_id ? { row: bracketAsOrder({ ...reply.data, client_order_id: cid }), bracket: true } : { row: null };
 }
 
-const OVER = new Set(["CANCELLED", "CANCELED", "REJECTED", "FILLED", "COMPLETED", "EXPIRED"]);
+export const OVER = new Set(["CANCELLED", "CANCELED", "REJECTED", "FILLED", "COMPLETED", "EXPIRED"]);
 const DEAD_ROOT = new Set(["CANCELLED", "CANCELED", "REJECTED"]);
 /**
  * Every sized TP / SL group still working in this market, with where its legs sit. A group inside a bracket whose entry
@@ -80,17 +83,21 @@ const DEAD_ROOT = new Set(["CANCELLED", "CANCELED", "REJECTED"]);
  */
 export function workingExits(rows, symbol) {
   const out = [];
+  // Entries still waiting to fill: an exit that belongs to one of them isn't protecting anything yet, and closing a position must leave it.
+  const waiting = new Set((rows ?? []).filter((o) => o?.algo_type === "BRACKET" && LIVE.has(up(o.algo_status ?? o.root_algo_status))).map((o) => num(o.algo_order_id)));
   const walk = (o, root) => {
     if (!o || o.symbol !== symbol) return;
     if (o.algo_type === "TP_SL") {
       // Its own status decides; the root's only when it has none (a part-filled market bracket ends CANCELLED with its stop live).
-      if (OVER.has(up(o.algo_status ?? o.root_algo_status ?? o.root_algo_order_status))) return;
+      if (!LIVE.has(up(o.algo_status ?? o.root_algo_status ?? o.root_algo_order_status))) return;
       const leg = (type) => {
         const l = (o.child_orders ?? []).find((c) => c?.algo_type === type);
         return l && String(l.is_activated) !== "false" && !OVER.has(up(l.algo_status)) && num(l.trigger_price) > 0 ? num(l.trigger_price) : null;
       };
       const stop = leg("STOP_LOSS"), target = leg("TAKE_PROFIT");
-      if (stop !== null || target !== null) out.push({ id: num(o.algo_order_id), rootId: num(root?.algo_order_id ?? o.root_algo_order_id ?? o.algo_order_id), inBracket: !!root, mode: modeOf(root ?? o), qty: num(o.quantity ?? root?.quantity), stop, target });
+      const rootId = num(root?.algo_order_id ?? o.root_algo_order_id ?? o.algo_order_id);
+      // resting = it belongs to an entry still waiting (a close must leave it) · waiting = it also still sits inside that order, so it isn't on.
+      if (stop !== null || target !== null) out.push({ id: num(o.algo_order_id), rootId, inBracket: !!root, resting: waiting.has(rootId), waiting: !!root && waiting.has(rootId), mode: modeOf(root ?? o), qty: num(o.quantity ?? root?.quantity), stop, target });
       return;
     }
     if (o.algo_type === "BRACKET" && (!DEAD_ROOT.has(up(o.algo_status)) || num(o.total_executed_quantity ?? o.executed_quantity) > 0)) (o.child_orders ?? []).forEach((c) => walk({ symbol: o.symbol, ...c }, o));
@@ -98,17 +105,17 @@ export function workingExits(rows, symbol) {
   (rows ?? []).forEach((o) => walk(o, null));
   return out;
 }
-const same = (a, b) => a === b || Math.abs(a - b) <= Math.abs(b) * 1e-9;
+export const same = (a, b) => a === b || Math.abs(a - b) <= Math.abs(b) * 1e-9;
 
 /** Look for our stop (and target) in Orderly's list, several times. `skip` = exits that were there before this trade. */
-async function lookForExits(io, p, qty, skip = new Set()) {
+export async function lookForExits(io, p, qty, skip = new Set()) {
   let read = false;
   for (const ms of STOP_READS_MS) {
     await io.sleep(ms);
     const rows = await algoRows(io, p.symbol);
     if (!rows) continue;
     read = true;
-    const ours = workingExits(rows, p.symbol).filter((x) => x.mode === "CROSS" && !skip.has(x.id) && (!Number.isFinite(x.qty) || x.qty >= qty * 0.999));
+    const ours = workingExits(rows, p.symbol).filter((x) => x.mode === "CROSS" && !x.waiting && !skip.has(x.id) && (!Number.isFinite(x.qty) || x.qty >= qty * 0.999));
     const hit = ours.find((x) => (p.stop ? x.stop !== null && same(x.stop, p.stop) : x.target !== null && same(x.target, p.target)));
     if (hit) return { seen: true, target: !p.target || ours.some((x) => x.target !== null && same(x.target, p.target)) };
   }
@@ -154,7 +161,15 @@ const plainIo = (io, symbol) => ({
   post: (body) => io.call("POST", "/v1/order", body),
   sleep: io.sleep,
 });
-const cancelAlgo = (io, id, symbol) => attempt(() => io.call("DELETE", `/v1/algo/order?order_id=${q(id)}&symbol=${q(symbol)}`));
+export const cancelAlgo = (io, id, symbol) => attempt(() => io.call("DELETE", `/v1/algo/order?order_id=${q(id)}&symbol=${q(symbol)}`));
+
+/** Orderly's "created" reply for an algo order: the id in `data`, or in `data.rows`, as the agent (backstop.mjs) reads it. */
+export function asCreated(reply) {
+  if (reply?.success !== true) return reply;
+  const row = reply.data?.rows?.find((r) => r?.algo_type === "BRACKET");
+  const id = algoOrderIdFrom(row ? { success: true, data: row } : reply);
+  return id ? { success: true, data: { order_id: id } } : reply;
+}
 
 /** The same for a BRACKET. `stillFlat()` true = the entry added nothing, so cancelling it can't take a live stop away. */
 const bracketIo = (io, symbol, cid, stillFlat) => ({
@@ -164,32 +179,33 @@ const bracketIo = (io, symbol, cid, stillFlat) => ({
   },
   get: async (id) => { const r = await io.call("GET", `/v1/algo/order/${id}`); return r?.success === true && r.data ? { success: true, data: bracketAsOrder(r.data) } : r; },
   cancel: async (id) => { if (await stillFlat()) await cancelAlgo(io, id, symbol); },
-  post: (body) => io.call("POST", "/v1/algo/order", body),
+  post: async (body) => asCreated(await io.call("POST", "/v1/algo/order", body)),
   sleep: io.sleep,
 });
 
 // ── The order ──
-/** The entry. With a stop or target it is one BRACKET order, as the Trade page sends it (pinned to simpleTicket.mjs by test). */
+/** The entry (`price` = a limit order). With a stop or target it is one BRACKET order, as the Trade page sends it (pinned to simpleTicket.mjs by test). */
 export function entryBody(p) {
   const buy = p.side === "BUY";
-  const body = { symbol: p.symbol, order_type: "MARKET", side: p.side, reduce_only: !!p.reduce, order_quantity: p.qty, margin_mode: p.mode ?? "CROSS" };
+  const type = p.price ? "LIMIT" : "MARKET";
+  const body = { symbol: p.symbol, order_type: type, side: p.side, reduce_only: !!p.reduce, order_quantity: p.qty, margin_mode: p.mode ?? "CROSS", ...(p.price ? { order_price: p.price } : {}) };
   if (!p.stop && !p.target) return { algo: false, body };
   const child = (algo_type, trigger_price) => ({ algo_type, side: buy ? "SELL" : "BUY", type: "MARKET", trigger_price, symbol: p.symbol, reduce_only: true });
-  return { algo: true, body: { ...body, algo_type: "BRACKET", quantity: p.qty, type: "MARKET",
+  return { algo: true, body: { ...body, algo_type: "BRACKET", quantity: p.qty, type, ...(p.price ? { price: p.price } : {}),
     child_orders: [{ symbol: p.symbol, algo_type: "TP_SL", child_orders: [p.target && child("TAKE_PROFIT", p.target), p.stop && child("STOP_LOSS", p.stop)].filter(Boolean) }] } };
 }
 
 // ── What we say ──
 export const NO_STOP = "No stop set. Nothing closes this position for you if the price goes against you.";
-const answer = (status, body) => ({ status, body: { ok: status === 200, ...body } });
-const refuse = (status, error, message, more = {}) => answer(status, { error, message, ...more });
-const nothing = (status, error, why, more) => refuse(status, error, `Nothing was placed this time. ${why}`, more);
+export const answer = (status, body) => ({ status, body: { ok: status === 200, ...body } });
+export const refuse = (status, error, message, more = {}) => answer(status, { error, message, ...more });
+export const nothing = (status, error, why, more) => refuse(status, error, `Nothing was placed this time. ${why}`, more);
 const AGAIN = "To place it a second time on purpose, send the same request with a new `clientOrderId` (any text you haven’t used).";
 
-const sizeText = (qty, coin) => `${Number(qty).toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}`;
+export const sizeText = (qty, coin) => `${Number(qty).toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}`;
 
 /** The trade as it stands, after a fill. */
-function tradeReply(p, { qty, price, orderId, exits, already = false }) {
+export function tradeReply(p, { qty, price, orderId, exits, already = false }) {
   const verb = p.reduce ? "Closed" : p.side === "BUY" ? "Bought" : "Sold";
   const head = already ? `This trade is already on, so it wasn’t placed again: ${verb.toLowerCase()} ${sizeText(qty, p.coin)}` : `${verb} ${sizeText(qty, p.coin)}`;
   const parts = [`${head}${price ? ` at ${tickPrice(price, p.tick)}` : ""}.`];
@@ -206,15 +222,22 @@ function tradeReply(p, { qty, price, orderId, exits, already = false }) {
     stop: p.stop ? { price: p.stop, confirmed: true } : null, target: p.target ? { price: p.target, confirmed: !!exits?.target } : null,
   });
 }
-const checkPositions = (message, more) => refuse(502, "check_positions", `${message} Check your positions on the Trade page before you do anything else.`, more);
+export const checkPositions = (message, more) => refuse(502, "check_positions", `${message} Check your positions on the Trade page before you do anything else.`, more);
 
 /** The id this trade goes by: the caller's own, else the trade itself. Leverage, stop and target aren't in it: the same size and side again is a retry. */
-const tradeKey = (p) => (p.clientOrderId ? `id|${p.clientOrderId}` : `auto|${p.symbol}|${p.side}|${p.notional}|${p.reduce ? "reduce" : "open"}`);
+const tradeKey = (p) => (p.clientOrderId ? `id|${p.clientOrderId}` : `auto|${p.symbol}|${p.side}|${p.notional}|${p.reduce ? "reduce" : "open"}${p.price ? `|at|${p.price}` : ""}`);
 
 /** Was this trade already sent? `fresh` = the first unused id. null = can't tell. */
-async function earlierTrade(p, io, now) {
+export async function earlierTrade(p, io, now) {
   const [plain, algos] = [await plainRows(io, p.symbol), await algoRows(io, p.symbol)];
   if (!plain || !algos) return null;
+  // A limit order can wait for days: the same one still resting is the same trade, however long ago it was sent.
+  if (p.price && !p.clientOrderId) {
+    const twin = (r, price) => String(r?.client_order_id ?? "").startsWith("nx") && r.side === p.side && LIVE.has(up(r.status ?? r.algo_status)) && same(num(price), p.price) && same(num(r.quantity ?? r.order_quantity), p.qty);
+    const a = algos.find((r) => r?.algo_type === "BRACKET" && twin(r, r.price)), one = a ? null : plain.find((r) => twin(r, r.price ?? r.order_price));
+    const row = a ? bracketAsOrder(a) : one, o = row && orderView(row);
+    if (o) return { found: o, bracket: !!a, row };
+  }
   const slot = Math.floor(now / REPEAT_MS), slots = p.clientOrderId ? ["always"] : [slot, slot - 1];
   let fresh = null;
   for (const s of slots) for (let n = 0; n < MAX_REPEATS; n++) {
@@ -227,7 +250,7 @@ async function earlierTrade(p, io, now) {
     if (o.done && o.executed === 0) continue; // it never filled, so it isn't a trade
     const at = num(hit.row.created_time);
     if (!p.clientOrderId && at > 0 && now - at >= REPEAT_MS) continue;
-    return { found: o, bracket: hit.bracket };
+    return { found: o, bracket: hit.bracket, row: hit.row };
   }
   return { found: null, fresh };
 }
@@ -250,16 +273,14 @@ async function sayEarlier(p, io) {
 }
 
 /**
- * Open a trade, or take part of one off (`reduce`).
- * @param {{ wallet: string, symbol: string, coin: string, side: "BUY"|"SELL", notional: number, qty: number, leverage: number, stop?: number|null,
- *   target?: number|null, reduce?: boolean, clientOrderId?: string|null, tick?: number|null, mode?: string,
- *   check?: () => Promise<null | { status: number, body: object }> }} plan check = the caller's last refusals, asked once it is known this isn't a retry
- * @param {Io} io
+ * Everything before an entry goes out: the position, the lock, "was this already sent?", the last refusals, the leverage.
+ * @param {(p: any, io: Io) => Promise<any>} again what to answer when the same trade was already sent
+ * @returns {Promise<any>} `{ done }` = answer now · else what the send needs
  */
-export async function runTrade(plan, io) {
-  const p = { ...plan }, dir = p.side === "BUY" ? 1 : -1;
+export async function prepare(p, io, again) {
+  const dir = p.side === "BUY" ? 1 : -1;
   const rows = await positionRows(io, p.symbol);
-  if (!rows) return nothing(502, "positions_unread", "Orderly didn’t show your open positions. Try again in a moment.");
+  if (!rows) return { done: nothing(502, "positions_unread", "Orderly didn’t show your open positions. Try again in a moment.") };
 
   if (p.reduce) {
     const row = rows.find((r) => dir * num(r.position_qty) < 0);
@@ -270,36 +291,53 @@ export async function runTrade(plan, io) {
   // One trade, once.
   let lease;
   try { lease = await io.lease(LOCK_KEYS.trade(await clientOrderId("trade", p.wallet, tradeKey(p))), REPEAT_MS); }
-  catch { return nothing(503, "lock_unavailable", "The check that stops a trade going out twice isn’t answering. Try again in a moment."); }
-  if (!lease) return sayEarlier(p, io);
+  catch { return { done: nothing(503, "lock_unavailable", "The check that stops a trade going out twice isn’t answering. Try again in a moment.") }; }
+  if (!lease) return { done: await again(p, io) };
   const giveBack = async (r) => { await lease.release(); return r; }; // only when it is certain nothing is on its way
+  const stop = async (r) => ({ done: await giveBack(r) });
   const earlier = await earlierTrade(p, io, io.now());
-  if (!earlier) return giveBack(nothing(502, "orders_unread", "Orderly didn’t show your recent orders, so it can’t be ruled out that this trade already went through. Try again in a moment."));
-  if (earlier.found) return giveBack(await sayEarlier(p, io));
-  if (p.noRow) return giveBack(nothing(400, "no_open_position", `There’s no ${p.coin} ${dir > 0 ? "short" : "long"} open to close.`));
+  if (!earlier) return stop(nothing(502, "orders_unread", "Orderly didn’t show your recent orders, so it can’t be ruled out that this trade already went through. Try again in a moment."));
+  if (earlier.found) return stop(await again(p, io));
+  if (p.noRow) return stop(nothing(400, "no_open_position", `There’s no ${p.coin} ${dir > 0 ? "short" : "long"} open to close.`));
   // Only now the checks a retry could trip over because the first one went through (its margin is in use, the price has moved).
   const refusal = await p.check?.();
-  if (refusal) return giveBack(refusal);
+  if (refusal) return stop(refusal);
   let before = new Set();
   if (p.stop || p.target) {
     if (dir * signedQty(rows, "CROSS") < 0) {
       const held = dir > 0 ? "short" : "long";
-      return giveBack(nothing(409, "opposite_position", `You have a ${p.coin} ${held} open, and this trade would shrink it, so its stop would sit on the wrong side. Close the ${held} first.`));
+      return stop(nothing(409, "opposite_position", `You have a ${p.coin} ${held} open, and this trade would shrink it, so its stop would sit on the wrong side. Close the ${held} first.`));
     }
     const resting = await algoRows(io, p.symbol);
-    if (!resting) return giveBack(nothing(502, "orders_unread", "Orderly didn’t show your open orders. Try again in a moment."));
+    if (!resting) return stop(nothing(502, "orders_unread", "Orderly didn’t show your open orders. Try again in a moment."));
     before = new Set(workingExits(resting, p.symbol).map((x) => x.id));
   }
   const cid = earlier.fresh;
-  if (!cid) return giveBack(nothing(409, "too_many_tries", "This same trade has been tried several times in a few minutes and never filled. Wait ten minutes, or change the size."));
+  if (!cid) return stop(nothing(409, "too_many_tries", "This same trade has been tried several times in a few minutes and never filled. Wait ten minutes, or change the size."));
 
   if (!p.reduce && !rows.some((r) => modeOf(r) === "CROSS" && num(r.leverage) === p.leverage)) {
     const lev = await attempt(() => io.call("POST", "/v1/client/leverage", { symbol: p.symbol, leverage: p.leverage }));
-    if (lev.reply?.success !== true) return giveBack(nothing(400, "leverage_refused", `Orderly didn’t set ${p.coin} to ${p.leverage}x: ${words(lev)}.`, { leverage: p.leverage }));
+    if (lev.reply?.success !== true) return stop(nothing(400, "leverage_refused", `Orderly didn’t set ${p.coin} to ${p.leverage}x: ${words(lev)}.`, { leverage: p.leverage }));
   }
 
   const base = signedQty(rows, p.mode ?? "CROSS");
+  /** How much of this trade is in the position now (null = can't read it). */
   const added = async () => { const now = await positionRows(io, p.symbol); return now ? trimQty(dir * (signedQty(now, p.mode ?? "CROSS") - base)) : null; };
+  return { dir, base, added, before, cid, lease, giveBack };
+}
+
+/**
+ * Open a market trade, or take part of one off (`reduce`). Limit orders: limitRun.mjs.
+ * @param {{ wallet: string, symbol: string, coin: string, side: "BUY"|"SELL", notional: number, qty: number, leverage: number, stop?: number|null,
+ *   target?: number|null, reduce?: boolean, clientOrderId?: string|null, tick?: number|null, mode?: string, price?: number|null,
+ *   check?: () => Promise<null | { status: number, body: object }> }} plan check = the caller's last refusals, asked once it is known this isn't a retry
+ * @param {Io} io
+ */
+export async function runTrade(plan, io) {
+  const p = { ...plan };
+  const ready = await prepare(p, io, sayEarlier);
+  if (ready.done) return ready.done;
+  const { dir, base, added, before, cid, giveBack } = ready;
   const { algo, body } = entryBody(p);
   const sent = await sendOrder({ cid, body, fresh: true, io: algo ? bracketIo(io, p.symbol, cid, async () => (await added()) === 0) : plainIo(io, p.symbol) });
   if (sent.state === "refused") return giveBack(nothing(400, "order_rejected", `Orderly refused the order: ${sent.why}.`));
@@ -318,6 +356,11 @@ export async function runTrade(plan, io) {
   const exits = await lookForExits(io, p, fill.qty, before);
   if (exits.seen || !p.stop) return tradeReply(p, { ...fill, orderId, exits });
 
+  return takeBack(p, io, { fill, orderId, exits, dir, base, before, cid });
+}
+
+/** The stop that was asked for isn't there: take this trade off again, and say what happened. */
+export async function takeBack(p, io, { fill, orderId, exits, dir, base, before, cid }) {
   // The stop that was asked for isn't there: take this trade off again.
   console.warn(`[trade] ${p.symbol} stop not seen (list ${exits.read ? "read" : "unread"}), closing what this trade added`);
   const out = await closeDown(io, { symbol: p.symbol, dir, qty: fill.qty, base, seed: cid });
@@ -356,7 +399,7 @@ export async function runClose(p, io) {
   if (!row) return refuse(400, "no_open_position", `There’s no ${p.coin} position open.`, { symbol: p.symbol, hint: "No open position found for this symbol." });
   const held = num(row.position_qty), dir = held > 0 ? 1 : -1, qty = Math.abs(held), mode = modeOf(row), closeSide = dir > 0 ? "SELL" : "BUY";
   if (p.side && p.side !== closeSide) return refuse(400, "wrong_side", `Nothing was sent. You hold a ${p.coin} ${dir > 0 ? "long" : "short"}, and closing it is a ${closeSide}, not a ${p.side}.`);
-  const resting = workingExits(await algoRows(io, p.symbol), p.symbol).filter((x) => !x.inBracket && x.mode === mode); // [] when unread
+  const resting = workingExits(await algoRows(io, p.symbol), p.symbol).filter((x) => !x.resting && x.mode === mode); // [] when unread
   const out = await closeDown(io, { symbol: p.symbol, dir, qty, mode, seed: `${p.wallet}|${p.symbol}|${io.now()}` });
   const facts = { symbol: p.symbol, closeSide, quantity: qty, closedQty: out.qty, avgPrice: out.price, markPrice: row.mark_price, entryPrice: row.average_open_price, unrealizedPnl: row.unsettled_pnl };
   if (!out.closed) {
@@ -364,6 +407,6 @@ export async function runClose(p, io) {
     return checkPositions(`Closing your ${p.coin} ${dir > 0 ? "long" : "short"} couldn’t be confirmed${out.why ? `: ${out.why}` : ""}.`, { ...facts, openQty: out.left });
   }
   // A sized TP / SL doesn't go with its position. Only the ones that were there before the close, and only once it reads flat.
-  if (resting.length && (await positionRows(io, p.symbol))?.length === 0) for (const x of resting) await cancelAlgo(io, x.id, p.symbol);
+  if (resting.length && (await positionRows(io, p.symbol))?.length === 0) for (const x of resting) await cancelAlgo(io, x.inBracket ? x.rootId : x.id, p.symbol);
   return answer(200, { message: `Closed ${sizeText(qty, p.coin)}${out.price ? ` at ${tickPrice(out.price, p.tick)}` : ""}.${rows.length === 1 ? ` Nothing is open in ${p.coin} now.` : ""}`, ...facts });
 }
