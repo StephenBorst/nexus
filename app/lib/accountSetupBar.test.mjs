@@ -59,8 +59,8 @@ test("Deposit loads the package that registers Orderly's window before it asks f
   for (const id of Object.values(DIALOG_IDS.deposit)) assert.ok(sdk.includes(`var ${id} = "${id}"`), id);
 });
 
-test("nothing opens the deposit window around that loader on the Trade page", () => {
-  for (const f of ["../components/AccountSetupBar.tsx", "../pages/perp/SimpleTicket.tsx"]) {
+test("nothing opens the deposit window around that loader, on Trade or Spot", () => {
+  for (const f of ["../components/AccountSetupBar.tsx", "../pages/perp/SimpleTicket.tsx", "../pages/token/CrossChainCard.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.match(src, /openDeposit\(isMobile\)/, f);
     assert.doesNotMatch(src, /DepositAndWithdraw/, f);
