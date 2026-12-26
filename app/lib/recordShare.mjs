@@ -2,7 +2,7 @@
 // people and our engines counted apart (never blended, borst 2026-11-05), any read switched live with its paper COUNT
 // (never a paper P&L), and the method line. Counts only: no money number, no "proven", no hype. An unreadable
 // pulse = null (no post), never zeros.
-import { gradedText } from "./callPulse.mjs";
+import { gradedText, showPeople } from "./callPulse.mjs";
 import { liveSignals, paperLine } from "./signalProgress.mjs";
 import { readTitle } from "./agentShowcase.mjs";
 import { xShareHref } from "./xShare.mjs";
@@ -19,7 +19,7 @@ const day = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", d
 export function recordShareText(pulse, now = Date.now()) {
   if (!pulse || pulse.ok === false || !validBlock(pulse)) return null;
   const lines = [`The record · ${day(now)}.`, ""];
-  lines.push(`People: ${pulse.open} open · ${gradedText(pulse, now)}.`);
+  if (showPeople(pulse)) lines.push(`People: ${pulse.open} open · ${gradedText(pulse, now)}.`);
   if (validBlock(pulse.engines)) lines.push(`Our engines: ${pulse.engines.open} open · ${gradedText(pulse.engines, now)}.`);
   const sg = liveSignals(pulse)[0] || null;
   if (sg) {
@@ -45,7 +45,7 @@ export function recordCard(pulse, now = Date.now()) {
   const stamp = new Date(now).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   if (!ok) return { ok: false, stamp, cols: [], signal: null };
   const col = (label, b) => ({ label, value: `${b.open} open`, sub: gradedText(b, now) });
-  const cols = [col("PEOPLE", pulse)];
+  const cols = showPeople(pulse) ? [col("PEOPLE", pulse)] : []; // a quiet people count is left out, never "0 open" beside ours
   if (validBlock(pulse.engines)) cols.push(col("OUR ENGINES", pulse.engines));
   const sg = liveSignals(pulse)[0] || null;
   const signal = sg ? { title: `Live now: ${signalName(sg)}`, sub: paperLine(sg) } : null;

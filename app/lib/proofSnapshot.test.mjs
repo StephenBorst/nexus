@@ -31,6 +31,7 @@ test("the header as the live page writes it: headline, paper count, the one line
 test("people and engines counted apart, never blended", () => {
   assert.equal(pulseCountsLine(PULSE), "Last 7 days: 11 calls settled from people, 1 from our engine callers. Open now: 0 from people, 3 from engines.");
   assert.equal(pulseCountsLine({ ...PULSE, gradedWeek: 1 }).startsWith("Last 7 days: 1 call settled"), true);
+  assert.equal(pulseCountsLine({ ...PULSE, gradedWeek: 0 }), "Last 7 days: 1 call settled from our engine callers. Open now: 3.", "no people this week = no zeros for them");
   assert.equal(pulseCountsLine({ ...PULSE, engines: null }), null, "an unread side = no line, never a 0");
   assert.equal(pulseCountsLine({ ...PULSE, open: "3" }), null);
   assert.doesNotMatch(proofSnapshotHtml({ ...PULSE, engines: null }), /Last 7 days/);

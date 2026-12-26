@@ -19,10 +19,10 @@ const Detail = lazy(() => import("@/components/OpenBoardDetail"));
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 // Under this width a row is a card: eight columns need a laptop.
 const CARDS_UNDER_PX = 1024;
-const GRID = "minmax(0, 1fr) 84px 84px 76px 90px 78px 60px 72px 84px";
+const GRID = "minmax(0, 1fr) 84px 84px 76px 90px 78px 60px 96px 84px";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
-type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; footer: string; notes: string[] };
+type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
 
 // Running is ink, Stopped is muted, Live wears the bone mark: switches, never a result, so never green or red.
 function Status({ r }: { r: Row }) {
@@ -49,7 +49,6 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
   const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
   const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
   const book = <span style={{ ...num, fontSize: 13, color: r.book ? toneInk(r.book.tone) : MUTED }}>{r.book?.value ?? "—"}</span>;
-  const cell = (v: React.ReactNode) => <div role="cell" style={{ ...num, textAlign: "right", fontSize: 12, color: FOG }}>{v}</div>;
   const under = (v: React.ReactNode) => <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
   const win = <span style={{ ...num, fontSize: big, fontWeight: 600, color: BRIGHT }}>{h.win}</span>;
   const exp = <span style={{ ...num, fontSize: big, fontWeight: 600, color: toneInk(h.expTone) }}>{h.exp}</span>;
@@ -73,6 +72,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
               {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.randomLine}</div>
             {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book} · {r.book.under} · {r.book.n} newer trades</div>}
             <PaperButton axis={r.axis} full />
           </>
@@ -81,7 +81,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
             </div>
-            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, r.book?.under)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{cell(r.random)}
+            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, r.book?.under)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
             <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
           </>
         )}

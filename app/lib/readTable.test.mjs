@@ -12,15 +12,18 @@ const STORY = { board: { rows: [
   row("c_stopped", { status: "stopped", live: true, direction: "SHORT" }),
   row("d_unread", { unread: true, all: null, drawdown: null, sort: null }),
 ] } };
-const SC = { pipeline: { reads: [{ axis: "a_long", numbers: { beatsRandomPct: 71.6 } }, { axis: "b_loser", numbers: { beatsRandomPct: null } }] } };
+const SC = { pipeline: { reads: [{ axis: "a_long", numbers: { beatsRandomPct: 100, bets: { days: 43, pct: 71.6 } } }, { axis: "b_loser", numbers: { beatsRandomPct: 100, bets: { days: 6, pct: null } } }, { axis: "c_stopped", numbers: { beatsRandomPct: 100 } }] } };
 const by = (rows, a) => rows.find((r) => r.axis === a);
 
 test("a row is the story's row, untouched, with the scoreboard's one number beside it", () => {
   const rows = readRows(STORY, SC);
   assert.equal(rows.length, 4, "every strategy, losers and unread ones included");
   for (const r of rows) { const s = by(STORY.board.rows, r.axis); for (const k of ["all", "drawdown", "rate", "closed", "days"]) assert.deepEqual(r[k], s[k], `${r.axis} ${k}`); }
-  assert.deepEqual([by(rows, "a_long").random, by(rows, "a_long").notes[0]], ["72%", "Its signals beat 72% of random entries on the same coins and side."]);
-  assert.deepEqual([by(rows, "b_loser").random, by(rows, "b_loser").sort.random, by(rows, "b_loser").notes], ["—", null, []], "unread is —, never 0%");
+  assert.deepEqual([by(rows, "a_long").random, by(rows, "a_long").randomUnder, by(rows, "a_long").randomLine], ["72%", "43 separate bets", "Vs random 72% · 43 separate bets"]);
+  assert.match(by(rows, "a_long").notes[0], /^It beat 72% of random tries, counted as 43 separate bets\./);
+  assert.deepEqual([by(rows, "b_loser").random, by(rows, "b_loser").randomUnder, by(rows, "b_loser").sort.random], ["Too few", "6 separate bets", null], "no percentage on a handful of bets, and it sorts last");
+  assert.deepEqual([by(rows, "c_stopped").random, by(rows, "c_stopped").sort.random, by(rows, "c_stopped").notes], ["—", null, []], "a board from before the count = —, never the old score and never 0%");
+  assert.doesNotMatch(JSON.stringify(rows), /100%/, "the old every-signal-is-a-bet score reaches no cell, line or note");
   assert.equal(by(readRows(STORY, null), "a_long").random, "—", "the table stands without the scoreboard");
   assert.equal(readRows({}, SC), null, "a story with no board = no table, never an empty one");
 });
@@ -49,10 +52,10 @@ test("the ratio is the record's own: average win ÷ average loss of the trades t
   assert.equal(h.expR, t.usd / 7 / 100);
 });
 
-test("one footer line: trades, vs random, how long", () => {
-  assert.equal(footerLine(22, 80.6, "34 days"), "22 trades · vs random 81% · running 34 days");
-  assert.equal(footerLine(1, null, "1 day"), "1 trade · vs random — · running 1 day");
-  assert.equal(footerLine(null, null, null), "— trades · vs random — · running —");
+test("one footer line: trades, how long", () => {
+  assert.equal(footerLine(22, "34 days"), "22 trades · running 34 days");
+  assert.equal(footerLine(1, "1 day"), "1 trade · running 1 day");
+  assert.equal(footerLine(null, null), "— trades · running —");
 });
 
 test("Running, Stopped, Live: the two switches; a stopped strategy is never live; an old server's row reads Running", () => {

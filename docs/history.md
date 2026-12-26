@@ -3144,3 +3144,13 @@ has no such step until the Bankr skill moves.
 - The books of that evening on 500 of our closed trades: $1,013 in all, about $2 a trade at $100 risked. BTC and ETH cost almost nothing; ARB 9 bps and LINK 6 to 9 bps a leg. A guess for old
   trades (today's book on yesterday's fill), so it is written here and never shown: the column starts at zero trades and grows.
 - Trades at $100 risked run from $1,113 to $7,117; every coin's book held $58K or more a side.
+
+## 2026-12-26 · Vs random counts separate bets, and our in-house signal is an engine
+- Found answering "where are we on the edge": the random check drew every signal its own hour, but the NY-open fade fires on up to 11 coins at once. Its 298 signals are 44 separate days.
+  Moved in time as one piece it beats 86% of tries, not the 100% /proof printed. Level reclaim 96% → 85%, BTC lead-lag 96% → 87%, session momentum (its mirror) 1% → 15%.
+- borst: keep the clusters, show the count in plain words, never headline a percentage on a handful ("like 98% from 6 hours"). 30 separate days = what the signed studies ask of a group. On
+  the day it was built 13 strategies had 30, 20 had some signals but fewer, 2 had none. At 20 days one more would show: the quiet level reclaim, 97% on 21 days on the main coins, a coin toss on the fresh ones.
+- On 200 made-up strategies with no edge, coins moving as one, the old way put 31% of them at 95% or better; this one 6%.
+- Checked against the live board: all 35 strategies' signals and old scores reproduced on the public series; no measurable build time.
+- The people count: every call in it (1 open, 6 settled that week) was house-1's. Without them people are 0 open, 0 settled, the last one 21 days back, so a quiet people count is now left
+  out. Weekly cards already stored keep their numbers: they are never rewritten.
