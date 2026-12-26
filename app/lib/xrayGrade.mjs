@@ -2,15 +2,18 @@
 // Pure + dependency-free (tested in xrayGrade.test.mjs) so the /analyze page and
 // anything else that grades a pasted wallet read the SAME rules.
 //
-// The grade is its COMPONENTS (trades, win rate, net, profit factor) — never a
-// single opaque score. Below a window's minimum trade count there is no grade at
+// The grade is its COMPONENTS (closed positions, win rate, net, profit factor) — never a
+// single opaque score. Below a window's minimum number of closed positions there is no grade at
 // all: the window reads ACCRUING. A "grade" on 3 fills is luck, not an edge.
+
+// Counted in CLOSED POSITIONS since 2026-12-26 (borst), never in closing fills: one position closed in 400 pieces is 1 (hlPositions.mjs).
+import { closedPositions } from "./hlPositions.mjs";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 
-// Minimum CLOSED trades before a window is graded. ALL shares 30D's bar: a lifetime
-// of 12 trades is no more of a record than a month of 12.
+// Minimum CLOSED positions before a window is graded. ALL shares 30D's bar: a lifetime
+// of 12 is no more of a record than a month of 12.
 export const XRAY_WINDOWS = [
   { key: "24H", ms: DAY, min: 5 },
   { key: "7D", ms: 7 * DAY, min: 10 },
@@ -18,16 +21,16 @@ export const XRAY_WINDOWS = [
   { key: "ALL", ms: null, min: 20 },
 ];
 export const GATE_WINDOW = "30D";
-// The watched (Orderly) record is graded per daily window, not per trade — the same
+// The watched (Orderly) record is graded per daily window, not per position — the same
 // 20-sample bar, counted in graded days.
 export const WATCHED_MIN_DAYS = 20;
 
 export const windowSpec = (key) => XRAY_WINDOWS.find((w) => w.key === key) || XRAY_WINDOWS[2];
 
-// Trades whose close (timestamp) falls inside the window ending at `now`.
-export function tradesInWindow(trades, key, now) {
+// Positions (or booked rows) whose close (timestamp) falls inside the window ending at `now`.
+export function closedInWindow(closed, key, now) {
   const w = windowSpec(key);
-  const list = Array.isArray(trades) ? trades : [];
+  const list = Array.isArray(closed) ? closed : [];
   if (w.ms == null) return list;
   const from = now - w.ms;
   return list.filter((t) => Number.isFinite(t?.timestamp) && t.timestamp >= from && t.timestamp <= now);
@@ -44,11 +47,14 @@ export function windowComplete(key, now, { truncated = false, oldestTs = null } 
   return Number.isFinite(oldestTs) && oldestTs <= now - w.ms;
 }
 
-// The window grade. Same inputs AnalyticsView reads (closed-trade pnl), shown as its
+// The window grade. Same rows AnalyticsView reads (each closed position's pnl), shown as its
 // parts. pf = gross win / gross loss (Infinity when there are no losses).
-export function gradeWindow(trades, key) {
+//   booked — every fill's money in the window (closedPositions), or null. It adds what the closed positions can't say:
+//     fills = closing fills, bookedNet = all the money booked, openNet = the part booked on positions that are still open.
+/** @param {any[]} closed @param {string} key @param {any[] | null} [booked] */
+export function gradeWindow(closed, key, booked = null) {
   const w = windowSpec(key);
-  const list = (Array.isArray(trades) ? trades : []).filter((t) => Number.isFinite(t?.pnl));
+  const list = (Array.isArray(closed) ? closed : []).filter((t) => Number.isFinite(t?.pnl));
   let wins = 0, grossWin = 0, grossLoss = 0;
   for (const t of list) {
     if (t.pnl > 0) { wins++; grossWin += t.pnl; } else { grossLoss += Math.abs(t.pnl); }
@@ -56,7 +62,11 @@ export function gradeWindow(trades, key) {
   const n = list.length;
   const losses = n - wins;
   const net = grossWin - grossLoss;
-  const base = { key: w.key, min: w.min, trades: n, need: Math.max(0, w.min - n), net };
+  const sum = (rows) => rows.reduce((s, r) => s + r.pnl, 0);
+  const base = {
+    key: w.key, min: w.min, closed: n, need: Math.max(0, w.min - n), net,
+    ...(booked ? { fills: booked.filter((r) => r.closing).length, bookedNet: sum(booked), openNet: sum(booked.filter((r) => r.open)) } : {}),
+  };
   if (n < w.min) return { ...base, status: "ACCRUING" };
   return {
     ...base,
@@ -70,9 +80,10 @@ export function gradeWindow(trades, key) {
   };
 }
 
-export function gradeAllWindows(trades, now) {
+/** @param {any[]} closed @param {number} now @param {any[] | null} [booked] */
+export function gradeAllWindows(closed, now, booked = null) {
   const out = {};
-  for (const w of XRAY_WINDOWS) out[w.key] = gradeWindow(tradesInWindow(trades, w.key, now), w.key);
+  for (const w of XRAY_WINDOWS) out[w.key] = gradeWindow(closedInWindow(closed, w.key, now), w.key, booked && closedInWindow(booked, w.key, now));
   return out;
 }
 
@@ -89,8 +100,8 @@ export function decayRow(grades) {
   return ["ALL", "30D", "7D"].map((key) => {
     const g = grades?.[key];
     return g && g.status === "GRADED"
-      ? { key, status: "GRADED", pf: g.pf, trades: g.trades }
-      : { key, status: "ACCRUING", pf: null, trades: g?.trades ?? 0, need: g?.need ?? windowSpec(key).min };
+      ? { key, status: "GRADED", pf: g.pf, closed: g.closed }
+      : { key, status: "ACCRUING", pf: null, closed: g?.closed ?? 0, need: g?.need ?? windowSpec(key).min };
   });
 }
 
@@ -98,7 +109,8 @@ export function decayRow(grades) {
 // Nothing one-taps a copy unless the wallet's recent record clears the bar:
 //   evidence  = a GRADED 30D Hyperliquid window that is net positive with PF > 1,
 //               OR a watched Orderly record with ≥ 20 graded days, net positive;
-//   veto      = ANY graded evidence that is negative (30D net ≤ 0 or PF ≤ 1, or the
+//   veto      = ANY graded evidence that is negative (30D net ≤ 0 or PF ≤ 1, a 30D net that turns
+//               negative once the losses booked on still-open positions are counted, or the
 //               watched record underwater) — a weak read on one venue isn't
 //               outvoted by a good one on the other.
 // Returns the reasons in plain words so a locked gate can say WHY, not just hide.
@@ -114,15 +126,21 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
 
   if (hl30) {
     if (hl30.status !== "GRADED") {
-      reasons.push(`Hyperliquid 30D: ${hl30.trades} closed trade${hl30.trades === 1 ? "" : "s"}, needs ${hl30.min} needed`);
+      // Too few closed positions is no evidence for copying, but a loss booked in many pieces still counts against it, as it always did.
+      const losing = hl30.fills >= hl30.min && hl30.bookedNet <= 0;
+      if (losing) veto = true;
+      reasons.push(`Hyperliquid 30D: ${closedText(hl30)}, ${hl30.min} needed${losing ? ", and net negative" : ""}`);
     } else if (hl30.net <= 0 || !(hl30.pf > 1)) {
       veto = true;
-      reasons.push(`Hyperliquid 30D: ${hl30.net <= 0 ? "net negative" : "no edge"} (PF ${fmtPf(hl30.pf)} over ${hl30.trades} trades)`);
+      reasons.push(`Hyperliquid 30D: ${hl30.net <= 0 ? "net negative" : "no edge"} (PF ${fmtPf(hl30.pf)} over ${closedText(hl30)})`);
+    } else if (Number.isFinite(hl30.bookedNet) && hl30.bookedNet <= 0) {
+      veto = true;
+      reasons.push(`Hyperliquid 30D: net negative once positions still open are counted (${closedText(hl30)})`);
     } else if (partial30) {
       const d = Math.max(0, Math.floor(hl30CoveredDays));
       reasons.push(`Hyperliquid 30D: the tape covers only the last ${d} day${d === 1 ? "" : "s"} of 30, not a 30-day record`);
     } else {
-      evidence.push({ source: "HL30", label: `30D record · ${hl30.trades} trades · PF ${fmtPf(hl30.pf)} · ${hl30.winRate.toFixed(0)}% win` });
+      evidence.push({ source: "HL30", label: `30D record · ${closedText(hl30)} · PF ${fmtPf(hl30.pf)} · ${hl30.winRate.toFixed(0)}% win` });
     }
   }
 
@@ -143,7 +161,7 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
     }
   }
 
-  if (!evidence.length && !reasons.length) reasons.push("No per-trade tape or watched record to read yet");
+  if (!evidence.length && !reasons.length) reasons.push("No Hyperliquid fills or watched record to read yet");
   const pass = !veto && evidence.length > 0;
   // The real count, or null when there is no watched record to count (never a stand-in number).
   const watchedDays = watched && !watched.building && Number.isFinite(watched.gradedWindows) ? watched.gradedWindows : null;
@@ -159,6 +177,12 @@ export function copyGateProgress(gate) {
   const pct = Math.round((shown / WATCHED_MIN_DAYS) * 100);
   return { text: `${shown} / ${WATCHED_MIN_DAYS} WATCHED DAYS (${pct}%)`, pct };
 }
+
+/** "1 closed position" · "7 closed positions" */
+export const closedWord = (n) => `${Number(n).toLocaleString("en-US")} closed position${n === 1 ? "" : "s"}`;
+/** The count with where it came from: "7 closed positions from 4,762 closing fills". So a wallet with hundreds of partial fills reads why.
+ * @param {{ closed: number, fills?: number }} g a window grade */
+export const closedText = (g) => closedWord(g.closed) + (g.fills > g.closed ? ` from ${g.fills.toLocaleString("en-US")} closing fills` : "");
 
 export function fmtPf(pf) {
   if (pf === Infinity) return "∞";
@@ -215,43 +239,40 @@ export function hlCoinToOrderly(coin) {
   return coin;
 }
 
-// Hyperliquid fills → closed trades (one per closing fill, net of fee), oldest → newest.
-// THE conversion the page grades AND the worker's share card grades — one function, so a
-// shared card can never show a different number than the page it links to.
-export function fillsToClosedTrades(fills) {
-  return (Array.isArray(fills) ? fills : [])
-    .filter((f) => /^Close/.test(f.dir) || parseFloat(f.closedPnl || "0") !== 0)
-    .map((f) => ({
-      symbol: f.coin,
-      direction: /Long/.test(f.dir) ? "LONG" : "SHORT",
-      side: f.side,
-      pnl: parseFloat(f.closedPnl || "0") - Math.abs(parseFloat(f.fee || "0")),
-      qty: parseFloat(f.sz || "0"),
-      price: parseFloat(f.px || "0"),
-      timestamp: Number(f.time),
-    }))
-    .sort((a, b) => a.timestamp - b.timestamp);
-}
-
 // ── The whole X-Ray read, composed once ───────────────────────────────────────
-// Everything the /analyze page derives from a fill tape, in one call: the closed trades,
+// Everything the /analyze page derives from a fill tape, in one call: the closed positions,
 // the per-window grades, the default window, the decay row, which windows a partial tape
-// can't fully cover, and the copy gate. The copilot's xray_wallet tool uses THIS, so the
-// assistant can never quote a grade the page wouldn't show (e.g. a win rate on a window
-// the page calls ACCRUING, or "worth copying" on a wallet whose copy is locked).
+// can't fully cover, and the copy gate. The page, its compare table and the copilot's
+// xray_wallet tool all use THIS, so none can quote a grade another wouldn't show (e.g. a win
+// rate on a window the page calls ACCRUING, or "worth copying" on a wallet whose copy is locked).
 //   fills        — HL fills, oldest → newest (the stored tape or a direct read)
 //   completeFrom — tape complete from (null = from the wallet's first fill)
 //   track        — the watched Orderly record (xrayTrack) or null
+// lifetime = all the money the fills booked, still-open positions included; null = nothing was ever closed.
 /** @param {{ fills?: any[], completeFrom?: number | null, track?: any, now?: number }} [input] */
 export function xraySummary({ fills = [], completeFrom = null, track = null, now = Date.now() } = {}) {
-  const trades = fillsToClosedTrades(fills);
-  const grades = trades.length ? gradeAllWindows(trades, now) : null;
+  const { positions, booked, unmatched, gaps } = closedPositions(fills, { completeFrom });
+  const hasTape = booked.some((r) => r.closing);
+  const grades = hasTape ? gradeAllWindows(positions, now, booked) : null;
   const dflt = grades ? defaultWindow(grades) : { key: "30D", fellBack: false };
   const oldestTs = completeFrom ?? (fills.length ? Number(fills[0].time) : null);
-  const partialWindows = completeFrom != null && trades.length
+  const partialWindows = completeFrom != null && hasTape
     ? XRAY_WINDOWS.map((w) => w.key).filter((k) => !windowComplete(k, now, { truncated: true, oldestTs }))
     : [];
   const hl30CoveredDays = partialWindows.includes("30D") && Number.isFinite(oldestTs) ? (now - oldestTs) / 86400000 : null;
   const gate = edgeGate({ hl30: grades ? grades["30D"] : null, watched: track && !track.building ? track : null, hl30CoveredDays });
-  return { trades, grades, defaultWindow: dflt, decay: grades ? decayRow(grades) : null, partialWindows, gate, completeFrom, oldestTs };
+  return {
+    positions, unmatched, gaps, grades, lifetime: grades ? grades.ALL.bookedNet : null, defaultWindow: dflt, decay: grades ? decayRow(grades) : null,
+    partialWindows, gate, completeFrom, oldestTs,
+  };
+}
+
+/** What the counts leave out, in words, or null: fills Hyperliquid's list skipped, and closes no position could be worked out for.
+ * @param {{ unmatched?: number, gaps?: number } | null} s */
+export function countNote(s) {
+  const n = (v, one) => `${v.toLocaleString("en-US")} ${one}${v === 1 ? "" : "s"}`;
+  return [
+    s?.gaps > 0 ? `Hyperliquid’s list skips some of this wallet’s fills (${n(s.gaps, "gap")}), so the count can be a little off.` : null,
+    s?.unmatched > 0 ? `${n(s.unmatched, "older closing fill")} left out: we couldn’t tell which position they closed.` : null,
+  ].filter(Boolean).join(" ") || null;
 }

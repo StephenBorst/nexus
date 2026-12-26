@@ -18,6 +18,7 @@ const AGENT_API = "https://og.nexustradinglabs.com";
 export type HLFill = {
   coin: string; px: string; sz: string; side: string; time: number;
   dir: string; closedPnl: string; fee: string; tid?: number | string;
+  startPosition?: string; // the size held before the fill (hlPositions.mjs)
 };
 
 export type HLPortfolio = { allTime: number; perpAllTime: number };

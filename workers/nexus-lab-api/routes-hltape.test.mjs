@@ -115,3 +115,22 @@ test("cron sweep syncs watched wallets (bounded) and reports", async () => {
   assert.deepEqual({ watched: r.watched, synced: r.synced, failed: r.failed }, { watched: 2, synced: 2, failed: 0 });
   assert.equal((await readTape(env, a)).fills.length, 5);
 });
+
+test("an older tape without sizes is re-read once, on a view, never in the sweep; a failed re-read is tried again", async () => {
+  const env = { LAB_STORE: kv() };
+  const old = Array.from({ length: 3000 }, (_, i) => fill(i));
+  await syncHlTape(env, W, { hlInfo: fakeHL(old), now: 1e7, force: true });
+  const sized = old.map((f, i) => ({ ...f, startPosition: String(i) }));
+  const step = SYNC_MIN_MS;
+  const sweep = await syncHlTape(env, W, { hlInfo: fakeHL(sized), now: 1e7 + step, force: true });
+  assert.equal(sweep.record.sizesRead, undefined);
+  const hl = fakeHL(sized);
+  const broken = async (b) => { if (b.startTime === 0) throw new Error("429"); return hl(b); };
+  assert.equal((await syncHlTape(env, W, { hlInfo: broken, now: 1e7 + 2 * step })).record.sizesRead, undefined);
+  const { record } = await syncHlTape(env, W, { hlInfo: hl, now: 1e7 + 3 * step });
+  assert.equal(record.fills.length, 3000);
+  assert.ok(record.fills.every((r) => r[9] != null));
+  const before = hl.calls.length;
+  await syncHlTape(env, W, { hlInfo: hl, now: 1e7 + 4 * step });
+  assert.ok(hl.calls.slice(before).every((b) => b.startTime !== 0), "not read from the start again");
+});

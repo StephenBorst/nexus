@@ -3,7 +3,7 @@
 //
 // TWO SOURCES, DELIBERATELY DIFFERENT DEPTH:
 //  • Hyperliquid — public /info `userFillsByTime` (paged forward from genesis via
-//    @/utils/hyperliquid) returns a per-TRADE tape, so we can render the full
+//    @/utils/hyperliquid) returns a per-FILL tape, counted in closed positions (hlPositions.mjs), so we can render the full
 //    <AnalyticsView> (hold time, timing, streaks, per-trade P&L). The raw
 //    `userFills` endpoint caps at ~2,000 recent fills — grading only that slice
 //    mislabels whales, so we page and disclose when the tape is still partial.
@@ -33,8 +33,7 @@ import { deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
 import { fetchHLTape, fetchHLPortfolio, fetchHLPositions, HL_FILLS_MAX, type HLFill, type HLPosition } from "@/utils/hyperliquid";
 import {
-  sinceFirstRead, gradeAllWindows, defaultWindow, decayRow, tradesInWindow, windowComplete, edgeGate, watchedWindow,
-  hlCoinToOrderly, fillsToClosedTrades,
+  sinceFirstRead, xraySummary, closedInWindow, watchedWindow, hlCoinToOrderly, closedWord, closedText, countNote,
 } from "@/lib/xrayGrade.mjs";
 import { XrayHome, XrayCompare, type CompareSide } from "./XrayExtras";
 import { parseWalletInput, pushRecent, readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
@@ -135,15 +134,12 @@ type SeriesPt = { t: number; realized: number };
 
 const isAddress = (s: string) => /^0x[a-fA-F0-9]{40}$/.test(s.trim());
 
-// Same conversion the worker's share card uses (xrayGrade.mjs) — one grade, every surface.
-const fillsToTrades = (fills: HLFill[]): ProcessedTrade[] => fillsToClosedTrades(fills) as ProcessedTrade[];
-
 export default function AnalyzePage() {
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get("address") ?? "");
   // Only a well-formed address is ever run; a broken ?address= link says so instead of a blank page.
   const [address, setAddress] = useState<string | null>(isAddress(params.get("address") ?? "") ? params.get("address") : null);
-  const [trades, setTrades] = useState<ProcessedTrade[] | null>(null);
+  const [fills, setFills] = useState<HLFill[] | null>(null);
   const [orderly, setOrderly] = useState<XrayResult | null>(null);
   const [orderlyBook, setOrderlyBook] = useState<OrderlyBook | null>(null); // live Orderly account (value, 24h PnL, open book)
   const [track, setTrack] = useState<XrayTrack | null>(null); // the graded, WATCHED record (settlement deltas over time)
@@ -224,7 +220,7 @@ export default function AnalyzePage() {
     if (!isAddress(addr)) { setError("Enter a valid 0x… wallet address"); return; }
     const id = ++runRef.current;
     const live = () => id === runRef.current;
-    setLoading(true); setError(null); setTrades(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setPartialTape(false); setTape(null); setHlDexFailed([]);
+    setLoading(true); setError(null); setFills(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setPartialTape(false); setTape(null); setHlDexFailed([]);
     setHlPos([]); setHlPosFailed(false); setSeries(null); setWin(null); setLoadedAt(Date.now());
     const [hl, ord, pf, ob] = await Promise.allSettled([fetchHLTape(addr), fetchOrderlyXray(addr), fetchHLPortfolio(addr), fetchOrderlyBook(addr)]);
     // Live positions + marks are context, never a blocker — fail-soft, off the critical path.
@@ -234,12 +230,11 @@ export default function AnalyzePage() {
       .catch(() => { if (live()) setHlPosFailed(true); });
     fetchOrderlyMarks().then((m) => { if (live()) setMarks(m); }).catch(() => { if (live()) setMarks({}); });
 
-    const fills = hl.status === "fulfilled" ? hl.value.fills : [];
-    const t = fillsToTrades(fills);
-    setTrades(t);
+    const got = hl.status === "fulfilled" ? hl.value.fills : [];
+    setFills(got);
     setPartialTape(hl.status === "fulfilled" && hl.value.truncated);
     setTape(hl.status === "fulfilled"
-      ? { fills: fills.length, oldestTs: hl.value.oldestTs, source: hl.value.source, seededAt: hl.value.seededAt }
+      ? { fills: got.length, oldestTs: hl.value.oldestTs, source: hl.value.source, seededAt: hl.value.seededAt }
       : null);
     const ox = ord.status === "fulfilled" ? ord.value : null;
     setOrderly(ox);
@@ -259,7 +254,7 @@ export default function AnalyzePage() {
       })
       .catch(() => { /* no tracked record — lifetime verdict stands */ });
 
-    const hasHL = t.length > 0;
+    const hasHL = xraySummary({ fills: got }).grades !== null;
     const hasOrderly = (!!ox && ox.venues.length > 0) || !!book?.found;
     if (hasHL || hasOrderly) {
       // Remember it on this device (the empty page's "Your recent X-rays").
@@ -305,7 +300,7 @@ export default function AnalyzePage() {
       setEnsName(params.get("name"));
       setInput(params.get("name") || a || "");
       setAddress(a);
-      if (!a) { runRef.current++; setTrades(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setLoading(false); }
+      if (!a) { runRef.current++; setFills(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setLoading(false); }
     }
     const v = urlVs && isAddress(urlVs) ? urlVs : null;
     if ((v ?? "") !== (vs ?? "")) { setVs(v); setVsName(params.get("vsName")); }
@@ -384,41 +379,29 @@ export default function AnalyzePage() {
     setParams(next);
   };
 
-  // Lifetime HL realized — the verdict's context line. Win rate etc. live per window now.
-  const totalPnl = useMemo(() => (trades ? trades.reduce((s, t) => s + t.pnl, 0) : 0), [trades]);
-
   // ── Time-window grades + the copy gate ─────────────────────────────────────
   // Windows end at loadedAt (the moment the tape was read), so tabs don't drift.
-  const grades = useMemo(
-    () => (trades && trades.length ? gradeAllWindows(trades, loadedAt) as Record<WindowKey, WindowGrade> : null),
-    [trades, loadedAt],
+  // One read (xraySummary), the same one the share card, the compare table and Ask Nexus use: closed positions, windows, the copy gate.
+  const sum = useMemo(
+    () => xraySummary({ fills: fills ?? [], completeFrom: partialTape ? tape?.oldestTs ?? null : null, track, now: loadedAt }),
+    [fills, partialTape, tape, track, loadedAt],
   );
-  const dflt = useMemo(() => (grades ? defaultWindow(grades) as { key: WindowKey; fellBack: boolean } : { key: "30D" as WindowKey, fellBack: false }), [grades]);
+  const grades = sum.grades as Record<WindowKey, WindowGrade> | null;
+  const hasTape = grades !== null;
+  const totalPnl = sum.lifetime ?? 0; // lifetime HL realized, the verdict's context line
+  const dflt = sum.defaultWindow as { key: WindowKey; fellBack: boolean };
   const activeWin: WindowKey = win ?? dflt.key;
-  const partialKeys = useMemo(() => {
-    if (!partialTape || !trades || !trades.length) return [] as WindowKey[];
-    // Coverage starts at the oldest FILL we hold (not the oldest closed trade).
-    const oldestTs = tape?.oldestTs ?? trades[0].timestamp;
-    return WINDOW_KEYS.filter((k) => !windowComplete(k, loadedAt, { truncated: true, oldestTs }));
-  }, [partialTape, trades, tape, loadedAt]);
+  const partialKeys = sum.partialWindows as WindowKey[];
   const watchedWins = useMemo(() => {
     if (!series || series.length < 2) return null;
     const out = {} as Record<WindowKey, WatchedWin>;
     for (const k of WINDOW_KEYS) out[k] = watchedWindow(series, k, loadedAt) as WatchedWin;
     return out;
   }, [series, loadedAt]);
-  const decay = useMemo(() => (grades ? decayRow(grades) as DecayCell[] : null), [grades]);
+  const decay = sum.decay as DecayCell[] | null;
   // The gate reads 30D whatever tab is showing — "is the edge alive NOW" decides copy.
-  const gate: Gate = useMemo(() => edgeGate({
-    hl30: grades ? grades["30D"] : null,
-    watched: track && !track.building ? track : null,
-    // A tape that doesn't reach back 30 days isn't a 30-day record (xrayGrade.mjs edgeGate).
-    hl30CoveredDays: partialKeys.includes("30D") && tape?.oldestTs ? (loadedAt - tape.oldestTs) / 86400000 : null,
-  }) as Gate, [grades, track, partialKeys, tape, loadedAt]);
-  const windowTrades = useMemo(
-    () => (trades && trades.length ? tradesInWindow(trades, activeWin, loadedAt) as ProcessedTrade[] : []),
-    [trades, activeWin, loadedAt],
-  );
+  const gate = sum.gate as Gate;
+  const windowClosed = useMemo(() => closedInWindow(sum.positions, activeWin, loadedAt) as ProcessedTrade[], [sum, activeWin, loadedAt]);
   const activeGrade = grades ? grades[activeWin] : null;
 
   // Every open position, both venues, one table. Hyperliquid numbers are venue-reported;
@@ -484,12 +467,12 @@ export default function AnalyzePage() {
     grades: grades as Record<string, unknown> | null,
     track: track && !track.building ? track : null,
     gate,
-    hlLifetime: trades && trades.length ? totalPnl : null,
+    hlLifetime: sum.lifetime,
     orderlyRealized: orderly && orderly.venues.length ? orderly.totalRealized : null,
     openPositions: hlPosFailed ? null : posRows.length,
-  }), [grades, track, gate, trades, totalPnl, orderly, hlPosFailed, posRows]);
+  }), [grades, track, gate, sum, orderly, hlPosFailed, posRows]);
   const aLabel = address ? walletLabel({ address, name: ensName ?? undefined }) : "";
-  const hasResult = !loading && !!address && ((trades && trades.length > 0) || (orderly && orderly.venues.length > 0));
+  const hasResult = !loading && !!address && (hasTape || (orderly && orderly.venues.length > 0));
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : "32px 24px calc(var(--nx-safe-bottom, 0px) + 96px)", color: BRIGHT }}>
@@ -580,8 +563,8 @@ export default function AnalyzePage() {
       {/* ── X-RAY VERDICT ── one-glance authoritative read that synthesizes BOTH
           sources (Hyperliquid tape + Orderly indexer) the moment results land, so a
           pasted wallet gives an immediate verdict instead of a wall of tables. */}
-      {!loading && address && ((trades && trades.length > 0) || (orderly && orderly.venues.length > 0)) && (() => {
-        const hlPnl = trades && trades.length ? totalPnl : 0;
+      {!loading && address && (hasTape || (orderly && orderly.venues.length > 0)) && (() => {
+        const hlPnl = totalPnl;
         const orRealized = orderly ? orderly.totalRealized : 0;
         const combined = hlPnl + orRealized;
         const markets = orderly?.markets ?? 0;
@@ -599,9 +582,9 @@ export default function AnalyzePage() {
         const wv = sinceFirstRead(wNet);
         const wFlat = wv.tone === "flat"; // $0 is ink, never money green or red
         const wColor = wFlat ? BRIGHT : wv.tone === "pos" ? POS : NEG;
-        const srcs = [trades && trades.length ? "Hyperliquid" : null, orderly && orderly.venues.length ? "Orderly" : null].filter(Boolean).join(" + ");
+        const srcs = [hasTape ? "Hyperliquid" : null, orderly && orderly.venues.length ? "Orderly" : null].filter(Boolean).join(" + ");
         const stats = ([
-          trades && trades.length ? { l: "HL TRADES · ALL", v: String(trades.length), c: BRIGHT } : null,
+          grades ? { l: "CLOSED POSITIONS · HL", v: grades.ALL.closed.toLocaleString("en-US"), c: BRIGHT } : null,
           markets ? { l: "MARKETS", v: orderly?.marketsCapped ? `${markets}+` : String(markets), c: BRIGHT } : null,
           profitablePct != null ? { l: "PROFITABLE MKTS", v: `${profitablePct}%`, c: BRIGHT } : null,
           { l: "OPEN NOW", v: String(openNow), c: openNow ? BRIGHT : FAINT },
@@ -652,10 +635,10 @@ export default function AnalyzePage() {
       {/* ── THE GRADE BY WINDOW → the gated CTA → live positions ─────────────────
           The window grade answers "is this edge still alive"; the CTA sits right
           under it and only opens when the 30D record clears the bar (xrayGrade.mjs). */}
-      {!loading && address && ((trades && trades.length > 0) || (orderly && orderly.venues.length > 0)) && (
+      {!loading && address && (hasTape || (orderly && orderly.venues.length > 0)) && (
         <>
           <WindowGradeCard
-            hasTape={!!trades && trades.length > 0}
+            hasTape={hasTape}
             grades={grades}
             active={activeWin}
             onPick={setWin}
@@ -663,6 +646,7 @@ export default function AnalyzePage() {
             partialKeys={partialKeys}
             watched={watchedWins}
             decay={decay}
+            note={countNote(sum)}
           />
           <EdgeGateCard gate={gate}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -706,10 +690,10 @@ export default function AnalyzePage() {
         <LiveOrderlyBookPanel book={orderlyBook} address={address} />
       )}
 
-      {trades && trades.length > 0 && (
+      {hasTape && (
         <div className="nx-fade-in">
           <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 10 }}>
-            <span style={{ color: BONE }}>{windowTrades.length}</span> closed perp trades · {activeWin} · source: Hyperliquid · {address?.slice(0, 6)}…{address?.slice(-4)}
+            <span style={{ color: BONE }}>{closedText(activeGrade ?? { closed: 0 })}</span> · {activeWin} · source: Hyperliquid · {address?.slice(0, 6)}…{address?.slice(-4)}
             {/* Only when THIS window reaches past what Hyperliquid serves — a 30D view that the
                 10k tape fully covers is complete, and saying "partial" there would be wrong. */}
             {partialKeys.includes(activeWin) && (
@@ -727,10 +711,10 @@ export default function AnalyzePage() {
           {/* Same grading code, fills filtered to the window. Below the window's minimum
               there's no analytics grade to show — the tab reads ACCRUING above. */}
           {activeGrade && activeGrade.status === "GRADED" ? (
-            <AnalyticsView orders={windowTrades} totalPnl={activeGrade.net} winRate={activeGrade.winRate ?? 0} collateral={0} />
+            <AnalyticsView unit="position" orders={windowClosed} totalPnl={activeGrade.net} winRate={activeGrade.winRate ?? 0} collateral={0} />
           ) : (
             <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "14px 16px", border: `1px dashed ${BORDER}`, borderRadius: 6 }}>
-              Full analytics unlock once {activeWin} has {activeGrade?.min ?? 20} closed trades ({activeGrade?.trades ?? 0} so far). Try a wider window.
+              Full analytics unlock once {activeWin} has {closedWord(activeGrade?.min ?? 20)} ({activeGrade?.closed ?? 0} so far). Try a wider window.
             </div>
           )}
           <div className="nx-obsidian" style={{ marginTop: 24, padding: "16px 18px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
@@ -746,7 +730,7 @@ export default function AnalyzePage() {
           DERIVED account_id per broker (see worker /smart/xray). Deliberately not
           fed into <AnalyticsView>: there's no per-trade tape behind it. */}
       {orderly && orderly.venues.length > 0 && (
-        <div className="nx-fade-in" style={{ marginTop: trades && trades.length ? 34 : 8 }}>
+        <div className="nx-fade-in" style={{ marginTop: hasTape ? 34 : 8 }}>
           <SubHead title="ORDERLY NETWORK RECORD" note="PUBLIC INDEXER" />
           <p style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.6, margin: "0 0 16px", maxWidth: 680 }}>
             Settled on-chain, read from Orderly&apos;s public indexer — found on{" "}
@@ -845,7 +829,7 @@ export default function AnalyzePage() {
           (even with no Hyperliquid history), deep-linking the wallet into Orderly's
           official explorer (trades, deposits/withdrawals, liquidations, PnL). */}
       {address && isAddress(address) && !loading && (
-        <div className="nx-obsidian" style={{ marginTop: trades && trades.length ? 24 : 28, padding: "16px 18px" }}>
+        <div className="nx-obsidian" style={{ marginTop: hasTape ? 24 : 28, padding: "16px 18px" }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
           <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: FOG, marginBottom: 10 }}>CROSS-VERIFY ON ORDERLY</div>
           <p style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, margin: "0 0 14px", maxWidth: 640 }}>

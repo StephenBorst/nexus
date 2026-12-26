@@ -2727,7 +2727,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`intel:mispriced:lastgood`); don't lengthen `intel:mispriced:v1` (house calls use it as the entry).
 
 ## Wallet X-Ray (`/analyze`, rules in `app/lib/xrayGrade.mjs`)
-- Windows 24H/7D/30D/ALL with minimums 5/10/20/20 (else ACCRUING). Every COPY goes through `edgeGate` (30D net > 0 and
+- **Counted in closed positions** (borst 2026-12-26, `app/lib/hlPositions.mjs`, tested): one coin from flat back to flat (or flipped) = 1,
+  however many pieces it closed in. It used to count every closing fill (one wallet: 4,762 "trades" = 7 positions). The page, compare,
+  share card and Ask Nexus read one `xraySummary`. Each fill's own size before it (`startPosition`, the tape's 10th value) decides, never the
+  order of fills in a millisecond; older rows get it from one re-read on a view. A close with no known size is left out and counted
+  (`countNote`), never guessed. Money booked on a position still open is said apart and can only lock a copy. Spot fills don't count. Say
+  "closed positions", never "trades" (`unit="position"` on the shared analytics; the Lab keeps "trades").
+- Windows 24H/7D/30D/ALL with minimums 5/10/20/20 closed positions (else ACCRUING). Every COPY goes through `edgeGate` (30D net > 0 and
   PF > 1, or a ≥20-day watched record; any negative graded evidence vetoes). Never estimate Orderly leverage/liq.
   **A partial 30D is not a 30-day record** (2026-11-21): when the HL tape reaches back < 30 days (`hl30CoveredDays`,
   passed by the page, the compare and `xraySummary`), a positive 30D isn't evidence (a 17k-trade bot cleared the gate on

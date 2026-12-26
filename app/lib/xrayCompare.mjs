@@ -4,7 +4,7 @@
 // out in two columns. No winner, no combined score: each row states each wallet's own number, an ungraded window says
 // how far it is from grading, and an unread source says "unread", never 0. Colour = money sign only.
 
-import { fmtPf } from "./xrayGrade.mjs";
+import { closedWord, fmtPf } from "./xrayGrade.mjs";
 
 export const COMPARE_WINDOWS = ["7D", "30D", "ALL"];
 
@@ -21,10 +21,10 @@ export function windowCell(side, key) {
   if (!side || side.unread) return { text: "unread", tone: "muted" };
   const g = side.grades?.[key];
   if (!g) return { text: "no Hyperliquid tape", tone: "muted" };
-  if (g.status !== "GRADED") return { text: `${g.trades} of ${g.min} trades needed`, tone: "muted" };
+  if (g.status !== "GRADED") return { text: `${g.closed} of ${g.min} closed positions needed`, tone: "muted" };
   const parts = [usd(g.net), `PF ${fmtPf(g.pf)}`];
   if (num(g.winRate) != null) parts.push(`${Math.round(g.winRate)}% win`);
-  parts.push(`${g.trades} trades`);
+  parts.push(closedWord(g.closed));
   return { text: parts.join(" · "), tone: tone(g.net) };
 }
 

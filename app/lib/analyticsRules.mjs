@@ -44,7 +44,7 @@ export function compactUsd(v) {
  * The PERFORMANCE card, every dollar signed. tone: pos | neg | neutral (colour only on money that won or lost).
  * @returns {{ label: string, value: string, tone: "pos"|"neg"|"neutral", sub?: string }[]}
  */
-export function perfRows(orders) {
+export function perfRows(orders, one = "trade") {
   const rows = Array.isArray(orders) ? orders : [];
   const wins = rows.filter((o) => num(o.pnl) > 0), losses = rows.filter((o) => num(o.pnl) < 0);
   const avg = (l) => (l.length ? l.reduce((s, o) => s + num(o.pnl), 0) / l.length : null);
@@ -55,8 +55,8 @@ export function perfRows(orders) {
   return [
     { label: "AVG WIN", value: v(avg(wins)), tone: wins.length ? "pos" : "neutral", sub: `${wins.length} winning` },
     { label: "AVG LOSS", value: v(avg(losses)), tone: losses.length ? "neg" : "neutral", sub: `${losses.length} losing` },
-    { label: "BEST TRADE", value: v(best), tone: best != null ? "pos" : "neutral" },
-    { label: "WORST TRADE", value: v(worst), tone: worst != null ? "neg" : "neutral" },
+    { label: `BEST ${one.toUpperCase()}`, value: v(best), tone: best != null ? "pos" : "neutral" },
+    { label: `WORST ${one.toUpperCase()}`, value: v(worst), tone: worst != null ? "neg" : "neutral" },
     { label: "VOLUME", value: compactUsd(volume), tone: "neutral", sub: "closed size × exit price" },
   ];
 }
@@ -91,5 +91,5 @@ export function weekSplit(orders, { dayOf = (t) => new Date(t).getDay() } = {}) 
   return out;
 }
 
-/** "62% won · 13 trades" / "—". */
-export const wonWords = (wins, trades) => (trades ? `${Math.round((wins / trades) * 100)}% won · ${trades} ${trades === 1 ? "trade" : "trades"}` : "—");
+/** "62% won · 13 trades" / "—". `one` = what a row is called (the X-Ray's rows are positions). */
+export const wonWords = (wins, trades, one = "trade") => (trades ? `${Math.round((wins / trades) * 100)}% won · ${trades} ${one}${trades === 1 ? "" : "s"}` : "—");

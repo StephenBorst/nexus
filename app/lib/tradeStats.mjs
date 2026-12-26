@@ -177,7 +177,7 @@ export function signedUsd(v) {
 }
 
 /** One plain line for a slice: "9 trades · 3 won · −$142 net. Everything else: +$80 over 41." */
-export function sliceLine(s) {
+export function sliceLine(s, unit = "trades") {
   const rest = s.restTrades > 0 ? ` Everything else: ${signedUsd(s.restNet)} over ${s.restTrades}.` : "";
-  return `${s.trades} trades · ${s.wins} won · ${signedUsd(s.net)} net.${rest}`;
+  return `${s.trades} ${unit} · ${s.wins} won · ${signedUsd(s.net)} net.${rest}`;
 }

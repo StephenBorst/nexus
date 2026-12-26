@@ -17,7 +17,7 @@ import { readTape, syncHlTape } from "./routes-hltape.mjs";
 import { readXrayHist } from "./routes-smart.mjs";
 import { xrayTrack } from "./logic.mjs";
 import { expandFill } from "../../app/lib/hlTape.mjs";
-import { fillsToClosedTrades } from "../../app/lib/xrayGrade.mjs";
+import { xraySummary } from "../../app/lib/xrayGrade.mjs";
 import { xrayCard, cardVersion } from "../../app/lib/xrayCard.mjs";
 
 const APP = "https://trade.nexustradinglabs.com";
@@ -45,8 +45,8 @@ export async function loadCardInputs(env, address, { hlInfo, now = Date.now(), i
     if (hist.length) track = xrayTrack(hist);
   } catch { /* no watched record */ }
   const fills = tape ? tape.fills.map(expandFill) : [];
-  const trades = fillsToClosedTrades(fills);
-  const card = xrayCard({ address: addr, trades, completeFrom: tape ? tape.completeFrom : null, track, now });
+  const completeFrom = tape ? tape.completeFrom : null;
+  const card = xrayCard({ address: addr, summary: xraySummary({ fills, completeFrom, now }), completeFrom, track, now });
   const version = cardVersion({
     newestFillTs: fills.length ? fills[fills.length - 1].time : null,
     fillCount: fills.length,

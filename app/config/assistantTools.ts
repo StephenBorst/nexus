@@ -865,7 +865,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "xray_wallet",
     description:
-      "X-ray ANY wallet's perp record from public data — no login, works on wallets that have never touched Nexus. Returns the SAME record the /analyze page shows: Hyperliquid per window (24H/7D/30D/ALL, each ACCRUING until it has enough closed trades), the edge-decay row, the copy gate (whether the page lets anyone copy this wallet, and why not), the Orderly network incl. Nexus (per-market settled PnL + live open positions), and the Tracked Record (consistency over time). Use when the user pastes a wallet address, asks 'is this trader any good', or wants to vet someone before copying them.",
+      "X-ray ANY wallet's perp record from public data — no login, works on wallets that have never touched Nexus. Returns the SAME record the /analyze page shows: Hyperliquid per window (24H/7D/30D/ALL, each ACCRUING until it has enough closed positions; a position closed in many pieces counts once), the edge-decay row, the copy gate (whether the page lets anyone copy this wallet, and why not), the Orderly network incl. Nexus (per-market settled PnL + live open positions), and the Tracked Record (consistency over time). Use when the user pastes a wallet address, asks 'is this trader any good', or wants to vet someone before copying them.",
     input_schema: {
       type: "object",
       properties: { wallet: { type: "string", description: "0x… wallet address." } },
@@ -897,13 +897,13 @@ export const TOOLS: ToolDef[] = [
       // or "worth copying" on a wallet whose copy is locked, would contradict the page.
       // A rejected fills read is NOT "no history" — it stays distinguishable so the agent
       // never vets a real trader as a blank wallet during an outage.
-      type Grade = { status: string; trades: number; min: number; net: number; winRate?: number; pf?: number; expectancy?: number };
+      type Grade = { status: string; closed: number; fills?: number; openNet?: number; min: number; net: number; winRate?: number; pf?: number; expectancy?: number };
       const shapeWindow = (g: Grade) => g.status === "GRADED"
-        ? { status: "GRADED", closed_trades: g.trades, net_pnl: Math.round(g.net), win_rate_pct: Math.round(g.winRate ?? 0),
-            profit_factor: fmtPf(g.pf), expectancy_per_trade: Math.round((g.expectancy ?? 0) * 100) / 100 }
-        : { status: "ACCRUING", closed_trades: g.trades, needs_trades: g.min, net_so_far: Math.round(g.net) };
+        ? { status: "GRADED", closed_positions: g.closed, closing_fills: g.fills, net_pnl: Math.round(g.net), win_rate_pct: Math.round(g.winRate ?? 0),
+            profit_factor: fmtPf(g.pf), expectancy_per_position: Math.round((g.expectancy ?? 0) * 100) / 100, booked_on_open_positions: Math.round(g.openNet ?? 0) }
+        : { status: "ACCRUING", closed_positions: g.closed, closing_fills: g.fills, needs_closed_positions: g.min, net_so_far: Math.round(g.net), booked_on_open_positions: Math.round(g.openNet ?? 0) };
       const iso = (t: number | null | undefined) => (t ? new Date(t).toISOString().slice(0, 10) : null);
-      let hyperliquid: Record<string, unknown> = { fills_fetch_failed: true, closed_trades: null };
+      let hyperliquid: Record<string, unknown> = { fills_fetch_failed: true, closed_positions: null };
       let summary: ReturnType<typeof xraySummary> | null = null;
       if (hlRes.status === "fulfilled") {
         const tape = hlRes.value;
@@ -923,7 +923,7 @@ export const TOOLS: ToolDef[] = [
                 collected_since: iso(tape.seededAt), stale: tape.stale,
               },
             }
-          : { closed_trades: 0, tape: { source: tape.source, fills: tape.fills.length } };
+          : { closed_positions: 0, tape: { source: tape.source, fills: tape.fills.length } };
       }
       // The copy gate — identical to the page's. When it's locked, the page offers no copy.
       const g = summary ? summary.gate : null;
@@ -1002,7 +1002,7 @@ export const TOOLS: ToolDef[] = [
       if (summary && summary.partialWindows.length)
         notes.push(`Partial tape: Hyperliquid serves only a wallet's 10,000 most recent fills; the tape is complete from ${(hyperliquid.tape as { complete_from?: string })?.complete_from}. Windows ${summary.partialWindows.join("/")} reach back past that — say so when quoting them.`);
       if (summary && summary.grades)
-        notes.push("Reading rules (same as the /analyze page): lead with headline_window. A window marked ACCRUING has NO reading — never quote a win rate or profit factor for it. The record is its parts (net, trades, win rate, PF); there is no single score. If copy_gate.pass is false, the page will not let the user copy this wallet — relay locked_reasons and never suggest copying it.");
+        notes.push("Reading rules (same as the /analyze page): lead with headline_window. A window marked ACCRUING has NO reading — never quote a win rate or profit factor for it. The record is its parts (net, closed positions, win rate, PF); there is no single score. closed_positions is the count; closing_fills are the pieces they were closed in, never say them as trades. booked_on_open_positions is money taken on positions still open, not in net_pnl. If copy_gate.pass is false, the page will not let the user copy this wallet — relay locked_reasons and never suggest copying it.");
 
       return JSON.stringify({
         wallet: w, hyperliquid, copy_gate, hl_portfolio, orderly, tracked_record,

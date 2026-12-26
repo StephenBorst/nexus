@@ -2,21 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  tradesInWindow, windowComplete, gradeWindow, gradeAllWindows, defaultWindow, decayRow,
-  edgeGate, copyGateProgress, watchedWindow, liqDistancePct, fmtPf, hlCoinToOrderly, xraySummary, fillsToClosedTrades,
+  closedInWindow, windowComplete, gradeWindow, gradeAllWindows, defaultWindow, decayRow,
+  edgeGate, copyGateProgress, watchedWindow, liqDistancePct, fmtPf, hlCoinToOrderly, xraySummary, closedText, countNote,
 } from "./xrayGrade.mjs";
+import { closedPositions } from "./hlPositions.mjs";
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 8, 25, 12);
 const tr = (daysAgo, pnl) => ({ timestamp: NOW - daysAgo * DAY, pnl });
 const many = (n, daysAgo, pnl) => Array.from({ length: n }, () => tr(daysAgo, pnl));
 
-test("tradesInWindow filters by close time; ALL keeps everything", () => {
+test("closedInWindow filters by close time; ALL keeps everything", () => {
   const t = [tr(0.5, 1), tr(3, 1), tr(20, 1), tr(90, 1)];
-  assert.equal(tradesInWindow(t, "24H", NOW).length, 1);
-  assert.equal(tradesInWindow(t, "7D", NOW).length, 2);
-  assert.equal(tradesInWindow(t, "30D", NOW).length, 3);
-  assert.equal(tradesInWindow(t, "ALL", NOW).length, 4);
+  assert.equal(closedInWindow(t, "24H", NOW).length, 1);
+  assert.equal(closedInWindow(t, "7D", NOW).length, 2);
+  assert.equal(closedInWindow(t, "30D", NOW).length, 3);
+  assert.equal(closedInWindow(t, "ALL", NOW).length, 4);
 });
 
 test("below the minimum a window is ACCRUING — no grade fields at all", () => {
@@ -36,7 +37,7 @@ test("below the minimum a window is ACCRUING — no grade fields at all", () => 
 test("graded window components: win rate, PF, expectancy", () => {
   const g = gradeWindow([...many(12, 1, 30), ...many(8, 1, -15)], "30D");
   assert.equal(g.status, "GRADED");
-  assert.equal(g.trades, 20);
+  assert.equal(g.closed, 20);
   assert.equal(g.winRate, 60);
   assert.equal(g.pf, 360 / 120);
   assert.equal(g.net, 240);
@@ -44,7 +45,7 @@ test("graded window components: win rate, PF, expectancy", () => {
   assert.equal(fmtPf(gradeWindow(many(20, 1, 5), "30D").pf), "∞");
 });
 
-test("zero-pnl trades count as losses (same rule as the Lab)", () => {
+test("zero-pnl positions count as losses (same rule as the Lab)", () => {
   const g = gradeWindow([...many(10, 1, 10), ...many(10, 1, 0)], "30D");
   assert.equal(g.wins, 10);
   assert.equal(g.losses, 10);
@@ -88,7 +89,7 @@ test("gate: passes on a positive graded 30D HL window", () => {
 test("gate: an accruing 30D window never passes on its own", () => {
   const gate = edgeGate({ hl30: gradeWindow(many(3, 1, 500), "30D") });
   assert.equal(gate.pass, false);
-  assert.match(gate.reasons[0], /3 closed trades, needs 20/);
+  assert.match(gate.reasons[0], /^Hyperliquid 30D: 3 closed positions, 20 needed$/);
 });
 
 test("gate: negative or PF<=1 graded 30D is a veto", () => {
@@ -147,13 +148,14 @@ test("hlCoinToOrderly mirrors the worker mapping", () => {
 
 
 test("xraySummary composes exactly what the page composes", () => {
-  const fill = (daysAgo, pnl, i) => ({ tid: i, coin: "BTC", px: "1", sz: "1", side: "A", time: NOW - daysAgo * DAY, dir: "Close Long", closedPnl: String(pnl), fee: "0" });
+  const fill = (daysAgo, pnl, i) => ({ tid: i, coin: "BTC", px: "1", sz: "1", side: "A", time: NOW - daysAgo * DAY, startPosition: "1", dir: "Close Long", closedPnl: String(pnl), fee: "0" });
   const fills = [...Array.from({ length: 30 }, (_, i) => fill(40 + i, 20, i)), ...Array.from({ length: 22 }, (_, i) => fill(2, i % 3 ? 30 : -15, 100 + i))];
   const track = { building: false, netRealized: 500, netWatched: 500, gradedWindows: 25, daysTracked: 26 };
   const s = xraySummary({ fills, completeFrom: NOW - 20 * DAY, track, now: NOW });
-  const trades = fillsToClosedTrades(fills);
-  assert.deepEqual(s.grades, gradeAllWindows(trades, NOW));
-  assert.deepEqual(s.gate, edgeGate({ hl30: gradeAllWindows(trades, NOW)["30D"], watched: track, hl30CoveredDays: 20 }));
+  const { positions, booked } = closedPositions(fills);
+  const grades = gradeAllWindows(positions, NOW, booked);
+  assert.deepEqual(s.grades, grades);
+  assert.deepEqual(s.gate, edgeGate({ hl30: grades["30D"], watched: track, hl30CoveredDays: 20 }));
   assert.equal(s.gate.pass, true);
   assert.deepEqual(s.defaultWindow, { key: "30D", fellBack: false });
   assert.deepEqual(s.partialWindows, ["30D", "ALL"], "tape complete from 20d ago can't cover 30D or ALL");
@@ -169,7 +171,7 @@ test("xraySummary with no tape: no grades, gate falls to the watched record", ()
 });
 
 test("a partial 30D window is not a 30-day record: positive isn't evidence, negative still vetoes", () => {
-  const good = { key: "30D", status: "GRADED", trades: 16932, min: 20, net: 5.8e6, pf: 17.3, winRate: 82 };
+  const good = { key: "30D", status: "GRADED", closed: 16932, min: 20, net: 5.8e6, pf: 17.3, winRate: 82 };
   const part = edgeGate({ hl30: good, hl30CoveredDays: 5.2 });
   assert.equal(part.pass, false);
   assert.match(part.reasons[0], /covers only the last 5 days of 30/);
@@ -198,4 +200,60 @@ test("the copy lock's progress line: the real watched-day count, or unread, neve
   assert.match(src, /copyGateProgress\(gate\)/);
   assert.match(src, /progress\.pct != null && \(/, "no bar without a count");
   assert.doesNotMatch(src, /reasonText|: 5;/, "the panel works no count out of a sentence");
+});
+
+// ── The copy lock counts closed positions (borst 2026-12-26) ──
+const pieces = (coin, n, pnl, t, start = n) => Array.from({ length: n }, (_, i) => ({ tid: `${coin}${t}${i}`, coin, px: "10", sz: "1", side: "A", time: t + i * 1000, startPosition: String(start - i), dir: "Close Long", closedPnl: String(pnl), fee: "0.1" }));
+
+test("400 partial closes of one position are one closed position: the copy stays locked and says why", () => {
+  const s = xraySummary({ fills: pieces("BTC", 400, 5, NOW - DAY), completeFrom: NOW - 90 * DAY, now: NOW });
+  assert.equal(s.grades["30D"].closed, 1);
+  assert.equal(s.gate.pass, false);
+  assert.deepEqual(s.gate.reasons, ["Hyperliquid 30D: 1 closed position from 400 closing fills, 20 needed"]);
+  assert.equal(closedText({ closed: 20, fills: 20 }), "20 closed positions", "nothing to explain when each closed in one fill");
+});
+
+test("money lost on positions still open locks a copy that the closed ones alone would clear", () => {
+  const wins = Array.from({ length: 25 }, (_, i) => pieces(`W${i}`, 1, 10, NOW - 5 * DAY + i * 1000)[0]);
+  const ok = xraySummary({ fills: wins, completeFrom: NOW - 90 * DAY, now: NOW });
+  assert.equal(ok.gate.pass, true);
+  const bleeding = xraySummary({ fills: [...wins, ...pieces("ETH", 10, -100, NOW - DAY, 50)], completeFrom: NOW - 90 * DAY, now: NOW });
+  assert.equal(bleeding.grades["30D"].net > 0, true, "the closed positions still read positive");
+  assert.equal(Math.round(bleeding.grades["30D"].openNet), -1001);
+  assert.equal(bleeding.gate.pass, false);
+  assert.match(bleeding.gate.reasons[0], /net negative once positions still open are counted/);
+});
+
+test("a loss booked in many pieces still vetoes a good watched record, as it did when pieces were counted", () => {
+  const watched = { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 };
+  const s = (pnl) => xraySummary({ fills: pieces("BTC", 40, pnl, NOW - DAY), completeFrom: NOW - 90 * DAY, track: watched, now: NOW }).gate;
+  assert.equal(s(-5).pass, false);
+  assert.match(s(-5).reasons[0], /, and net negative$/);
+  assert.equal(s(5).pass, true, "too few closed positions is no evidence against it");
+});
+
+test("never looser: on 400 seeded tapes every copy the new count clears, the old fill count cleared too", () => {
+  let seed = 7, cleared = 0, tightened = 0;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let k = 0; k < 400; k++) {
+    const fills = [], tilt = rnd() * 1.2 - 0.4, chunk = 1 + Math.floor(rnd() * 6), count = 10 + Math.floor(rnd() * 36);
+    let t = NOW - 29 * DAY;
+    for (let i = 0; i < count; i++) {
+      const long = rnd() < 0.5, n = 1 + Math.floor(rnd() * chunk), coin = `C${i % 7}`, open = i > count - 7 && rnd() < 0.5;
+      const sign = long ? 1 : -1, held = n + (open ? 1 : 0), coinTag = open ? `${coin}o${i}` : coin;
+      fills.push({ tid: `o${i}`, coin: coinTag, px: "10", sz: String(held), side: long ? "B" : "A", time: t += 60000, startPosition: "0", dir: long ? "Open Long" : "Open Short", closedPnl: "0", fee: "0.2" });
+      for (let j = 0; j < n; j++) fills.push({ tid: `c${i}-${j}`, coin: coinTag, px: "10", sz: "1", side: long ? "A" : "B", time: t += 60000, startPosition: String(sign * (held - j)), dir: long ? "Close Long" : "Close Short", closedPnl: String((rnd() - 0.5 + tilt) * 10), fee: "0.1" });
+    }
+    const closing = fills.filter((f) => /^Close/.test(f.dir)).map((f) => +f.closedPnl - +f.fee); // the old count: one row a closing fill
+    const old = closing.length >= 20 && closing.reduce((a, b) => a + b, 0) > 0;
+    const now = xraySummary({ fills, now: NOW }).gate.pass;
+    if (now) { cleared++; assert.ok(old, `tape ${k}`); } else if (old) tightened++;
+  }
+  assert.ok(cleared > 50 && tightened > 5, `${cleared} cleared, ${tightened} tightened`);
+});
+
+test("what the count leaves out is said", () => {
+  assert.equal(countNote({ unmatched: 0, gaps: 0 }), null);
+  assert.match(countNote({ unmatched: 0, gaps: 1343 }), /skips some of this wallet’s fills \(1,343 gaps\)/);
+  assert.match(countNote({ unmatched: 1, gaps: 0 }), /^1 older closing fill left out/);
 });
