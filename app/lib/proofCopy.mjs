@@ -105,5 +105,6 @@ export const ENGINE_NOTES = Object.freeze({
   "0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4": "Shorts only. A 1h close below the prior 24h shelf, with volume, enters just under the shelf, or straight in on a hard flush. One target at 1.5R.",
   "0x493dc0ce72b8b761844cb25bc17b6aff9a28c086": "Shorts only. Fades a failed long breakout: a 1h pierce above the prior 24h resistance that closes back below it. One target at 0.75R.",
   "0xbce4b16be2088696d11d271ad29149f2dd97f432": "Two scanners: shorts under a broken 24h shelf in a 4h downtrend, and band + RSI momentum with the 4h trend. Half off at 1.5R, the rest trails 1R behind.",
+  "0x76a22635ecd0e86c555ccd2202d250d82f3bb17b": "Our in-house signal, both sides. Its rule stays sealed for now: only its fingerprint is public. One target at 1.5R, closed after 7 days at the latest.",
 });
 export const engineNote = (wallet) => ENGINE_NOTES[String(wallet || "").toLowerCase()] || null;

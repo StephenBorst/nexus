@@ -30,6 +30,11 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
+- **Vs random counts separate bets** (borst 2026-12-26, `app/lib/separateBets.mjs`, tested): signals that fired together stay together. A strategy's whole set of
+  signals is moved to every other time in the days it traded, same coins and sides; the number = the share of those tries it beat. One UTC day = one separate bet, however many
+  coins; the count prints beside every percentage, and under `MIN_SEPARATE_BETS` 30 there is no percentage at all ("Too few"). Main-card new-data line only: `numbers.bets` {days, pct}.
+  /proof's column, card line, note and the row's detail (`readBlock.recordLine`) all read `vsRandom()`. The older `beatsRandomPct` (every signal its own bet) is still
+  served; the bell, the Wire, Ask Nexus, the weekly card and the shadow lane still print it.
 - **The luck line** (borst 2026-12-25, `app/lib/luckLine.mjs`, tested; method `docs/research/luck-line.md`): one sentence over /proof's table: what the best of our
   strategies would show if all of them only broke even, beside what our best shows, and how often luck does that well. Worked out exactly (no simulation) from each
   strategy's own trade count, average win and average loss inside `/signals/story` (`luck`); never a typed number, never in the browser. It gates nothing.
@@ -1868,8 +1873,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Lab pulse** (`GET /calls/pulse`, `routes-pulse.mjs`, rule `app/lib/callPulse.mjs`, 5-min KV cache, CORS `*`):
   open calls (entry traded) + graded in 7 days + the last grade + the /proof headline read from the scoreboard's
   own cache (`axisbtCacheKey`). **People and our engine callers counted APART, never blended** (borst 2026-11-05):
-  top-level = people, `engines` = the wallets in worker var `ENGINE_CALLER_ADDRESSES` ("Ember", "Ember M", the Bankr scanners' `0xbce4…f432`); both house callers (`HOUSE_CALLER_ADDRESS`, `HOUSE_CATALYST_ADDRESS`) left out; no copies. Rows carry the
-  caller's display name (`caller`) + `engine`; `engineRecords` = each engine's all-time graded record (graded, wins, net R; since 2026-11-16 EVERY engine wallet with
+  top-level = people, `engines` = the wallets in worker var `ENGINE_CALLER_ADDRESSES` ("Ember", "Ember M", the Bankr scanners' `0xbce4…f432`, our sealed in-house signal `0x76A2…B17B` since 2026-12-26: a sealed read's wallet is always an engine, test-pinned); both house callers (`HOUSE_CALLER_ADDRESS`, `HOUSE_CATALYST_ADDRESS`) left out; no copies. Rows carry the
+  caller's display name (`caller`) + `engine`; a week with no people (`showPeople`) leaves the people part out of the strip, the share post, the card and /proof's first paint; `engineRecords` = each engine's all-time graded record (graded, wins, net R; since 2026-11-16 EVERY engine wallet with
   a Lab record gets a row, + `posted` and `lastPostedAt`, pulse v6)
   → /proof's "Our engine callers" fold (losses included, "not a signal service"). Each engine row carries a plain
   line of what it trades (`ENGINE_NOTES` in proofCopy.mjs, keys pinned to `ENGINE_CALLER_ADDRESSES`). Public names (borst
