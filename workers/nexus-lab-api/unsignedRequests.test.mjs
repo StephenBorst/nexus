@@ -16,16 +16,8 @@ test("no route signs for a shared account: the worker never reads an Orderly key
   }
 });
 
-// /trade and /close-position moved to routes-trade.mjs: routes-trade.test.mjs asks the handler itself.
-test("/set-sl-tp answers 401 when no session or walletSig comes with a wallet", () => {
-  for (const [cond, key] of [['if (parts[0] === "set-sl-tp" && request.method === "POST")', "signKey2"]]) {
-    const r = from(cond);
-    const last = r.slice(r.indexOf("      } else {\n        return json({"));
-    assert.ok(last.length > 0, "the last branch refuses");
-    assert.match(last.slice(0, 700), /walletSig_required[\s\S]*request, 401\);\n {6}\}/);
-    assert.ok(r.indexOf("walletSig_required") < r.indexOf(`"Ed25519", ${key}, `), "before anything is signed");
-  }
-});
+// The order routes (/trade, /close-position, /cancel, /order-status, /set-sl-tp, /trail-stop) live in routes-trade.mjs:
+// routes-trade.test.mjs asks the handler itself, with no proof, and checks Orderly is never called.
 
 test("arming a directive or activating from chat waits for a kill that is still closing, in every mode", () => {
   const dir = from('if (request.method === "POST" && parts[2] === "directive") {', 12000);

@@ -102,9 +102,9 @@ const routeBody = (marker) => {
   const next = SRC.slice(a + marker.length).search(/\n {4}if \(\(?parts\[0\] === "/);
   return SRC.slice(a, a + marker.length + next);
 };
-// /trade, /close-position, /cancel and /order-status live in routes-trade.mjs: routes-trade.test.mjs sends them a real session and a real walletSig.
+// /trade, /close-position, /cancel, /order-status, /set-sl-tp and /trail-stop live in routes-trade.mjs: routes-trade.test.mjs sends
+// them a real session and a real walletSig.
 const ROUTES = [
-  'parts[0] === "set-sl-tp" && request.method === "POST"',
   'parts[0] === "order-history" && request.method === "POST"',
   'parts[0] === "positions" || parts[0] === "balance"',
   'parts[0] === "set-leverage" && request.method === "POST"',
@@ -123,5 +123,5 @@ test("each trading route asks v2Signer first and still has its v1 derivation in 
 });
 
 test("a session in the URL is refused like a walletSig", () => {
-  assert.match(routeBody(ROUTES[2]), /qp\.has\("session"\)/);
+  assert.match(routeBody(ROUTES[1]), /qp\.has\("session"\)/);
 });

@@ -226,6 +226,7 @@
     "if (parts[0] === \"theses\" && parts[1] === \"symbol\" && parts[2])": 1,
     "if (parts[0] === \"thesis\" && parts[1] && parts[2])": 1,
     "if (parts[0] === \"trade\" && request.method === \"POST\")": 1,
+    "if (parts[0] === \"trail-stop\" && request.method === \"POST\")": 1,
     "if (parts[0] === \"twap\" && parts[1])": 1,
     "if (parts[0] === \"upload\" && parts[1] === \"chart\" && request.method === \"POST\")": 1,
     "if (parts[0] === \"wallets\" && parts[1] === \"onchain\")": 1,
