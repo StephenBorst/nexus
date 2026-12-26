@@ -9,9 +9,9 @@ import { strategyList } from "../../app/lib/strategyList.mjs";
 
 const defaultCache = () => { try { return globalThis.caches?.default || null; } catch { return null; } };
 const pickStory = (status, b) => (status === 200 && Array.isArray(b?.board?.rows) ? { builtAt: b.builtAt, board: { rows: b.board.rows }, luck: b.luck } : null);
-/** The scoreboard is ~380 KB; this list needs one number a strategy. */
+/** The scoreboard is ~380 KB; this list needs what /proof's Vs random reads: the separate bets and the share beaten (separateBets.mjs). */
 const pickRandom = (status, b) => (status === 200 && Array.isArray(b?.pipeline?.reads)
-  ? { pipeline: { reads: b.pipeline.reads.map((r) => ({ axis: r.axis, numbers: { beatsRandomPct: r.numbers?.beatsRandomPct ?? null } })) } } : null);
+  ? { pipeline: { reads: b.pipeline.reads.map((r) => ({ axis: r.axis, numbers: { bets: r.numbers?.bets ?? null } })) } } : null);
 
 /** @param {{ dispatch: (path: string) => Promise<Response>, waitUntil?: (p: Promise<unknown>) => void, cache?: any, timeoutMs?: number }} deps */
 export async function handleStrategies(parts, request, env, { dispatch, waitUntil, cache = defaultCache(), timeoutMs, periods = fundingPeriods }) {

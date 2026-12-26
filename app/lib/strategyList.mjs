@@ -13,6 +13,7 @@ import { contractOfRead } from "./readExit.mjs";
 import { familyOf, FAMILIES } from "./engineFamilies.mjs";
 import { shortName } from "./strategyNames.mjs";
 import { readRows } from "./readTable.mjs";
+import { MIN_SEPARATE_BETS } from "./separateBets.mjs";
 import { AXIS_BLURB } from "./signalCard.mjs";
 import { paperHref } from "./callLink.mjs";
 import { coinLabel } from "./ticker.mjs";
@@ -65,7 +66,9 @@ export const RECORD_FIELDS = Object.freeze({
   net7dUsd: "The same, for trades closed in the last 7 days. null = none closed.",
   net30dUsd: "The same, for trades closed in the last 30 days. null = none closed.",
   maxDrawdownUsd: "The deepest its running total fell from its own high.",
-  signalsBeatRandomPct: "Share of 300 random entries its signals beat, same coins and side. 50 is a coin toss. It counts every signal, not only the trades above, so it can read high while the record loses. null = no signals to compare yet, or not read (then it is named in `unread`).",
+  vsRandomPct: `Share of random tries its signals beat; each try moves all of them to another time together. 50 is a coin toss. null under ${MIN_SEPARATE_BETS} separate bets. It counts every signal, not only the trades above, so it can read high while the record loses.`,
+  separateBets: "How many separate bets that rests on: a day counts as one, however many coins it signalled. Always read it beside vsRandomPct. null = not read.",
+  vsRandom: `The same in words, as /proof prints it. Under ${MIN_SEPARATE_BETS} separate bets it says too few, and no percentage is given.`,
 });
 
 function setup(axis, config, listed) {
@@ -80,14 +83,14 @@ function setup(axis, config, listed) {
   };
 }
 
-function record(row) {
+function record(row, bets) {
   if (!row || row.unread) return null;
   const s = row.sort || {};
   return {
     since: row.since ? row.since.replace(/^Since /, "") : null, daysRunning: s.days ?? null, closedTrades: row.closed,
     winRatePct: round(row.hero.winPct, 1), breakEvenWinRatePct: round(s.need, 1), averageR: round(row.hero.expR, 2),
     netUsd: round(s.all, 0), net7dUsd: round(s.d7, 0), net30dUsd: round(s.d30, 0), maxDrawdownUsd: round(s.dd, 0),
-    signalsBeatRandomPct: round(s.random, 0),
+    vsRandomPct: round(s.random, 0), separateBets: bets?.days ?? null, vsRandom: row.randomLine,
     openTrade: row.open, leftOut: row.leftOut,
     summary: row.closed
       ? `${row.closed} closed paper ${row.closed === 1 ? "trade" : "trades"}: ${row.rate}. Net ${row.all.usd}, $${RISK_USD} risked per trade, after fees and funding.`
@@ -106,10 +109,11 @@ export function strategyList(story, scoreboard, { listed = null, reads = REGISTE
   const table = readRows(story, scoreboard);
   if (!table) return null;
   const rows = new Map(table.map((r) => [r.axis, r]));
+  const bets = new Map((scoreboard?.pipeline?.reads || []).map((r) => [r.axis, r.numbers?.bets ?? null]));
   const strategies = reads.flatMap((r) => {
     const config = r.status === "running" ? shelfConfig({ kind: "read", id: r.axis }) : null;
     if (!config) return [];
-    const row = rows.get(r.axis), rec = record(row), paperOnly = r.live !== true;
+    const row = rows.get(r.axis), rec = record(row, bets.get(r.axis)), paperOnly = r.live !== true;
     return [{
       id: r.axis, name: shortName(r.axis, row?.name), fullName: row?.name ?? null, style: STYLE.get(familyOf(r.axis)) ?? null,
       status: "Running", paperOnly, label: paperOnly ? "Paper only" : "Paper record",
@@ -120,7 +124,7 @@ export function strategyList(story, scoreboard, { listed = null, reads = REGISTE
   return {
     v: 1, builtAt: story.builtAt ?? null, note: LIST_NOTE,
     counts: { running: strategies.length, stopped: reads.filter((r) => r.status === "stopped").length, unread: strategies.filter((s) => s.recordUnread).length },
-    unread: [...(scoreboard ? [] : ["signalsBeatRandomPct"]), ...(listed ? [] : ["coinsNotListedNow"])],
+    unread: [...([...bets.values()].some(Boolean) ? [] : ["vsRandom"]), ...(listed ? [] : ["coinsNotListedNow"])],
     luckCheck: story.luck?.line ?? null,
     recordFields: RECORD_FIELDS,
     strategies,
