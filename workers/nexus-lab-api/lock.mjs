@@ -74,6 +74,8 @@ export const LOCK_KEYS = {
   xHandles: () => "xhandles",
   // The agent's live orders (nexus-agent-exec, holdLease below): one tick at a time per wallet, and one order per id.
   agentLive: (wallet) => `agentlive:${String(wallet).toLowerCase()}`,
+  // The minute's paper pass (nexus-agent-exec passes.mjs): claimed by one run, its own schedule's or the live one's.
+  agentPaperPass: () => "agentpaper:pass",
   agentOrder: (cid) => `agentorder:${cid}`,
   // A trade from chat (tradeRun.mjs): the same trade is sent once; the lease outlives the request so a retry only looks it up.
   trade: (id) => `trade:${id}`,
