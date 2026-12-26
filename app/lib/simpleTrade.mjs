@@ -96,12 +96,12 @@ export function positionCard(row, { tick = null, funding = null, takerBps = null
 /**
  * The market on screen first, then the biggest.
  * @param {object[] | null | undefined} rows
- * @param {{ symbol?: string, ticks?: Record<string, number>, funding?: Record<string, { rate: number, periodH: number } | null>, takerBps?: number | null, orders?: any[] | null }} [o]
+ * @param {{ symbol?: string, ticks?: Record<string, number>, funding?: Record<string, { rate: number, periodH: number } | null>, takerBps?: Record<string, number | null>, orders?: any[] | null }} [o]
  * @returns {NonNullable<ReturnType<typeof positionCard>>[]}
  */
-export function positionCards(rows, { symbol, ticks = {}, funding = {}, takerBps = null, orders = null } = {}) {
+export function positionCards(rows, { symbol, ticks = {}, funding = {}, takerBps = {}, orders = null } = {}) {
   return (Array.isArray(rows) ? rows : [])
-    .map((/** @type {any} */ r) => ({ card: positionCard(r, { tick: ticks[r?.symbol], funding: funding[r?.symbol], takerBps, orders }), size: Math.abs((num(r?.position_qty) ?? 0) * (num(r?.mark_price) ?? 0)) }))
+    .map((/** @type {any} */ r) => ({ card: positionCard(r, { tick: ticks[r?.symbol], funding: funding[r?.symbol], takerBps: takerBps[r?.symbol], orders }), size: Math.abs((num(r?.position_qty) ?? 0) * (num(r?.mark_price) ?? 0)) }))
     .filter((x) => x.card)
     .sort((a, b) => (b.card.symbol === symbol) - (a.card.symbol === symbol) || b.size - a.size)
     .map((x) => /** @type {NonNullable<ReturnType<typeof positionCard>>} */ (x.card));

@@ -10,6 +10,7 @@
 // Slippage and funding are not in it. The rate is the caller's (the account's own taker rate, from accountTakerBps), else
 // ASSUMED_TAKER_BPS (the Lab's stated assumption), and then the line says it is an estimate.
 
+import { marketFees } from "./marketFees.mjs";
 import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
 
 /** A quiet note shows when fees on a stopped trade are this share of the stop distance, or more. */
@@ -50,16 +51,16 @@ export function bracketNetRR({ side, entry, stop, target, feeBps } = {}) {
 }
 
 /**
- * The account's futures taker rate in bps, from Orderly's account info (`futures_taker_fee_rate`, which the SDK itself
- * divides by 1e4 for an order fee and multiplies by 0.01 to show as a percent: it is already bps), or null when it cannot
- * be trusted: not connected, still loading, missing, not a number, negative, or over 100 bps. Never a guess, and a missing
- * field is never read as a 0 fee.
- * @param {{ connected?: boolean, loading?: boolean, info?: { futures_taker_fee_rate?: unknown } | null }} o
+ * The account's taker rate on this market in bps, from Orderly's account info (marketFees.mjs picks the crypto or the RWA
+ * one; the SDK itself divides both by 1e4 for an order fee: they are already bps), or null when it cannot be trusted: not
+ * connected, still loading, missing, not a number, negative, or over 100 bps. Never a guess, and a missing field is never
+ * read as a 0 fee.
+ * @param {{ connected?: boolean, loading?: boolean, info?: Parameters<typeof marketFees>[0], symbol?: string, rwaMarkets?: Record<string, unknown> | null }} o
  * @returns {number | null}
  */
-export function accountTakerBps({ connected, loading, info } = {}) {
+export function accountTakerBps({ connected, loading, info, symbol, rwaMarkets } = {}) {
   if (connected !== true || loading === true) return null;
-  const n = num(info?.futures_taker_fee_rate);
+  const n = marketFees(info, symbol, rwaMarkets).taker;
   return n != null && n >= 0 && n <= 100 ? n : null;
 }
 

@@ -1,7 +1,7 @@
 // Your open positions on Simple, each with a one-tap Close: the whole position, at market, reduce only (borst 2026-12-23).
 // Orderly's own position stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
 import { Fragment, Suspense, useCallback, useState } from "react";
-import { useAccount, useAccountInfo, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
+import { useAccount, useAccountInfo, usePositionStream, useRwaSymbolsInfoStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
 import { Button } from "@/components/ui";
@@ -12,6 +12,7 @@ import type { SimpleOrders } from "@/hooks/useSimpleOrders";
 import type { FuturesRow } from "@/hooks/useLivePrices";
 import { draftLines, positionLines } from "@/lib/chartLines.mjs";
 import { liveFunding } from "@/lib/fundingLine.mjs";
+import { marketFees } from "@/lib/marketFees.mjs";
 import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
 import { TONE } from "./tone";
 import { StopBox } from "./views";
@@ -25,7 +26,8 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
   const infos = useSymbolsInfoStore();
   const ws = String(useWsStatus());
   const funding = Object.fromEntries(((rows ?? []) as Array<{ symbol: string }>).map((r) => [r.symbol, liveFunding(live[r.symbol], infos?.[r.symbol], Date.now())]));
-  const takerBps = (useAccountInfo().data as { futures_taker_fee_rate?: number } | undefined)?.futures_taker_fee_rate ?? null;
+  const account = useAccountInfo().data, rwaMarkets = useRwaSymbolsInfoStore();
+  const takerBps = Object.fromEntries(((rows ?? []) as Array<{ symbol: string }>).map((r) => [r.symbol, marketFees(account, r.symbol, rwaMarkets).taker]));
   const trails = useTrailingStops();
   const cards = positionCards(rows as object[] | null, { symbol, ticks, funding, takerBps, orders: trails });
   const [stopOn, setStopOn] = useState<{ key: string; start: string; exit: keyof typeof BOX } | null>(null); // one box at a time
@@ -103,7 +105,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                   )}
                   {editing && stopOn?.key === p.key && !(stopOn.exit === "tp" ? p.profit : stopOn.exit === "sl" ? p.stop : null)?.pro && (
                     <Suspense fallback={null}>
-                      <StopBox key={`${p.key}:${p.side}:${stopOn.exit}:${stopOn.start}`} exit={stopOn.exit} row={editing} trails={trails} id={p.key} coin={p.coin} tick={ticks[p.symbol] ?? null} takerBps={takerBps} start={stopOn.start} orders={orders} onDraft={setDraft} onDone={closeStop} />
+                      <StopBox key={`${p.key}:${p.side}:${stopOn.exit}:${stopOn.start}`} exit={stopOn.exit} row={editing} trails={trails} id={p.key} coin={p.coin} tick={ticks[p.symbol] ?? null} takerBps={takerBps[p.symbol] ?? null} start={stopOn.start} orders={orders} onDraft={setDraft} onDone={closeStop} />
                     </Suspense>
                   )}
                 </article>
