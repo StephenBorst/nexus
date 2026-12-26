@@ -73,6 +73,8 @@ export const LOCK_KEYS = {
   // The agent's live orders (nexus-agent-exec, holdLease below): one tick at a time per wallet, and one order per id.
   agentLive: (wallet) => `agentlive:${String(wallet).toLowerCase()}`,
   agentOrder: (cid) => `agentorder:${cid}`,
+  // A trade from chat (tradeRun.mjs): the same trade is sent once; the lease outlives the request so a retry only looks it up.
+  trade: (id) => `trade:${id}`,
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;
