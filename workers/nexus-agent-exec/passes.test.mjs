@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
-import { LIVE_CRON, PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_CRONS, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
+import { LIVE_CRON, PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_CRONS, PAPER_OWN_BEAT_KEY, PAPER_OWN_CLAIM_MS, PAPER_RETRY_MS, PAPER_TAKEOVER_MS, PAPER_WAIT_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { HOUSE_PAPER_IDS, readPaperConfig } from "../../app/lib/housePaper.mjs";
-import { NexusLock } from "../nexus-lab-api/lock.mjs";
+import { NexusLock, leaseDecision } from "../nexus-lab-api/lock.mjs";
 import { HEALTH_BEATS, readHealth } from "../nexus-lab-api/routes-health.mjs";
 import { BEATS } from "../nexus-ledger-anchor/monitor.mjs";
 
@@ -68,7 +68,8 @@ test("the deployed schedules are the live one + the paper ones, and between them
   for (let m = 0; m < 60; m++) assert.equal(PAPER_CRONS.filter((c) => fires(c, m)).length, 1, `minute ${m}`);
   assert.ok(PAPER_CRONS.every((c) => c.endsWith(" * * * *")));
   for (const c of [LIVE_CRON, undefined, "", "5 * * * *"]) assert.equal(isPaperRun(c), false, "an unknown schedule is the live run");
-  assert.ok(PAPER_TAKEOVER_MS < PAPER_CLAIM_MS && PAPER_CLAIM_MS < MIN, "one pass a minute, and never a minute blocked by the last");
+  assert.ok(PAPER_TAKEOVER_MS < PAPER_CLAIM_MS && PAPER_CLAIM_MS < PAPER_OWN_CLAIM_MS && PAPER_OWN_CLAIM_MS + PAPER_RETRY_MS < MIN, "claims end in time for the next minute");
+  assert.ok(PAPER_WAIT_MS > PAPER_OWN_CLAIM_MS, "a paper run outlasts any claim it can meet");
 });
 
 test("only a wallet that is surely paper is left to the paper pass", () => {
@@ -103,6 +104,41 @@ test("a minute's paper pass happens exactly once, whichever run gets there first
   }
 });
 
+/** Two hours of schedules starting at any second of the minute, on the real claim and the real lock rule, on one clock. */
+async function twoHours({ live, even, odd, evenFrom = 0, until = Infinity }) {
+  let now = 0, lease = null, n = 0; const passes = [], queue = [];
+  const at = (t, go) => { queue.push({ t, go }); queue.sort((a, b) => a.t - b.t); };
+  const run = (own) => async () => {
+    const claim = async (ttl) => { const d = leaseDecision(lease, "acquire", `r${n++}`, now, ttl); if (d.next) lease = d.next; return d.ok ? {} : null; };
+    if (await paperPassMine(claim, own, (ms) => new Promise((r) => at(now + ms, r)))) passes.push({ t: now, own });
+  };
+  for (let m = 0; m < 120; m++) {
+    at(m * MIN + live * 1000 + PAPER_TAKEOVER_MS, run(false));
+    const own = m * MIN + (m % 2 ? odd : even) * 1000; if (own >= evenFrom && own < until) at(own, run(true));
+  }
+  while (queue.length) { const e = queue.shift(); now = e.t; void e.go(); await new Promise((r) => setImmediate(r)); }
+  return passes;
+}
+
+test("whatever second Cloudflare starts each schedule at, the paper one takes its pass back and keeps it", async () => {
+  const START = 15 * MIN; // the new schedules start late, as on 2026-12-26, with the live run covering from the first minute
+  for (const live of [0, 40]) for (const even of [0, 5, 20, 33, 41, 49, 51, 58]) for (const odd of [even, 5, 50]) {
+    const why = `live :${live}, paper :${even} / :${odd}`, p = await twoHours({ live, even, odd, evenFrom: START });
+    assert.ok(p.filter((x) => x.t < START - MIN).every((x) => !x.own), why);
+    const after = p.filter((x) => x.t >= START + 2 * MIN), covered = after.filter((x) => !x.own).length;
+    assert.ok(covered <= after.length * 0.15, `${why}: the live run did ${covered} of ${after.length}`);
+    for (let i = 1; i < p.length; i++) {
+      const gap = p[i].t - p[i - 1].t; assert.ok(gap >= PAPER_CLAIM_MS, `${why}: two passes ${gap} ms apart`); assert.ok(gap <= 2 * MIN, `${why}: ${gap} ms with no pass`);
+    }
+  }
+});
+
+test("the paper schedule dies: the live run is covering within two minutes, every minute", async () => {
+  const p = await twoHours({ live: 40, even: 20, odd: 20, until: 60 * MIN });
+  const after = p.filter((x) => x.t > 62 * MIN); assert.ok(after.length >= 57 && after.every((x) => !x.own));
+  for (let i = 1; i < p.length; i++) assert.ok(p[i].t - p[i - 1].t <= 2 * MIN);
+});
+
 test("no paper schedule yet (a fresh deploy): the live run waits 10 s, then does the pass, and no minute is lost", async () => {
   const w = world({ [HOUSE]: PAPER_CONFIG });
   await w.run(LIVE_CRON);
@@ -127,7 +163,7 @@ test("the lock is down: the paper schedule still runs its pass, the live run lea
   await w.run(EVEN); assert.deepEqual(w.log, [LIVE, HOUSE]);
   assert.equal(await paperPassMine(async () => { throw new Error(); }, true), true);
   assert.equal(await paperPassMine(async () => { throw new Error(); }, false), false);
-  assert.equal(await paperPassMine(async () => null, true), false);
+  let waited = 0; assert.equal(await paperPassMine(async () => null, true, async (ms) => { waited += ms; }), false); assert.equal(waited, PAPER_WAIT_MS, "it gives up in the end");
 });
 
 test("a paper record comes out the same from either run, trade for trade", async () => {
