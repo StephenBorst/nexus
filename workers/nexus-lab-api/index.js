@@ -157,6 +157,7 @@ import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
 import { handleStory, readBots, readYardsticks } from "./routes-story.mjs";
+import { handleStrategies } from "./routes-strategies.mjs";
 import { snapBooks, runBookFills, handleBookCosts, FILLS_RUN_MINUTE } from "./paperBooks.mjs";
 import { handlePaperHistory } from "./routes-paperhistory.mjs";
 import { handleOiVenues } from "./routes-oivenues.mjs";
@@ -1738,6 +1739,14 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const storyRes = await handleStory(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (storyRes) return storyRes;
+    }
+    // ── /signals/strategies → every running strategy, its setup and its paper record (routes-strategies.mjs) ─
+    {
+      const listRes = await handleStrategies(parts, request, env, {
+        dispatch: (path) => worker.fetch(new Request(new URL(path, request.url)), env, ctx),
+        waitUntil: (p) => ctx.waitUntil(p),
+      });
+      if (listRes) return listRes;
     }
     // ── /signals/wide-stop/:read → its Part 1 row + its wide-stop run's count, in one read (routes-widestop.mjs) ─
     {
