@@ -13,7 +13,7 @@
 // budget, and a page cap per sync.
 import { json } from "./shared.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
-import { syncTape, tapeNewest, HL_SERVED_MAX } from "../../app/lib/hlTape.mjs";
+import { syncTape, tapeNewest, needsSizes, HL_SERVED_MAX } from "../../app/lib/hlTape.mjs";
 
 const TAPE_PREFIX = "xray:hltape:";
 const TAPE_TTL = 400 * 86400;           // refreshed on every write; idle wallets age out
@@ -76,7 +76,22 @@ export async function syncHlTape(env, address, { hlInfo = hlInfoDefault, now = D
     if (Array.isArray(recent)) slices.push(recent);
   } catch { /* the forward pages stand */ }
 
-  const { record, added, gap } = syncTape(prev, slices, { now });
+  let { record, added, gap } = syncTape(prev, slices, { now });
+  // Once per older tape, on a view (never in the sweep): read what Hyperliquid still serves again, for the sizes those rows lack.
+  if (!force && needsSizes(record)) {
+    const reread = [];
+    try {
+      for (let i = 0, start = 0; i < SEED_PAGES; i++) {
+        const data = await hlInfo({ type: "userFillsByTime", user, startTime: start, endTime: now });
+        if (!Array.isArray(data) || !data.length) break;
+        reread.push(data);
+        const newest = data.reduce((m, f) => Math.max(m, Number(f.time) || 0), start);
+        if (newest <= start) break;
+        start = newest;
+      }
+      record = syncTape(record, [], { now, reread }).record;
+    } catch { /* not marked as read: the next view tries again */ }
+  }
   // Written even when nothing is new: syncedAt drives the throttle, and the write
   // refreshes the TTL so a watched-but-quiet wallet's tape doesn't age out.
   await env.LAB_STORE.put(tapeKey(user), JSON.stringify(record), { expirationTtl: TAPE_TTL });

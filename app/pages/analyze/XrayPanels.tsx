@@ -6,7 +6,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { copyGateProgress, XRAY_WINDOWS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
+import { copyGateProgress, XRAY_WINDOWS, fmtPf, liqDistancePct, closedWord, closedText } from "@/lib/xrayGrade.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -24,13 +24,13 @@ export type WindowKey = "24H" | "7D" | "30D" | "ALL";
 export const WINDOW_KEYS = XRAY_WINDOWS.map((w) => w.key) as WindowKey[];
 
 export type WindowGrade = {
-  key: WindowKey; min: number; trades: number; need: number; net: number;
+  key: WindowKey; min: number; closed: number; need: number; net: number; fills?: number; openNet?: number;
   status: "ACCRUING" | "GRADED";
   wins?: number; losses?: number; winRate?: number; pf?: number;
   avgWin?: number; avgLoss?: number; expectancy?: number;
 };
 export type WatchedWin = { key: WindowKey; covered: boolean; coveredDays: number; net?: number; stale?: boolean };
-export type DecayCell = { key: string; status: "GRADED" | "ACCRUING"; pf: number | null; trades: number; need?: number };
+export type DecayCell = { key: string; status: "GRADED" | "ACCRUING"; pf: number | null; closed: number; need?: number };
 export type Gate = { pass: boolean; evidence: { source: string; label: string }[]; reasons: string[]; watchedDays?: number | null };
 
 export const usd = (n: number) => {
@@ -46,7 +46,7 @@ const px = (n: number | null | undefined) => {
 
 // ── THE GRADE — window tabs + components + decay row ─────────────────────────
 export function WindowGradeCard({
-  hasTape, grades, active, onPick, fellBack, partialKeys, watched, decay }: {
+  hasTape, grades, active, onPick, fellBack, partialKeys, watched, decay, note }: {
   hasTape: boolean;
   grades: Record<WindowKey, WindowGrade> | null;
   active: WindowKey;
@@ -55,6 +55,7 @@ export function WindowGradeCard({
   partialKeys: WindowKey[];
   watched: Record<WindowKey, WatchedWin> | null;
   decay: DecayCell[] | null;
+  note: string | null; // what the count leaves out (countNote)
 }) {
   const g = grades?.[active] ?? null;
   const w = watched?.[active] ?? null;
@@ -82,7 +83,7 @@ export function WindowGradeCard({
 
       {fellBack && active === "ALL" && (
         <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 10 }}>
-          30D has too few trades to read. Showing ALL. Tap 30D to see it accruing.
+          30D has too few closed positions to read. Showing ALL. Tap 30D to see it accruing.
         </div>
       )}
 
@@ -91,7 +92,7 @@ export function WindowGradeCard({
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: 12 }}>
             {[
               { l: "NET", v: signed(g.net), c: g.net >= 0 ? POS : NEG },
-              { l: "TRADES", v: String(g.trades), c: BRIGHT },
+              { l: "CLOSED POSITIONS", v: g.closed.toLocaleString("en-US"), c: BRIGHT },
               { l: "WIN RATE", v: `${(g.winRate ?? 0).toFixed(0)}%`, c: BRIGHT },
               { l: "PROFIT FACTOR", v: fmtPf(g.pf), c: (g.pf ?? 0) > 1 ? POS : NEG },
               { l: "AVG WIN / LOSS", v: `${usd(g.avgWin ?? 0)} / ${usd(g.avgLoss ?? 0)}`, c: FOG },
@@ -107,8 +108,8 @@ export function WindowGradeCard({
           <div>
             <div style={{ fontFamily: UI, fontSize: 18, fontWeight: 700, color: FOG }}>ACCRUING</div>
             <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, marginTop: 4 }}>
-              {g.trades} closed trade{g.trades === 1 ? "" : "s"} in {active} · needs {minFor} needed
-              {g.trades > 0 ? ` · ${signed(g.net)} net so far (a fact, not a rating)` : ""}
+              {closedText(g)} in {active} · {minFor} needed
+              {g.closed > 0 ? ` · ${signed(g.net)} net so far (a fact, not a rating)` : ""}
             </div>
           </div>
         )
@@ -128,13 +129,21 @@ export function WindowGradeCard({
         </div>
       )}
 
+      {/* Money taken on positions that aren't closed yet is in no count above, so it is said (the copy lock reads it too). */}
+      {hasTape && g && Math.abs(g.openNet ?? 0) >= 1 && (
+        <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, marginTop: 10 }}>
+          Not in the numbers above: <span style={{ color: (g.openNet ?? 0) > 0 ? POS : NEG }}>{signed(g.openNet ?? 0)}</span> booked on positions still open.
+        </div>
+      )}
+      {hasTape && note && <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, marginTop: 10, lineHeight: 1.5 }}>{note}</div>}
+
       {hasTape && partialKeys.includes(active) && (
         <div style={{ fontFamily: MONO, fontSize: 10, color: WARN, marginTop: 10 }}>
           partial tape. Hyperliquid serves only a wallet&apos;s 10,000 most recent fills, and {active} reaches back before them. Counted on what&apos;s served.
         </div>
       )}
 
-      {/* The Orderly side can't be windowed per trade — only off the watched record. */}
+      {/* The Orderly side can't be windowed per position — only off the watched record. */}
       {watched && (
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10 }}>
           <span style={{ color: MUTED }}>ORDERLY · WATCHED · {active}</span>{"  "}
@@ -154,7 +163,7 @@ export function WindowGradeCard({
           {decay.map((d, i) => (
             <span key={d.key} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               {i > 0 && <span style={{ color: MUTED }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>}
-              <span title={d.status === "GRADED" ? `${d.trades} trades` : `${d.trades} trades · needs ${d.need} more`}>
+              <span title={d.status === "GRADED" ? closedWord(d.closed) : `${closedWord(d.closed)} · needs ${d.need} more`}>
                 <span style={{ color: MUTED }}>{d.key} </span>
                 {d.status === "GRADED"
                   ? <b style={{ color: (d.pf ?? 0) > 1 ? POS : NEG }}>{fmtPf(d.pf)}</b>
@@ -235,7 +244,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
                 </div>
               )}
               <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
-                Requires 20 closed trades / watched days, net positive PnL, and profit factor &gt; 1.0.
+                Requires 20 closed positions / watched days, net positive PnL, and profit factor &gt; 1.0. A position closed in many pieces counts once.
               </div>
             </div>
           </>

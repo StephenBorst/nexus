@@ -14,7 +14,7 @@ import {
   scoreMark, moneyRows, buildingLine, SCORE_LINE,
 } from "@/lib/smartLayout.mjs";
 import { compareRows, compareLine } from "@/lib/xrayCompare.mjs";
-import { gradeAllWindows, edgeGate, fillsToClosedTrades, windowComplete } from "@/lib/xrayGrade.mjs";
+import { xraySummary } from "@/lib/xrayGrade.mjs";
 import { fetchHLTape, fetchHLPositions } from "@/utils/hyperliquid";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -81,7 +81,7 @@ function Box({ title, note, children }: { title: string; note?: string; children
 }
 
 const READS = [
-  { t: "The record, by window", d: "24H · 7D · 30D · ALL from the Hyperliquid tape. A window counts only once it has enough closed trades (5 / 10 / 20 / 20)." },
+  { t: "The record, by window", d: "24H · 7D · 30D · ALL from the Hyperliquid tape. A window counts only once it has enough closed positions (5 / 10 / 20 / 20). One closed in many pieces counts once." },
   { t: "The watched record", d: "Realized P&L snapshotted daily from the day we start watching. Lifetime totals flatter; this can’t be back-filled." },
   { t: "Open positions", d: "Both venues. Leverage and liquidation as Hyperliquid reports them; Orderly’s indexer has neither, so they stay blank." },
   { t: "The copy gate", d: "Copy opens only when the 30D record or a 20-day watched record is net positive, and nothing on record says otherwise." },
@@ -565,20 +565,17 @@ async function readSide(addr: string): Promise<CompareSide> {
     fetchHLPositions(addr),
   ]);
   if (hl.status === "rejected" && ord.status === "rejected") return { unread: true, grades: null, track: null, gate: null, hlLifetime: null, orderlyRealized: null, openPositions: null };
-  const trades = hl.status === "fulfilled" ? (fillsToClosedTrades(hl.value.fills) as { pnl: number }[]) : [];
-  const grades = trades.length ? (gradeAllWindows(trades, now) as Record<string, { status: string }>) : null;
   const track = hist.status === "fulfilled" && hist.value?.track ? hist.value.track : null;
+  // The page's own read of wallet A, on wallet B.
+  const sum = xraySummary({
+    fills: hl.status === "fulfilled" ? hl.value.fills : [], completeFrom: hl.status === "fulfilled" && hl.value.truncated ? hl.value.oldestTs : null, track, now });
   const ox = ord.status === "fulfilled" ? ord.value : null;
   const orOpen = ox?.venues ? ox.venues.reduce((n: number, v: { openPositions?: number }) => n + (Number(v.openPositions) || 0), 0) : 0;
   return {
-    grades,
+    grades: sum.grades as CompareSide["grades"],
     track,
-    gate: edgeGate({
-      hl30: grades ? grades["30D"] : null,
-      watched: track && !(track as { building?: boolean }).building ? track : null,
-      hl30CoveredDays: hl.status === "fulfilled" && hl.value.oldestTs && !windowComplete("30D", now, { truncated: hl.value.truncated, oldestTs: hl.value.oldestTs })
-        ? (now - hl.value.oldestTs) / 86400000 : null }) as CompareSide["gate"],
-    hlLifetime: trades.length ? trades.reduce((s, t) => s + t.pnl, 0) : null,
+    gate: sum.gate,
+    hlLifetime: sum.lifetime,
     orderlyRealized: ox && ox.venues?.length ? Number(ox.totalRealized) || 0 : null,
     openPositions: pos.status === "fulfilled" ? pos.value.positions.length + orOpen : null };
 }
