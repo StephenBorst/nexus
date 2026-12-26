@@ -12,6 +12,7 @@
 // a contract (no ATR / entry price, or a stop past the 20% bound) or whose window has a hole in the candles is left out
 // of both and counted by reason. Pure; brain and exec never import it.
 
+import { separateBets } from "../../app/lib/separateBets.mjs";
 import { R_CONTRACT, R_CONTRACT_WIDE } from "../../app/lib/rContract.mjs";
 import { GRADED_EXIT, GRADED_EXIT_WIDE, gradedExitLevels } from "../../app/lib/gradedExit.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
@@ -99,6 +100,8 @@ function contractLine(pairs, kind, pools) {
     meanNetBps: xs.length ? r1(mean(xs.map((x) => x.bps))) : null,
     exits,
     random: { runs: pooled?.runs || 0, beatPct: pct, minEvents: BASELINE_MIN_TRADES },
+    // What /proof prints: the same events and the same random entries, counted in separate bets (separateBets.mjs).
+    bets: separateBets(pairs.map((p) => ({ h: hourBucket(p.t), mkt: p.mkt, side: p.side, r: p[kind].bps })), pools),
   };
 }
 

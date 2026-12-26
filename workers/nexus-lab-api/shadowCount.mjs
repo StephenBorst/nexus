@@ -6,7 +6,8 @@
 //        the kept or removed group by the SAME check the autopsy ran (AUTOPSY_SPLITS, context from autopsyJob.contextAt),
 //        graded by the scoreboard's own R on the frozen contract (eventsWithR: 1.2× H4 ATR stop, 1.5R target, 168h).
 //   §4.3 per group: events, average R, and the share of 300 random-entry runs (same coin, same side, same window, the
-//        scoreboard's own random check) its average beat. Side by side, no verdict words.
+//        scoreboard's own random check) its average beat. Side by side, no verdict words. That share is still counted and
+//        frozen (`beatPct`); what screens print since 2026-12-26 is `bets`, the same record in separate bets (separateBets.mjs).
 //   §4.4 it closes at the 60th kept event or 120 days after its start, whichever comes first. Once every event inside the
 //        window has finished its 168h, its numbers are frozen ONCE in LAB_STORE `shadow:final:{id}` and served from there.
 //   §4.5 it licenses nothing: it never trades, never moves a stage, never changes the parent read.
@@ -17,7 +18,8 @@ import { AUTOPSY_RULES, AUTOPSY_SPLITS, SHADOW_LINE } from "../../app/lib/autops
 import { fundingByHour } from "../../app/lib/funding.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { contractOfRead, exitKeyOfRead } from "../../app/lib/readExit.mjs";
-import { AXES, eventsWithR, randomEntryBaselineR } from "./axisbt.mjs";
+import { separateBets, vsRandom } from "../../app/lib/separateBets.mjs";
+import { AXES, eventsWithR, hourBucket, randomEntryBaselineR } from "./axisbt.mjs";
 import { contextInputs, contextAt, CANDIDATES_KEY } from "./autopsyJob.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 import { LOCK_KEYS } from "./lock.mjs";
@@ -43,15 +45,16 @@ function groupOf(list, pools) {
   const base = n ? randomEntryBaselineR(settled.map((e) => ({ t: e.t, side: e.side, mkt: e.coin, _r: e.r })), pools) : null;
   const p = base?.pooled;
   const beatPct = p && p.verdict !== "TOO_FEW" && Number.isFinite(p.pctBeaten) ? p.pctBeaten : null;
-  return { events: list.length, settled: n, pending: list.length - n, avgR, beatPct, randomRuns: p?.runs || 0 };
+  return { events: list.length, settled: n, pending: list.length - n, avgR, beatPct, randomRuns: p?.runs || 0,
+    bets: separateBets(settled.map((e) => ({ h: hourBucket(e.t), mkt: e.coin, side: e.side, r: e.r })), pools) };
 }
 
-function groupLine(label, g, holdH) {
+function groupLine(label, g) {
   const head = `${label}: ${plural(g.events, "event")}`;
   if (!g.events) return head;
-  const open = g.pending ? ` (${g.pending} still inside its ${holdH}h)` : "";
+  const open = g.pending ? ` (${g.pending} still open)` : "";
   const avg = g.settled ? `, average ${fmtR(g.avgR)}` : ", no event finished yet";
-  const rnd = g.settled ? (g.beatPct != null ? `, beat ${g.beatPct}% of random runs` : ", too few to set beside random entries yet") : "";
+  const rnd = g.settled ? `, ${vsRandom(g).record ?? "not compared with random yet"}` : "";
   return `${head}${open}${avg}${rnd}`;
 }
 
@@ -76,7 +79,7 @@ export function countCandidate(cand, events, ctxOf, pools, { now = Date.now(), r
     line: SHADOW_LINE, contract: contractLine(contract) };
 
   if (now < start) {
-    const empty = { events: 0, settled: 0, pending: 0, avgR: null, beatPct: null, randomRuns: 0 };
+    const empty = { events: 0, settled: 0, pending: 0, avgR: null, beatPct: null, randomRuns: 0, bets: { days: 0, pct: null } };
     return { ...base, status: "waiting", closedAt: null, kept: empty, removed: empty, unread: 0,
       statusLine: `Counts from ${day(start)}.` };
   }
@@ -103,11 +106,11 @@ export function countCandidate(cand, events, ctxOf, pools, { now = Date.now(), r
   const statusLine = status === "counting"
     ? `Counting since ${day(start)} · ${K.events} of ${keptEventsMax} kept events · closes by ${day(limit)}.`
     : status === "closing"
-      ? `Closed ${day(closedAt)} · ${plural(pending, "event")} still inside ${pending === 1 ? "its" : "their"} ${contract.maxHoldH}h; final once ${pending === 1 ? "it finishes" : "they finish"}.`
+      ? `Closed ${day(closedAt)} · ${plural(pending, "event")} still open; final once ${pending === 1 ? "it finishes" : "they finish"}.`
       : `Closed ${day(closedAt)} · final.`;
   return { ...base, status, closedAt: iso(closedAt), kept: K, removed: R, unread,
-    keptLine: groupLine(base.keptLabel, K, contract.maxHoldH), removedLine: groupLine(base.removedLabel, R, contract.maxHoldH),
-    unreadLine: unread ? `${plural(unread, "event")} with unread context, in neither group.` : null,
+    keptLine: groupLine(base.keptLabel, K), removedLine: groupLine(base.removedLabel, R),
+    unreadLine: unread ? `${plural(unread, "event")} left out: the market data to sort ${unread === 1 ? "it" : "them"} couldn’t be read.` : null,
     statusLine };
 }
 

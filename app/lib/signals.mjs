@@ -14,6 +14,7 @@
 // Each row keeps a STABLE id so the bell badges only genuinely new rows. Pure + tested; the server composes it
 // (lab-api routes-bell.mjs, GET /intel/bell) and the bell renders what it gets.
 import { lensGradeLine } from "./fadeGrade.mjs";
+import { vsRandom } from "./separateBets.mjs";
 
 const sideWord = (d) => (d === "LONG" ? "long" : "short");
 const shortAddr = (w) => `${String(w).slice(0, 6)}…${String(w).slice(-4)}`;
@@ -39,7 +40,7 @@ const sinceDay = (iso) => { const t = Date.parse(iso); return Number.isFinite(t)
 
 /**
  * A read's record line, its two samples named apart (borst 2026-12-04: they read as one number):
- * "3 paper trades closed · all its signals since Nov 8: 85 signals, mean +0.31R, beats random 99%."
+ * "3 paper trades closed · all its signals since Nov 8: 85 signals, average +0.31R, beat 71% of random tries over 40 separate bets."
  */
 export function readRecordLine(read, run) {
   if (!read) return null;
@@ -48,8 +49,9 @@ export function readRecordLine(read, run) {
   if (run && Number.isFinite(run.count)) parts.push(`${run.count} paper trade${run.count === 1 ? "" : "s"} closed`);
   const oos = [];
   if (Number.isFinite(n.events)) oos.push(`${n.events} signal${n.events === 1 ? "" : "s"}`);
-  if (Number.isFinite(n.meanR) && n.events > 0) oos.push(`mean ${signedR(n.meanR)}`);
-  if (Number.isFinite(n.beatsRandomPct)) oos.push(`beats random ${Math.round(n.beatsRandomPct)}%`);
+  if (Number.isFinite(n.meanR) && n.events > 0) oos.push(`average ${signedR(n.meanR)}`);
+  const vs = vsRandom(n).record; // the same number and words as /proof
+  if (vs) oos.push(vs);
   const head = parts.join(" · ");
   const since = sinceDay(read.registeredAt);
   if (!head && !oos.length) return null;
@@ -69,7 +71,7 @@ export function readRows(scorecard, paperRuns, now = Date.now()) {
     if (o && o.coin && o.side) {
       const t = Date.parse(o.openedAt) || now;
       out.push({ id: `read-open-${read.axis}-${o.coin}-${o.side}-${t}`, kind: "READ", priority: 95, ts: t, tab: "intel", path: `/proof/paper/${read.axis}`,
-        title: `${o.coin}: a registered read opened a paper ${sideWord(o.side)}`,
+        title: `${o.coin}: a strategy opened a paper ${sideWord(o.side)}`,
         detail: `${label}. Opened ${ago(now - t)} on its paper wallet; it closes on its own stop, target or clock.`, graded });
       continue;
     }
@@ -78,7 +80,7 @@ export function readRows(scorecard, paperRuns, now = Date.now()) {
     if (last && Number.isFinite(tc) && now - tc <= READ_RECENT_MS) {
       const r = Number.isFinite(last.r) ? `, ${signedR(last.r)}` : "";
       out.push({ id: `read-close-${read.axis}-${last.n ?? tc}`, kind: "READ", priority: 80, ts: tc, tab: "intel", path: `/proof/paper/${read.axis}`,
-        title: `${last.coin}: a registered read closed a paper ${sideWord(last.side)} (${String(last.outcome || last.reason || "").toLowerCase()}${r})`,
+        title: `${last.coin}: a strategy closed a paper ${sideWord(last.side)} (${String(last.outcome || last.reason || "").toLowerCase()}${r})`,
         detail: `${label}. Closed ${ago(now - tc)}; one trade of its paper run.`, graded });
     }
   }

@@ -186,3 +186,10 @@ c4fa7d34176fdf87f5a093b62db288364f05661791442d2a1756d531a56065a4, pinned by `app
 the "Signature: pending." line, which this entry answers. Signed before 2026-12-13T00:00:00Z, so Part 1's start date
 stands as written. 27 reads registered at signing, all 27 named above. Nothing is built yet: the four build steps
 follow, each its own PR, none arming anything.
+
+### 2026-12-26 · how rule 3's share is shown
+
+`/proof` compares every strategy with random in separate bets since 2026-12-26 (borst; `app/lib/separateBets.mjs`). Part 1's two lines
+follow: the same events and the same random entries on each contract, moved in time together, no percentage under 30 separate bets.
+The share this page signed (300 runs, each event redrawn on its own) is still worked out and served as `random.beatPct`; it is no longer
+printed. Nothing else about Part 1 or Part 2 changed.

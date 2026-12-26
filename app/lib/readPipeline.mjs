@@ -496,6 +496,6 @@ export function readStats(reg, oos, holdout) {
     events: r.samples, meanR: r.meanR, hitRate: r.samples && Number.isFinite(r.hitRate) ? r.hitRate : null, beatsRandomPct: pct(sideOf(oos?.random, reg.side)),
     holdoutEvents: hr.samples, holdoutMeanR: hr.meanR, holdoutBeatsRandomPct: pct(sideOf(holdout?.random, reg.side)),
     exitTrades: ex ? ex.samples : 0, exitNetBps: ex ? ex.netBps : null,
-    bets: oos?.bets || null, // /proof's Vs random: separate bets + % of random tries beaten (separateBets.mjs); a one-sided read fires on its side only
+    bets: oos?.bets ? { days: oos.bets.days, pct: oos.bets.pct } : null, // /proof's Vs random: separate bets + % of random tries beaten (separateBets.mjs); a one-sided read fires on its side only
   };
 }

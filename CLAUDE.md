@@ -33,8 +33,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Vs random counts separate bets** (borst 2026-12-26, `app/lib/separateBets.mjs`, tested): signals that fired together stay together. A strategy's whole set of
   signals is moved to every other time in the days it traded, same coins and sides; the number = the share of those tries it beat. One UTC day = one separate bet, however many
   coins; the count prints beside every percentage, and under `MIN_SEPARATE_BETS` 30 there is no percentage at all ("Too few"). Main-card new-data line only: `numbers.bets` {days, pct}.
-  /proof's column, card line, note and the row's detail (`readBlock.recordLine`) all read `vsRandom()`. The older `beatsRandomPct` (every signal its own bet) is still
-  served; the bell, the Wire, Ask Nexus, the weekly card and the shadow lane still print it.
+  /proof's column, card line, note and the row's detail (`readBlock.recordLine`) all read `vsRandom()`, and so does EVERY other place that compares with random (borst 2026-12-26):
+  the bell / Wire / Telegram row, the fade + lens line (`fadeGrade.mjs`, tier said in plain words), Ask Nexus (`vs_random` = the finished sentence), the weekly card, the In shadow cards and
+  the wider-stop section. Longs and shorts apart = `bets.bySide` (`separateBetsBySide`). The older every-signal share is still served and stored where a signed page asks for it
+  (`beatsRandomPct`, `random.*`, `beatPct`) and no screen file may read it (test-pinned). A week stored before `WEEKLY_V` 3 keeps its file; its old share isn't printed and the card says so.
 - **The luck line** (borst 2026-12-25, `app/lib/luckLine.mjs`, tested; method `docs/research/luck-line.md`): one sentence over /proof's table: what the best of our
   strategies would show if all of them only broke even, beside what our best shows, and how often luck does that well. Worked out exactly (no simulation) from each
   strategy's own trade count, average win and average loss inside `/signals/story` (`luck`); never a typed number, never in the browser. It gates nothing.
@@ -289,7 +291,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   UNVERIFIABLE or clean again, verdict recorded, a new register / wire / sign item); the DIGEST once a day from 15:00 UTC
   (needs you · paper runs in R with tape, open trade or quiet reason, parity · stages · receivers not swept, tokens only).
   **Engine heartbeat** (borst 2026-11-16, rules `app/lib/engineBeat.mjs`): each engine row's last call from the pulse
-  (`lastPostedAt`); no call in `ENGINE_QUIET_H` 48h = QUIET (never-posted = not started, never quiet). The digest's "Engine
+  (`lastPostedAt`); no call in `ENGINE_QUIET_H` 48h = QUIET (never-posted = not started, never quiet; the in-house signal's own limit is 5 days, `QUIET_H`: its normal lulls reach 101h). The digest's "Engine
   callers" section lists each + the rule-checked wallets' line (once a day); an ALERT the run one goes quiet and when it
   posts again (`engineAlerts`, state `quietEngines`; no burst on the first run); /proof prints "quiet: no call in 48h+".
   The first run sends "digest is on". Writes only `ops:digest:state:v1` + `ops:digest:sent:{day}`; a failed send keeps

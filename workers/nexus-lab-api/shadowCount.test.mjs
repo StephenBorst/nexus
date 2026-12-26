@@ -66,7 +66,7 @@ test("§4.4 closed at 60 but an event still inside its 168h = closing, not final
   const c = countCandidate(cand(), evs, noCtx, pools(), { now: START + 20 * DAY });
   assert.equal(c.status, "closing");
   assert.equal(c.kept.pending, 1);
-  assert.match(c.statusLine, /1 event still inside its 168h; final once it finishes\.$/);
+  assert.match(c.statusLine, /1 event still open; final once it finishes\.$/);
   const env = { LAB_STORE: kv() };
   assert.deepEqual(await freezeClosed(env, { candidates: [{ ...c, stored: false }] }, { lock: noLock }), []);
   assert.equal(env.LAB_STORE.puts(), 0);
@@ -90,7 +90,7 @@ test("§4.2 the same check: context unread = neither group, counted as unread", 
   assert.equal(c.kept.events, 1);      // LONG with UP
   assert.equal(c.removed.events, 1);   // LONG against DOWN
   assert.equal(c.unread, 1);
-  assert.equal(c.unreadLine, "1 event with unread context, in neither group.");
+  assert.equal(c.unreadLine, "1 event left out: the market data to sort it couldn’t be read.");
 });
 
 test("§4.3 events, average R and the random comparison side by side; too few = said, never a number", () => {
@@ -99,8 +99,11 @@ test("§4.3 events, average R and the random comparison side by side; too few = 
   assert.equal(c.kept.avgR, 0.5);
   assert.equal(c.kept.beatPct, 100);   // +0.5R vs random longs at −0.1R
   assert.equal(c.removed.beatPct, null);
-  assert.equal(c.keptLine, "Side · longs: 6 events, average +0.50R, beat 100% of random runs");
-  assert.equal(c.removedLine, "Side · shorts: 1 event, average −1.00R, too few to set beside random entries yet");
+  assert.equal(c.keptLine, "Side · longs: 6 events, average +0.50R, 6 separate bets, too few to compare with random");
+  assert.equal(c.removedLine, "Side · shorts: 1 event, average −1.00R, 1 separate bet, too few to compare with random");
+  const long = countCandidate(cand(), Array.from({ length: 40 }, (_, i) => ev(START + i * DAY, "LONG", 0.5)), noCtx, pools(), { now: START + 60 * DAY });
+  assert.deepEqual(long.kept.bets, { days: 40, pct: 100 });
+  assert.match(long.keptLine, /beat 100% of random tries over 40 separate bets$/);
 });
 
 test("no verdict words, no code names, the shadow line and the contract on every count", () => {

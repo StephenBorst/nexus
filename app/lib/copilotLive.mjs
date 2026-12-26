@@ -6,6 +6,7 @@
 //   - says "unread" when a source wasn't read and "none yet" when it was read and is empty, never a guess or a 0;
 //   - carries its own `as_of` so the answer can cite when each number was read.
 // The tools run in the browser, so BYOK and hosted PRO answer from the same shapers.
+import { vsRandom } from "./separateBets.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { regimeLine, REGIME_NOTE, REGIME_RULES } from "./regimeLine.mjs";
 import { dayWindowText, EXIT_WORDS, agoText } from "./agentStory.mjs";
@@ -87,7 +88,7 @@ export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null
     read: axis, label, as_of: run.asOf || null,
     rule_in_words: label, rule_page: run.doc ? `https://github.com/StephenBorst/nexus/blob/main/${run.doc}` : null,
     status: pipelineRow?.status ?? "unread", live: pipelineRow ? pipelineRow.live === true : "unread",
-    record_since_registration: pipelineRow?.numbers ? { signals: pipelineRow.numbers.events ?? 0, mean_r: num(pipelineRow.numbers.meanR), beat_pct_of_random_runs: num(pipelineRow.numbers.beatsRandomPct) } : "unread",
+    record_since_registration: pipelineRow?.numbers ? { signals: pipelineRow.numbers.events ?? 0, mean_r: num(pipelineRow.numbers.meanR), vs_random: vsRandom(pipelineRow.numbers).record ?? "not compared yet" } : "unread",
     paper_run: {
       trades: run.count ?? 0, wins: run.wins ?? null,
       exits: run.exits || null, started: run.startedAt || null, house_run: !!run.house,

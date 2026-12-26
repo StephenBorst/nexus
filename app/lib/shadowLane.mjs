@@ -6,6 +6,8 @@
 // verdict words. A store that can't be read SAYS so; an empty list says why it is empty. Never a silent empty box.
 import { SHADOW_LINE, AUTOPSY_NOTE, AUTOPSY_RULES } from "./autopsy.mjs";
 
+import { vsRandom } from "./separateBets.mjs";
+
 export { SHADOW_LINE };
 
 export const LANE_TITLE = "In shadow";
@@ -34,17 +36,18 @@ export const autopsyHref = (axis) => `/proof/paper/${encodeURIComponent(String(a
 
 const STATUS_WORD = { waiting: "Starts soon", counting: "Counting", closing: "Closing", closed: "Final" };
 
-/** One group's numbers as three finished cells: events, average R, share of random runs beaten. */
+/** One group's numbers as finished cells: events, average R, separate bets, and how it did against random (/proof's own words). */
 export function groupCells(g) {
   const events = num(g?.events), settled = num(g?.settled), pending = num(g?.pending) ?? 0;
-  if (events == null) return { events: "unread", avgR: "—", beat: "—", note: null };
+  if (events == null) return { events: "unread", avgR: "—", bets: "—", beat: "—", note: null };
   const avg = settled ? fmtR(num(g.avgR)) : null;
-  const beat = settled ? (num(g.beatPct) != null ? `${g.beatPct}%` : "too few") : "—";
+  const vs = vsRandom(settled ? g : null);
   return {
     events: String(events),
     avgR: avg ?? "—",
-    beat,
-    note: pending ? `${plural(pending, "event")} still inside ${pending === 1 ? "its" : "their"} 168h` : null,
+    bets: settled && num(g.bets?.days) != null ? String(g.bets.days) : "—",
+    beat: vs.value,
+    note: pending ? `${plural(pending, "event")} still open` : null,
   };
 }
 
@@ -171,7 +174,7 @@ export function laneStrings(lane) {
   const out = [lane.title, lane.intro, lane.line, lane.message, lane.contextLine];
   for (const r of lane.rows || []) {
     out.push(r.name, r.from, r.status, r.message, r.started, r.statusLine, r.check, r.unreadLine, r.contract, r.line);
-    for (const g of [r.kept, r.removed]) if (g) out.push(g.title, g.sub, g.events, g.avgR, g.beat, g.note);
+    for (const g of [r.kept, r.removed]) if (g) out.push(g.title, g.sub, g.events, g.avgR, g.bets, g.beat, g.note);
   }
   return out.filter((s) => s != null);
 }

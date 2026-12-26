@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lastCompletedWeek, weeklyCalls, weeklyPaper, weeklySnapshot, sideLine, callsLine, weekLabel } from "./weeklyScorecard.mjs";
+import { lastCompletedWeek, weeklyCalls, weeklyPaper, weeklySnapshot, sideLine, oldShareNote, WEEKLY_V, callsLine, weekLabel } from "./weeklyScorecard.mjs";
 import { callPulse } from "./callPulse.mjs";
 
 // The weekly scorecard (borst 2026-11-16, pipeline-if-then.md "Weekly scorecard").
@@ -43,7 +43,7 @@ test("paper: counts only, never a sum or average of R", () => {
 const board = (events, status = "running") => ({
   asOf: "2026-11-16T18:53:49Z", tide: { from: "2026-08-07T16:00:00Z", to: "2026-11-16T07:00:00Z", LONG: { meanR: -0.18 }, SHORT: { meanR: 0.2 } },
   axes: [{ name: "oi_div_reversal_4h", oos: { sides: { LONG: { events: 48, r: { meanR: -0.04 } }, SHORT: { events: 42, r: { meanR: 0.52 } } },
-    random: { bySide: { LONG: { pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { pctBeaten: 23.7, randomMedianR: 0.68 } } } } }],
+    random: { bySide: { LONG: { pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { pctBeaten: 23.7, randomMedianR: 0.68 } } }, bets: { days: 40, pct: 60, bySide: { LONG: { days: 29, pct: null }, SHORT: { days: 33, pct: 9.4 } } } } }],
   pipeline: { reads: [{ axis: "oi_div_reversal_4h", status, live: false, registeredAt: "2026-10-28T00:00:00Z", numbers: { events, meanR: 0.22, holdoutEvents: 0 } }] },
 });
 
@@ -51,7 +51,7 @@ test("snapshot: new-data numbers per read, the week's new events and each read's
   const first = weeklySnapshot({ board: board(90), calls: weeklyCalls([], W), paper: [], week: W, builtAt: at("2026-11-16T20:29:00Z") });
   assert.equal(first.reads[0].eventsWeek, null, "no last week = no weekly count, never a guess");
   assert.equal(first.reads[0].holdout.meanR, null);
-  assert.deepEqual(first.reads[0].sides.SHORT, { n: 42, meanR: 0.52, randomR: 0.68, pct: 23.7 });
+  assert.deepEqual(first.reads[0].sides.SHORT, { n: 42, meanR: 0.52, randomR: 0.68, bets: { days: 33, pct: 9.4 } });
   assert.equal(first.from, "2026-11-09T00:00:00.000Z");
   const W2 = lastCompletedWeek(at("2026-11-23T00:29:00Z"));
   const second = weeklySnapshot({ board: board(101, "stopped"), prev: first, calls: weeklyCalls([], W2), paper: [], week: W2, builtAt: at("2026-11-23T00:29:00Z") });
@@ -63,8 +63,13 @@ test("snapshot: new-data numbers per read, the week's new events and each read's
 });
 
 test("lines: each side against its random entry, calls with their path when they carry one", () => {
-  assert.equal(sideLine("SHORT", { n: 42, meanR: 0.52, randomR: 0.68, pct: 23.7 }), "Shorts +0.52R vs random shorts +0.68R (beat 24% of replays).");
-  assert.equal(sideLine("LONG", { n: 4, meanR: 1.5, randomR: -0.2, pct: 90 }), "Longs: 4 new events, too few to compare.");
+  assert.equal(sideLine("SHORT", { n: 42, meanR: 0.52, randomR: 0.68, bets: { days: 33, pct: 9.4 } }), "Shorts averaged +0.52R, random shorts +0.68R · beat 9% of random tries over 33 separate bets.");
+  assert.equal(sideLine("LONG", { n: 48, meanR: 1.5, randomR: -0.2, bets: { days: 29, pct: null } }), "Longs averaged +1.50R, random longs −0.20R · 29 separate bets, too few to compare with random.");
+  assert.equal(sideLine("LONG", { n: 1, meanR: 1.5, randomR: null, bets: { days: 1, pct: null } }), "Longs: 1 signal, too few to compare with random.");
+  // A week stored before separate bets were counted: its file keeps the old share, the screen doesn't print it and says why.
+  assert.equal(sideLine("LONG", { n: 135, meanR: -0.05, randomR: -0.26, pct: 100 }), "Longs averaged −0.05R, random longs −0.26R.");
+  assert.match(oldShareNote({ v: 2 }), /isn’t shown here.*The stored file is unchanged\.$/);
+  assert.equal(oldShareNote({ v: WEEKLY_V }), null);
   assert.equal(callsLine({ graded: 2, wins: 1, netR: 0.5, mae: { n: 2, median: -0.7 }, mfe: { n: 2, median: 0.9 } }, "People"),
     "People: 2 settled, 1 won, +0.50R net · median went −0.70R against and +0.90R for (2 with a path).");
   assert.equal(callsLine({ graded: 0 }, "Engines"), "Engines: no calls settled this week.");

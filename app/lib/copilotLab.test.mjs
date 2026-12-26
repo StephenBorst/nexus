@@ -135,9 +135,9 @@ test("scoreboard: the tide, each registered read's sides against random on new d
     asOf: "2026-11-16T18:53:49Z", config: { coins: ["BTC", "ETH"], minSamples: 20 },
     tide: { from: "2026-08-07T16:00:00Z", to: "2026-11-16T07:00:00Z", LONG: { n: 1, meanR: -0.18 }, SHORT: { n: 1, meanR: 0.2 } },
     axes: [{ name: "oi_div_reversal_4h", label: "Extreme 4h move on falling OI, faded", verdict: "PREDICTIVE", best: null,
-      random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 107, pctBeaten: 98.3, realMeanR: 0.04, randomMedianR: -0.2 } } },
+      random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 107, pctBeaten: 98.3, realMeanR: 0.04, randomMedianR: -0.2 } } }, sides: { LONG: { events: 107, r: { meanR: 0.04 } } }, bets: { days: 60, pct: 67, bySide: { LONG: { days: 38, pct: 90.9 }, SHORT: { days: 0, pct: null } } },
       oos: { sides: { LONG: { events: 48, r: { meanR: -0.04 } }, SHORT: { events: 42, r: { meanR: 0.52 } } },
-        random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 48, pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { verdict: "NOT_DISTINGUISHABLE", n: 42, pctBeaten: 23.7, randomMedianR: 0.68 } } } } }],
+        random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 48, pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { verdict: "NOT_DISTINGUISHABLE", n: 42, pctBeaten: 23.7, randomMedianR: 0.68 } } }, bets: { days: 45, pct: 60, bySide: { LONG: { days: 29, pct: null }, SHORT: { days: 33, pct: 9.4 } } } } }],
     pipeline: { reads: [{ axis: "oi_div_reversal_4h", side: "BOTH", status: "running", live: false, registeredAt: "2026-10-28T00:00:00Z", numbers: { events: 90, meanR: 0.22 } }] },
   };
   const out = scoreboardForCopilot(sc);
@@ -146,9 +146,11 @@ test("scoreboard: the tide, each registered read's sides against random on new d
   assert.equal(r.status, "running");
   assert.equal(r.live, false);
   assert.equal(scoreboardForCopilot({ ...sc, pipeline: { reads: [{ axis: "x" }] } }).registered_reads[0].live, false, "a missing switch is never live");
-  assert.deepEqual(r.short, { events: 42, read_mean_r: 0.52, random_entry_mean_r: 0.68, beat_pct_of_random: 23.7, verdict: "NOT_DISTINGUISHABLE" });
+  assert.deepEqual(r.short, { events: 42, read_mean_r: 0.52, random_entry_mean_r: 0.68, vs_random: "beat 9% of random tries over 33 separate bets" });
+  assert.equal(r.long.vs_random, "29 separate bets, too few to compare with random", "the old way said 100%");
+  assert.doesNotMatch(JSON.stringify(out), /pctBeaten|beat_pct|BEATS_RANDOM|TOO_FEW|98\.3|100%/, "no old share reaches the model");
   assert.equal(r.long.random_entry_mean_r, -0.51);
-  assert.equal(out.axes[0].vs_random.long.read_mean_r, 0.04, "old data stays in axes, labelled in the note");
+  assert.equal(out.axes[0].old_data_vs_random.long.read_mean_r, 0.04, "old data stays in axes, labelled in the note");
   assert.match(out.note, /never with zero/);
   assert.ok(scoreboardForCopilot(null).error);
   assert.equal(scoreboardForCopilot({ ...sc, tide: { LONG: { meanR: null }, SHORT: { meanR: 0.2 } } }).tide, null, "an unread tide is null, never 0");

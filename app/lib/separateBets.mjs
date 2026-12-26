@@ -53,6 +53,12 @@ export function separateBets(events, pools) {
   return { days, pct: shifts ? Math.round((beaten / shifts) * 1000) / 10 : null };
 }
 
+/** The same count for the whole record and for its longs and shorts on their own (each side against tries on that side). */
+export function separateBetsBySide(events, pools) {
+  const ev = events || [], side = (s) => separateBets(ev.filter((e) => e?.side === s), pools);
+  return { ...separateBets(ev, pools), bySide: { LONG: side("LONG"), SHORT: side("SHORT") } };
+}
+
 const bets = (n) => `${n} separate ${n === 1 ? "bet" : "bets"}`;
 
 /**

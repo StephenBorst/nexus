@@ -18,7 +18,7 @@ import { agoShort } from "@/lib/callPulse.mjs";
 import Fold from "./Fold";
 import { callsRecordLine, callersLine, PLAIN_WORDS, PROOF_LINE, engineNote, ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { ruleCheckFor, ruleCheckLine } from "@/lib/ruleCheck.mjs";
-import { engineBeat, ENGINE_QUIET_H } from "@/lib/engineBeat.mjs";
+import { engineBeat } from "@/lib/engineBeat.mjs";
 import type { Scorecard } from "./scorecardTypes";
 import WeeklyScorecard from "./WeeklyScorecard";
 import { MarketStats } from "./EngineOverview";
@@ -355,7 +355,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
                         {e.lastAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last settled {agoShort(e.lastAt, Date.now())} ago</span></> : null}
                         {e.lastPostedAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last call {agoShort(e.lastPostedAt, Date.now())} ago</span></> : null}
                         {/* Heartbeat (engineBeat.mjs): a stopped engine reads as stopped. */}
-                        {engineBeat(e, Date.now()).state === "QUIET" ? <>{" · "}<span style={{ whiteSpace: "nowrap", color: BONE }}>quiet: no call in {ENGINE_QUIET_H}h+</span></> : null}
+                        {engineBeat(e, Date.now()).state === "QUIET" ? <>{" · "}<span style={{ whiteSpace: "nowrap", color: BONE }}>quiet: no call in {engineBeat(e, Date.now()).quietAfter}+</span></> : null}
                       </span>
                       {/* What it trades, in plain words (ENGINE_NOTES, proofCopy.mjs). */}
                       {note && <span style={{ order: 20, flexBasis: "100%", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.45, whiteSpace: "normal" }}>{note}</span>}
