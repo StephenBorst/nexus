@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { ProcessedTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
+import { useClosedUnit } from "./closedUnit";
 import { L as C, MONO, UI, RADIUS } from "@/config/theme";
 import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from "@/lib/tradeStats.mjs";
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
@@ -26,6 +27,7 @@ function Stat({ label, value, tone, sub }: { label: string; value: string; tone?
 const tone = (v: number | null | undefined, zero = 0) => (v == null ? C.text.fog : v > zero ? C.pos : v < zero ? C.neg : C.text.fog);
 
 export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
+  const unit = useClosedUnit();
   const r = useMemo(() => tradeRecord(orders), [orders]);
   if (!r) return null;
   const gated = !r.sampled;
@@ -36,16 +38,16 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
   // The plain-words read under the numbers: what the payoff needs, and what you have.
   const lines: string[] = [];
   if (gated) {
-    lines.push(`Ratios unlock at ${RECORD_MIN_TRADES} closed trades. You have ${r.trades}. Under that, one trade swings them.`);
+    lines.push(`Ratios unlock at ${RECORD_MIN_TRADES} ${unit.closed}. You have ${r.trades}. Under that, one ${unit.one} swings them.`);
   } else if (r.breakevenWinRate != null) {
     const gap = Math.round((r.winRate - r.breakevenWinRate) * 100);
     lines.push(
-      `At your payoff you break even winning ${pct(r.breakevenWinRate)} of trades. You win ${pct(r.winRate)}: ` +
+      `At your payoff you break even winning ${pct(r.breakevenWinRate)} of ${unit.many}. You win ${pct(r.winRate)}: ` +
       (gap > 0 ? `${gap} points of room.` : gap < 0 ? `${-gap} points short.` : "exactly break-even."),
     );
   }
   if (r.bestTradeShare != null && r.bestTradeShare >= 0.5 && r.trades >= 5) {
-    lines.push(`One trade is ${pct(r.bestTradeShare)} of your net profit. Without it the record reads very differently.`);
+    lines.push(`One ${unit.one} is ${pct(r.bestTradeShare)} of your net profit. Without it the record reads very differently.`);
   }
   if (r.currentDrawdown > 0 && r.maxDrawdown > 0) {
     lines.push(`Now ${signedUsd(-r.currentDrawdown)} below your high-water mark.`);
@@ -58,7 +60,7 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
         <div style={{ ...hint, letterSpacing: "0.08em" }}>measured, not scored</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 14, marginTop: 10 }}>
-        <Stat label="Expectancy" value={signedUsd(r.expectancy)} tone={tone(r.expectancy)} sub={`avg per trade · ${r.trades} closed`} />
+        <Stat label="Expectancy" value={signedUsd(r.expectancy)} tone={tone(r.expectancy)} sub={`avg per ${unit.one} · ${r.trades} closed`} />
         <Stat
           label="Profit factor"
           value={gated ? "—" : r.profitFactor == null ? "no losses" : r.profitFactor.toFixed(2)}
@@ -74,7 +76,7 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
           label="Max drawdown"
           value={r.maxDrawdown > 0 ? signedUsd(-r.maxDrawdown) : "$0.00"}
           tone={r.maxDrawdown > 0 ? C.neg : C.text.fog}
-          sub={r.maxDrawdown > 0 ? (from ? `${from} → ${to}` : `from your first trade → ${to}`) : "never below a high"}
+          sub={r.maxDrawdown > 0 ? (from ? `${from} → ${to}` : `from your first ${unit.one} → ${to}`) : "never below a high"}
         />
       </div>
       {lines.length > 0 && (
@@ -84,25 +86,27 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
           ))}
         </div>
       )}
-      <div style={{ ...hint, marginTop: 8 }}>realized P&amp;L as Orderly reports it · your last 500 closed positions · drawdown in dollars from your best point</div>
+      <div style={{ ...hint, marginTop: 8 }}>{unit.one === "position" ? "realized P&L after fees, from Hyperliquid’s fills" : "realized P&L as Orderly reports it · your last 500 closed positions"} · drawdown in dollars from your best point</div>
     </div>
   );
 }
 
 function SliceRow({ s, side }: { s: ReturnType<typeof moneyLeaks>["leaks"][number]; side: "neg" | "pos" }) {
+  const unit = useClosedUnit();
   return (
     <div style={{ padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
         <span style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</span>
         <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 14, fontWeight: 700, color: side === "neg" ? C.neg : C.pos, fontVariantNumeric: "tabular-nums" }}>{signedUsd(s.net)}</span>
       </div>
-      <div style={{ ...hint, marginTop: 2 }}>{sliceLine(s)}</div>
+      <div style={{ ...hint, marginTop: 2 }}>{sliceLine(s, unit.many)}</div>
     </div>
   );
 }
 
 export function MoneyGoesCard({ orders }: { orders: ProcessedTrade[] }) {
   const isMobile = useIsMobile();
+  const unit = useClosedUnit();
   const m = useMemo(() => moneyLeaks(orders), [orders]);
   if (!m.trades) return null;
   const none = !m.leaks.length && !m.strengths.length;
@@ -122,12 +126,12 @@ export function MoneyGoesCard({ orders }: { orders: ProcessedTrade[] }) {
       </div>
       {none ? (
         <div style={{ ...hint, padding: "10px 0" }}>
-          Nothing to name yet. A slice needs {m.minTrades}+ closed trades in one market, side, hold time, leverage band or session, and can’t be your whole record.
+          Nothing to name yet. A slice needs {m.minTrades}+ {unit.closed} in one market, side, hold time, leverage band or session, and can’t be your whole record.
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 14 : 20, marginTop: 8 }}>
-          {column("COSTING YOU", m.leaks, "neg", `No slice with ${m.minTrades}+ trades lost money.`)}
-          {column("PAYING YOU", m.strengths, "pos", `No slice with ${m.minTrades}+ trades made money.`)}
+          {column("COSTING YOU", m.leaks, "neg", `No slice with ${m.minTrades}+ ${unit.many} lost money.`)}
+          {column("PAYING YOU", m.strengths, "pos", `No slice with ${m.minTrades}+ ${unit.many} made money.`)}
         </div>
       )}
       <div style={{ ...hint, marginTop: 10 }}>

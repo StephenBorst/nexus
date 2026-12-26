@@ -53,7 +53,7 @@ function emptySide(): SideEdge {
 }
 
 /** Compute the edge readout from realized trades. Never throws; safe on []. */
-export function computeEdge(trades: EdgeTrade[]): EdgeReadout | null {
+export function computeEdge(trades: EdgeTrade[], unit = "closed trades"): EdgeReadout | null {
   if (!Array.isArray(trades) || !trades.length) return null;
 
   const symMap = new Map<string, { trades: number; wins: number; pnl: number }>();
@@ -135,8 +135,8 @@ export function computeEdge(trades: EdgeTrade[]): EdgeReadout | null {
 
   const closed = trades.length;
   const sample_note = closed < 10
-    ? `Only ${closed} closed trades — treat this as directional, not conclusive.`
-    : `${closed} closed trades — a workable sample, still not destiny.`;
+    ? `Only ${closed} ${unit} — treat this as directional, not conclusive.`
+    : `${closed} ${unit} — a workable sample, still not destiny.`;
 
   return { closed_trades: closed, by_symbol, by_side, best_symbol, worst_symbol, better_side, strengths, weaknesses, sample_note };
 }

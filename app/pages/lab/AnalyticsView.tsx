@@ -14,6 +14,7 @@ import { PnlChart, PnlBars, EmptyState, CountUp, SectionHeader } from "./compone
 import { YourRecordCard, MoneyGoesCard, LensRecordCard } from "./StatsCards";
 import { Collapsible } from "./Collapsible";
 import { useIsMobile } from "./useIsMobile";
+import { ClosedUnitContext, useClosedUnit, type ClosedUnit } from "./closedUnit";
 import { computeEdge } from "@/config/edge";
 import { bucketBars } from "@/lib/chartThin.mjs";
 import { bareTicker } from "@/utils/utils";
@@ -23,6 +24,7 @@ import { SLICE_MIN_TRADES } from "@/lib/tradeStats.mjs";
 
 // ─── Breakdown Row ────────────────────────────────────────
 function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
+  const unit = useClosedUnit();
   const isMobile = useIsMobile();
   const holdTime = useMemo(() => {
     const buckets = [
@@ -113,7 +115,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
             <div key={label} style={{ textAlign: i ? "right" : "left", minWidth: 0 }}>
               <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.16em" }}>{label}</div>
               <div style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{p.winRate == null ? "—" : `${p.winRate}% won`}</div>
-              <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{p.trades} {p.trades === 1 ? "trade" : "trades"}{p.trades ? <> · <span style={{ color: p.pnl > 0 ? "#3ecf8e" : p.pnl < 0 ? "#f7525f" : "#a1a1aa" }}>{signed(p.pnl)}</span></> : null}</div>
+              <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{unit.n(p.trades)}{p.trades ? <> · <span style={{ color: p.pnl > 0 ? "#3ecf8e" : p.pnl < 0 ? "#f7525f" : "#a1a1aa" }}>{signed(p.pnl)}</span></> : null}</div>
             </div>
           ))}
         </div>
@@ -127,7 +129,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
             <div key={b.label} style={{ marginBottom: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                 <span style={{ fontSize: 11, color: "#fff", fontFamily: "var(--nx-font-mono)" }}>{b.label}</span>
-                <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{b.trades} trades {b.trades ? `${Math.round((b.wins / b.trades) * 100)}%` : ""}</span>
+                <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{unit.n(b.trades)} {b.trades ? `${Math.round((b.wins / b.trades) * 100)}%` : ""}</span>
               </div>
               <div style={{ height: 4, background: "#232327", borderRadius: 2 }}>
                 <div style={{ height: 4, background: "#71717a", borderRadius: 2, width: `${(b.trades / orders.length) * 100}%` }} />
@@ -147,6 +149,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
 
 // ─── Top Assets ───────────────────────────────────────────
 function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
+  const unit = useClosedUnit();
   const assets = useMemo(() => {
     const map: Record<string, { pnl: number; trades: number; wins: number }> = {};
     orders.forEach((o) => {
@@ -170,7 +173,7 @@ function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
             <div key={sym} style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 6, padding: "10px 12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <span style={{ fontSize: 13, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{sym}</span>
-                <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{data.trades} {data.trades === 1 ? "trade" : "trades"}</span>
+                <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{unit.n(data.trades)}</span>
               </div>
               <div style={{ fontSize: 16, color: data.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold", marginBottom: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{formatPnlCompact(data.pnl)}</div>
               <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{wr}% won</div>
@@ -188,6 +191,7 @@ function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
 // rank only hours with enough trades, by net dollars (analyticsRules.mjs peakHours); the strip shows how many trades
 // each hour holds, in ink.
 function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
+  const unit = useClosedUnit();
   const isMobile = useIsMobile();
   const stats = useMemo(() => {
     if (!orders.length) return null;
@@ -234,12 +238,12 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
 
       {/* Peak hours + heatmap */}
       <div style={{ ...cardStyle, gridColumn: isMobile ? "auto" : "span 2" }}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>&#9632; BEST HOURS <span style={{ color: "#71717a" }}>(close time, local · ≥ {SLICE_MIN_TRADES} trades, by net $)</span></div>
+        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>&#9632; BEST HOURS <span style={{ color: "#71717a" }}>(close time, local · ≥ {SLICE_MIN_TRADES} {unit.many}, by net $)</span></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(24, 1fr)", gap: 2, marginBottom: 12 }}>
           {stats.hours.map((b) => {
             const wr = b.trades ? Math.round((b.wins / b.trades) * 100) : 0;
             return (
-              <div key={b.h} title={`${fmtHr(b.h)}. ${b.trades} trades, ${wr}% won, ${signed(b.pnl)}`} style={{
+              <div key={b.h} title={`${fmtHr(b.h)}. ${unit.n(b.trades)}, ${wr}% won, ${signed(b.pnl)}`} style={{
                 height: 22, borderRadius: 2, background: b.trades ? "#a1a1aa" : "#121417",
                 border: "1px solid #121417", opacity: b.trades ? Math.max(0.15, b.trades / maxHourTrades) : 1,
               }} />
@@ -248,11 +252,11 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {stats.peak.length === 0
-            ? <span style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 }}>{stats.thin ? `No hour has ${SLICE_MIN_TRADES} trades yet, so none is named. The strip shows where your trades closed.` : "No hour with enough trades made money."}</span>
+            ? <span style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 }}>{stats.thin ? `No hour has ${SLICE_MIN_TRADES} ${unit.many} yet, so none is named. The strip shows when your ${unit.many} closed.` : `No hour with enough ${unit.many} made money.`}</span>
             : stats.peak.map((b) => (
               <div key={b.h} style={{ background: "#121417", border: "1px solid #232327", borderRadius: 6, padding: "6px 10px" }}>
                 <div style={{ fontSize: 12, color: "#fff", fontFamily: "var(--nx-font-mono)" }}>{fmtHr(b.h)}-{fmtHr((b.h + 1) % 24)}</div>
-                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{wonWords(b.wins, b.trades)} · <span style={{ color: "#3ecf8e" }}>{signed(b.pnl)}</span></div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{wonWords(b.wins, b.trades, unit.one)} · <span style={{ color: "#3ecf8e" }}>{signed(b.pnl)}</span></div>
               </div>
             ))}
         </div>
@@ -268,10 +272,11 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
 // hands it to the copilot for the human synthesis. Same edge the get_my_edge tool
 // reads — one source of truth. Renders nothing until there are closed trades.
 function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
+  const unit = useClosedUnit();
   const isMobile = useIsMobile();
   const edge = useMemo(
-    () => computeEdge(orders.map((o) => ({ symbol: o.symbol, pnl: o.pnl, side: o.side || o.direction }))),
-    [orders]
+    () => computeEdge(orders.map((o) => ({ symbol: o.symbol, pnl: o.pnl, side: o.side || o.direction })), unit.closed),
+    [orders, unit.closed]
   );
   if (!edge) return null;
   const { by_side, best_symbol, worst_symbol, better_side, sample_note } = edge;
@@ -283,7 +288,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
         <>
           <div style={{ fontSize: 18, color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{s.symbol}</div>
           <div style={{ fontSize: 11, color: tone === "pos" ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>
-            {s.winRatePct}% · {formatPnlCompact(s.pnl)} · {s.trades} trades
+            {s.winRatePct}% · {formatPnlCompact(s.pnl)} · {unit.n(s.trades)}
           </div>
         </>
       ) : <div style={{ fontSize: 13, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 4 }}>—</div>}
@@ -297,7 +302,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
       <div style={{ flex: 1, minWidth: 0, border: `1px solid ${on ? "#33333a" : "#232327"}`, borderRadius: 6, padding: "10px 12px", background: on ? "rgba(237,237,240,0.03)" : "transparent" }}>
         <div style={{ fontSize: 9, color: on ? "#ededf0" : "#52525b", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}>{label}{on ? " ◂ stronger" : ""}</div>
         <div style={{ fontSize: 18, color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{se.trades ? `${se.winRatePct}%` : "—"}</div>
-        <div style={{ fontSize: 11, color: se.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{se.trades ? `${formatPnlCompact(se.pnl)} · ${se.trades} trades` : "no data"}</div>
+        <div style={{ fontSize: 11, color: se.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{se.trades ? `${formatPnlCompact(se.pnl)} · ${unit.n(se.trades)}` : "no data"}</div>
       </div>
     );
   };
@@ -305,7 +310,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
   return (
     <div className="nx-fade-in nx-spotlight" style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={labelStyle}>&#9670; WHERE YOU DO BEST</div>
-      <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: -2, marginBottom: 10 }}>where you actually make money. From your own closed trades</div>
+      <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: -2, marginBottom: 10 }}>{unit.one === "position" ? "where this wallet actually makes money. From its closed positions" : "where you actually make money. From your own closed trades"}</div>
       <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 8, marginBottom: 8 }}>
         {symTile("STRONGEST SYMBOL", best_symbol, "pos")}
         {symTile("WEAKEST SYMBOL", worst_symbol, "neg")}
@@ -328,13 +333,21 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
   );
 }
 
-export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral, theses = [], wallet = null }: { orders: ProcessedTrade[]; totalPnl: number | null; winRate: number | null; collateral: number; theses?: ThesisTrade[]; wallet?: string | null; }) {
+/** `unit`: what a row is. The X-Ray passes closed positions (closedUnit.ts); the Lab keeps "trade". */
+export function AnalyticsView({ unit = "trade", ...props }: AnalyticsProps & { unit?: ClosedUnit }) {
+  return <ClosedUnitContext.Provider value={unit}><Analytics {...props} /></ClosedUnitContext.Provider>;
+}
+
+type AnalyticsProps = { orders: ProcessedTrade[]; totalPnl: number | null; winRate: number | null; collateral: number; theses?: ThesisTrade[]; wallet?: string | null };
+
+function Analytics({ orders: rawOrders, totalPnl, winRate, collateral, theses = [], wallet = null }: AnalyticsProps) {
+  const unit = useClosedUnit();
   // Oldest → newest by close time, once: the curve and the bars used to plot Orderly's own order under an
   // "oldest → newest" label.
   const orders = useMemo(() => chronological(rawOrders) as ProcessedTrade[], [rawOrders]);
-  const perf = useMemo(() => perfRows(orders), [orders]);
+  const perf = useMemo(() => perfRows(orders, unit.one), [orders, unit.one]);
   const winCount = useMemo(() => orders.filter((o) => o.pnl > 0).length, [orders]);
-  const coverage = coverageLine(orders.length);
+  const coverage = unit.one === "trade" ? coverageLine(orders.length) : null; // Orderly's own 500 cap: says nothing about a Hyperliquid wallet
   // Per-trade bars: a big record is summed into <= 400 bars first (chartThin.mjs), so labels are built only when each
   // bar is one trade (17k date strings + 17k SVG bars froze the X-Ray on a market-making wallet).
   const bars = useMemo(() => {
@@ -376,10 +389,10 @@ export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral
         <div style={cardStyle}>
           <div style={labelStyle}>WIN RATE</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#d4d4d8", fontVariantNumeric: "tabular-nums" }}>{orders.length && winRate != null ? <CountUp value={winRate} format={(v) => `${v.toFixed(1)}%`} /> : "—"}</div>
-          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>{orders.length ? `${winCount} of ${orders.length} won` : "no trades"}</div>
+          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>{orders.length ? `${winCount} of ${orders.length} won` : `no ${unit.many}`}</div>
         </div>
         <div style={cardStyle}>
-          <div style={labelStyle}>TRADES</div>
+          <div style={labelStyle}>{unit.many.toUpperCase()}</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#f4f4f5", fontVariantNumeric: "tabular-nums" }}>{orders.length ? <CountUp value={orders.length} format={(v) => `${Math.round(v)}`} /> : 0}</div>
           <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>closed</div>
         </div>
@@ -421,10 +434,10 @@ export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral
 
       {orders.length > 0 && (
         <div style={{ ...cardStyle, marginBottom: 8 }}>
-          <div style={labelStyle}>&#9632; PER-TRADE P&amp;L</div>
+          <div style={labelStyle}>&#9632; PER-{unit.one.toUpperCase()} P&amp;L</div>
           <PnlBars values={bars.values} labels={bars.labels} />
           <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 4 }}>
-            <span style={{ color: "#3ecf8e" }}>■</span> win · <span style={{ color: "#f7525f" }}>■</span> loss · oldest → newest · {orders.length.toLocaleString()} trades{bars.size > 1 ? ` · each bar sums ${bars.size} trades` : ""}
+            <span style={{ color: "#3ecf8e" }}>■</span> win · <span style={{ color: "#f7525f" }}>■</span> loss · oldest → newest · {unit.n(orders.length)}{bars.size > 1 ? ` · each bar sums ${unit.n(bars.size)}` : ""}
           </div>
         </div>
       )}

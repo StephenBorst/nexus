@@ -55,13 +55,17 @@ export function tapeStatus(fills, { cap = HL_SERVED_MAX } = {}) {
 
 export const TAPE_STORE_CAP = 50_000;
 
-// Compact row: ~half the bytes of the raw fill object (KV value + response size).
+// Compact row: ~half the bytes of the raw fill object (KV value + response size). The last value, the size held before the fill, is kept
+// since 2026-12-26 (hlPositions.mjs counts closed positions from it); an older row is one value shorter.
 export function compactFill(f) {
-  return [f.tid ?? null, Number(f.time), f.coin, f.px, f.sz, f.side, f.dir, f.closedPnl, f.fee];
+  const row = [f.tid ?? null, Number(f.time), f.coin, f.px, f.sz, f.side, f.dir, f.closedPnl, f.fee];
+  if (f.startPosition != null) row.push(f.startPosition);
+  return row;
 }
 export function expandFill(a) {
-  const [tid, time, coin, px, sz, side, dir, closedPnl, fee] = a;
+  const [tid, time, coin, px, sz, side, dir, closedPnl, fee, startPosition] = a;
   const f = { coin, px, sz, side, time, dir, closedPnl, fee };
+  if (startPosition != null) f.startPosition = startPosition;
   if (tid !== null && tid !== undefined) f.tid = tid;
   return f;
 }
@@ -71,9 +75,13 @@ export function expandFill(a) {
 //   fresh  — the slices read now. MUST include the forward page from the newest stored
 //            fill (startTime inclusive): if HL still serves that fill, it comes back and
 //            proves continuity. No overlap with what we hold ⇒ HL has moved past it ⇒ gap.
-export function syncTape(prev, freshSlices, { cap = TAPE_STORE_CAP, now = Date.now() } = {}) {
-  const prevFills = Array.isArray(prev?.fills) ? prev.fills.map(expandFill) : [];
+//   reread — a second look at fills we already hold (null = not taken). It only gives old rows their size before the fill: never a new
+//            fill, never a claim about gaps.
+export function syncTape(prev, freshSlices, { cap = TAPE_STORE_CAP, now = Date.now(), reread = null } = {}) {
   const fresh = mergeFills(...(Array.isArray(freshSlices) ? freshSlices : []));
+  const again = new Map([...(reread ?? []).flat(), ...fresh].filter((f) => f?.startPosition != null).map((f) => [fillKey(f), f.startPosition]));
+  const prevFills = (Array.isArray(prev?.fills) ? prev.fills.map(expandFill) : [])
+    .map((f) => (f.startPosition == null && again.has(fillKey(f)) ? { ...f, startPosition: again.get(fillKey(f)) } : f));
   let completeFrom;
   let gap = false;
   let merged;
@@ -100,9 +108,13 @@ export function syncTape(prev, freshSlices, { cap = TAPE_STORE_CAP, now = Date.n
     completeFrom,
     seededAt: prev?.seededAt ?? now,
     syncedAt: now,
+    ...(reread || prev?.sizesRead ? { sizesRead: prev?.sizesRead ?? now } : {}),
   };
   return { record, added: merged.length - prevFills.length, gap };
 }
+
+/** A tape with rows stored before the size was kept, not re-read yet: worth ONE second read. */
+export const needsSizes = (record) => !!record && !record.sizesRead && record.fills.some((r) => r[9] == null);
 
 // Newest stored fill time — where the next incremental page starts (inclusive).
 export function tapeNewest(record) {

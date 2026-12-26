@@ -1691,6 +1691,12 @@ baked into the code comments. Keep it that way (Howey). The real lawyer-gate is 
   Intel/Messages); catch-all `path:'*'` → `app/pages/notfound` (branded 404, noindex, inside the app shell).
 
 ## Wallet X-Ray — windows, copy gate, live positions (2026-09-25)
+**2026-12-26, the count (borst's go, PR 1 of the "Is it luck?" plan).** The X-Ray counted every closing FILL as a trade, so the 20-trade
+minimum measured order slicing, not a record. On 64 real wallets read that day: one showed 4,762 trades and had closed 7 positions; 28
+cleared the copy lock's 30-day bar on fills, 14 do on closed positions. One of the 14 is new: its perps were up a little and its spot sales
+had been dragging them down; spot fills aren't positions and no longer count. Hyperliquid's public list skips fills for some wallets
+(1,343 breaks on one), so the page says when the count can be off. A maker rebate is still taken as a cost here, as before, while the
+watched record (`hlRecord.mjs`) takes it as income: left alone, not part of this change. Everything below that says "trades" is older.
 `/analyze` (`app/pages/analyze/index.tsx` + `XrayPanels.tsx`); ALL rules in **`app/lib/xrayGrade.mjs`** (tested).
 - **Time windows 24H/7D/30D/ALL**, each graded by the SAME code on fills filtered by close time (AnalyticsView gets
   the windowed trades). **Minimums 5/10/20/20 closed trades** — below that the window reads **ACCRUING** (no PF/win%,

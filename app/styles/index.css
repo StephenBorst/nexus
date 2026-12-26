@@ -1854,3 +1854,82 @@ html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) :is(.nx-obsidian
 html:is(.nx-lab-route, .nx-feed-route, :has(.nx-markets-shell)) .nx-recessed { background: var(--nx-inset); border: 1px solid var(--nx-hairline); }
 /* App-wide obsidian canvas: Orderly's default scaffold frame no longer shows as a lighter grey band on any route. */
 html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; }
+
+/* ═══ Isolated UI polish block (2026-12-26: mobile /portfolio, chip rail fades, <=390px pill spacing) ══════════════════
+   Grouped here at the bottom so rebasing against in-flight PRs is trivial.
+   All white alphas stay <= 0.07 so labAboveFold.test.mjs stays green. */
+
+/* Mobile /portfolio: map Orderly's bright Portfolio value card onto Obsidian Mercury (matches /vaults) */
+.oui-portfolio-page .oui-bg-primary-darken:not(button) {
+  background: var(--nx-canvas) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+  color: var(--nx-bright) !important;
+}
+.oui-portfolio-page .oui-bg-primary-darken:not(button) .oui-text-primary-contrast,
+.oui-portfolio-page .oui-bg-primary-darken:not(button) svg {
+  color: var(--nx-bright) !important;
+}
+.oui-portfolio-page .oui-bg-primary-darken:not(button) [class*="oui-text-primary-contrast/"],
+.oui-portfolio-page .oui-bg-primary-darken:not(button) [class*="oui-text-base-contrast"] {
+  color: var(--nx-fog) !important;
+}
+.oui-portfolio-page .oui-bg-primary-darken:not(button) .oui-divider {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+.oui-portfolio-page .oui-bg-base-10 {
+  background-color: var(--nx-canvas) !important;
+}
+.oui-portfolio-page .oui-bg-base-9 {
+  background: var(--nx-inset) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Mobile horizontal chip rails (Lab primary tabs, Market boards, Every market filters, Flow filters, Markets tabs) */
+@media (max-width: 767px) {
+  [role="tablist"][aria-label="Lab"],
+  [role="group"][aria-label="Market boards"],
+  .nx-chip-rail,
+  .nx-markets-shell #oui-markets-list [role="tablist"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  [role="tablist"][aria-label="Lab"]::-webkit-scrollbar,
+  [role="group"][aria-label="Market boards"]::-webkit-scrollbar,
+  .nx-markets-shell #oui-markets-list [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+  [role="tablist"][aria-label="Lab"],
+  .nx-markets-shell #oui-markets-list [role="tablist"] {
+    padding-right: 24px !important;
+  }
+}
+
+/* Compact pill padding/gap at <=390px so "More +" stays readable instead of slicing to "M" at 360px */
+@media (max-width: 390px) {
+  [role="tablist"][aria-label="Lab"] {
+    gap: 4px !important;
+    padding-left: 10px !important;
+    padding-right: 20px !important;
+  }
+  [role="tablist"][aria-label="Lab"] > button {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+    font-size: 12.5px !important;
+  }
+  [role="group"][aria-label="Market boards"],
+  .nx-chip-rail {
+    gap: 5px !important;
+  }
+  [role="group"][aria-label="Market boards"] > button,
+  .nx-chip-rail > button {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+}
+

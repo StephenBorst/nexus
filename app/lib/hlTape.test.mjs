@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   mergeFills, fillKey, tapeStatus, HL_SERVED_MAX,
-  syncTape, compactFill, expandFill, tapeNewest, TAPE_STORE_CAP,
+  syncTape, compactFill, expandFill, tapeNewest, needsSizes, TAPE_STORE_CAP,
 } from "./hlTape.mjs";
 
 const f = (tid, time, extra = {}) => ({ tid, time, coin: "BTC", px: "1", sz: "1", side: "B", dir: "Open Long", ...extra });
@@ -113,4 +113,29 @@ test("store cap keeps the newest and marks the tape partial from there", () => {
   assert.equal(record.fills.length, 100);
   assert.equal(record.completeFrom, 1020);
   assert.ok(TAPE_STORE_CAP >= HL_SERVED_MAX * 5);
+});
+
+test("the size held before a fill is kept, and an older row gets it when the same fill is read again", () => {
+  const f = { tid: 1, time: 10, coin: "BTC", px: "1", sz: "2", side: "B", dir: "Open Long", closedPnl: "0", fee: "0", startPosition: "0" };
+  const { startPosition: _gone, ...old } = f;
+  assert.equal(compactFill(old).length, 9, "a row stored before 2026-12-26");
+  assert.deepEqual(expandFill(compactFill(f)), f);
+  assert.deepEqual(expandFill(compactFill(old)), old);
+  const later = { ...f, tid: 2, time: 20, startPosition: "2" };
+  const prev = syncTape(null, [[old]], { now: 100 }).record;
+  assert.equal(needsSizes(prev), true);
+  const r = syncTape(prev, [[f, later]], { now: 200 });
+  assert.deepEqual(r.record.fills.map((x) => x[9]), ["0", "2"]);
+  assert.equal(r.added, 1);
+  assert.equal(needsSizes(r.record), false);
+});
+
+test("a re-read only fills in sizes: no new fill, no claim about gaps, and it is asked for once", () => {
+  const f = (tid) => ({ tid, time: tid * 10, coin: "BTC", px: "1", sz: "1", side: "B", dir: "Open Long", closedPnl: "0", fee: "0" });
+  const prev = { ...syncTape(null, [[f(1), f(2)]], { now: 100 }).record, completeFrom: 10 };
+  const { record, added, gap } = syncTape(prev, [], { now: 100, reread: [[{ ...f(2), startPosition: "1" }, { ...f(9), startPosition: "2" }]] });
+  assert.deepEqual([record.fills.length, added, gap, record.completeFrom], [2, 0, false, 10]);
+  assert.deepEqual(record.fills.map((x) => x[9]), [undefined, "1"]);
+  assert.equal(needsSizes(record), false, "the first fill is out of Hyperliquid's reach: not asked again");
+  assert.equal(needsSizes(syncTape(record, [[f(2)]], { now: 300 }).record), false);
 });

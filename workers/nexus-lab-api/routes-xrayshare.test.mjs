@@ -12,7 +12,7 @@ function kv() {
   return { m, async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); }, async list() { return { keys: [] }; } };
 }
 let tid = 1;
-const close = (daysAgo, pnl) => ({ tid: tid++, time: NOW - daysAgo * DAY, coin: "BTC", px: "1", sz: "1", side: "A", dir: "Close Long", closedPnl: String(pnl), fee: "0" });
+const close = (daysAgo, pnl) => ({ tid: tid++, time: NOW - daysAgo * DAY, coin: "BTC", px: "1", sz: "1", side: "A", startPosition: "1", dir: "Close Long", closedPnl: String(pnl), fee: "0" });
 async function envWithTape(fills) {
   const env = { LAB_STORE: kv() };
   const { record } = syncTape(null, [fills], { now: NOW });
@@ -30,9 +30,9 @@ test("share page: real meta from the stored tape, versioned image, forwards to /
   const html = await res.text();
   assert.equal(res.status, 200);
   assert.match(res.headers.get("Content-Type"), /text\/html/);
-  assert.match(html, /<meta property="og:title" content="0xdada…dada · 30D PF 3\.50 · 64% win · 22 trades — Wallet X-Ray">/);
+  assert.match(html, /<meta property="og:title" content="0xdada…dada · 30D PF 3\.50 · 64% win · 22 closed positions — Wallet X-Ray">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(html, new RegExp(`og:image" content="https://og\\.nexustradinglabs\\.com/og/xray/${W}\\.png\\?v=[0-9]+-22-0"`));
+  assert.match(html, new RegExp(`og:image" content="https://og\\.nexustradinglabs\\.com/og/xray/${W}\\.png\\?v=[0-9]+-22-0-p"`));
   assert.match(html, new RegExp(`url=https://trade\\.nexustradinglabs\\.com/analyze\\?address=${W}`));
 });
 
@@ -58,7 +58,7 @@ test("renderer failure falls back to SVG; no .png → SVG", async () => {
   assert.equal(bad.headers.get("Content-Type"), "image/svg+xml");
   const svg = await handleXrayShare(["og", "xray", W], req(`/og/xray/${W}`), env, { now: NOW, hlInfo: noHL });
   const body = await svg.text();
-  assert.match(body, /ACCRUING/, "1 trade in 30D → ACCRUING, not a rating");
+  assert.match(body, /ACCRUING/, "1 closed position in 30D → ACCRUING, not a rating");
   assert.doesNotMatch(body, /PROFIT FACTOR/);
 });
 

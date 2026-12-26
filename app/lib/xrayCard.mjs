@@ -5,18 +5,18 @@
 // the page it links to.
 //
 // Rules (Ember + borst, 2026-09-25):
-//  • The card is always the 30D grade, shown as its PARTS (net, trades, win rate, PF),
+//  • The card is always the 30D grade, shown as its PARTS (net, closed positions, win rate, PF),
 //    lifetime as a context line. Never a 0–100 score. The net is the HEADLINE, so the
-//    stat row carries the other parts (trades, win rate, PF, avg per trade) — the net
+//    stat row carries the other parts (closed positions, win rate, PF, avg per position) — the net
 //    figure appears once, never twice on the same card.
 //    (Grok's revision puts "30D ROI" first. The stored tape has no capital base —
-//    fills only — so a true ROI is not computable here; avg per trade is the return
+//    fills only — so a true ROI is not computable here; avg per position is the return
 //    figure the tape can honestly print. Wiring a capital source is a Stephen call.)
 //  • Below 30D's minimum the card says ACCRUING — no grade is invented for a preview.
 //  • Orderly-only wallets (no Hyperliquid tape) show their WATCHED record instead.
 //  • Every card is dated (it's a snapshot) and discloses a partial tape.
 //  • No copy/trade prompt on the card — it's evidence; the copy gate lives on the page.
-import { gradeWindow, tradesInWindow, fmtPf, WATCHED_MIN_DAYS, sinceFirstRead } from "./xrayGrade.mjs";
+import { closedWord, fmtPf, WATCHED_MIN_DAYS, sinceFirstRead } from "./xrayGrade.mjs";
 import { fmtUsdCompact } from "./fmtUsd.mjs";
 
 const DAY = 86400000;
@@ -41,20 +41,19 @@ const tone = (n) => (n > 0 ? "pos" : n < 0 ? "neg" : "flat");
 
 // Inputs:
 //   address      — the wallet
-//   trades       — closed trades (fillsToClosedTrades of the stored tape), oldest → newest
+//   summary      — xraySummary of the stored tape (the page's own read), or null
 //   completeFrom — tape complete from (null = from the wallet's first fill)
 //   track        — the watched Orderly record (xrayTrack) or null
 //   now          — grading time (the card's date)
-export function xrayCard({ address, trades = [], completeFrom = null, track = null, now = Date.now() }) {
+export function xrayCard({ address, summary = null, completeFrom = null, track = null, now = Date.now() }) {
   const who = shortAddr(address);
   const stamp = utcStamp(now, now);
   const base = { address: String(address).toLowerCase(), who, stamp, window: "30D" };
 
-  if (trades.length > 0) {
-    const g = gradeWindow(tradesInWindow(trades, "30D", now), "30D");
-    const all = gradeWindow(trades, "ALL");
+  if (summary?.grades) {
+    const g = summary.grades["30D"], all = summary.grades.ALL;
     const partial30 = completeFrom != null && completeFrom > now - 30 * DAY;
-    const lifetime = `lifetime ${fmtUsdCompact(all.net)} · ${all.trades.toLocaleString("en-US")} trades`
+    const lifetime = `lifetime ${fmtUsdCompact(summary.lifetime)} · ${closedWord(all.closed)}`
       + (completeFrom != null ? ` since ${utcDay(completeFrom, now)}` : "");
     const partialNote = partial30 ? `partial tape — complete from ${utcDay(completeFrom, now)}` : null;
     if (g.status === "GRADED") {
@@ -63,13 +62,13 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         headline: `30D · ${fmtUsdCompact(g.net)} net`,
         headlineTone: tone(g.net),
         stats: [
-          { label: "TRADES", value: String(g.trades), tone: "flat" },
+          { label: "CLOSED POSITIONS", value: String(g.closed), tone: "flat" },
           { label: "WIN RATE", value: `${g.winRate.toFixed(0)}%`, tone: "flat" },
           { label: "PROFIT FACTOR", value: fmtPf(g.pf), tone: g.pf > 1 ? "pos" : "neg" },
-          { label: "AVG PER TRADE", value: fmtUsdCompact(g.expectancy), tone: tone(g.expectancy) },
+          { label: "AVG PER POSITION", value: fmtUsdCompact(g.expectancy), tone: tone(g.expectancy) },
         ],
         context: lifetime, partialNote,
-        title: `${who} · 30D PF ${fmtPf(g.pf)} · ${g.winRate.toFixed(0)}% win · ${g.trades} trades — Wallet X-Ray`,
+        title: `${who} · 30D PF ${fmtPf(g.pf)} · ${g.winRate.toFixed(0)}% win · ${closedWord(g.closed)} — Wallet X-Ray`,
         description: `${fmtUsdCompact(g.net)} net over 30 days · ${lifetime}. Read from public Hyperliquid fills, ${stamp}.`,
       };
     }
@@ -78,15 +77,15 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
       headline: "30D · ACCRUING",
       headlineTone: "flat",
       stats: [
-        { label: "TRADES · 30D", value: String(g.trades), tone: "flat" },
+        { label: "CLOSED POSITIONS", value: String(g.closed), tone: "flat" },
         { label: "NEEDED", value: String(g.min), tone: "flat" },
         { label: "NET SO FAR", value: fmtUsdCompact(g.net), tone: tone(g.net) },
-        { label: "LIFETIME", value: fmtUsdCompact(all.net), tone: tone(all.net) },
+        { label: "LIFETIME", value: fmtUsdCompact(summary.lifetime), tone: tone(summary.lifetime) },
       ],
-      context: `${g.trades} of ${g.min} closed trades in 30 days — not enough to read yet · ${lifetime}`,
+      context: `${g.closed} of ${g.min} closed positions in 30 days · ${lifetime}`,
       partialNote,
-      title: `${who} · 30D accruing (${g.trades}/${g.min} trades) — Wallet X-Ray`,
-      description: `Not enough 30-day trades to read yet (${g.trades} of ${g.min}) · ${lifetime}. Public Hyperliquid fills, ${stamp}.`,
+      title: `${who} · 30D accruing (${g.closed}/${g.min} closed positions) — Wallet X-Ray`,
+      description: `Not enough closed positions in 30 days to read yet (${g.closed} of ${g.min}) · ${lifetime}. Public Hyperliquid fills, ${stamp}.`,
     };
   }
 
@@ -137,7 +136,8 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
 
 // Cache/version key for the card image: changes when the tape gains fills or the watched
 // record gains a snapshot, so a re-share after new activity gets a fresh image URL
-// (X caches an image URL for days; a new URL is the only way to refresh it).
+// (X caches an image URL for days; a new URL is the only way to refresh it). "p" = counted in closed positions (2026-12-26):
+// a card drawn on the old trade count never serves again.
 export function cardVersion({ newestFillTs = null, fillCount = 0, trackPoints = 0 }) {
-  return `${Number(newestFillTs) || 0}-${fillCount}-${trackPoints}`;
+  return `${Number(newestFillTs) || 0}-${fillCount}-${trackPoints}-p`;
 }
