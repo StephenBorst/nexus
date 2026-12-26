@@ -23,22 +23,28 @@ export function BoardPills({ pills, pick, onPick, isMobile }: { pills: BoardPill
     }
     const measure = () => setMore(row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
     measure();
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame(measure) : 0;
     row.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
-    return () => { row.removeEventListener("scroll", measure); window.removeEventListener("resize", measure); };
+    return () => {
+      if (raf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
+      row.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
   }, [pick, isMobile, pills.length]);
 
   const fade = isMobile && more ? FADE_RIGHT : undefined;
   return (
-    <div ref={rowRef} role="group" aria-label="Market boards" className="nx-noscrollbar"
+    <div ref={rowRef} role="group" aria-label="Market boards" data-more={isMobile && more ? "true" : "false"} className="nx-noscrollbar"
       style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", paddingBottom: isMobile ? 4 : 8, marginBottom: isMobile ? 6 : 10, maskImage: fade, WebkitMaskImage: fade }}>
       {pills.map((b) => {
         const on = pick === b.id;
         return (
           <button key={b.id} type="button" data-board={b.id} aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => onPick(b.id)}
-            style={{ flexShrink: 0, minHeight: isMobile ? 30 : 36, fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 12 : 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: isMobile ? "3px 10px" : "6px 12px", borderRadius: 999, color: on ? C.text.bright : C.text.fog, ...(on ? {} : { background: "transparent", border: `1px solid ${C.borderStrong}` }) }}>{b.label}</button>
+            style={{ flexShrink: 0, whiteSpace: "nowrap", minHeight: isMobile ? 30 : 36, fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 12 : 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: isMobile ? "3px 10px" : "6px 12px", borderRadius: 999, color: on ? C.text.bright : C.text.fog, ...(on ? {} : { background: "transparent", border: `1px solid ${C.borderStrong}` }) }}>{b.label}</button>
         );
       })}
+      {isMobile && <span aria-hidden="true" className="nx-fade-end" />}
     </div>
   );
 }
