@@ -34,7 +34,8 @@ import { SOL_ORIGINS } from "@/lib/solDeposit.mjs";
 import { checkPreview, quoteErrorText, maxSendable, xcSteps, pushHistory } from "@/lib/xcCardKit.mjs";
 import { sendSolDeposit, type SolOriginKey } from "./xcSolSend";
 import { solscanTx, solRpcCall, type SolProvider } from "./solSwapExec";
-import { modal } from "@orderly.network/ui";
+import { openDeposit, preloadDeposit } from "@/utils/openDeposit";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { isAddress } from "viem";
 import { getRuntimeConfig } from "@/utils/runtime-config";
 import { ensureChain, explorerTx, type Eip1193 } from "./swapExec";
@@ -196,6 +197,10 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
     setHistory((h) => { const next = pushHistory(h, track); saveHistory(next); return next; });
   }, [track]);
   useEscapeKey(() => setReview(null), !!review && !busy);
+  // The delivery is proven: offer Orderly's own deposit window, its code fetched ahead of the tap.
+  const isMobile = useIsMobile();
+  const canDeposit = depositHandoff(track?.check ?? null, tradingAccount);
+  useEffect(() => { if (canDeposit) preloadDeposit(); }, [canDeposit]);
 
   const dest = XC_ASSETS[to];
   const evmDest = dest.chain !== "sol" && dest.chain !== "btc";
@@ -530,13 +535,8 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
           </div>
           <div style={{ color: FAINT, fontSize: 10.5, wordBreak: "break-all" }}>Deposit address · {track.depositAddress}</div>
           {track.timedOut && <div style={{ color: FOG, fontSize: 10.5 }}>Still in progress. Search the deposit address on the explorer to follow it.</div>}
-          {depositHandoff(track.check ?? null, tradingAccount) && (
-            <button type="button" className="nx-pill-silver"
-              onClick={() => {
-                // Orderly's own deposit dialog (registered by the SDK under this id); the portfolio page if it isn't.
-                try { void Promise.resolve(modal.show("DepositAndWithdrawWithDialogId", { activeTab: "deposit" })).catch(() => window.location.assign("/portfolio")); }
-                catch { window.location.assign("/portfolio"); }
-              }}
+          {canDeposit && (
+            <button type="button" className="nx-pill-silver" onClick={() => openDeposit(isMobile)}
               style={{ alignSelf: "flex-start", color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600, minHeight: 44, padding: "0 16px", cursor: "pointer" }}>
               Deposit to your trading account
             </button>
