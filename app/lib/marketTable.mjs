@@ -15,6 +15,7 @@ import { eightHourRate } from "./funding.mjs";
 import { STRETCH_FLOOR_PCT_YR } from "./marketQuotes.mjs";
 
 export const TABLE_MIN_OI_USD = 30_000;   // the recorded universe's Orderly OI floor: thinner books are left out, and counted
+export const OI_VOL_MIN_VOL_USD = 25_000; // OI/Vol needs at least $25K 24h volume; thinner rows render "—" and sort last
 export const TABLE_MAX = 40;
 export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 
@@ -22,7 +23,7 @@ export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
   { id: "funding", label: "Fee", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare. From ${STRETCH_FLOOR_PCT_YR}% a year (High fee) the row says what it adds up to. Divergent = the top wallets sit on the other side from whoever pays it. The two together aren’t measured, and a high fee can last.` },
-  { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
+  { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume (hidden below $25k traded). Marked above ${OI_CONC_X}× on a market trading > $100k.` },
   // 24h vol took the exchange gap's place (borst 2026-12-24). The gap lives on the Exchanges board and in the coin panel (gapCell).
   { id: "vol", label: "24h vol", help: "Traded on Orderly in the last 24 hours, USD." },
   { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
@@ -102,7 +103,7 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
     const open24 = n(r["24h_open"]);
     const f = eightHourRate(r.last_funding_rate, periods?.[sym]);
     const funding8hPct = f == null ? null : Math.round(f * 100 * 1e5) / 1e5;
-    const oiVol = volUsd && volUsd > 0 ? Math.round((oiUsd / volUsd) * 100) / 100 : null;
+    const oiVol = volUsd != null && volUsd >= OI_VOL_MIN_VOL_USD ? Math.round((oiUsd / volUsd) * 100) / 100 : null;
     all.push({
       coin, ...(onVenue ? { symbol: sym } : {}), price: mark,
       change24hPct: open24 && open24 > 0 ? Math.round(((mark - open24) / open24) * 1e4) / 100 : null,
@@ -125,12 +126,15 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
   return { rows: kept, venue, others, leftOut: others.length, unread };
 }
 
+/** OI/Vol only counts on markets with at least $25K in 24h volume (thin ratios render "—" and sort last). */
+const shownOiVol = (r) => (r?.oiVol != null && Number.isFinite(r.volUsd) && r.volUsd >= OI_VOL_MIN_VOL_USD ? r.oiVol : null);
+
 /** The number a column sorts by. Funding sorts by size either way; null = nothing to sort on. */
 export function sortValue(row, col) {
   switch (col) {
     case "coin": return row.coin;
     case "funding": return row.funding8hPct == null ? null : Math.abs(row.funding8hPct);
-    case "oiVol": return row.oiVol;
+    case "oiVol": return shownOiVol(row);
     case "change": return row.change24hPct;
     case "vol": return row.volUsd;
     case "smart": return row.smart ? row.smart.long + row.smart.short : null;
@@ -179,7 +183,7 @@ export const usdShort = (v) => (v == null ? "—" : v >= 1e9 ? `$${(v / 1e9).toF
 export const fundingCell = (r) => (r.funding8hPct == null ? "—" : `${r.funding8hPct > 0 ? "+" : r.funding8hPct < 0 ? "−" : ""}${Math.abs(r.funding8hPct).toFixed(4)}%`);
 /** "4h" / "1h" on a market that doesn't charge every 8h; null on one that does, or with no fee to show. */
 export const fundingEvery = (r) => (r?.funding8hPct != null && r.fundingPeriodH > 0 && r.fundingPeriodH !== 8 ? `${r.fundingPeriodH}h` : null);
-export const oiVolCell = (r) => (r.oiVol == null ? "—" : `${r.oiVol.toFixed(1)}×`);
+export const oiVolCell = (r) => { const v = shownOiVol(r); return v == null ? "—" : `${v.toFixed(1)}×`; };
 export const volCell = (r) => usdShort(r.volUsd);
 /** Orderly's funding minus the average on Hyperliquid and OKX, annualized points: the coin panel's raw line (heroTable.mjs). */
 export const gapCell = (r) => (r.gap == null ? "—" : `${r.gap > 0 ? "+" : r.gap < 0 ? "−" : ""}${Math.abs(r.gap).toFixed(0)} pts`);

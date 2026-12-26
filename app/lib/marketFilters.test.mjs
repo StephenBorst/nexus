@@ -63,7 +63,7 @@ test("the High fee chip and the rate a year on a row agree at the line and eithe
 
 test("the sort pill: borst's six plus the opening order and open bets; every one is a real sort key; 24h % puts unread last", () => {
   assert.deepEqual(MARKET_SORTS.map((s) => s.label), ["Paper trades", "24h vol", "OI/Vol", "Top wallets", "Fee", "24h %", "Open bets", "Name"]);
-  const full = row("X", { reads: [1], volUsd: 5, oiVol: 1, smart: { long: 1, short: 1 } });
+  const full = row("X", { reads: [1], volUsd: 50_000, oiVol: 1, smart: { long: 1, short: 1 } });
   for (const s of MARKET_SORTS) assert.notEqual(sortValue(full, s.id), null, s.id);
   assert.ok(MARKET_SORTS.some((s) => s.id === DEFAULT_SORT.col));
   assert.deepEqual(sortTable(TABLE.rows, "change", "desc").map((r) => r.coin), ["ETH", "ARB", "BTC", "NEW"]);
