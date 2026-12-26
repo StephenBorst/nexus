@@ -1,16 +1,21 @@
-// ── POST /trade, /close-position, /cancel, /order-status (borst 2026-12-26, steps 3A + 3B; moved out of index.js) ──────
+// ── POST /trade, /close-position, /cancel, /order-status, /set-sl-tp, /trail-stop (borst 2026-12-26, 3A–3C) ──────────
 // The Bankr skill's order routes: prove the wallet, check the request, hand it to tradeRun.mjs (market) or limitRun.mjs
-// (limit orders, reading and cancelling one). Existing calls work as before; what they get back says more:
+// (limit orders, reading and cancelling one) or exitRun.mjs (stops on an open position, part of a close). Existing calls
+// work as before; what they get back says more:
 //   • no stopLoss = the trade goes in, with "No stop set" in `warning` and `message`;
 //   • stopLoss / takeProfit = sent inside the entry, then read back. A stop Orderly never shows = the trade is closed again;
 //   • `clientOrderId` (optional, any text) names a trade, so repeating it can only ever look it up;
-//   • orderType "LIMIT" + `price` = a waiting order; its stop and target wait inside it and switch on when it fills.
+//   • orderType "LIMIT" + `price` = a waiting order; its stop and target wait inside it and switch on when it fills;
+//   • /set-sl-tp moves a stop that is already there, and `stopLoss: "breakeven"` pays back the fees;
+//   • /trail-stop takes `percent` or `distance`; /close-position takes `percent` or `quantity` for part of a position.
 import { json } from "./shared.mjs";
 import { normalizeSymbol } from "./logic.mjs";
 import { v2Signer, wantsV2 } from "./tradingSigner.mjs";
 import { holdLease } from "./lock.mjs";
 import { runTrade, runClose } from "./tradeRun.mjs";
 import { runLimit, runStatus, runCancel } from "./limitRun.mjs";
+import { runExits, runTrail, runPartClose } from "./exitRun.mjs";
+import { TRAIL_MIN_PCT, TRAIL_MAX_PCT } from "../../app/lib/simpleStopRun.mjs";
 import { priceBand } from "../../app/lib/simpleTicket.mjs";
 import { coinLabel } from "../../app/lib/ticker.mjs";
 import { decimalsOf, tickPrice } from "../../app/lib/tickPrice.mjs";
@@ -79,6 +84,9 @@ async function readMarket(symbol) {
 
 const bad = (error, message, more = {}) => ({ ok: false, error, message: `Nothing was placed this time. ${message}`, ...more });
 const asked = (v) => v !== undefined && v !== null && v !== "" && v !== false && Number(v) !== 0;
+/** Was the field sent at all? (0 counts: "close 0%" is a mistake to say, never "close everything".) */
+const given = (v) => v !== undefined && v !== null && v !== "";
+const CLIENT_ID = /^[\w.:-]{1,64}$/, CLIENT_ID_SAY = "clientOrderId is 1 to 64 letters, digits, dots, dashes or underscores.";
 
 /** A limit price on the market's step, never moved against the trader: a buy rounds down, a sell up. */
 export function limitPrice(value, side, tick) {
@@ -127,6 +135,12 @@ export async function handleTrade(parts, request, env, o = {}) {
   if (parts[0] === "order-status" && request.method === "POST") {
     return run("status", request, env, o);
   }
+  if (parts[0] === "set-sl-tp" && request.method === "POST") {
+    return run("exits", request, env, o);
+  }
+  if (parts[0] === "trail-stop" && request.method === "POST") {
+    return run("trail", request, env, o);
+  }
   return null;
 }
 
@@ -136,7 +150,8 @@ async function run(what, request, env, { ctx, wait = sleep }) {
   if (!body || typeof body !== "object") return json({ error: "invalid json" }, request, 400);
   const work = (async () => {
     try {
-      const go = what === "cancel" || what === "status" ? order(what, body, env, wait) : what === "close" || yes(body.closePosition) ? close(body, env, wait) : trade(body, env, wait);
+      const go = what === "cancel" || what === "status" ? order(what, body, env, wait) : what === "exits" ? exits(body, env, wait) : what === "trail" ? trail(body, env, wait)
+        : what === "close" || yes(body.closePosition) ? close(body, env, wait) : trade(body, env, wait);
       const { status, body: out } = await go;
       return json(out, request, status);
     } catch (e) {
@@ -173,10 +188,78 @@ async function close(body, env, wait) {
   if (!body.symbol) return { status: 400, body: { ok: false, error: "symbol required" } };
   const symbol = normalizeSymbol(body.symbol);
   if (!symbol) return { status: 400, body: bad("bad_symbol", "That isn’t a market name.") };
+  // Part of a position. Anything that reads like a part and isn't one of the two names is refused: it must never close it all.
+  const no = (error, message) => ({ status: 400, body: { ok: false, error, message: `Nothing was closed. ${message}` } });
+  const other = ["percentage", "pct", "fraction", "portion", "size", "qty", "amount"].find((k) => given(body[k]));
+  if (other) return no("unknown_part", `\`${other}\` isn’t a field here. For part of a position send \`percent\` (1 to 100) or \`quantity\` (coins); leave both out to close all of it.`);
+  const hasPct = given(body.percent), hasQty = given(body.quantity);
+  if (hasPct && hasQty) return no("pick_one_part", "Send `percent` or `quantity`, not both.");
+  const percent = hasPct ? num(body.percent) : null, quantity = hasQty ? num(body.quantity) : null;
+  if (hasPct && !(percent > 0 && percent <= 100)) return no("bad_percent", "`percent` is a number above 0, up to 100.");
+  if (hasQty && !(quantity > 0 && Number.isFinite(quantity))) return no("bad_quantity", "`quantity` is an amount of the coin, above 0.");
+  if (body.clientOrderId !== undefined && !CLIENT_ID.test(String(body.clientOrderId))) return no("bad_client_order_id", CLIENT_ID_SAY);
   const signer = await signerOf(body, env);
   if (!signer.ok) return { status: signer.status, body: signer.body };
-  const market = await readMarket(symbol); // only for printing prices: a close never waits on it
-  return runClose({ wallet: signer.wallet, symbol, coin: coinLabel(symbol), side: sideOf(body.side), tick: market?.tick ?? null }, ioOf(signer, env, wait));
+  const market = await readMarket(symbol); // a full close only prints prices with it: it never waits on it
+  const plan = { wallet: signer.wallet, symbol, coin: coinLabel(symbol), side: sideOf(body.side), tick: market?.tick ?? null };
+  if (!hasPct && !hasQty) return runClose(plan, ioOf(signer, env, wait));
+  return runPartClose({ ...plan, percent, quantity, step: market?.step ?? null, clientOrderId: body.clientOrderId === undefined ? null : String(body.clientOrderId) }, ioOf(signer, env, wait));
+}
+
+/** Orderly's list of stock, index, metal and energy markets, keyed by name. null = unread (marketFees then takes the higher rate). */
+async function readRwa() {
+  try {
+    const d = (await (await fetch(`${ORDERLY}/v1/public/rwa/info`, { signal: AbortSignal.timeout(TIMEOUT_MS) })).json())?.data;
+    const rows = Array.isArray(d) ? d : d?.rows;
+    return Array.isArray(rows) && rows.length ? Object.fromEntries(rows.map((x) => [x.symbol, x])) : null;
+  } catch { return null; }
+}
+
+/** The price of a stop or target on the market's step. */
+const onStep = (v, tick) => (tick ? parseFloat((Math.round(v / tick) * tick).toFixed(decimalsOf(tick))) : v);
+
+/** /set-sl-tp: a stop and / or target on the position that is open. */
+async function exits(body, env, wait) {
+  const { symbol: raw, stopLoss: sl, takeProfit: tp } = body;
+  const no = (status, error, message, more = {}) => ({ status, body: { ok: false, error, message: `Nothing was changed. ${message}`, ...more } });
+  if (!raw || (!asked(sl) && !asked(tp))) return { status: 400, body: { error: "symbol and at least one of stopLoss or takeProfit required" } };
+  const symbol = normalizeSymbol(raw);
+  if (!symbol) return no(400, "bad_symbol", "That isn’t a market name.");
+  const breakeven = String(sl).trim().toLowerCase() === "breakeven";
+  if (asked(sl) && !breakeven && !(num(sl) > 0 && Number.isFinite(num(sl)))) return no(400, "bad_stop", `stopLoss is a price or "breakeven", not ${String(sl).slice(0, 24)}.`);
+  if (asked(tp) && !(num(tp) > 0 && Number.isFinite(num(tp)))) return no(400, "bad_target", `takeProfit is a price, not ${String(tp).slice(0, 24)}.`);
+  const signer = await signerOf(body, env);
+  if (!signer.ok) return { status: signer.status, body: signer.body };
+  const market = await readMarket(symbol), coin = coinLabel(symbol);
+  if (!market) return no(502, "failed to fetch mark price", `Orderly didn’t give a price and rules for ${coin}.`, { symbol });
+  const { tick, mark } = market;
+  const stop = !asked(sl) ? null : breakeven ? "breakeven" : onStep(num(sl), tick), target = asked(tp) ? onStep(num(tp), tick) : null;
+  if (stop === 0 || target === 0) return no(400, stop === 0 ? "bad_stop" : "bad_target", `That is under ${coin}’s smallest price step.`);
+  const call = orderlyCall(signer);
+  const fees = async () => {
+    const r = await call("GET", "/v1/client/info").catch(() => null);
+    return r?.success === true && r.data ? { info: r.data, rwa: await readRwa() } : null;
+  };
+  return runExits({ wallet: signer.wallet, symbol, coin, stop, target, tick, mark, fees }, { ...ioOf(signer, env, wait), call });
+}
+
+/** /trail-stop: Orderly's own trailing stop on the position that is open. */
+async function trail(body, env, wait) {
+  const no = (status, error, message, more = {}) => ({ status, body: { ok: false, error, message: `Nothing was changed. ${message}`, ...more } });
+  const symbol = body.symbol ? normalizeSymbol(body.symbol) : null;
+  if (!symbol) return no(400, body.symbol ? "bad_symbol" : "symbol required", body.symbol ? "That isn’t a market name." : "Say which market.");
+  const hasPct = given(body.percent), hasDist = given(body.distance);
+  if (hasPct === hasDist) return no(400, "pick_one_distance", "Say how far behind: `percent` (0.1 to 5) or `distance` (dollars), one of the two.");
+  const by = hasPct ? "pct" : "usd", typed = num(hasPct ? body.percent : body.distance);
+  if (!(typed > 0) || !Number.isFinite(typed)) return no(400, "bad_distance", "How far behind is a number above 0.");
+  if (by === "pct" && !(typed >= TRAIL_MIN_PCT && typed <= TRAIL_MAX_PCT)) return no(400, "bad_distance", `A trail in percent is ${TRAIL_MIN_PCT} to ${TRAIL_MAX_PCT}: Orderly’s limits. For a wider one use \`distance\` in dollars.`);
+  const signer = await signerOf(body, env);
+  if (!signer.ok) return { status: signer.status, body: signer.body };
+  const market = await readMarket(symbol), coin = coinLabel(symbol);
+  if (!market || !market.tick) return no(502, "failed to fetch mark price", `Orderly didn’t give a price and rules for ${coin}.`, { symbol });
+  const n = by === "pct" ? Math.round(typed * 1e4) / 1e4 : onStep(typed, market.tick);
+  if (!(n > 0) || (by === "usd" && n >= market.mark)) return no(400, "bad_distance", `${coin} is at ${tickPrice(market.mark, market.tick)}: the distance has to be smaller than that, and at least ${market.tick}.`);
+  return runTrail({ wallet: signer.wallet, symbol, coin, by, n, tick: market.tick, mark: market.mark }, ioOf(signer, env, wait));
 }
 
 async function trade(body, env, wait) {
@@ -189,7 +272,7 @@ async function trade(body, env, wait) {
   if (!limit && type !== "MARKET") return { status: 400, body: bad("bad_order_type", "orderType is MARKET or LIMIT.") };
   if (limit && !priced) return { status: 400, body: bad("price_required", "A limit order needs `price`.") };
   if (!limit && priced) return { status: 400, body: bad("price_without_limit", "A price only goes with orderType LIMIT. Without it this would have filled at the market price.") };
-  if (body.clientOrderId !== undefined && !/^[\w.:-]{1,64}$/.test(String(body.clientOrderId))) return { status: 400, body: bad("bad_client_order_id", "clientOrderId is 1 to 64 letters, digits, dots, dashes or underscores.") };
+  if (body.clientOrderId !== undefined && !CLIENT_ID.test(String(body.clientOrderId))) return { status: 400, body: bad("bad_client_order_id", CLIENT_ID_SAY) };
   const signer = await signerOf(body, env);
   if (!signer.ok) return { status: signer.status, body: signer.body };
   console.log("[trade]", JSON.stringify({ symbol, side, type, notional, leverage: body.leverage, stop: asked(body.stopLoss), target: asked(body.takeProfit), reduce }));

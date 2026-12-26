@@ -12,6 +12,7 @@ import { prepare, entryBody, takeBack, tradeReply, earlierTrade, findByOurId, br
 import { orderView, trimQty } from "../nexus-agent-exec/liveOrder.mjs";
 import { restingBackstop, restingListPath } from "../nexus-agent-exec/backstop.mjs";
 import { armedExits } from "../../app/lib/openOrders.mjs";
+import { trailOn } from "../../app/lib/trailStop.mjs";
 import { tickPrice } from "../../app/lib/tickPrice.mjs";
 import { coinLabel } from "../../app/lib/ticker.mjs";
 
@@ -52,7 +53,7 @@ async function lookAttached(io, p, id) {
 }
 
 /** Is a stop on, right now, for `qty` of this market? `price` null = none seen · null = couldn't read. */
-export async function stopOn(io, symbol, qty) {
+export async function stopOn(io, symbol, qty, long) {
   const sized = await attempt(() => io.call("GET", `/v1/algo/orders?symbol=${q(symbol)}&page=1&size=100`));
   const rows = rowsOf(sized.reply);
   if (!rows) return null;
@@ -61,7 +62,9 @@ export async function stopOn(io, symbol, qty) {
   // A whole-position stop (set on the Trade page or by /set-sl-tp), read the way the agent reads its own.
   const whole = restingBackstop((await attempt(() => io.call("GET", restingListPath(symbol)))).reply, { symbol, trigger: null });
   if (!whole) return null; // unread is never "no stop"
-  return { price: whole.found ? whole.trigger : null };
+  if (whole.found && whole.trigger !== null) return { price: whole.trigger };
+  const trail = trailOn(rows, { symbol, long, size: qty, mode: "CROSS" }); // a trailing stop that covers it is a stop too
+  return trail?.covers && trail.level !== null ? { price: trail.level, trailing: true } : { price: null };
 }
 
 // ── Cancelling one order ──
@@ -168,7 +171,7 @@ async function sayEarlierLimit(p, io) {
   if (!done) {
     const attached = bracket ? await attachedTo(io, p.symbol, id) : { TP: null, SL: null };
     if (executed > 0) {
-      const on = p.stop ? await stopOn(io, p.symbol, executed) : null;
+      const on = p.stop ? await stopOn(io, p.symbol, executed, p.side === "BUY") : null;
       if (p.stop && !on?.price) return checkOrders(`This order is already placed, so it wasn’t sent again. ${sizeText(executed, p.coin)} of it has filled and no stop can be seen on that part.`, { alreadyPlaced: true, orderId: id });
       return restingReply(p, { id, bracket, filled: executed, price, attached, already: true });
     }
@@ -176,7 +179,7 @@ async function sayEarlierLimit(p, io) {
     return restingReply(p, { id, bracket, attached, already: true });
   }
   if (!(executed > 0)) return still();
-  const on = p.stop ? await stopOn(io, p.symbol, executed) : null;
+  const on = p.stop ? await stopOn(io, p.symbol, executed, p.side === "BUY") : null;
   const rows = p.reduce ? [] : await positionRows(io, p.symbol);
   if (!p.reduce && rows && !((p.side === "BUY" ? 1 : -1) * signedQty(rows, "CROSS") > 0)) return refuse(409, "already_placed", "This order already filled and isn’t open any more, so it wasn’t sent again. To place it again on purpose, send a new `clientOrderId`.", { alreadyPlaced: true, orderId: id });
   if (p.stop && !on?.price) return checkOrders("This order already filled, so it wasn’t sent again, but no stop can be seen on it.", { alreadyPlaced: true, orderId: id });
@@ -236,10 +239,10 @@ async function stopOfFill(io, row, o) {
   if (!rows) return { state: "unread", price: null, words: `Your positions couldn’t be read, so whether a stop is on the filled ${coin} isn’t known.` };
   const held = trimQty(Math.max(0, dir * rows.reduce((s, r) => s + num(r.position_qty), 0)));
   if (!(held > 0)) return { state: "closed", price: null, words: `What filled isn’t open any more.` };
-  const on = await stopOn(io, row.symbol, Math.min(held, o.executed));
+  const on = await stopOn(io, row.symbol, Math.min(held, o.executed), dir > 0);
   if (!on) return { state: "unread", price: null, words: `Your stops couldn’t be read, so whether one is on your ${coin} isn’t known.` };
   if (!on.price) return { state: "not_seen", price: null, words: `NO STOP SEEN on your ${coin}. Close it with /close-position, or add a stop with /set-sl-tp.` };
-  return { state: "on", price: on.price, words: `A stop is on at ${tickPrice(on.price, null)}.` };
+  return { state: "on", price: on.price, words: on.trailing ? `A trailing stop is on, now at ${tickPrice(on.price, null)}.` : `A stop is on at ${tickPrice(on.price, null)}.` };
 }
 
 /** How one order stands. Reads only. `p` = { id, kind?, symbol? } */

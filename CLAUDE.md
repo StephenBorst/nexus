@@ -1844,8 +1844,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
   Agent tab's own ranges (test-pinned). (5) **Basis fade is paper only** (`PAPER_ONLY_MODES`): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
   closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
-- **Trades from chat** (borst 2026-12-26, steps 3A + 3B; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
-  `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` (moving a stop = 3C). Stop + target go INSIDE the entry (one BRACKET, body pinned to
+- **Trades from chat** (borst 2026-12-26, steps 3A + 3B + 3C; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
+  `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` + `/set-sl-tp` + `/trail-stop`. Stop + target go INSIDE the entry (one BRACKET, body pinned to
   Simple's), then the stop is read back over ~6 s; not there = what THIS trade added is closed, reduce-only (409 `closed_no_stop`); a close nobody confirmed = 502
   `check_positions`, never ok. **One trade, once:** the id = wallet + market + side + dollars (or the caller's `clientOrderId`), a lease held 10 min, Orderly's lists searched
   first, and that question comes before margin / stop checks (a retry must never read "nothing was placed"). Leverage is set for the ONE market (without `symbol` Orderly
@@ -1854,6 +1854,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   "attached", never "on". An order that doesn't show its stop is cancelled. Part filled at once with no stop seen = the rest cancelled, that part closed. Nobody watches a waiting order: `/order-status` says loudly when a
   fill has no stop to be seen. `/cancel` takes a waiting entry only, never a stop or a position, and says done only when Orderly reads it done. An identical limit still waiting is never placed twice.
   A stop still inside a waiting order is never counted as on, and closing a position leaves it. An unread stop list is "not known", never "no stop".
+  **An open position's stops** (3C, `exitRun.mjs`): `/set-sl-tp` sets or MOVES (edit in place, a missing one added beside; this path cancels nothing, so a failed move leaves the old stop). EVERY stop on
+  that position goes to the new price, and one must cover all of it. Wrong side of the mark or past liquidation = refused. `stopLoss:"breakeven"` = both taker fees at the market's own rate
+  (`marketFees`), refused until the price is past it, and never loosens a better stop. `/trail-stop` `percent` | `distance` = Orderly's `TRAILING_STOP` by Simple's own `runStop`.
+  `/close-position` `percent` | `quantity`: reduce only, once per ten minutes (a new `clientOrderId` = again); a misspelled part field is refused, never "close all". Afterwards sized exits + the
+  trail are cut to what's left (never a waiting order's), and one Orderly dropped is put back. A full close cancels sized exits + the trail. Chat can never take a stop off.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
   own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
   leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new

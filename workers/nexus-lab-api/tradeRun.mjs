@@ -125,12 +125,13 @@ export async function lookForExits(io, p, qty, skip = new Set()) {
 // ── Closing ──
 /**
  * Close up to `qty` of what sits above `base`, reduce-only, and keep going until Orderly shows it closed.
- * @returns {Promise<{ closed: boolean, left: number|null, qty: number, price: number|null, why: string|null }>} left null = can't say
+ * @returns {Promise<{ closed: boolean, left: number|null, qty: number, price: number|null, why: string|null, unsure: boolean }>} left null = can't say ·
+ *   unsure = some close went unanswered, so it may still arrive
  */
-async function closeDown(io, { symbol, dir, qty, base = 0, mode = "CROSS", seed }) {
+export async function closeDown(io, { symbol, dir, qty, base = 0, mode = "CROSS", seed }) {
   const opened = async () => { const rows = await positionRows(io, symbol); return rows ? trimQty(dir * (signedQty(rows, mode) - base)) : null; };
-  let left = trimQty(qty), done = 0, cost = 0, priced = true, unsure = false, why = null;
-  const result = (closed, l) => ({ closed, left: l, qty: trimQty(done), price: done > 0 && priced ? cost / done : null, why });
+  let left = trimQty(qty), done = 0, cost = 0, priced = true, unsure = false, doubt = false, why = null;
+  const result = (closed, l) => ({ closed, left: l, qty: trimQty(done), price: done > 0 && priced ? cost / done : null, why, unsure: doubt });
   for (let i = 0; i < CLOSE_TRIES; i++) {
     if (i) await io.sleep(500);
     const now = await opened();
@@ -142,6 +143,7 @@ async function closeDown(io, { symbol, dir, qty, base = 0, mode = "CROSS", seed 
     const r = await sendOrder({ cid, fresh: true, io: plainIo(io, symbol),
       body: { symbol, order_type: "MARKET", side: dir > 0 ? "SELL" : "BUY", order_quantity: size, reduce_only: true, margin_mode: mode } });
     unsure = r.state === "unknown" || r.state === "unread";
+    doubt ||= unsure;
     if (r.why) why = r.why;
     if (r.qty > 0) {
       left = trimQty(left - r.qty); done += r.qty;
@@ -400,14 +402,19 @@ export async function runClose(p, io) {
   if (!row) return refuse(400, "no_open_position", `There’s no ${p.coin} position open.`, { symbol: p.symbol, hint: "No open position found for this symbol." });
   const held = num(row.position_qty), dir = held > 0 ? 1 : -1, qty = Math.abs(held), mode = modeOf(row), closeSide = dir > 0 ? "SELL" : "BUY";
   if (p.side && p.side !== closeSide) return refuse(400, "wrong_side", `Nothing was sent. You hold a ${p.coin} ${dir > 0 ? "long" : "short"}, and closing it is a ${closeSide}, not a ${p.side}.`);
-  const resting = workingExits(await algoRows(io, p.symbol), p.symbol).filter((x) => !x.resting && x.mode === mode); // [] when unread
+  const listed = await algoRows(io, p.symbol);
+  const resting = workingExits(listed, p.symbol).filter((x) => !x.resting && x.mode === mode); // [] when unread
+  const trails = (listed ?? []).filter((o) => o?.algo_type === "TRAILING_STOP" && o.symbol === p.symbol && o.reduce_only !== false && LIVE.has(up(o.algo_status ?? o.root_algo_status)) && modeOf(o) === mode);
   const out = await closeDown(io, { symbol: p.symbol, dir, qty, mode, seed: `${p.wallet}|${p.symbol}|${io.now()}` });
   const facts = { symbol: p.symbol, closeSide, quantity: qty, closedQty: out.qty, avgPrice: out.price, markPrice: row.mark_price, entryPrice: row.average_open_price, unrealizedPnl: row.unsettled_pnl };
   if (!out.closed) {
     if (out.left !== null && out.qty > 0) return refuse(502, "partly_closed", `Only part of your ${p.coin} ${dir > 0 ? "long" : "short"} closed: ${sizeText(out.qty, p.coin)} is out, ${sizeText(out.left, p.coin)} is still open. Check your positions, then close again.`, { ...facts, openQty: out.left });
     return checkPositions(`Closing your ${p.coin} ${dir > 0 ? "long" : "short"} couldn’t be confirmed${out.why ? `: ${out.why}` : ""}.`, { ...facts, openQty: out.left });
   }
-  // A sized TP / SL doesn't go with its position. Only the ones that were there before the close, and only once it reads flat.
-  if (resting.length && (await positionRows(io, p.symbol))?.length === 0) for (const x of resting) await cancelAlgo(io, x.inBracket ? x.rootId : x.id, p.symbol);
+  // A sized TP / SL or a trailing stop doesn't go with its position. Only the ones there before the close, and only once it reads flat.
+  if ((resting.length || trails.length) && (await positionRows(io, p.symbol))?.length === 0) {
+    for (const x of resting) await cancelAlgo(io, x.inBracket ? x.rootId : x.id, p.symbol);
+    for (const o of trails) await cancelAlgo(io, num(o.algo_order_id), p.symbol);
+  }
   return answer(200, { message: `Closed ${sizeText(qty, p.coin)}${out.price ? ` at ${tickPrice(out.price, p.tick)}` : ""}.${rows.length === 1 ? ` Nothing is open in ${p.coin} now.` : ""}`, ...facts });
 }

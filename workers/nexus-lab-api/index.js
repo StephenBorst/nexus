@@ -2311,94 +2311,11 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     // 201 + the created object). Deleting the dead copy rather than promoting it keeps
     // the live API contract byte-identical — swapping response shapes is a frontend
     // change, not a cleanup.
-    // ── /trade, /close-position, /cancel, /order-status — orders from chat (routes-trade.mjs) ─
+    // ── /trade, /close-position, /cancel, /order-status, /set-sl-tp, /trail-stop — chat orders (routes-trade.mjs) ─
     {
       const tradeRes = await handleTrade(parts, request, env, { ctx });
       if (tradeRes) return tradeRes;
     }
-
-    // ── /set-sl-tp — attach POSITIONAL_TP_SL to an existing open position ──────
-    // Called after trade confirms. Looks up position qty from Orderly, then places algo order.
-    // Same walletSig/walletAddress auth as /trade.
-    if (parts[0] === "set-sl-tp" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-      const { symbol: rawSym, stopLoss: sl, takeProfit: tp, walletSig: wSig2, walletAddress: wAddr2 } = body;
-      if (!rawSym || (!sl && !tp)) {
-        return json({ error: "symbol and at least one of stopLoss or takeProfit required" }, request, 400);
-      }
-      const normSym2 = (s) => {
-        s = s.toUpperCase().trim();
-        if (s.startsWith("PERP_")) return s;
-        s = s.replace(/[-_]?(PERP|USDC|USD|USDT)$/i, "").replace(/[^A-Z0-9]/g, "");
-        return "PERP_" + s + "_USDC";
-      };
-      const sym2 = normSym2(rawSym);
-      const OBASE2 = "https://api-evm.orderly.org";
-      const HDR2 = new Uint8Array([0x30,0x2e,0x02,0x01,0x00,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x04,0x22,0x04,0x20]);
-      let acctId2, apiKey2, signKey2;
-      if (wantsV2(body)) {
-        const v2 = await v2Signer(env, body); // auth v2: session + the stored random key
-        if (!v2.ok) return json(v2.body, request, v2.status);
-        acctId2 = v2.accountId; apiKey2 = v2.orderlyKey; signKey2 = v2.signingKey;
-      } else if (wSig2 && wAddr2) {
-        const wn2 = wAddr2.toLowerCase().trim();
-        const ur2 = await env.LAB_STORE.get("user:" + wn2);
-        if (!ur2) return json({ error: "wallet_not_registered" }, request, 401);
-        const rec2 = JSON.parse(ur2);
-        acctId2 = rec2.accountId; apiKey2 = rec2.orderlyKey;
-        const hex2 = wSig2.startsWith("0x") ? wSig2.slice(2) : wSig2;
-        const seed2 = new Uint8Array(await crypto.subtle.digest("SHA-256",
-          new Uint8Array(hex2.match(/.{2}/g).map(b => parseInt(b, 16)))));
-        const pk82 = new Uint8Array(48); pk82.set(HDR2, 0); pk82.set(seed2, 16);
-        signKey2 = await crypto.subtle.importKey("pkcs8", pk82, { name: "Ed25519" }, false, ["sign"]);
-      } else {
-        return json({ error: "walletSig_required", hint: "Send walletAddress + walletSig, or walletAddress + a trading session (`session`). Nothing was placed." }, request, 401);
-      }
-      const req2 = async (method, path, data) => {
-        const bs = data ? JSON.stringify(data) : undefined;
-        const ts2 = Date.now();
-        const mb = new TextEncoder().encode(ts2 + method.toUpperCase() + path + (bs || ""));
-        const sb = new Uint8Array(await crypto.subtle.sign("Ed25519", signKey2, mb));
-        const b64 = btoa(String.fromCharCode(...sb)).replace(/[+]/g,"-").replace(/[/]/g,"_").replace(/=+$/,"");
-        const h = { "Content-Type":"application/json", "orderly-timestamp":String(ts2),
-          "orderly-account-id":acctId2, "orderly-key":apiKey2, "orderly-signature":b64 };
-        return (await fetch(OBASE2 + path, { method, headers: h, body: bs })).json();
-      };
-      // Fetch actual position quantity and direction from Orderly
-      let posQty = null;
-      let closeSide2 = "BUY";
-      try {
-        const pd = await req2("GET", "/v1/positions", null);
-        const pos2 = (pd?.data?.rows || []).find(p => p.symbol === sym2);
-        if (pos2) {
-          const rawQty = Number(pos2.position_qty);
-          posQty = Math.abs(rawQty);
-          closeSide2 = rawQty >= 0 ? "SELL" : "BUY"; // LONG → SELL to close; SHORT → BUY to close
-        }
-      } catch { /* best-effort */ }
-      if (!posQty) {
-        return json({ error: "no_open_position", symbol: sym2, hint: "No open position found for this symbol — open a position first" }, request, 400);
-      }
-      const childOrders2 = [];
-      if (tp) childOrders2.push({
-        symbol: sym2, algo_type: "TAKE_PROFIT", side: closeSide2, type: "CLOSE_POSITION",
-        trigger_price_type: "MARK_PRICE", trigger_price: Number(tp), reduce_only: true,
-      });
-      if (sl) childOrders2.push({
-        symbol: sym2, algo_type: "STOP_LOSS", side: closeSide2, type: "CLOSE_POSITION",
-        trigger_price_type: "MARK_PRICE", trigger_price: Number(sl), reduce_only: true,
-      });
-      const algoB = {
-        symbol: sym2, algo_type: "POSITIONAL_TP_SL",
-        quantity: null,                // MUST be null for POSITIONAL_TP_SL — Orderly rejects any qty value
-        trigger_price_type: "MARK_PRICE",
-        child_orders: childOrders2,
-      };
-      const algoRes = await req2("POST", "/v1/algo/order", algoB);
-      return json({ ok: algoRes?.success ?? false, symbol: sym2, stopLoss: sl, takeProfit: tp, quantity: posQty, closeSide: closeSide2, raw: algoRes }, request);
-    }
-
 
     // ── /proxy/thesis-register + /theses/index — a call registered on ThesisRegistry (Arbitrum) ─
     // routes-thesisreg.mjs: checks + simulation before gas, no double submits, keyless indexing.
