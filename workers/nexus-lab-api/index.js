@@ -73,7 +73,8 @@ export { NexusLock } from "./lock.mjs";
 const PAY_LOCK = { ttlMs: 30_000, waitMs: 3_000 };
 import { paperParity, axisForConfig, parityWindowStart } from "../../app/lib/paperParity.mjs";
 import { paperCostsRead } from "./paperCostsRead.mjs";
-import { deactivatedMessage } from "../../app/lib/agentControls.mjs";
+import { handleAgentStop, switchOn, pruneOffAgents } from "./agentSwitch.mjs";
+import { stopKey, stopAsked } from "../../app/lib/agentStop.mjs";
 import { okxJson } from "./okx.mjs";
 import { rankUniverse, RECORDED_COINS, HOLDOUT_COINS, UNIVERSE_RULES } from "./universe.mjs";
 import { FLOW_COINS, HOLDOUT_AXES, HOLDOUT_SIGNED_OFF, isHoldoutCoin } from "../../app/lib/recordedUniverse.mjs";
@@ -984,6 +985,8 @@ const worker = {
             if (r.added || !r.ok || r.short.length) console[r.ok && !r.short.length ? "log" : "error"](`[ledger] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "ledger");
           } catch (e) { console.error("[ledger] run failed:", String(e?.message || e)); }
+          try { const r = await pruneOffAgents(env.NEXUS_AGENT); if (r.gone) console.log(`[agents] ${r.gone} off for a day, no longer checked every minute`); } // after the ledger, which reads the same list
+          catch (e) { console.error("[agents] prune failed:", String(e?.message || e)); }
         })());
       }
       // Every minute: Orderly's order books; hourly at :46: what each closed paper trade would have lost to slippage
@@ -4941,7 +4944,7 @@ document.getElementById("btn").addEventListener("click",go);
 
       // GET /agent/:address
       if (request.method === "GET" && !parts[2]) {
-        const [configRaw, stateRaw, pendingRaw, signalRaw, whMetaRaw, directiveRaw, haltRaw] = await Promise.all([
+        const [configRaw, stateRaw, pendingRaw, signalRaw, whMetaRaw, directiveRaw, haltRaw, stopRaw] = await Promise.all([
           AGENT_KV.get(`agent:config:${address}`),
           AGENT_KV.get(`agent:state:${address}`),
           AGENT_KV.get(`agent:pending:${address}`),
@@ -4949,9 +4952,12 @@ document.getElementById("btn").addEventListener("click",go);
           AGENT_KV.get(`agent:webhook_meta:${address}`),
           AGENT_KV.get(`agent:directive:${address}`),
           AGENT_KV.get(LIVE_HALT_KEY),
+          AGENT_KV.get(stopKey(address)),
         ]);
         const config = configRaw ? JSON.parse(configRaw) : null;
         const state = stateRaw ? JSON.parse(stateRaw) : null;
+        // A DEACTIVATE exec hasn't reached yet (a minute at most) shows at once; one taken back stops showing at once.
+        if (state) { const stop = stopAsked(stopRaw, state); if (stop && state.active) state.stopping = stop.at; else delete state.stopping; }
         const pending = pendingRaw ? JSON.parse(pendingRaw) : [];
         // Current directional directive (read-only) so the UI can render/cancel it.
         let directive = null;
@@ -5190,14 +5196,7 @@ document.getElementById("btn").addEventListener("click",go);
         }
         // Re-activating cancels a pending kill (same as bankr/activate); a stale flag would stop it next tick.
         await AGENT_KV.delete(`agent:kill:${address}`);
-        const existingState = await AGENT_KV.get(`agent:state:${address}`);
-        const state = existingState ? JSON.parse(existingState) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: Date.now(), started_at: Date.now(), current_position: null, last_signal: null };
-        state.active = true;
-        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
-        await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
-        const usersRaw = await AGENT_KV.get("agent:users");
-        const users = usersRaw ? JSON.parse(usersRaw) : [];
-        if (!users.includes(address)) { users.push(address); await AGENT_KV.put("agent:users", JSON.stringify(users)); }
+        const state = await switchOn({ kv: AGENT_KV, address }); // takes a waiting DEACTIVATE back too
         return json({ ok: true, state }, request);
       }
 
@@ -5252,36 +5251,8 @@ document.getElementById("btn").addEventListener("click",go);
       if (request.method === "DELETE" && !parts[2]) {
         const dbody = await request.json().catch(() => ({}));
         const denied = await requireOwner(dbody); if (denied) return denied;
-        await AGENT_KV.delete(`agent:key:${address}`);
-        const stateRaw = await AGENT_KV.get(`agent:state:${address}`);
-        let leftOpen = null; // a LIVE position the agent stops managing (only what rests on Orderly stays)
-        let warning = null;
-        let unsaved = false; // closed trades the live record hasn't taken yet: exec keeps sending them (tradeLog.mjs)
-        let staleStops = null; // backstops left by earlier closes whose cancel never went through
-        if (stateRaw) {
-          const state = JSON.parse(stateRaw);
-          const p = state.current_position;
-          if (p && !p.paper) {
-            leftOpen = { symbol: p.symbol, direction: p.direction, qty: p.remaining_qty ?? p.qty ?? null, backstop: p.backstop?.id ? { trigger: p.backstop.trigger ?? null, own: p.backstop.foreign === true } : null };
-            warning = deactivatedMessage(p);
-          }
-          const stale = (state.backstop_cleanup || []).filter((it) => it && it.id && it.symbol);
-          if (stale.length) {
-            staleStops = stale.map((it) => ({ symbol: it.symbol, id: it.id }));
-            const where = [...new Set(stale.map((it) => String(it.symbol).replace(/^PERP_|_USDC$/g, "")))].join(", ");
-            warning = `${warning ? warning + " " : ""}An old backstop stop may still rest on ${where}: cancel it on the Trade page (TP/SL orders) before you trade there.`;
-          }
-          state.active = false;
-          state.current_position = null;
-          unsaved = !!state.unsaved_trades?.length;
-          await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
-        }
-        const usersRaw = await AGENT_KV.get("agent:users");
-        if (usersRaw && !unsaved) {
-          const users = JSON.parse(usersRaw).filter((u) => u !== address);
-          await AGENT_KV.put("agent:users", JSON.stringify(users));
-        }
-        return json(warning ? { ok: true, leftOpen, ...(staleStops ? { staleStops } : {}), warning } : { ok: true }, request);
+        // A request, not an edit: exec opens nothing new, finishes the open trade, then stops and deletes the key (agentSwitch.mjs).
+        return json((await handleAgentStop({ kv: AGENT_KV, address })).body, request);
       }
 
       // POST /agent/:address/kill — kill switch
@@ -5396,14 +5367,7 @@ document.getElementById("btn").addEventListener("click",go);
         await AGENT_KV.delete(`agent:kill:${address}`); // clear a stale kill so it can fill
 
         // Activate + register so the exec picks it up next tick.
-        const stRaw = await AGENT_KV.get(`agent:state:${address}`);
-        const state = stRaw ? JSON.parse(stRaw) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: now, started_at: now, current_position: null, last_signal: null };
-        state.active = true;
-        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
-        await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
-        const usersRaw2 = await AGENT_KV.get("agent:users");
-        const users2 = usersRaw2 ? JSON.parse(usersRaw2) : [];
-        if (!users2.includes(address)) { users2.push(address); await AGENT_KV.put("agent:users", JSON.stringify(users2)); }
+        await switchOn({ kv: AGENT_KV, address });
 
         const tkShort = symbol.replace("PERP_", "").replace("_USDC", "");
         const fillNote = entryType === "LIMIT" ? `waits until ${tkShort} reaches $${Number(d.entryPrice)}` : "fills next tick (~1 min)";
@@ -5504,14 +5468,7 @@ document.getElementById("btn").addEventListener("click",go);
 
         await AGENT_KV.put(`agent:config:${address}`, JSON.stringify(config));
         await AGENT_KV.delete(`agent:kill:${address}`); // clear any stale kill flag from a prior KILL
-        const existingState = await AGENT_KV.get(`agent:state:${address}`);
-        const state = existingState ? JSON.parse(existingState) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: Date.now(), started_at: Date.now(), current_position: null, last_signal: null };
-        state.active = true;
-        state.activated_at = Date.now(); // a direct order that ended before this never switches it off again (exec, orderEndedBefore)
-        await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
-        const usersRaw = await AGENT_KV.get("agent:users");
-        const users = usersRaw ? JSON.parse(usersRaw) : [];
-        if (!users.includes(address)) { users.push(address); await AGENT_KV.put("agent:users", JSON.stringify(users)); }
+        const state = await switchOn({ kv: AGENT_KV, address }); // takes a waiting DEACTIVATE back too
         return json({ ok: true, mode, config: publicAgentConfig(config), state, note: "Order-only key — the agent can trade but never withdraw or transfer your funds." }, request);
       }
 

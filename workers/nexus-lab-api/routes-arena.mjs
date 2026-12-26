@@ -10,6 +10,7 @@
 // ownership, so nobody can squat a roster slot for someone else's address.
 // Arena-minted webhook tokens are FREE but scoped to signalMode EXTERNAL (the
 // hook route enforces it) so they can't become a ride around the PRO webhook gate.
+import { switchOn } from "./agentSwitch.mjs";
 import { restoreReason } from "../../app/lib/tradeReason.mjs";
 import { walletLegs, tapeSummary, addSummaries } from "../../app/lib/paperTape.mjs";
 import { PTAPE_KEY } from "./paperTape.mjs";
@@ -206,13 +207,7 @@ export async function handleArena(parts, request, env) {
     // funds). signalMode EXTERNAL keeps the house brain silent for this agent.
     const config = arenaAgentConfig(body.config || {});
     await AGENT_KV.put(`agent:config:${address}`, JSON.stringify(config));
-    const stateRaw = await AGENT_KV.get(`agent:state:${address}`);
-    const state = stateRaw ? JSON.parse(stateRaw) : { active: true, daily_pnl: 0, trades_today: 0, last_reset: Date.now(), started_at: Date.now(), current_position: null, last_signal: null };
-    state.active = true;
-    await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
-    const usersRaw = await AGENT_KV.get("agent:users");
-    const users = usersRaw ? JSON.parse(usersRaw) : [];
-    if (!users.includes(address)) { users.push(address); await AGENT_KV.put("agent:users", JSON.stringify(users)); }
+    await switchOn({ kv: AGENT_KV, address });
 
     // Mint the webhook (revoking any previous token for this wallet first).
     const prevMetaRaw = await AGENT_KV.get(`agent:webhook_meta:${address}`);

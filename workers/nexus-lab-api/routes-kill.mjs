@@ -7,16 +7,15 @@
 // back on it, so a second press reaches exec too.
 //
 // Call it only after the owner check (requireOwner) passed.
+import { onUserList } from "./agentSwitch.mjs";
+
 export async function handleAgentKill({ kv, address }) {
   await kv.put(`agent:kill:${address}`, "1");
-  let users = [];
-  try { users = JSON.parse((await kv.get("agent:users")) || "[]"); } catch { users = []; }
-  if (!Array.isArray(users)) users = [];
-  if (!users.includes(address)) { users.push(address); await kv.put("agent:users", JSON.stringify(users)); }
+  await onUserList(kv, address);
   return {
     body: {
       ok: true,
-      message: "Kill switch set. Within about a minute the agent closes its open position, stops, and deletes its key.",
+      message: "Kill switch set. Within about a minute the agent closes its open position, stops, and deletes its key. If Orderly doesn’t confirm the close, it keeps trying every minute.",
     },
   };
 }

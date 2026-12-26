@@ -3,12 +3,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runKill, KILL_MAX_ATTEMPTS } from "./killSwitch.mjs";
+import { runKill, switchOff, KILL_ALERT_AT, KILL_ALERT_EVERY } from "./killSwitch.mjs";
 import { handleAgentKill } from "../nexus-lab-api/routes-kill.mjs";
 
 const POS = { symbol: "PERP_ETH_USDC", direction: "LONG", qty: 0.01, paper: false };
 
-function fakeIo({ closes = true, throws = false, sweep } = {}, state) {
+function fakeIo({ closes = true, throws = false, sweep, keyed = true } = {}, state) {
   const log = [];
   return {
     log,
@@ -20,6 +20,8 @@ function fakeIo({ closes = true, throws = false, sweep } = {}, state) {
       clearDirective: async () => log.push("clearDirective"),
       deleteKey: async () => log.push("deleteKey"),
       notify: async (t) => log.push(`notify:${t.slice(0, 20)}`),
+      alert: async (t) => log.push(`alert:${t}`),
+      hasKey: async () => keyed,
     },
   };
 }
@@ -63,22 +65,40 @@ test("a close that lands on a later try finishes cleanly", async () => {
   assert.ok(log.includes("deleteKey"));
 });
 
-test("after KILL_MAX_ATTEMPTS: stop anyway, keep the record, tell the owner", async () => {
-  const state = { active: true, current_position: { ...POS }, kill_attempts: KILL_MAX_ATTEMPTS - 1 };
-  const { io, log } = fakeIo({ closes: false }, state);
-  const r = await runKill({ state, io });
-  assert.equal(r.outcome, "GAVE_UP");
-  assert.equal(state.active, false);
-  assert.ok(state.current_position, "the record stays: the position may still be live");
-  assert.ok(log.includes("deleteKey") && log.includes("clearFlag"));
-  assert.ok(log.some((l) => l.startsWith("notify:")));
+test("a close Orderly never confirms: tried for good, the key kept, owner + ops told at the tenth try and then hourly", async () => {
+  const state = { active: true, current_position: { ...POS, backstop: { id: 5, trigger: 1970 } } };
+  const { io, log } = fakeIo({ closes: false }, state), said = [];
+  for (let i = 1; i <= KILL_ALERT_AT + 2 * KILL_ALERT_EVERY; i++) {
+    const n = log.length;
+    assert.equal((await runKill({ state, io })).outcome, "RETRY");
+    if (log.slice(n).some((l) => l.startsWith("alert:"))) said.push(i);
+  }
+  assert.deepEqual(said, [KILL_ALERT_AT, KILL_ALERT_AT + KILL_ALERT_EVERY, KILL_ALERT_AT + 2 * KILL_ALERT_EVERY]);
+  assert.ok(!log.includes("deleteKey") && !log.includes("clearFlag"));
+  assert.match(log.find((l) => l.startsWith("alert:")), /still isn't closed[\s\S]*after 10 tries[\s\S]*still resting at \$1970/);
 });
 
-test("a failing notify never blocks the give-up", async () => {
-  const state = { active: true, current_position: { ...POS }, kill_attempts: KILL_MAX_ATTEMPTS };
+test("no key stored at all: nothing here can close it, so it stops at once, keeps the record and says so", async () => {
+  const state = { active: true, current_position: { ...POS } };
+  const { io, log } = fakeIo({ closes: false, keyed: false }, state);
+  assert.equal((await runKill({ state, io })).outcome, "NO_KEY");
+  assert.equal(state.active, false); assert.ok(state.current_position, "the record stays: the position is still open");
+  assert.ok(log.includes("clearFlag") && log.some((l) => /^alert:.*couldn't close/.test(l)));
+});
+
+test("a failing alert, or a key read that fails, never ends the kill", async () => {
+  const state = { active: true, current_position: { ...POS }, kill_attempts: KILL_ALERT_AT - 1 };
   const { io } = fakeIo({ closes: false }, state);
-  io.notify = async () => { throw new Error("telegram down"); };
-  assert.equal((await runKill({ state, io })).outcome, "GAVE_UP");
+  io.alert = async () => { throw new Error("telegram down"); }; io.hasKey = async () => { throw new Error("KV 500"); };
+  assert.equal((await runKill({ state, io })).outcome, "RETRY");
+});
+
+test("switchOff (DEACTIVATE once flat): sweep, stop, clear, and the key last", async () => {
+  const state = { active: true, stopping: 5, current_position: null, backstop_cleanup: [{ id: 1, symbol: "PERP_SOL_USDC" }] };
+  const { io, log } = fakeIo({ sweep: (s) => s.backstop_cleanup }, state);
+  await switchOff({ state, io, name: "Deactivate" });
+  assert.deepEqual(log, ["sweep", "notify:⚠️ <b>Deactivate: an", "save:false:flat", "clearFlag", "clearDirective", "deleteKey"]);
+  assert.equal("stopping" in state, false); assert.ok(state.off_at > 0);
 });
 
 // ── The route half ───────────────────────────────────────────────────────────────────────────
@@ -111,7 +131,7 @@ const apiSrc = readFileSync(new URL("../nexus-lab-api/index.js", import.meta.url
 
 test("exec: the kill branch goes through runKill and never reads `config` before it exists", () => {
   const start = execSrc.indexOf("if (killRaw || state.kill_requested)");
-  const end = execSrc.indexOf("if (!state.active) return;", start);
+  const end = execSrc.indexOf("if (!state.active && !stop) return;", start);
   assert.ok(start > 0 && end > start);
   const branch = execSrc.slice(start, end);
   assert.match(branch, /runKill\(/);
@@ -161,21 +181,14 @@ test("kill: one still resting after the sweep = the owner is told where, the kil
   assert.match(t2[0], /SOL/);
 });
 
-test("kill: nothing queued = no sweep; the give-up names the backstop still guarding the position", async () => {
+test("kill: nothing queued = no sweep", async () => {
   const s1 = { active: true, current_position: null };
   const f1 = fakeIo({ sweep: () => { throw new Error("must not run"); } }, s1);
   await runKill({ state: s1, io: f1.io });
   assert.ok(!f1.log.includes("sweep"));
-
-  const s2 = { active: true, kill_attempts: KILL_MAX_ATTEMPTS - 1, current_position: { ...POS, backstop: { id: 5, trigger: 1970 } } };
-  const f2 = fakeIo({ closes: false }, s2);
-  const texts = [];
-  f2.io.notify = async (t) => texts.push(t);
-  assert.equal((await runKill({ state: s2, io: f2.io })).outcome, "GAVE_UP");
-  assert.match(texts.at(-1), /backstop stop is still resting at \$1970/);
 });
 
-test("kill while flat: an entry a dead tick left behind is found first; unknown waits with the key, then says so", async () => {
+test("kill while flat: an entry a dead tick left behind is found first; unknown waits with the key, and says so", async () => {
   const mk = (recover) => { const state = { active: true, current_position: null }; const f = fakeIo({}, state); f.io.recover = async () => { f.log.push("recover"); return recover(state); }; return { state, ...f }; };
   const a = mk((s) => { s.current_position = { ...POS }; return "opened"; });
   assert.equal((await runKill({ state: a.state, io: a.io })).outcome, "DONE");
@@ -184,8 +197,8 @@ test("kill while flat: an entry a dead tick left behind is found first; unknown 
     const w = mk(f);
     assert.equal((await runKill({ state: w.state, io: w.io })).outcome, "RETRY");
     assert.ok(!w.log.includes("deleteKey") && !w.log.includes("clearFlag"));
-    w.state.kill_attempts = KILL_MAX_ATTEMPTS - 1;
-    assert.equal((await runKill({ state: w.state, io: w.io })).outcome, "GAVE_UP");
-    assert.ok(w.log.includes("deleteKey") && w.log.some((l) => l.startsWith("notify:")));
+    w.state.kill_attempts = KILL_ALERT_AT - 1;
+    assert.equal((await runKill({ state: w.state, io: w.io })).outcome, "RETRY");
+    assert.ok(!w.log.includes("deleteKey") && w.log.some((l) => /^alert:.*an entry may still be open/.test(l)));
   }
 });

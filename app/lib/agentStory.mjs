@@ -7,6 +7,7 @@ import { holdLine } from "./agentGuardrails.mjs";
 import { agentExitMap } from "./agentExitMap.mjs";
 import { autoPauseLine } from "./autoPause.mjs";
 import { directOrderLine } from "./agentEntryRules.mjs";
+import { stoppingLine } from "./agentStop.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const side = (d) => (d === "LONG" ? "long" : d === "SHORT" ? "short" : String(d ?? "").toLowerCase());
@@ -81,7 +82,8 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
     const paused = autoPauseLine(state) ?? directOrderLine(state); // off after two forced closes in a day, or when its direct order ended
     lines.push(paused ? { k: "status", text: paused, tone: "watch" } : { k: "status", text: "Off. Nothing runs until you activate it." });
   } else {
-    lines.push({ k: "status", text: MODE_LINE[mode] ?? `Running (${mode}).` });
+    const off = stoppingLine(state); // DEACTIVATE or KILL still at work
+    lines.push(off ? { k: "status", text: off, tone: "watch" } : { k: "status", text: MODE_LINE[mode] ?? `Running (${mode}).` });
   }
 
   const coins = (config.symbols || []).map(bare).filter(Boolean);
