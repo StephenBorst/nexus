@@ -46,7 +46,23 @@ test("the queue: asks before it sends, says it once, slows down, keeps what isn'
   assert.equal(Array.from({ length: 80 }).reduce((l) => queueUnsaved(l, ROW), []).length, UNSAVED_MAX);
 });
 
+test("already on the record? the closing order says so; the closing time only for a row stored without one", async () => {
+  const db = (rows, noColumn = false) => async (m, path) => {
+    const q = [...new URL(`https://x${path}`).searchParams].filter(([k]) => !["select", "limit"].includes(k));
+    if (noColumn && q.some(([k]) => k === "close_order_id")) return no("42703");
+    return { ok: true, status: 200, text: JSON.stringify(rows.filter((r) => q.every(([k, v]) => (v === "is.null" ? r[k] == null : v === `eq.${r[k]}`)))) };
+  };
+  const mine = { ...ROW, close_order_id: 7 };
+  assert.equal(await alreadySaved({ ...mine, closed_at: "2026-12-24T12:00:09.000Z" }, db([mine])), true, "same order, another clock");
+  assert.equal(await alreadySaved(mine, db([{ ...mine, close_order_id: 8 }])), false, "same instant, another order");
+  assert.equal(await alreadySaved(mine, db([{ ...mine, close_order_id: null }])), true, "stored without its order id");
+  assert.equal(await alreadySaved(mine, db([{ ...mine, wallet_address: "0xbb" }])), false);
+  assert.equal(await alreadySaved(mine, db([ROW], true)), true); assert.equal(await alreadySaved(mine, db([], true)), false);
+  assert.equal(await alreadySaved({ ...ROW, close_order_id: null }, db([ROW])), true, "no order id at all: its time");
+  for (const r of [no("", 503), no("", 400)]) assert.equal(await alreadySaved(mine, async () => r), null, "never a guess");
+});
+
 test("no reason the agent books can be lost to a fixed list: only index.js's one path writes the table", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.equal(src.includes("rest/v1/agent_trades"), false); assert.equal(src.match(/saveTrade\(/g).length, 1); assert.equal(src.match(/await logAgentTrade\(address, state, env,/g).length, 2);
+  assert.equal(src.includes("rest/v1/agent_trades"), false); assert.equal(src.match(/saveTrade\(/g).length, 1); assert.equal(src.match(/await logAgentTrade\(address, state, env,/g).length, 2); assert.equal(src.match(/return logAgentTrade\(address, state, env, row\)/g).length, 1);
 });

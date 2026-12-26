@@ -58,5 +58,8 @@ test("exec records each live fill site with the mark it decided on, and only fro
   assert.equal(calls.length, 4, "entry, add, partial, close");
   for (const k of ["entry", "add", "partial", "close"]) assert.ok(calls.some((c) => c.includes(`kind: "${k}"`)), k);
   assert.ok(calls.find((c) => c.includes('kind: "entry"')).includes("fill: entryFill"));
-  assert.doesNotMatch(src.replace(/\/\/.*$/gm, ""), /live_slip\b(?!\s*=\s*pushSlip|,)/, "exec never reads it to trade");
+  // One read, for order ids only: which closing orders were exec's own (outsideClose.mjs ownExits, 2026-12-26). Never a price.
+  const own = "ours: ownExits(pos, state.live_slip)";
+  assert.equal(src.split(own).length - 1, 1);
+  assert.doesNotMatch(src.replace(own, "").replace(/\/\/.*$/gm, ""), /live_slip\b(?!\s*=\s*pushSlip|,)/, "exec never reads it to trade");
 });

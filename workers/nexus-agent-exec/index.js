@@ -21,7 +21,9 @@ import { nextPaperHead, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLed
 import { runKill } from "./killSwitch.mjs";
 import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./delisted.mjs";
 import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, stopCheckDue, stopStillThere, BACKSTOP_MULT, STOP_UNREAD_ALERT_MS } from "./backstop.mjs";
-import { saveTrade, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
+import { saveTrade, alreadySaved, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
+import { outsideClose, ownExits, tradesPath, historyPath, dustOf, worstPrice, GONE_WAIT_MS, OUTSIDE, LIQUIDATED } from "./outsideClose.mjs";
+import { budgetLeft, fitBudget, ladderAdds, budgetRefusal, budgetCutLine } from "./dailyBudget.mjs";
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
 import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
 import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
@@ -1275,7 +1277,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     console.error(`[exec] ${address.slice(0, 10)} ${snap.reason} for ${symbol}`);
     return;
   }
-  const qty = snap.qty;
+  let qty = snap.qty; // a live one may be made smaller below, to fit the day's loss limit
   const entryNotional = qty * markPrice;
 
   // Load the (decrypted) trading key up front for LIVE — needed for both the
@@ -1344,6 +1346,25 @@ async function enterPosition(address, state, config, signal, env, cache) {
     takeProfits = normTakeProfits({ takeProfits: config.takeProfits, tpPercent: effTp }, config);
   }
 
+  // LIVE: what this trade loses at its stop has to fit in what is left of the day's loss limit (dailyBudget.mjs, 2026-12-26):
+  // made smaller, or not placed. A DCA ladder counts whole, and its later orders are cut by the same share (`capital`).
+  let cut = null;
+  if (!paper) {
+    const left = budgetLeft(state, config), adds = ladderAdds(config.capitalPerTrade, dca, effLeverage);
+    const fit = fitBudget({ left, qty, price: markPrice, slPercent: effSl, adds, rules: { baseTick, baseMin, minNotional } });
+    if (!fit.ok) {
+      const why = budgetRefusal({ left, config, coin: coinOf(symbol) });
+      if (directive) await endDirectOrder(address, state, env, directive, why);
+      else await noteSkip(address, state, env, "daily_budget", why);
+      return;
+    }
+    if (fit.scale < 1) {
+      cut = { line: budgetCutLine({ from: qty * markPrice + adds, to: fit.qty * markPrice + adds * fit.scale, left }), ...(dca ? { capital: config.capitalPerTrade * fit.scale } : {}) };
+      console.log(`[exec] ${address.slice(0, 10)} ${symbol} ${qty} → ${fit.qty}: ${cut.line}`);
+      qty = fit.qty;
+    }
+  }
+
   // The position as planned. Its size, price, risk and open time are set from what actually filled (filledPosition).
   const plan = {
     symbol,
@@ -1389,6 +1410,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     // base_entry_price anchors the safety-order triggers; avg_entry/total_qty are
     // the running blended position; TP is taken off avg_entry, not the base.
     ...(dca ? { dca: { ...dca, takeProfitPct: config.tpPercent }, filled_safety_orders: 0 } : {}),
+    ...(cut ? { cut } : {}),
   };
   const note = {
     at: Date.now(), mark: markPrice, plan, signal: { symbol, direction: signal.direction, confidence: signal.confidence },
@@ -1455,6 +1477,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   const pos = state.current_position;
   const { symbol, direction } = pos, markPrice = note.mark;
   if (fill.state === "open") pos.entry_open = note.cid; // the rest wouldn't cancel: the monitor keeps at it
+  if (!paper) state.last_entry_cid = note.cid; // on record: a note that outlives the trade is never booked again (recoverEntry)
   state.last_trade_time = Date.now();
   state.trades_today = (state.trades_today || 0) + 1;
   if (note.signalKey) state.last_signal_key = note.signalKey; // this read is now traded
@@ -1501,7 +1524,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   const tkEnter = symbol.replace("PERP_", "").replace("_USDC", "");
   await notifyTelegram(address, env,
     `${paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
-    `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}`);
+    `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}`);
 
   await fireCallback(address, config, env, "ENTRY", {
     symbol, direction: signal.direction, qty, price: markPrice, leverage: effLeverage, paper,
@@ -1532,7 +1555,8 @@ async function recoverEntry(address, state, config, env, cache, { protect = true
   const signed = parseFloat(res.data?.position_qty) || 0;
   if (liveQty > 1e-9 && (signed > 0) === (direction === "LONG")) {
     const known = r.state === "filled" || r.state === "open";
-    const fill = { state: r.state, orderId: r.orderId, qty: known ? Math.min(r.qty, liveQty) : liveQty, price: (known && r.price) || parseFloat(res.data.average_open_price) || null };
+    // The whole fill, even if part of it has been closed by hand since: an exit is sized to what is open, and that part is counted with it.
+    const fill = { state: r.state, orderId: r.orderId, qty: known ? r.qty : liveQty, price: (known && r.price) || parseFloat(res.data.average_open_price) || null };
     console.warn(`[exec] ${address.slice(0, 10)} picked up an unfinished entry: ${direction} ${symbol} qty=${fill.qty}`);
     if (!protect) { // KILL closes it next
       state.current_position = filledPosition(note.plan, { qty: fill.qty, ...fillOf(fill, note.mark), orderId: fill.orderId ?? null, at: note.at });
@@ -1547,14 +1571,16 @@ async function recoverEntry(address, state, config, env, cache, { protect = true
     return "opened";
   }
   if (Date.now() - note.at < PROPAGATE_MS) return "wait"; // the order or its position may still be on its way
-  if (r.qty > 0) { // it filled and is already closed (its stop, or by hand): this signal is spent
+  const spent = r.qty > 0;
+  if (spent && state.last_entry_cid !== note.cid) { // it filled and is already closed (its stop, or by hand): this signal is spent, and the trade counts
     if (note.signalKey) state.last_signal_key = note.signalKey;
-    await retireFilledOrder(address, state, env, note.plan.directive_id, "closed on Orderly");
-    state.last_trade_time = Date.now();
-    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    state.last_entry_cid = note.cid;
+    state.trades_today = (state.trades_today || 0) + 1;
+    state.current_position = filledPosition(note.plan, { qty: r.qty, ...fillOf(r, note.mark), orderId: r.orderId ?? null, at: note.at });
+    await clearGone(address, state, config, env, cache, keyData, { wait: protect });
   }
   await env.NEXUS_AGENT.delete(key);
-  return r.qty > 0 ? "spent" : "clear"; // spent: this tick may still hold the same direct order in memory, so it opens nothing
+  return spent ? "spent" : "clear"; // spent: this tick may still hold the same direct order in memory, so it opens nothing
 }
 
 // The rest of a part-filled entry that wouldn't cancel at the time: cancel it now, and count anything it filled since.
@@ -1606,43 +1632,113 @@ async function fetchAtrPct(symbol, env, periods = 14) {
   } catch { return null; }
 }
 
-// Orderly says the position is gone and exec didn't close it (closed by hand, or by the exchange stop): clear the record.
-async function clearGone(address, state, env, cache, keyData) {
+// How `need` of the position closed, read from Orderly's own fills and position history (outsideClose.mjs). null = not known yet.
+async function readOutsideClose(state, keyData, need, tries = 1) {
   const pos = state.current_position;
-  console.log(`[exec] ${address.slice(0, 10)} position flat on exchange (manual close?) — clearing stale record`);
-  // Did our backstop close it (exec stalled past the stop)? Read the order; never guessed.
-  if (pos.backstop?.id) {
-    let fired = false;
-    try { fired = backstopHit(await orderlyRequest(keyData, "GET", `/v1/algo/order/${pos.backstop.id}`)); } catch { fired = false; }
-    if (fired) {
-      state.last_backstop_hit = { symbol: pos.symbol, direction: pos.direction, trigger: pos.backstop.trigger, at: Date.now() };
-      const tkb = pos.symbol.replace("PERP_", "").replace("_USDC", "");
-      const who = pos.backstop.foreign ? "Your own position stop" : "Backstop stop";
-      await notifyTelegram(address, env, `🛡 <b>${who} closed ${pos.direction} ${tkb}</b> near $${pos.backstop.trigger}\nThe exchange stop closed it before the agent did. Check the fill in your Orderly history: this close isn't on the agent's ledger.`);
-    } else {
-      await cancelBackstop(address, state, pos, keyData); // closed some other way: cancel what's resting
-    }
+  const ask = async (path) => { try { return await orderlyRequest(keyData, "GET", path); } catch { return null; } };
+  for (let i = 0; i < tries; i++) {
+    if (i) await sleepMs(500 * i);
+    const [trades, history] = [await ask(tradesPath(pos.symbol, pos.opened_at)), await ask(historyPath(pos.symbol))];
+    const read = outsideClose({ trades, history, pos, need, ours: ownExits(pos, state.live_slip) });
+    if (read) return read;
   }
-  // Resolve the published feed card too — otherwise clearing state alone strands
-  // it ACTIVE forever (the "zombie" agent position the user sees on the feed while
-  // the agent is actually flat). Best-effort exit = current mark; the exchange
-  // closed this outside our monitor so we don't have the true fill. NOT written to
-  // agent_trades — the graded ledger only records closes we execute + can verify,
-  // never a reconstructed fill, so the leaderboard stays trustless.
-  if (pos.feed_id) {
-    try {
-      let estExit = pos.current_price;
-      try { estExit = await getMarkPrice(pos.symbol, env, cache); } catch { /* keep cached */ }
-      const { pnlUsdc } = computePnl(pos.direction, pos.avg_entry ?? pos.entry_price, estExit, pos.remaining_qty ?? pos.qty);
-      await publishAgentClose(address, env, pos.feed_id, { reason: "CLOSED", pnlUsdc, exitPrice: estExit });
-    } catch (e) {
-      console.error(`[exec] ${address.slice(0, 10)} feed resolve on reconcile failed:`, e.message);
+  return null;
+}
+
+// Put a close exec didn't make on the public live record, from Orderly's own fill: its price, its time, its order id. `part` = one of several rows for this position.
+// Returns true when it was on the record already.
+async function logOutsideClose(address, state, env, { qty, read, pnlUsdc, pnlPct, reason, part = false }) {
+  const pos = state.current_position, seq = (pos.tp_hits || []).length + (pos.outside_rows || 0);
+  const row = {
+    symbol: pos.symbol, direction: pos.direction, entry_price: pos.avg_entry ?? pos.entry_price, exit_price: read.price, qty,
+    leverage: pos.leverage ?? null, pnl: pnlUsdc, pnl_percent: pnlPct, reason, strategy: pos.strategy ?? null,
+    opened_at: new Date(pos.opened_at).toISOString(), closed_at: new Date(read.at).toISOString(),
+    entry_order_id: pos.order_id ?? null, close_order_id: read.orderId ?? null,
+    ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
+    ...(seq || part ? { parent_id: `agent_${address.slice(2, 8)}_${pos.opened_at}`, exit_seq: seq + 1 } : {}),
+  };
+  return logAgentTrade(address, state, env, row);
+}
+
+// Nobody would say how `qty` of the position closed: count it in the limits at the worst price known, never as a gain, and say so.
+// An estimate never goes on the public record.
+async function countUnread(address, state, env, qty, prices) {
+  const pos = state.current_position;
+  const price = worstPrice(pos, prices) ?? pos.entry_price;
+  const loss = Math.min(0, computePnl(pos.direction, pos.avg_entry ?? pos.entry_price, price, qty).pnlUsdc);
+  noteIncident(address, state, { kind: "close_unread", symbol: pos.symbol, detail: `${qty} closed on Orderly, fill not read; counted $${loss.toFixed(2)} at ${price}` });
+  await liveAlert(address, env, `⚠️ <b>Couldn't read how ${pos.direction} ${coinOf(pos.symbol)} closed</b>\nOrderly shows it closed but not at what price. To be safe the agent counts ${loss < 0 ? `a loss of $${Math.abs(loss).toFixed(2)}` : "no gain"} in the day's limits. This close isn't on the public record: check it in your Orderly history.`);
+  return { price, loss };
+}
+
+// Orderly says the position is gone and exec didn't close it: closed by hand, by the stop resting there, or liquidated. Read how,
+// count it in the daily limit and the losing streak, put it on the record, then clear it (borst 2026-12-26: it used to be cleared
+// with nothing counted). Until it can be read the record stays, so nothing new opens; asked again every tick, for ten minutes.
+// `wait: false` (KILL) settles it now. `open` = Orderly shows a position in this market again.
+// Returns false only when the position turns out to be open after all: no closing fill, and Orderly shows it.
+async function clearGone(address, state, config, env, cache, keyData, { wait = true, open = false } = {}) {
+  const pos = state.current_position, now = Date.now(), tk = coinOf(pos.symbol);
+  const g = pos.gone = pos.gone || { at: now };
+  delete pos.close_progress; // nothing of ours left to close
+  // Did the stop resting on Orderly close it? Read the order; never guessed.
+  if (pos.backstop?.id && !g.fired) {
+    let known = !!pos.backstop.firedAt, hit = known;
+    if (!known) {
+      try {
+        const reply = await orderlyRequest(keyData, "GET", `/v1/algo/order/${pos.backstop.id}`);
+        known = reply?.success === true; hit = backstopHit(reply);
+      } catch { known = false; }
     }
+    if (known) g.fired = hit;
+    if (!hit && !g.cancelled) { await cancelBackstop(address, state, pos, keyData); g.cancelled = true; } // closed some other way: cancel what's resting
+  }
+  const qty = pos.remaining_qty ?? pos.qty;
+  const read = await readOutsideClose(state, keyData, qty, wait ? 1 : CLOSE_TRIES);
+  if (open && !read) { // it never left (one wrong answer): carry on with it, and put a stop back if ours went
+    if (g.cancelled) delete pos.backstop;
+    delete pos.gone;
+    return false;
+  }
+  if (!read && wait && now - g.at < GONE_WAIT_MS) {
+    console.log(`[exec] ${address.slice(0, 10)} ${pos.symbol} is flat on Orderly; its closing fill can't be read yet, nothing opens`);
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    return true;
+  }
+
+  const reason = read?.liquidated ? LIQUIDATED : g.fired ? "SL" : OUTSIDE;
+  let exitPrice, pnlUsdc, pnlPct = null, told = false;
+  if (read) {
+    exitPrice = read.price;
+    ({ pnlPct, pnlUsdc } = computePnl(pos.direction, pos.avg_entry ?? pos.entry_price, exitPrice, qty));
+    told = await logOutsideClose(address, state, env, { qty, read, pnlUsdc, pnlPct, reason }); // its owner heard when it was booked
+  } else {
+    let mark = null;
+    try { mark = await getMarkPrice(pos.symbol, env, cache); } catch { /* the last price seen will do */ }
+    ({ price: exitPrice, loss: pnlUsdc } = await countUnread(address, state, env, qty, g.fired ? [pos.backstop.trigger] : [mark, pos.current_price]));
+  }
+  state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
+  // An unread close that may have been a gain says nothing about the streak: only a loss counts there.
+  if (read || pnlUsdc < 0) Object.assign(state, guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd, at: now }));
+  if (g.fired) state.last_backstop_hit = { symbol: pos.symbol, direction: pos.direction, trigger: pos.backstop.trigger, at: now };
+  // Resolve the published feed card too, or it stays ACTIVE for good while the agent is flat.
+  if (pos.feed_id) {
+    try { await publishAgentClose(address, env, pos.feed_id, { reason: "CLOSED", pnlUsdc, exitPrice }); }
+    catch (e) { console.error(`[exec] ${address.slice(0, 10)} feed resolve on reconcile failed:`, e.message); }
   }
   state.current_position = null;
   await retireFilledOrder(address, state, env, pos.directive_id, "closed on Orderly"); // its one trade is over: the strategy doesn't take its place
-  state.last_trade_time = Date.now(); // respect cooldown before any re-entry
+  state.last_trade_time = now; // respect cooldown before any re-entry
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  console.log(`[exec] ${address.slice(0, 10)} ${pos.direction} ${pos.symbol} closed on Orderly (${reason}${read ? "" : ", fill unread"}) pnl=$${pnlUsdc.toFixed(4)}`);
+  if (told) return true;
+  if (read) {
+    const who = reason === LIQUIDATED ? "🔴 <b>Orderly liquidated" : reason === "SL" ? `🛡 <b>${pos.backstop.foreign ? "Your own position stop" : "Backstop stop"} closed` : "ℹ️ <b>Closed on Orderly, not by the agent:";
+    await notifyTelegram(address, env, `${who} ${pos.direction} ${tk}</b> at $${parseFloat(exitPrice.toPrecision(8))}\nP&L ${pnlUsdc >= 0 ? "+" : "−"}$${Math.abs(pnlUsdc).toFixed(2)}. It counts in the day's limits and is on the record.`);
+  }
+  await fireCallback(address, config, env, "CLOSE", {
+    symbol: pos.symbol, direction: pos.direction, qty, price: exitPrice, leverage: pos.leverage, reason, pnl: pnlUsdc, pnlPercent: pnlPct, paper: false,
+  });
+  return true;
 }
 
 // Finish an exit an earlier tick started and couldn't confirm. Still open after ten minutes of trying = said again.
@@ -1686,12 +1782,15 @@ async function monitorPosition(address, state, config, env, cache) {
         console.log(`[exec] ${address.slice(0, 10)} exchange flat but position <2m old — deferring reconcile (fill may be propagating)`);
         return;
       }
-      if (Number.isFinite(liveQty) && liveQty < 1e-9) {
-        await clearGone(address, state, env, cache, keyData);
-        return;
+      // Flat, or turned round by hand (a bigger order the other way closes ours first). One already read as gone is settled
+      // before anything else in this market is managed.
+      const flipped = liveQty > 1e-9 && ((parseFloat(posRes.data?.position_qty) || 0) > 0) !== (pos.direction === "LONG");
+      if (liveQty < 1e-9 || flipped || pos.gone) {
+        if (await clearGone(address, state, config, env, cache, keyData, { open: liveQty > 1e-9 && !flipped })) return;
       }
       liveKey = keyData;
     } catch (e) {
+      if (pos.gone) { console.error(`[exec] ${address.slice(0, 10)} ${pos.symbol} close not settled yet:`, e.message); return; }
       console.error(`[exec] ${address.slice(0, 10)} position reconcile failed, managing on cached data:`, e.message);
       if (pos.close_progress?.reason && state.current_position) { await finishClose(address, state, config, env, cache); return; }
     }
@@ -1772,7 +1871,7 @@ async function monitorPosition(address, state, config, env, cache) {
     if (holdMs >= config.maxHoldHours * 60 * 60 * 1000) {
       await closePosition(address, state, config, env, "TIMEOUT", cache, currentPrice); return;
     }
-    const so = nextSafetyOrder(pos, currentPrice, config.capitalPerTrade, pos.dca);
+    const so = nextSafetyOrder(pos, currentPrice, pos.cut?.capital ?? config.capitalPerTrade, pos.dca);
     if (so.shouldAdd) { await addSafetyOrder(address, state, config, env, so, currentPrice); return; }
     pos.next_safety_price = so.trigger ?? pos.next_safety_price;
     // Final stop — only after the whole ladder is spent (averaging is done).
@@ -1843,8 +1942,16 @@ const ledgerRequest = (env) => async (method, path, body) => {
 // parent_id/exit_seq + strategy + source_leader. Shared by closePosition + partialClose, so the write path can't drift.
 // Whatever the database says, the trade isn't lost: tradeLog.mjs. A row saved WITHOUT its order IDs is unauditable, so it
 // logs an error, not a warning. Queued rows are kept by the caller's own state write.
+// The record is asked for this close first (2026-12-26): two ticks finishing one close, or a state write lost after it, used to
+// book it twice. Returns true when it was on the record already.
 async function logAgentTrade(address, state, env, auditable) {
   const row = { wallet_address: address, ...auditable };
+  const there = await alreadySaved(row, ledgerRequest(env));
+  if (there) return true;
+  if (there === null) { // it can't be asked: kept, and asked again before it is sent
+    state.unsaved_trades = queueUnsaved(state.unsaved_trades, row);
+    return false;
+  }
   const r = await saveTrade(row, ledgerRequest(env));
   if (!r.saved) {
     state.unsaved_trades = queueUnsaved(state.unsaved_trades, row);
@@ -1852,6 +1959,7 @@ async function logAgentTrade(address, state, env, auditable) {
   } else if (r.as !== "full") {
     console.error(`[exec] ${address.slice(0, 10)} auditable insert REJECTED (${r.why}): saved as ${r.as}, reason ${auditable.reason}`);
   }
+  return false;
 }
 
 // Send the rows that never landed again. Under the wallet's own lock, on a fresh read: never beside a tick that is still
@@ -1983,6 +2091,7 @@ async function partialClose(address, state, config, env, action, cache) {
         slice = r.qty; // what Orderly executed: the rest stays on the runner and leaves with it
         afterRemain = trimQty(remaining - slice);
         sliceOrderId = r.orderId ?? null;
+        if (sliceOrderId != null) pos.exit_orders = [...(pos.exit_orders || []), sliceOrderId];
         const sliceFill = fillOf(r, price);
         slicePrice = sliceFill.price;
         state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "partial", mark: price, fill: sliceFill, orderId: sliceOrderId }));
@@ -2080,6 +2189,7 @@ async function closeOnExchange(address, state, keyData, reason, decisionPrice) {
     p.value += r.qty * (r.price > 0 ? r.price : p.mark);
     if (!(r.price > 0)) p.priced = false;
     p.orderId = r.orderId;
+    if (r.orderId != null) pos.exit_orders = [...(pos.exit_orders || []), r.orderId]; // ours: never read back as someone else's close
     left = pos.remaining_qty = trimQty(left - r.qty);
   };
   const idOf = () => clientOrderId("close", address, pos.symbol, pos.opened_at, p.n);
@@ -2143,7 +2253,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
       closeKey = keyData;
       const r = await closeOnExchange(address, state, keyData, reason, decisionPrice);
       reason = pos.close_progress.reason;
-      if (r.gone) { await clearGone(address, state, env, cache, keyData); return; } // someone else closed it: nothing of ours to book
+      if (r.gone) { await clearGone(address, state, config, env, cache, keyData, { wait: reason !== "KILLED" }); return; } // someone else closed it
       if (r.done) {
         closeConfirmed = true;
         closeQty = r.qty;
@@ -2191,6 +2301,20 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   const entryForPnl = pos.avg_entry ?? pos.entry_price;
   const { pnlPct, pnlUsdc } = computePnl(pos.direction, entryForPnl, exitPrice, closeQty);
 
+  // Part of it was closed by hand before this: that part counts too, from Orderly's own fill (outsideClose.mjs).
+  if (closeKey && pos.remaining_qty > dustOf(pos)) {
+    const part = pos.remaining_qty, read = await readOutsideClose(state, closeKey, part, CLOSE_TRIES);
+    let pnl;
+    if (read) {
+      const m = computePnl(pos.direction, entryForPnl, read.price, part);
+      pnl = m.pnlUsdc;
+      await logOutsideClose(address, state, env, { qty: part, read, pnlUsdc: pnl, pnlPct: m.pnlPct, reason: read.liquidated ? LIQUIDATED : OUTSIDE, part: true });
+      pos.outside_rows = (pos.outside_rows || 0) + 1;
+    } else pnl = (await countUnread(address, state, env, part, [exitPrice])).loss;
+    state.daily_pnl = (state.daily_pnl || 0) + pnl;
+    pos.partial_pnl = (Number(pos.partial_pnl) || 0) + pnl;
+  }
+
   // Update daily P&L
   state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
   // The circuit breakers' counters (agentGuardrails.mjs): day R, losing streak, pause. Counted on the WHOLE position
@@ -2223,11 +2347,11 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // exchange (anyone can verify the order existed + its fill). Optional columns.
   // If this position scaled out (tp_hits), tag the final row with the same
   // parent_id so the slices + runner read as one position in the ledger.
-  const laddered = (pos.tp_hits || []).length > 0;
+  const slices = (pos.tp_hits || []).length + (pos.outside_rows || 0), laddered = slices > 0;
   const auditable = {
     ...trade, entry_order_id: pos.order_id ?? null, close_order_id: closeOrderId,
     ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
-    ...(laddered ? { parent_id: `agent_${address.slice(2, 8)}_${pos.opened_at}`, exit_seq: pos.tp_hits.length + 1 } : {}),
+    ...(laddered ? { parent_id: `agent_${address.slice(2, 8)}_${pos.opened_at}`, exit_seq: slices + 1 } : {}),
   };
 
   if (paper) {

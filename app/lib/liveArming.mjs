@@ -160,7 +160,7 @@ export function liveRiskSummary(config) {
   const c = config || {};
   const lines = [];
   lines.push({ key: "loss", label: "Most it can lose in a day", value: usd(c.maxDailyLossUsdc),
-    note: "Once the day’s closed losses reach this, it opens no new trades until its 24-hour window resets. A trade already open still runs to its own stop." });
+    note: "Once the day’s closed losses reach this, it opens no new trades until its 24-hour window resets. A trade that could lose more than what is left at its stop is made smaller, or skipped. One already open still runs to its own stop." });
   const t = c.maxTradesPerDay;
   lines.push({ key: "trades", label: "Trades a day", value: `Up to ${t}`, note: `${t === 1 ? "One new trade" : `${t} new trades`} at most in each 24-hour window.` });
   const notional = Number(c.capitalPerTrade) * Number(c.leverage);

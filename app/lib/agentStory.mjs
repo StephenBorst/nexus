@@ -24,6 +24,7 @@ export const EXIT_WORDS = Object.freeze({
   SL: "its stop", TP: "its target", TP_PARTIAL: "a partial target", TIMEOUT: "its time limit", TRAIL: "its trailing stop",
   BE: "its break-even stop", KILLED: "the kill switch", WEBHOOK_CLOSE: "a webhook close",
   NO_STOP: "no stop could be set on Orderly, so the agent closed it",
+  OUTSIDE: "a close made on Orderly, not by the agent", LIQUIDATED: "a liquidation on Orderly",
 });
 
 // The agent's "day" (exec `shouldResetDaily`): a ROLLING 24h from its own last reset, not midnight. The caps and the day's
@@ -95,6 +96,8 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
       text: `Holding a ${pos.paper ? "paper " : ""}${side(pos.direction)} on ${bare(pos.symbol)}${opened > 0 ? ` since ${agoText(now - opened)}` : ""}, entered at ${px(pos.entry_price)}${Number.isFinite(move) ? ` (${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(2)}% so far)` : ""}.`,
       tone: Number.isFinite(move) ? (move >= 0 ? "pos" : "neg") : undefined,
     });
+    if (pos.cut?.line) lines.push({ k: "size", text: String(pos.cut.line) }); // made smaller to fit the day's loss limit (exec dailyBudget.mjs)
+    if (pos.gone) lines.push({ k: "closing", text: "Orderly shows it closed. The agent is reading at what price, and opens nothing until it has counted it.", tone: "watch" });
     // Where it closes (app/lib/agentExitMap.mjs: exec's own thresholds, in prices, R and UTC clock time). Ink.
     const map = agentExitMap({ position: pos, config, now });
     if (map?.summary) lines.push({ k: "exits", text: map.summary });
