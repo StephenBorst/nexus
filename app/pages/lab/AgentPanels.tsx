@@ -148,7 +148,7 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
       {tr === 0 ? (
         <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 8, lineHeight: 1.6 }}>
           {paper
-            ? <>No paper trades yet. Switch to PAPER and activate. Simulated fills against live prices.</>
+            ? <>No paper trades yet. Switch to Paper and activate. Simulated fills against live prices.</>
             : <>No live record yet. Stats start at the first trade. <strong style={{ color: "#a1a1aa" }}>Start small.</strong></>}
         </div>
       ) : (
@@ -245,7 +245,7 @@ export function PaperRecordCard({ address, refreshKey, lifetimeTrades, trades, s
       <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.6, marginTop: 8 }}>{g.line}</div>
       {g.offerAssisted && (
         <button onClick={onAssisted} style={{ marginTop: 12, background: "transparent", border: "1px solid #ededf0", borderRadius: 4, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "8px 16px", cursor: "pointer" }}>
-          Switch to ASSISTED
+          Switch to Assisted
         </button>
       )}
       {share && <div style={{ marginTop: 12 }}><PaperRecordShareButton card={share} /></div>}

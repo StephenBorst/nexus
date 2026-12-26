@@ -44,3 +44,33 @@ export const SHORT_NAME_MAX = 24;
 
 /** A strategy's short name; one with none keeps the name it came with. */
 export const shortName = (axis, name = "") => (Object.hasOwn(SHORT, axis) ? SHORT[axis] : name || axis);
+
+const MODE_LABELS = Object.freeze({
+  PAPER: "Paper",
+  ASSISTED: "Assisted",
+  AUTONOMOUS: "Autonomous",
+});
+
+const SIGNAL_LABELS = Object.freeze({
+  CONFLUENCE: "Confluence",
+  FUNDING_ONLY: "Funding",
+  OI_ONLY: "OI divergence",
+  MOMENTUM: "Momentum",
+  MEAN_REVERSION: "Mean reversion",
+  BASIS_FADE: "Basis fade",
+  LEVEL_RECLAIM: "Level reclaim",
+  OI_DIV_4H: "OI divergence 4h",
+  REGISTERED_READ: "Registered read",
+  "regime-gated": "Regime filter",
+});
+
+/** Plain-English execution mode label (display only). */
+export const modeLabel = (mode) => (mode && Object.hasOwn(MODE_LABELS, mode) ? MODE_LABELS[mode] : "Paper");
+
+/** Plain-English signal mode / read label (display only). Formats registered read ids via shortName(). */
+export function signalModeLabel(signalMode, read = "") {
+  if (signalMode === "REGISTERED_READ" && read) return shortName(String(read));
+  if (signalMode && Object.hasOwn(SIGNAL_LABELS, signalMode)) return SIGNAL_LABELS[signalMode];
+  if (signalMode) return shortName(String(signalMode));
+  return "—";
+}

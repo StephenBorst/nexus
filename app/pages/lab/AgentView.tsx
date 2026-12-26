@@ -22,6 +22,7 @@ import { AgentBreakers } from "./AgentBreakers";
 import { AgentExitMap } from "./AgentExitMap";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
+import { shortName, modeLabel, signalModeLabel } from "@/lib/strategyNames.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 
 
@@ -87,7 +88,8 @@ function AgentPanel() {
   const [config, setConfigRaw] = useState<AgentConfig>(DEFAULT_CONFIG);
   // Every edit goes through keepFork: picking another strategy or another exit ends a fork (app/lib/forkExit.mjs).
   const setConfig = useCallback((next: React.SetStateAction<AgentConfig>) => setConfigRaw((prev) => keepFork(typeof next === "function" ? next(prev) : next) as AgentConfig), []);
-  const [featuresOpen, setFeaturesOpen] = useState(false); // disconnected view: the feature cards fold under live proof
+  const [featuresOpen, setFeaturesOpen] = useState(false); // disconnected view: the 4-stage blueprint folds under live proof
+  const [openStages, setOpenStages] = useState<Record<string, boolean>>({});
   // The config editor is a working copy: load the server config ONCE, then it's the
   // user's to edit. Without this, the 10s status poll re-set config on every tick and
   // silently reverted unsaved edits (worse on mobile, where editing is slower). Saving
@@ -792,22 +794,40 @@ function AgentPanel() {
     // Disconnected → don't dead-end on "connect wallet". Show the agent's real arsenal
     // as a preview (eyes on the prize) with a connect prompt that points at the top-right
     // connector — the app's established pattern (LabWelcome does the same). No wallet needed.
-    const feature = (label: string, desc: string, tag?: string) => (
-      <div style={{ ...agentCardStyle, marginBottom: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-          <span style={agentLabelStyle}>{label}</span>
-          {tag && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "1px 6px" }}>{tag}</span>}
-        </div>
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.55 }}>{desc}</div>
-      </div>
-    );
+    const stages = [
+      {
+        id: "setup",
+        label: "01 · FINDS THE SETUP",
+        chips: ["Funding", "OI", "Confluence", "Momentum", "Webhook"],
+        desc: "Basis fade with a CVD, smart-money or liq-flush confirm. Funding, OI and confluence. Momentum and mean-reversion. Or your own signal by webhook.",
+      },
+      {
+        id: "limits",
+        label: "02 · CHECKS HARD LIMITS",
+        chips: ["Daily loss cap", "Max hold", "One-tap KILL"],
+        desc: "Daily-loss cap. Max trades per day. Take-profit, stop-loss, max hold. One-tap KILL. Order-only keys can't withdraw.",
+      },
+      {
+        id: "exits",
+        label: "03 · RUNS & MANAGES EXITS",
+        chips: ["Paper → Assisted → Live", "Scale-out", "Trailing", "Breakeven"],
+        desc: "Paper: simulated fills, no key. Assisted: signals you place yourself. Live (Autonomous): trades inside your limits. Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice goes on the record.",
+      },
+      {
+        id: "proof",
+        label: "04 · PROVES THE EDGE",
+        tag: "♦ PRO",
+        chips: ["Walk-forward", "vs Random", "Hash-chained ledger"],
+        desc: "Replay a config on recorded history. Walk-forward across markets. Tested against random entries. Every live trade settles on Orderly with an order ID and is booked at the exchange’s fill, in a hash-chained ledger anyone can recompute. Ranked on Top Agents.",
+      },
+    ];
     return (
       <div>
         <div className="nx-obsidian" style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.fog, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 8 }}>Automate</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 26, fontWeight: 700, color: "#f4f4f5", lineHeight: 1.1, letterSpacing: "-0.01em" }}>Autonomous Trading Agent</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.6, maxWidth: 560, margin: "12px auto 0" }}>
-            Runs <strong style={{ color: "#d4d4d8" }}>your</strong> strategy 24/7 inside hard limits. Live trades booked from the exchange’s fills, paper fills checked against the public tape. Order-only keys. It can <strong style={{ color: "#d4d4d8" }}>never withdraw</strong>. Kill it anytime. Start in PAPER.
+            Runs <strong style={{ color: "#d4d4d8" }}>your</strong> strategy 24/7 inside hard limits. Live trades booked from the exchange’s fills, paper fills checked against the public tape. Order-only keys. It can <strong style={{ color: "#d4d4d8" }}>never withdraw</strong>. Kill it anytime. Start on paper.
           </div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 16, fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", border: "1px solid #33333a", background: "#181b20", borderRadius: 4, padding: "9px 16px", letterSpacing: "0.04em" }}>
             <span className="nx-pulse" style={{ width: 6, height: 6, borderRadius: "50%", background: "#ededf0", boxShadow: "0 0 8px #ededf0" }} />
@@ -817,17 +837,44 @@ function AgentPanel() {
         {/* Live proof first (2026-11-21): our reads' own paper agents, trade counts, live-entry state. */}
         <AgentShowcase />
         <button type="button" onClick={() => setFeaturesOpen((v) => !v)} aria-expanded={featuresOpen}
-          style={{ display: "block", margin: "10px 0 0", background: "none", border: "none", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>
+          style={{ display: "block", margin: "10px 0 0", background: "none", border: "none", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog }}>
           {featuresOpen ? "Hide what it does ↑" : "What it does: modes, guardrails, exits ↓"}
         </button>
-        {featuresOpen && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 8, marginTop: 4 }}>
-          {feature("EXECUTION MODES", "PAPER: simulated fills, no key. ASSISTED: signals you place yourself. AUTONOMOUS: trades inside your limits.")}
-          {feature("SIGNAL STRATEGIES", "Basis fade with a CVD, smart-money or liq-flush confirm. Funding, OI and confluence. Momentum and mean-reversion. Or your own signal by webhook.", "6 modes")}
-          {feature("HARD GUARDRAILS", "Daily-loss cap. Max trades per day. Take-profit, stop-loss, max hold. One-tap KILL. Order-only keys can't withdraw.")}
-          {feature("ADVANCED EXITS", "Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice goes on the record.")}
-          {feature("BACKTEST + VALIDATE", "Replay a config on recorded history. Walk-forward across markets. Tested against random entries.", "◆ PRO")}
-          {feature("PUBLIC RECORD", "Every live trade settles on Orderly with an order ID and is booked at the exchange’s fill, in a hash-chained ledger anyone can recompute. Ranked on TOP AGENTS.")}
-        </div>}
+        {featuresOpen && (
+          <section aria-label="How the agent thinks" style={{ marginTop: 6, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "4px 12px", flexWrap: "wrap", padding: "0 2px", marginBottom: 8 }}>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, letterSpacing: "0.16em", color: C.text.fog, textTransform: "uppercase" }}>HOW THE AGENT THINKS</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>1. Setup → 2. Limits → 3. Exits → 4. Proof</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10, minWidth: 0 }}>
+              {stages.map((st) => {
+                const open = !!openStages[st.id];
+                return (
+                  <div key={st.id} className="nx-obsidian" style={{ ...MERC_CARD, marginBottom: 0, padding: isMobile ? "14px 14px 12px" : "16px 18px 14px", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, flexWrap: "wrap", minWidth: 0 }}>
+                        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.bright }}>{st.label}</span>
+                        {st.tag && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.08em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap" }}>{st.tag}</span>}
+                      </span>
+                      <button type="button" aria-expanded={open} onClick={() => setOpenStages((prev) => ({ ...prev, [st.id]: !prev[st.id] }))}
+                        style={{ background: "none", border: "none", padding: "4px 0", minHeight: 28, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.fog, whiteSpace: "nowrap" }}>
+                        {open ? "Hide ▴" : "Details ▾"}
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, minWidth: 0 }}>
+                      {st.chips.map((chip) => (
+                        <span key={chip} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, lineHeight: 1.2, color: C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 999, padding: "4px 9px", whiteSpace: "nowrap" }}>{chip}</span>
+                      ))}
+                    </div>
+                    {open && (
+                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.55, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>{st.desc}</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
     );
   }
@@ -856,7 +903,7 @@ function AgentPanel() {
     setTimeout(() => setSuccess(null), 5000);
   };
   const nSymbols = (config.symbols || []).length;
-  const universeSummary = `${config.mode ?? "PAPER"} · ${config.signalMode === "REGISTERED_READ" && config.read ? config.read : (config.signalMode ?? "—")} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
+  const universeSummary = `${modeLabel(config.mode)} · ${signalModeLabel(config.signalMode, config.read)} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
   const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
@@ -978,7 +1025,7 @@ function AgentPanel() {
           <section aria-label="What your agent is doing" style={{ ...agentCardStyle, marginBottom: 12, borderColor: isActive ? "#33333a" : "#232327" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 6 }}>
               <span style={{ ...agentLabelStyle, marginBottom: 0 }}>WHAT YOUR AGENT IS DOING</span>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: isActive ? "#ededf0" : "#71717a", letterSpacing: "0.1em" }}>{story.status}{isActive ? ` · ${config.mode}` : ""}</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: isActive ? "#ededf0" : "#71717a", letterSpacing: "0.1em" }}>{story.status}{isActive ? ` · ${modeLabel(config.mode)}` : ""}</span>
             </div>
             {story.lines.map((l) => (
               <div key={l.k} style={{ display: "flex", gap: 10, padding: "6px 0", borderTop: l.k === "status" ? "none" : "1px solid #1a1a1e", alignItems: "baseline" }}>
@@ -1029,7 +1076,7 @@ function AgentPanel() {
             <div style={agentLabelStyle}>▶ TRADE THIS THESIS <span style={{ color: C.text.fog }}>· one shot, managed by the agent</span></div>
             <div style={{ marginTop: 10 }}>
               <Coachmark storageKey="nexus_coach_arm_v1" badge="STEP 2 / 2" title="Arm in PAPER first">
-                The agent takes <strong style={{ color: "#d4d4d8" }}>this exact trade</strong>. Your direction, stops and targets. It manages the exit: scale-out, trailing, breakeven, timeout. Start in <strong style={{ color: "#d4d4d8" }}>PAPER</strong>. Go live when you trust it. Every close goes on the record.
+                The agent takes <strong style={{ color: "#d4d4d8" }}>this exact trade</strong>. Your direction, stops and targets. It manages the exit: scale-out, trailing, breakeven, timeout. Start on <strong style={{ color: "#d4d4d8" }}>paper</strong>. Go live when you trust it. Every close goes on the record.
               </Coachmark>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
@@ -1197,9 +1244,9 @@ function AgentPanel() {
           <div className="nx-obsidian" style={{ ...MERC_CARD, display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", rowGap: 12, borderLeft: `2px solid ${C.accent}` }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.fog, marginRight: 2 }}>Your setup</span>
             {([
-              ["MODE", String(config.mode ?? "PAPER")],
+              ["MODE", modeLabel(config.mode)],
               ["STYLE", deriveStyle(config)],
-              ["STRATEGY", String(config.signalMode ?? "—")],
+              ["STRATEGY", signalModeLabel(config.signalMode, config.read)],
               ["SYMBOLS", (config.symbols || []).length ? (config.symbols || []).join(" · ") : "none yet"],
               ["$/TRADE", config.capitalPerTrade ? `$${config.capitalPerTrade}` : "—"],
               ["LEVERAGE", config.leverage ? `${config.leverage}×` : "—"],
@@ -1319,7 +1366,7 @@ function AgentPanel() {
               })()}
               trades={agentState?.paper_trades ?? []}
               stop={config}
-              onAssisted={() => { setConfig({ ...config, mode: "ASSISTED" }); setSuccess("Mode → ASSISTED: the agent signals, you place each order. Review, then Update below."); setTimeout(() => setSuccess(null), 5000); }}
+              onAssisted={() => { setConfig({ ...config, mode: "ASSISTED" }); setSuccess("Mode → Assisted: the agent signals, you place each order. Review, then Update below."); setTimeout(() => setSuccess(null), 5000); }}
             />
           )}
 
@@ -1335,8 +1382,8 @@ function AgentPanel() {
             <ol style={{ margin: "8px 0 0", paddingLeft: 18, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.7 }}>
               <li>Live modes trade with your Nexus trading key: set it up in Settings, or when you go live. It places and closes orders only. It <strong style={{ color: "#d4d4d8" }}>cannot withdraw funds</strong>. Paper needs no key.</li>
               <li>Pick your symbols, risk params, and mode below.</li>
-              <li><strong style={{ color: "#d4d4d8" }}>ASSISTED</strong> = the agent surfaces signals for you to place yourself. <strong style={{ color: "#d4d4d8" }}>AUTONOMOUS</strong> = it trades within your risk limits.</li>
-              <li>Activate. DEACTIVATE or KILL anytime. The record stays public either way.</li>
+              <li><strong style={{ color: "#d4d4d8" }}>Assisted</strong> = the agent surfaces signals for you to place yourself. <strong style={{ color: "#d4d4d8" }}>Autonomous</strong> = it trades within your risk limits.</li>
+              <li>Activate. Deactivate or KILL anytime. The record stays public either way.</li>
             </ol>
           </div>
           </AgentAccordion>
@@ -1369,14 +1416,14 @@ function AgentPanel() {
             {config.mode === "AUTONOMOUS" && (
               <div style={{ marginTop: 8, padding: 8, background: "#2a1a00", border: "1px solid #fbbf2430", borderRadius: 3 }}>
                 <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
-                  ⚠ AUTONOMOUS MODE — Agent will execute trades using your Orderly trading key. Your wallet keys are never stored. The trading key can place orders but CANNOT withdraw funds. You can deactivate at any time.
+                  ⚠ Autonomous mode — Agent will execute trades using your Orderly trading key. Your wallet keys are never stored. The trading key can place orders but cannot withdraw funds. You can deactivate at any time.
                 </span>
               </div>
             )}
             {config.mode === "PAPER" && (
               <div style={{ marginTop: 8, padding: 8, background: "#181b20", border: "1px solid #d4d4d830", borderRadius: 3 }}>
                 <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
-                  PAPER MODE. The agent runs its full strategy against live prices and places <strong>zero real orders</strong>. No key. Results go to a separate paper record below.
+                  Paper mode. The agent runs its full strategy against live prices and places <strong>zero real orders</strong>. No key. Results go to a separate paper record below.
                 </span>
               </div>
             )}
@@ -1387,29 +1434,29 @@ function AgentPanel() {
             {/* LEVEL_RECLAIM has no mode button: only its hidden setup link loads it (paper wallet, 2026-11-05). */}
             {config.signalMode === "LEVEL_RECLAIM" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                level_reclaim · paper · as registered
+                {shortName("level_reclaim")} · paper · as registered
               </div>
             )}
             {/* REGISTERED_READ has no mode button: the Proof tab’s “Paper →” loads it, any registered read on paper (2026-11-22). */}
             {config.signalMode === "REGISTERED_READ" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                {config.read || "registered read"} · paper · as registered
+                {config.read ? shortName(config.read) : "Registered read"} · paper · as registered
               </div>
             )}
             {/* OI_DIV_4H has no mode button either: only its hidden setup link loads it (paper wallet, 2026-11-13). */}
             {config.signalMode === "OI_DIV_4H" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                oi_div_reversal_4h · paper · as registered
+                {shortName("oi_div_reversal_4h")} · paper · as registered
               </div>
             )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
               {([
-                { v: "CONFLUENCE", label: "Confluence", hint: "Funding AND OI must agree. Strictest filter. Fewest entries." },
+                { v: "CONFLUENCE", label: "Confluence", hint: "Funding and OI must agree. Strictest filter. Fewest entries." },
                 { v: "FUNDING_ONLY", label: "Funding", hint: "Fade funding extremes only" },
                 { v: "OI_ONLY", label: "OI divergence", hint: "Open-interest divergence only" },
-                { v: "MOMENTUM", label: "Momentum", hint: "Trade WITH the move (trend-follow)" },
+                { v: "MOMENTUM", label: "Momentum", hint: "Trade with the move (trend-follow)" },
                 { v: "MEAN_REVERSION", label: "Mean reversion", hint: "Fade the move (buy dip / sell rip)" },
-                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. EXPERIMENTAL. Paper only." },
+                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. Experimental. Paper only." },
               ] as const).map(({ v, label, hint }) => {
                 const sel = (config.signalMode ?? "FUNDING_ONLY") === v;
                 const locked = isProStrategy(v) && !isPro;
@@ -1430,14 +1477,14 @@ function AgentPanel() {
             <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 8, color: "#71717a" }}>
               {({
                 CONFLUENCE: "Strictest filter. Acts only when the crowd is offside two ways at once: paying to hold one side (funding) and piling into it (open interest). Fewest trades.",
-                FUNDING_ONLY: "Acts when traders pay an extreme rate to hold one side. The agent fades the crowded book. More trades than CONFLUENCE.",
+                FUNDING_ONLY: "Acts when traders pay an extreme rate to hold one side. The agent fades the crowded book. More trades than Confluence.",
                 OI_ONLY: "Acts on open interest alone. A fast pile-in of new positions. Funding ignored.",
-                MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. PAPER it first.",
-                MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. PAPER it first.",
-                LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
-                OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are untested. EXPERIMENTAL. PAPER only.",
+                MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. Test on paper first.",
+                MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. Test on paper first.",
+                LEVEL_RECLAIM: `The registered ${shortName("level_reclaim")} read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper only. Pick another mode above to leave it.`,
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). Paper only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
+                OI_DIV_4H: `The registered ${shortName("oi_div_reversal_4h")} read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper only. Pick another mode above to leave it.`,
+                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Paper only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
             </div>
           </div>
@@ -1452,8 +1499,8 @@ function AgentPanel() {
                 {([
                   { v: undefined, label: "Off", hint: "Plain basis fade. Trade every extreme." },
                   { v: "CVD" as const, label: "CVD", hint: "Only when aggressor flow in the same hour diverges the same way (price up on net selling → short; down on net buying → long). Measured as Basis extreme × CVD divergence." },
-                  { v: "SMART" as const, label: "Smart money", hint: "Only when the tracked smart-money wallets lean the same side in the same hour. Measured as Basis extreme × smart money agrees. Pending the Oct-15 re-validation." },
-                  { v: "LIQ" as const, label: "Liq flush", hint: "Only when a same-hour liquidation cascade reverts to the same side (longs flushed → long, shorts squeezed → short). Measured as Basis extreme × liq-flush timing. Pending the Oct-15 re-validation." },
+                  { v: "SMART" as const, label: "Smart money", hint: "Only when the tracked smart-money wallets lean the same side in the same hour. Measured as Basis extreme × smart money agrees. Unvalidated — test on paper first." },
+                  { v: "LIQ" as const, label: "Liq flush", hint: "Only when a same-hour liquidation cascade reverts to the same side (longs flushed → long, shorts squeezed → short). Measured as Basis extreme × liq-flush timing. Unvalidated — test on paper first." },
                 ]).map((o) => {
                   const on = (config.basisConfirm ?? undefined) === o.v;
                   return (
@@ -1469,9 +1516,9 @@ function AgentPanel() {
                 {config.basisConfirm === "CVD"
                   ? "Takes the basis fade only when same-hour CVD divergence agrees. Rarer entries. When it sits out, the status says why."
                   : config.basisConfirm === "SMART"
-                    ? "Takes the basis fade only when the same-hour smart-money lean agrees. Rarer entries. When it sits out, the status says why. Pending the Oct-15 re-validation. PAPER it."
+                    ? "Takes the basis fade only when the same-hour smart-money lean agrees. Rarer entries. When it sits out, the status says why. Unvalidated — test on paper first."
                     : config.basisConfirm === "LIQ"
-                    ? "Takes the basis fade only when a same-hour liquidation cascade reverts the same way. Rarer entries. When it sits out, the status says why. Pending the Oct-15 re-validation. PAPER it."
+                    ? "Takes the basis fade only when a same-hour liquidation cascade reverts the same way. Rarer entries. When it sits out, the status says why. Unvalidated — test on paper first."
                     : "Off. The plain basis fade. Pick a confirm to trade only the stacked reads the scoreboard measures."}
               </div>
             </div>
@@ -1500,14 +1547,14 @@ function AgentPanel() {
               agents. Only the LABEL moved to "tape". */}
           <AgentToggleCard
             label="MARKET TAPE FILTER"
-            description={<>Skip new entries that fight a strong tape. RISK-ON gates shorts. RISK-OFF gates longs. Never flips direction or touches open positions. Test in PAPER first.</>}
+            description={<>Skip new entries that fight a strong tape. RISK-ON gates shorts. RISK-OFF gates longs. Never flips direction or touches open positions. Test on paper first.</>}
             on={!!config.respectRegime}
             onToggle={() => setConfig({ ...config, respectRegime: !config.respectRegime })}
           />
 
           <AgentToggleCard
             label="SMART-MONEY FILTER"
-            description={<>Skip a new entry that fights a 3+ consensus of top on-chain traders on that symbol. A guardrail, not a signal. Smart money is often early and often wrong. Test in PAPER first.</>}
+            description={<>Skip a new entry that fights a 3+ consensus of top on-chain traders on that symbol. A guardrail, not a signal. Smart money is often early and often wrong. Test on paper first.</>}
             on={!!config.respectSmartMoney}
             onToggle={() => setConfig({ ...config, respectSmartMoney: !config.respectSmartMoney })}
           />
@@ -1567,7 +1614,7 @@ function AgentPanel() {
 
           <AgentToggleCard
             label="VOLATILITY-SCALED STOPS"
-            description={<>Sizes TP/SL to each symbol&apos;s recent ATR instead of a flat %. A high-vol coin isn&apos;t noise-stopped. A calm one isn&apos;t over-given. Keeps your R:R. Test in PAPER first.</>}
+            description={<>Sizes TP/SL to each symbol&apos;s recent ATR instead of a flat %. A high-vol coin isn&apos;t noise-stopped. A calm one isn&apos;t over-given. Keeps your R:R. Test on paper first.</>}
             on={!!config.volScaledStops}
             onToggle={() => setConfig({ ...config, volScaledStops: !config.volScaledStops })}
           />
@@ -1889,7 +1936,7 @@ function AgentPanel() {
             ) : !webhookEnabled ? (
               <div style={{ marginTop: 10 }}>
                 <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.5, marginBottom: 10 }}>
-                  Generate a private webhook URL. Point a TradingView alert (or any system) at it and your agent trades the signal in its current mode — {config.mode === "PAPER" ? "simulated in PAPER" : config.mode === "ASSISTED" ? "queued for review in ASSISTED" : "executed live in AUTONOMOUS"}.
+                  Generate a private webhook URL. Point a TradingView alert (or any system) at it and your agent trades the signal in its current mode — {config.mode === "PAPER" ? "simulated on paper" : config.mode === "ASSISTED" ? "queued for review in Assisted" : "executed live in Autonomous"}.
                 </div>
                 <button onClick={() => manageWebhook("enable")} disabled={saving} style={{ ...btnPrimary, opacity: saving ? 0.5 : 1 }}>
                   ENABLE WEBHOOK
@@ -2149,7 +2196,7 @@ function AgentPanel() {
                 </div>
               ))}
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 8 }}>
-                ASSISTED mode generates these for manual review — the agent does not execute them. Place the trade yourself if you agree, then mark Reviewed.
+                Assisted mode generates these for manual review — the agent does not execute them. Place the trade yourself if you agree, then mark Reviewed.
               </div>
             </div>
           )}
@@ -2420,7 +2467,7 @@ function AgentPanel() {
             {histTrades.length === 0 ? (
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 20, textAlign: "center" }}>
                 {isPaperHist
-                  ? "No paper trades yet. Activate in PAPER mode to start simulating."
+                  ? "No paper trades yet. Activate on paper to start simulating."
                   : "No trades recorded yet. Agent will log trades here once active."}
               </div>
             ) : (
