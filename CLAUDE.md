@@ -648,7 +648,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   evaluates nothing** (no "all" default).
 - **Exits** (`evaluateExit`, exec `logic.mjs`): SL → TIMEOUT → trail before TP; `takeProfits` ladder OVERRIDES
   `tpPercent` (`normTakeProfits`); DCA has its own monitor path. Exit vocabulary: `SL · TIMEOUT · TRAIL · BE · TP ·
-  TP_PARTIAL · KILLED · WEBHOOK_CLOSE · NO_STOP` (no "signal flip").
+  TP_PARTIAL · KILLED · WEBHOOK_CLOSE · NO_STOP · OUTSIDE · LIQUIDATED` (no "signal flip").
   **`DELISTED`** (borst 2026-12-22, `nexus-agent-exec/delisted.mjs`, tested on the deployed worker): a PAPER position in a
   market Orderly delisted closes at the last mark read, after 10 unbroken minutes of BOTH a strict 2xx `success:true` with no
   `data` on `/v1/public/futures/{symbol}` AND its absence from a whole `/v1/public/info` list. Any other answer (429, 5xx,
@@ -669,8 +669,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **Booked = executed.** Size and price are Orderly's; a market order's unfilled part is cancelled. Exits are sized to
     what is open, reduce-only, and a close in several orders is booked once.
   - A stop the owner set holds Orderly's one slot per market + side: recorded `foreign`, never cancelled. A failed cancel queues in
-    `state.backstop_cleanup` and blocks the next live entry there; KILL sweeps the queue before deleting the key. Exchange flat + our stop
-    fired = Telegram, not booked to `agent_trades`.
+    `state.backstop_cleanup` and blocks the next live entry there; KILL sweeps the queue before deleting the key.
   - **The stop is looked for again every 3 minutes** (borst 2026-12-24, `recheckStop`, `stopStillThere`): gone, or its leg switched off = put
     back or the position is closed (`NO_STOP`); an owner who moved it keeps it; it fired = one tick to read flat; an unread list is never
     "gone" (asked every tick, said once at 15 min). Stop placements keep 1.1 s apart: Orderly takes ONE `POST /v1/algo/order` a second.
@@ -1850,6 +1849,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `check_positions`, never ok. **One trade, once:** the id = wallet + market + side + dollars (or the caller's `clientOrderId`), a lease held 10 min, Orderly's lists searched
   first, and that question comes before margin / stop checks (a retry must never read "nothing was placed"). Leverage is set for the ONE market (without `symbol` Orderly
   changes every market on the account), over its max = lowered and said, refused = no trade. No stop = still placed, with "No stop set". A close is sized from the position.
+- **Every live loss counts, and no live trade risks more than the day has left** (borst 2026-12-26, Tier 1 PR B; tested on the deployed exec, `liveExecution.test.mjs` 1g + 1h). LIVE only: no
+  paper record's size or count changed. (1) **A close the agent didn't make** (Orderly's stop, its owner by hand, a liquidation; `nexus-agent-exec/outsideClose.mjs`) is read from Orderly's `/v1/trades`, then
+  `/v1/position_history`, and booked like any other: daily P&L, losing streak, `agent_trades` (reason `SL` when a resting stop fired, `OUTSIDE`, `LIQUIDATED`), callback. Part closed by hand = its own row.
+  Until it can be read the record stays (`position.gone`) and nothing opens; after 10 min the loss counts at the worst price known, never a gain, never on the public record. (2) **Before any live
+  order** (`dailyBudget.mjs`): loss at its own stop + 3 bps each way must fit in `maxDailyLossUsdc` + the day's P&L; too big = made smaller (`position.cut`, a DCA ladder whole), too small to
+  place = `last_skip` `daily_budget`, and a direct order ends. It bounds the loss at the STOP, not a gap past it; the day's P&L itself is price only, no fees. (3) **One close, one row:** `logAgentTrade` asks the
+  record for the closing order's id before it writes; `state.last_entry_cid` keeps an old entry note from being booked twice.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
   own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
   leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new

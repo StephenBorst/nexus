@@ -208,9 +208,12 @@ test("monitor: a live position with no confirmed stop gets one or is closed, bef
   const ensure = m.indexOf("if (!(await protectOrClose(address, state, config, env, cache, liveKey))) return;");
   assert.ok(ensure > m.indexOf("liveKey = keyData;") && ensure < m.indexOf("evaluateExit("), "after the reconcile, before exits");
   const flat = fnBody("clearGone");
-  assert.match(flat, /backstopHit\(await orderlyRequest\(keyData, "GET", `\/v1\/algo\/order\/\$\{pos\.backstop\.id\}`\)\)/);
+  assert.match(flat, /const reply = await orderlyRequest\(keyData, "GET", `\/v1\/algo\/order\/\$\{pos\.backstop\.id\}`\);\s*known = reply\?\.success === true; hit = backstopHit\(reply\);/);
   assert.match(flat, /await cancelBackstop\(address, state, pos, keyData\)/);
-  assert.doesNotMatch(flat, /logAgentTrade\(/, "a backstop close is never booked with a reconstructed fill");
+  // Booked since 2026-12-26, from Orderly's own fill only: an estimate reaches the limits, never the record.
+  assert.match(flat, /if \(read\) \{\s*exitPrice = read\.price;[\s\S]*?logOutsideClose\(/);
+  assert.doesNotMatch(flat, /logAgentTrade\(/);
+  assert.doesNotMatch(fnBody("countUnread"), /logOutsideClose\(|logAgentTrade\(/);
 });
 
 test("DELETE is sent form-encoded, like the SDK", () => {

@@ -46,15 +46,25 @@ export async function saveTrade(row, request) {
   return { saved: false, why };
 }
 
-/** Did this row land although its reply was lost? null = couldn't ask. One wallet closes one trade at a time, so this is it. */
+/**
+ * Is this close on the record already (a lost reply, two ticks finishing one close, a close read back from Orderly)? null = couldn't ask.
+ * Its closing order says it; its closing time only for a row stored without one (coreOf, or a table without that column).
+ */
 export async function alreadySaved(row, request) {
-  const q = ["wallet_address", "symbol", "closed_at"].map((k) => `${k}=eq.${encodeURIComponent(row[k])}`).join("&");
-  try {
-    const res = await request("GET", `${TABLE}?select=id&${q}&limit=1`);
-    if (!res.ok) return null;
-    const rows = JSON.parse(res.text);
-    return Array.isArray(rows) ? rows.length > 0 : null;
-  } catch { return null; }
+  const eq = (k) => `${k}=eq.${encodeURIComponent(row[k])}`;
+  const ask = async (...filters) => {
+    try {
+      const res = await request("GET", `${TABLE}?select=id&${[eq("wallet_address"), eq("symbol"), ...filters].join("&")}&limit=1`);
+      if (!res.ok) return res.status === 400 ? "refused" : null;
+      const rows = JSON.parse(res.text);
+      return Array.isArray(rows) ? rows.length > 0 : null;
+    } catch { return null; }
+  };
+  const sure = (r) => (r === "refused" ? null : r);
+  if (row.close_order_id == null) return sure(await ask(eq("closed_at")));
+  const byOrder = await ask(eq("close_order_id"));
+  if (byOrder === "refused") return sure(await ask(eq("closed_at")));
+  return byOrder === false ? sure(await ask(eq("closed_at"), "close_order_id=is.null")) : byOrder;
 }
 
 /** Queue a row nobody saved (oldest first). */

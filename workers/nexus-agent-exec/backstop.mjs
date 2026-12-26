@@ -21,8 +21,8 @@
 //     not a second copy of the exit logic.
 //   - A position TP/SL the owner set themselves takes the slot (Orderly keeps one per market + side).
 //     exec records it as `foreign`, never places a second one and never cancels it (restingBackstop).
-//   - A position closed by the backstop isn't booked to agent_trades (the ledger books only closes
-//     exec executes and reads the fill of). exec alerts the owner instead (backstopHit).
+// A position the backstop closed is booked like any other (2026-12-26): its fill is read from Orderly (outsideClose.mjs) and it
+// counts in the daily loss limit, the losing streak and the ledger, reason SL.
 // Pure; tests: backstop.test.mjs.
 
 export const BACKSTOP_MULT = 1.5;
