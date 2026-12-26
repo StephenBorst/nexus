@@ -4,6 +4,8 @@ import { L as C } from "@/config/theme";
 import type { TabId } from "./types";
 import { CountUp } from "./components";
 import { SimCreditsBadge } from "./SimCreditsBadge";
+// The floating launcher is hidden on /lab (launcherRules.mjs); the header carries the Ask pill instead.
+import { AskNexusButton } from "@/components/AskNexusButton";
 
 // ── The Lab's header: title, account read, and the tab bar ─────────────────────
 // One title row (what this page is + account status), the connected account's numbers, then
@@ -19,11 +21,6 @@ type SyncState = { connected: boolean; authOk: boolean; syncing: boolean; synced
 
 function openPalette() {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
-}
-
-// The copilot's launcher is hidden on /lab (launcherRules.mjs); this opens its panel instead.
-function openAssistant() {
-  window.dispatchEvent(new CustomEvent("nexus:assistant-open"));
 }
 
 // Where the Lab record lives right now, in words. A dot alone never said which state it was.
@@ -74,13 +71,10 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
         {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
         <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
-        <button type="button" onClick={openAssistant} aria-label="Ask Nexus" title="Ask Nexus"
-          style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: isMobile ? 36 : 28, padding: "0 12px", cursor: "pointer", whiteSpace: "nowrap" }}>
-          Ask ◆
-        </button>
+        <AskNexusButton />
         {!isMobile && (
           <button type="button" onClick={openPalette} aria-label="Open command palette" title="Command palette"
-            style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: 28, padding: "0 9px", cursor: "pointer" }}>
+            style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9999, height: 36, padding: "0 12px", cursor: "pointer" }}>
             ⌘K
           </button>
         )}

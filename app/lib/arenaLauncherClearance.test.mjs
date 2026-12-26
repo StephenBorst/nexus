@@ -20,18 +20,20 @@ const nexus = read("components/NexusAssistant.tsx");
 // The orb's desktop geometry, read from NexusAssistant rather than restated, so this fails if either side drifts.
 const orbRight = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ (\d+)px\)" \}\)/)?.[1]);
 const orbBottom = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ (\d+)px\)" \}\)/)?.[2]);
-const orbSize = Number(nexus.match(/width: (\d+), height: \d+, borderRadius: "50%",\n\s+background: "[^"]+", border: `1px solid \$\{GREEN\}`,\n\s+color: GREEN, fontFamily: "var\(--nx-font-ui\)", fontSize: 20/)?.[1]);
+const orbSize = Number(nexus.match(/const LAUNCHER_W = (\d+);/)?.[1]); // the floating Ask pill's width
+const orbHeight = Number(nexus.match(/const LAUNCHER_H = (\d+);/)?.[1]);
 
-test("the desktop orb geometry is readable from source (16px right, 16px bottom, 52px)", () => {
+test("the desktop orb geometry is readable from source (16px right, 16px bottom, 76px wide)", () => {
   assert.equal(orbRight, 16);
   assert.equal(orbBottom, 16);
-  assert.equal(orbSize, 52);
+  assert.equal(orbSize, 76);
+  assert.equal(orbHeight, 36);
 });
 
 test("Arena's desktop bottom padding clears the orb's height + bottom offset, and includes the safe-area inset", () => {
   assert.match(arena, /import \{ LAUNCHER_CLEAR_DESKTOP \} from "@\/lib\/pageShell\.mjs";/);
   assert.match(arena, /padding: isMobile \? "20px 14px 72px" : `32px 24px calc\(var\(--nx-safe-bottom, 0px\) \+ \$\{LAUNCHER_CLEAR_DESKTOP\}px\)`/);
-  assert.ok(LAUNCHER_CLEAR_DESKTOP >= orbBottom + orbSize + 8, "at least an 8px gap above the orb");
+  assert.ok(LAUNCHER_CLEAR_DESKTOP >= orbBottom + orbHeight + 8, "at least an 8px gap above the orb");
   assert.doesNotMatch(arena, /32px 24px 80px/, "the old fixed 80px is gone");
 });
 

@@ -47,6 +47,9 @@ function pickDefaultModel(provider: ProviderId, ids: string[]): string {
 const AGENT_API = "https://og.nexustradinglabs.com";
 const mono = "var(--nx-font-mono)";
 const GREEN = "#ededf0";
+// The floating Ask pill's box (.nx-ask-float in index.css), for the drag clamps.
+const LAUNCHER_W = 76;
+const LAUNCHER_H = 36;
 
 type DisplayMsg = ChatMsg & { tools?: string[]; usage?: string | null };
 
@@ -280,7 +283,7 @@ export default function NexusAssistant() {
       if (saved) {
         // Clamp a position saved on a wider screen back into the current
         // viewport — otherwise a desktop-dragged dot loads off-screen on mobile.
-        const w = 52, h = 52;
+        const w = LAUNCHER_W, h = LAUNCHER_H;
         return {
           x: Math.min(Math.max(0, saved.x), Math.max(0, window.innerWidth - w)),
           y: Math.min(Math.max(0, saved.y), Math.max(0, window.innerHeight - h)),
@@ -339,7 +342,7 @@ export default function NexusAssistant() {
     if (!d.moved && Math.hypot(dx, dy) < 4) return; // tap threshold. Below this it's a click
     d.moved = true;
     const el = launcherRef.current;
-    const w = el?.offsetWidth ?? 52, h = el?.offsetHeight ?? 52;
+    const w = el?.offsetWidth ?? LAUNCHER_W, h = el?.offsetHeight ?? LAUNCHER_H;
     const nx = Math.min(Math.max(0, d.ox + dx), window.innerWidth - w);
     const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h - (isMobile ? bannerH : 0));
     d.lx = nx; d.ly = ny;
@@ -360,7 +363,7 @@ export default function NexusAssistant() {
     const clamp = () => {
       setViewportFresh();
       const el = launcherRef.current;
-      const w = el?.offsetWidth ?? 52, h = el?.offsetHeight ?? 52;
+      const w = el?.offsetWidth ?? LAUNCHER_W, h = el?.offsetHeight ?? LAUNCHER_H;
       setAnchor((p) => {
         if (!p) return p;
         const nx = Math.min(Math.max(0, p.x), window.innerWidth - w);
@@ -663,8 +666,8 @@ export default function NexusAssistant() {
   }
 
   // ── Floating launcher ──
-  // placement (launcherRules.mjs): "orb" = the desktop floating circle (unchanged, draggable);
-  // "tab" = phone, a compact floating button inset from the edge (revised 2026-12-07: the slim edge tab read as a sliver at 540px); "hidden" = phone on Trade / an open Spot token.
+  // placement (launcherRules.mjs): "orb" = desktop, in the corner; "tab" = phone, inset from the edge; both are the Ask pill,
+  // draggable. "hidden" = the pages that carry their own Ask pill or must stay clear.
   if (!open) {
     if (placement === "hidden") return null;
     const asTab = placement === "tab";
@@ -681,7 +684,7 @@ export default function NexusAssistant() {
           // display only, so it drops back when the card closes.
           ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px)" }),
           ...(!anchor && !asTab && bannerReach ? { bottom: `max(calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px), ${bannerReach}px)` } : {}),
-          ...(anchor && !asTab && bannerReach ? { top: `max(0px, min(${anchor.y}px, calc(100dvh - ${bannerReach + 52}px)))` } : {}),
+          ...(anchor && !asTab && bannerReach ? { top: `max(0px, min(${anchor.y}px, calc(100dvh - ${bannerReach + LAUNCHER_H}px)))` } : {}),
           // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -696,7 +699,6 @@ export default function NexusAssistant() {
             only; phones get the single static edge tab. */}
         {showTeaser && !asTab && (
           <>
-            <style>{`@keyframes nexAiPulse{0%,100%{box-shadow:0 0 14px rgba(255,255,255,0.18)}50%{box-shadow:0 0 22px rgba(255,255,255,0.4)}}`}</style>
             <div role="button" tabIndex={0}
               onClick={openPanel} onKeyDown={pressKey(openPanel)}
               style={{
@@ -711,49 +713,19 @@ export default function NexusAssistant() {
             </div>
           </>
         )}
-        {asTab ? (
-          <button
-            onPointerDown={onLauncherDown}
-            onPointerMove={onLauncherMove}
-            onPointerUp={onLauncherUp}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
-            aria-label="Nexus. Ask anything (drag to move, tap to open)"
-            title="Nexus. Tap to open, hold & drag to move"
-            style={{
-              // A real button, not a tab (borst 2026-12-07): the 12px edge tab read as a sliver on the Lab
-              // at 540px, mostly off-screen and untappable. 44px round, inset 12px from the edge so it
-              // stays fully on screen even when the page overflows a little. Draggable like the desktop
-              // orb (borst 2026-12-07): he dragged it on his phone before the edge tab took the drag away.
-              width: 44, height: 44, padding: 0, borderRadius: "50%",
-              background: "#141416", border: `1px solid ${GREEN}`,
-              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 16, cursor: "grab",
-              flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              touchAction: "none", userSelect: "none",
-            }}
-          >
-            ◆
-          </button>
-        ) : (
-          <button
-            onPointerDown={onLauncherDown}
-            onPointerMove={onLauncherMove}
-            onPointerUp={onLauncherUp}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
-            aria-label="Nexus. Ask anything (drag to move, tap to open)"
-            title="Nexus. Tap to open, hold & drag to move"
-            style={{
-              width: 52, height: 52, borderRadius: "50%",
-              background: "#141416", border: `1px solid ${GREEN}`,
-              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 20, cursor: "grab",
-              boxShadow: "0 0 16px rgba(255,255,255,0.18)", flexShrink: 0,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              animation: seen ? undefined : "nexAiPulse 2s infinite",
-              touchAction: "none", userSelect: "none",
-            }}
-          >
-            ◆
-          </button>
-        )}
+        {/* One button for both placements: the same Ask pill as the Lab header and /markets (.nx-ask), floating and draggable. */}
+        <button
+          type="button"
+          className={`nx-ask nx-ask-float nx-hit${!asTab && !seen ? " nx-ask-new" : ""}`}
+          onPointerDown={onLauncherDown}
+          onPointerMove={onLauncherMove}
+          onPointerUp={onLauncherUp}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
+          aria-label="Ask Nexus (drag to move, tap to open)"
+          title="Ask Nexus. Tap to open, hold & drag to move"
+        >
+          Ask <span aria-hidden="true">◆</span>
+        </button>
       </div>
     );
   }

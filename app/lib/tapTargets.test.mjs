@@ -43,8 +43,10 @@ test("the phone launcher is a draggable floating button, hidden on Trade and an 
   assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: "calc\(var\(--nx-safe-right, 0px\) \+ 12px\)", bottom: `calc\(\$\{12 \+ bannerH\}px \+ var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\)\)` \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
   assert.match(f, /const bannerH = useBannerHeight\(\);/, "the launcher reads the live banner height");
   assert.match(f, /window\.innerHeight - h - \(isMobile \? bannerH : 0\)/, "a dragged or clamped anchor stays above the banner on phones");
-  assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");
-  assert.ok((f.match(/onPointerDown=\{onLauncherDown\}/g) || []).length === 2, "phone button and desktop orb both drag");
+  const css = src("../styles/index.css");
+  assert.match(css, /\.nx-ask \{[^}]*height: 36px;/, "the shared Ask pill");
+  assert.match(css, /html \.nx-ask-float::after \{ min-height: 44px; \}/, "a 44px tap area on a phone");
+  assert.equal((f.match(/onPointerDown=\{onLauncherDown\}/g) || []).length, 1, "one button for phone and desktop, and it drags");
   assert.doesNotMatch(f, /width: 12, height: 44/, "the 12px edge tab is gone");
   assert.doesNotMatch(f, /useHideOnScrollDown/);
   assert.doesNotMatch(f, /right: -14/);

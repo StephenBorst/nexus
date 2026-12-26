@@ -55,10 +55,11 @@ test("the Lab has no floating launcher on any screen; the header's Ask button op
   assert.match(na, /addEventListener\("nexus:assistant-open"/, "the copilot listens for the header's open event");
   assert.match(na, /addEventListener\("nexus:assistant-ask"/, "and still for every Ask Nexus about this button");
   const hdr = readFileSync(new URL("../pages/lab/LabHeader.tsx", import.meta.url), "utf8");
-  assert.match(hdr, /nexus:assistant-open/);
-  assert.match(hdr, /Ask ◆/);
-  const buttons = hdr.match(/<button[\s\S]*?>/g) || [];
-  assert.ok(buttons.length >= 4);
+  assert.match(hdr, /<AskNexusButton \/>/, "the header wears the one shared pill");
+  const pill = readFileSync(new URL("../components/AskNexusButton.tsx", import.meta.url), "utf8");
+  assert.match(pill, /nexus:assistant-open/);
+  assert.match(pill, /Ask <span aria-hidden="true">◆<\/span>/);
+  assert.match(na, /className=\{`nx-ask nx-ask-float/, "and so does the floating launcher");
 });
 
 test("/proof/studies hides the phone button; desktop keeps its orb; other Proof pages are unchanged (2026-12-15)", () => {
@@ -80,8 +81,7 @@ test("/markets has none on a phone or a tablet either: it sat on the price colum
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../pages/markets/Index.tsx", import.meta.url), "utf8");
   assert.match(page, /const \{ isMobile: phonePage \} = useScreen\(\)/);
-  assert.match(page, /\{phonePage && \(\s*<button[^>]*nx-markets-ask/, "the ◆ shows exactly where the button is off");
-  assert.match(page, /nexus:assistant-open/);
+  assert.match(page, /\{phonePage && \(\s*<AskNexusButton className="nx-markets-ask" \/>/, "the pill shows exactly where the floating one is off");
 });
 
 test("the Feed list has no floating launcher on a phone or a tablet: it sat on the call cards; the controls carry a ◆ (2026-12-25)", async () => {
@@ -93,7 +93,7 @@ test("the Feed list has no floating launcher on a phone or a tablet: it sat on t
   const { readFileSync } = await import("node:fs");
   const feed = readFileSync(new URL("../pages/feed/index.tsx", import.meta.url), "utf8");
   assert.match(feed, /launcherPlacement\(\{ pathname: "\/feed", isMobile, phonePage \}\) === "hidden"/, "the ◆ shows exactly where the button is off");
-  assert.match(feed, /nexus:assistant-open/);
+  assert.match(feed, /<AskNexusButton /);
 });
 
 test("/vaults has no floating launcher on a phone or a tablet: it covered the All-time return metric (2026-12-25)", () => {
