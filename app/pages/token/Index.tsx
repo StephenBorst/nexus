@@ -1752,7 +1752,7 @@ export default function TokenTerminal() {
 
         {/* route-confirmed preview badge (spot only) — a real quote (Jupiter / Fabric) */}
         {showSpot && swapState.kind === "quote" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10, fontFamily: UI, fontSize: 12.5, color: FOG }}>
+          <div className="nx-spot-route" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10, fontFamily: UI, fontSize: 12.5, color: FOG }}>
             <span>Route via {swapState.quoteRouter}</span>
             {swapState.impact != null && <span style={{ color: swapState.impact >= 3 ? NEG : MUT, fontVariantNumeric: "tabular-nums" }}>~{swapState.impact.toFixed(swapState.impact >= 1 ? 1 : 2)}% impact · ${Math.round(swapState.probeUsd).toLocaleString("en-US")}</span>}
           </div>
