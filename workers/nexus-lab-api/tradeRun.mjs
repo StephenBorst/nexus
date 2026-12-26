@@ -233,7 +233,8 @@ export async function earlierTrade(p, io, now) {
   if (!plain || !algos) return null;
   // A limit order can wait for days: the same one still resting is the same trade, however long ago it was sent.
   if (p.price && !p.clientOrderId) {
-    const twin = (r, price) => String(r?.client_order_id ?? "").startsWith("nx") && r.side === p.side && LIVE.has(up(r.status ?? r.algo_status)) && same(num(price), p.price) && same(num(r.quantity ?? r.order_quantity), p.qty);
+    // A row Orderly lists with no id at all can't be told apart from ours, so it counts: better asked twice than placed twice.
+    const twin = (r, price) => (!r?.client_order_id || String(r.client_order_id).startsWith("nx")) && r.side === p.side && LIVE.has(up(r.status ?? r.algo_status)) && same(num(price), p.price) && same(num(r.quantity ?? r.order_quantity), p.qty);
     const a = algos.find((r) => r?.algo_type === "BRACKET" && twin(r, r.price)), one = a ? null : plain.find((r) => twin(r, r.price ?? r.order_price));
     const row = a ? bracketAsOrder(a) : one, o = row && orderView(row);
     if (o) return { found: o, bracket: !!a, row };

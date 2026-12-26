@@ -112,7 +112,7 @@ function restingReply(p, { id, bracket, filled = 0, price = null, attached = { T
     ? `Part filled: ${sizeText(filled, p.coin)}${price ? ` at ${tickPrice(price, p.tick)}` : ""}. The rest is still waiting at ${tickPrice(p.price, p.tick)}.${p.stop ? ` Stop at ${tickPrice(p.stop, p.tick)}, seen on for the filled part.` : ""}`
     : restingWords(p, id, attached);
   return answer(200, {
-    message: [already ? "This order is already placed, so it wasn’t sent again." : null, head, ...warnings].filter(Boolean).join(" "),
+    message: [already ? "This order is already placed, so it wasn’t sent again (a new `clientOrderId` places a second one on purpose)." : null, head, ...warnings].filter(Boolean).join(" "),
     ...(warnings.length ? { warning: warnings.join(" ") } : {}), ...(already ? { alreadyPlaced: true } : {}),
     orderId: id, orderKind: bracket ? "bracket" : "limit", status: filled > 0 ? "part_filled" : "resting", filledQty: filled, avgPrice: price, limitPrice: p.price,
     stop: p.stop ? { price: p.stop, confirmed: filled > 0, attached: true } : null, target: p.target ? { price: p.target, confirmed: !!on?.target, attached: attached.TP !== null || !!on?.target } : null,

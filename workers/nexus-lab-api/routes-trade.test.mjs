@@ -669,7 +669,6 @@ test("lost reply, no reply, and retries: one order, whatever happens", async () 
     assert.deepEqual([r.ok, r.status], [true, "resting"], r.message);
     for (const wait of [0, REPEAT_MS * 30]) {
       w.now += wait;
-      if (shape === "bare" && extra.stopLoss && wait) continue; // no id on the row and the slot has turned: nothing to match on (said in the PR)
       const again = await w.limit(extra);
       assert.deepEqual([again.ok, again.alreadyPlaced, w.x.posts.length], [true, true, 1], `${shape} ${wait}: ${again.message}`);
     }
