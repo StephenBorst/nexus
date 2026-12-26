@@ -74,7 +74,6 @@ const PAY_LOCK = { ttlMs: 30_000, waitMs: 3_000 };
 import { paperParity, axisForConfig, parityWindowStart } from "../../app/lib/paperParity.mjs";
 import { paperCostsRead } from "./paperCostsRead.mjs";
 import { handleAgentStop, switchOn, pruneOffAgents } from "./agentSwitch.mjs";
-import { handleAgentTap } from "./routes-tap.mjs";
 import { stopKey, stopAsked } from "../../app/lib/agentStop.mjs";
 import { okxJson } from "./okx.mjs";
 import { rankUniverse, RECORDED_COINS, HOLDOUT_COINS, UNIVERSE_RULES } from "./universe.mjs";
@@ -5268,14 +5267,6 @@ document.getElementById("btn").addEventListener("click",go);
         const denied = await requireOwner(dbody); if (denied) return denied;
         // A request, not an edit: exec opens nothing new, finishes the open trade, then stops and deletes the key (agentSwitch.mjs).
         return json((await handleAgentStop({ kv: AGENT_KV, address })).body, request);
-      }
-
-      // POST /agent/:address/tap: move the open trade's stop to break-even, or take half off (routes-tap.mjs)
-      if (request.method === "POST" && parts[2] === "tap") {
-        const tbody = await request.json().catch(() => ({}));
-        const denied = await requireOwner(tbody); if (denied) return denied;
-        const r = await handleAgentTap({ kv: AGENT_KV, address, body: tbody });
-        return json(r.body, request, r.status);
       }
 
       // POST /agent/:address/kill — kill switch

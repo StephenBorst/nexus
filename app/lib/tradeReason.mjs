@@ -7,10 +7,7 @@ export const REASON_FALLBACK = "SL"; // in the live table since May 2026
 const SEP = " · ";
 
 /** Every word the agent books that isn't the fallback. exec's own closes are pinned to this list by test. */
-export const PARKED_REASONS = Object.freeze(["NO_STOP", "KILLED", "WEBHOOK_CLOSE", "TIMEOUT", "TRAIL", "BE", "TP", "TP_PARTIAL", "DELISTED", "OUTSIDE", "LIQUIDATED", "HALF"]);
-
-/** Part of a trade that is still open: a target of a ladder, or half taken off by the owner's tap (tradeTaps.mjs). */
-export const isSlice = (reason) => reason === "TP_PARTIAL" || reason === "HALF";
+export const PARKED_REASONS = Object.freeze(["NO_STOP", "KILLED", "WEBHOOK_CLOSE", "TIMEOUT", "TRAIL", "BE", "TP", "TP_PARTIAL", "DELISTED", "OUTSIDE", "LIQUIDATED"]);
 
 /** The row the table does take: a known word in `reason`, the real one kept in `strategy`. */
 export const parkReason = (row) => ({

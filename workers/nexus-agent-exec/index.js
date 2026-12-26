@@ -40,14 +40,12 @@ import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from ".
 // Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip, record only).
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
 import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf } from "../../app/lib/forkExit.mjs";
-import { TAP_KINDS, HALF_REASON, tapKey, tapAsked, tapFailedText, breakevenNow, breakevenPct, breakevenProblem, halfOf, ladderBase } from "../../app/lib/tradeTaps.mjs";
-import { marketFees } from "../../app/lib/marketFees.mjs";
 import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
-import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
+import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const COOLDOWN_MS = 15 * 60 * 1000; // 15 min between trades
@@ -1815,7 +1813,7 @@ async function readOutsideClose(state, keyData, need, tries = 1) {
 // Put a close exec didn't make on the public live record, from Orderly's own fill: its price, its time, its order id. `part` = one of several rows for this position.
 // Returns true when it was on the record already.
 async function logOutsideClose(address, state, env, { qty, read, pnlUsdc, pnlPct, reason, part = false }) {
-  const pos = state.current_position, seq = slicesOf(pos);
+  const pos = state.current_position, seq = (pos.tp_hits || []).length + (pos.outside_rows || 0);
   const row = {
     symbol: pos.symbol, direction: pos.direction, entry_price: pos.avg_entry ?? pos.entry_price, exit_price: read.price, qty,
     leverage: pos.leverage ?? null, pnl: pnlUsdc, pnl_percent: pnlPct, reason, strategy: pos.strategy ?? null,
@@ -2026,9 +2024,6 @@ async function monitorPosition(address, state, config, env, cache) {
     return;
   }
 
-  // The owner's taps on this trade (app/lib/tradeTaps.mjs). A house paper run is never asked, so it costs no read.
-  const taps = isHousePaper(address) ? {} : await readTaps(address, pos, env);
-
   // ── DCA / averaging path ──────────────────────────────
   // Managed separately from evaluateExit: P&L is off the BLENDED avg, TP is taken
   // off avg, adverse moves ADD safety orders (up to maxSafetyOrders), and only once
@@ -2046,9 +2041,8 @@ async function monitorPosition(address, state, config, env, cache) {
     // the honest way breakeven coexists with DCA — it only acts AFTER you're in
     // profit, never fighting the averaging-down thesis, and takes priority over a
     // new safety order or TP so a recovered position can't round-trip to a loss.
-    if (taps.breakeven) await tapBreakeven(address, pos, config, env, taps.breakeven, dcaPnl, keyData);
-    const be = holdBreakeven(pos, dcaPnl, config);
-    if (be.armed && dcaPnl <= be.bufferPct) {
+    pos.be_armed = breakevenArmed(pos, dcaPnl, config.breakevenTriggerPct);
+    if (pos.be_armed && dcaPnl <= (Number(config.breakevenBufferPct) || 0)) {
       await closePosition(address, state, config, env, "BE", cache, currentPrice); return;
     }
 
@@ -2081,8 +2075,7 @@ async function monitorPosition(address, state, config, env, cache) {
   // breakevenTriggerPct in our favor (stays latched even through a pullback —
   // evaluateExit just reads it below). No-op unless the user set a trigger.
   const exits = exitConfigOf(pos, config); // a fork's trade carries its own exits, fixed at entry; every other one reads the config
-  if (taps.breakeven) await tapBreakeven(address, pos, exits, env, taps.breakeven, pnlPct, keyData);
-  const be = holdBreakeven(pos, pnlPct, exits);
+  pos.be_armed = breakevenArmed(pos, pnlPct, exits.breakevenTriggerPct);
 
   // Exit decision: multi-TP scale-out + trailing stop, with hard-stop priority
   // BE→SL→TIMEOUT→trail over take-profit (tested in logic.mjs). Uses per-position
@@ -2094,7 +2087,7 @@ async function monitorPosition(address, state, config, env, cache) {
     takeProfits: pos.takeProfits,
     trailingStopPct: exits.trailingStopPct,
     trailActivatePct: exits.trailActivatePct,
-    breakevenBufferPct: be.bufferPct,
+    breakevenBufferPct: exits.breakevenBufferPct,
     targetsFirst: exits.targetsFirst,
   });
 
@@ -2111,55 +2104,11 @@ async function monitorPosition(address, state, config, env, cache) {
     pos.peak_pnl_pct = action.peak;
     pos.trail_stop = action.trailStop;
   }
-  // Half off now, at market: after every exit above, so a trade that is closing closes whole.
-  if (taps.half) {
-    const part = taps.half.late ? null : halfOf({ open: pos.remaining_qty ?? pos.qty, step: pos.base_tick, min: pos.base_min, minNotional: pos.min_notional, price: currentPrice });
-    if (part) { await partialClose(address, state, config, env, { type: "HALF", tap: taps.half, qty: part.qty }, cache); return; }
-    await tapDone(address, pos, env, "half", taps.half, { why: taps.half.late ? "late" : "small" });
-  }
 
   // Still holding — save updated state
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   console.log(`[exec] ${address.slice(0, 10)} HOLDING ${pos.direction} ${pos.symbol.replace("PERP_","").replace("_USDC","")} pnl=${pnlPct.toFixed(3)}%`);
 }
-
-// What the owner asked of this trade and exec hasn't answered yet. An ask that can't be read is asked again next minute.
-async function readTaps(address, pos, env) {
-  const got = await Promise.all(TAP_KINDS.map((k) => env.NEXUS_AGENT.get(tapKey(k, address)).catch(() => null)));
-  return Object.fromEntries(TAP_KINDS.map((k, i) => [k, tapAsked(got[i], pos, k)]).filter(([, t]) => t));
-}
-
-// The answer, kept on the position (saved with the state): it is what stops the ask being acted on twice.
-async function tapDone(address, pos, env, kind, tap, { why = null, price = null } = {}) {
-  pos.taps = { ...(pos.taps || {}), [kind]: why ? { at: tap.at, ok: false, why } : { at: tap.at, ok: true, price } };
-  console.log(`[exec] ${address.slice(0, 10)} TAP ${kind} ${why ? `not done: ${why}` : `done at ${price}`}`);
-  if (why) await notifyTelegram(address, env, tapFailedText(pos, kind, why));
-}
-
-// Move the stop to break-even: both taker fees paid back, at this account's own rate when it is live and readable.
-async function tapBreakeven(address, pos, exits, env, tap, pnlPct, keyData) {
-  if (pos.price_doubt && !tap.late) return; // no price to judge it on this minute: asked again on the next
-  let bps;
-  if (keyData && !tap.late) {
-    try { bps = marketFees((await orderlyRequest(keyData, "GET", "/v1/client/info"))?.data, pos.symbol, null).taker ?? undefined; }
-    catch (e) { console.error(`[exec] ${address.slice(0, 10)} fee rate unread, the assumed one is used:`, e.message); }
-  }
-  const pct = breakevenPct(pos.direction, bps), why = tap.late ? "late" : breakevenProblem(pos, pnlPct, exits, pct);
-  if (!why) pos.be_tap = { pct, own: breakevenNow(pos, pnlPct, exits).own };
-  const entry = pos.avg_entry ?? pos.entry_price;
-  await tapDone(address, pos, env, "breakeven", tap, why ? { why } : { price: entry * (1 + (pos.direction === "SHORT" ? -pct : pct) / 100) });
-}
-
-// The break-even stop this minute, latched on the position. With no tap this is breakevenArmed's own rule, unchanged.
-function holdBreakeven(pos, pnlPct, exits) {
-  const be = breakevenNow(pos, pnlPct, exits);
-  pos.be_armed = be.armed;
-  if (pos.be_tap) pos.be_tap.own = be.own;
-  return be;
-}
-
-// Closes of this position booked before the last one: target slices, halves taken off by hand, parts closed on Orderly.
-const slicesOf = (pos) => (pos.tp_hits || []).length + (pos.halves || 0) + (pos.outside_rows || 0);
 
 // Supabase as tradeLog.mjs asks for it. SERVICE key = least privilege (anon RLS blocks forged inserts).
 const ledgerRequest = (env) => async (method, path, body) => {
@@ -2297,7 +2246,6 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
 // row (shared parent_id, exit_seq), and keeps the runner. If what would remain is
 // dust (below base_min / min_notional), close the whole thing instead so we never
 // strand an unsellable remainder.
-// `action.type` HALF = the owner's tap instead of a target: half of what is open (tradeTaps.mjs, sized by the caller).
 async function partialClose(address, state, config, env, action, cache) {
   const pos = state.current_position;
   if (!pos) return;
@@ -2306,11 +2254,9 @@ async function partialClose(address, state, config, env, action, cache) {
   const tick = pos.base_tick || 0.001;
   const decimals = Math.max(0, Math.round(-Math.log10(tick)));
 
-  const half = action.type === "HALF", reason = half ? HALF_REASON : "TP_PARTIAL", label = half ? "half" : `partial TP L${action.level}`;
-
-  // Slice = sizePct of the ORIGINAL qty (less what the owner took off by hand), snapped to the tick.
-  const rawSlice = ladderBase(pos) * (action.sizePct / 100);
-  let slice = half ? action.qty : parseFloat((Math.floor(rawSlice / tick) * tick).toFixed(decimals));
+  // Slice = sizePct of the ORIGINAL qty, snapped to the tick.
+  const rawSlice = pos.qty * (action.sizePct / 100);
+  let slice = parseFloat((Math.floor(rawSlice / tick) * tick).toFixed(decimals));
   let afterRemain = parseFloat((remaining - slice).toFixed(decimals));
 
   // Dust guard: if the slice is too small to place, or the leftover would be below
@@ -2333,9 +2279,9 @@ async function partialClose(address, state, config, env, action, cache) {
       try {
         const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
         const closeSide = pos.direction === "LONG" ? "SELL" : "BUY";
-        const cid = await clientOrderId(half ? "half" : "slice", address, pos.symbol, pos.opened_at, half ? action.tap.at : action.level, pos.order_try || 0);
+        const cid = await clientOrderId("slice", address, pos.symbol, pos.opened_at, action.level, pos.order_try || 0);
         const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side: closeSide, order_quantity: slice, reduce_only: true, broker_id: "nexus_trading" }, io: orderIo(keyData, pos.symbol) });
-        if (!(r.qty > 0)) { await orderNotFilled(address, state, env, r, label); return; } // position intact; next tick tries again
+        if (!(r.qty > 0)) { await orderNotFilled(address, state, env, r, `partial TP L${action.level}`); return; } // position intact; next tick tries again
         slice = r.qty; // what Orderly executed: the rest stays on the runner and leaves with it
         afterRemain = trimQty(remaining - slice);
         sliceOrderId = r.orderId ?? null;
@@ -2344,12 +2290,12 @@ async function partialClose(address, state, config, env, action, cache) {
         slicePrice = sliceFill.price;
         state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "partial", mark: price, fill: sliceFill, orderId: sliceOrderId }));
       } catch (e) {
-        console.error(`[exec] ${address.slice(0, 10)} ${label} error:`, e.message);
+        console.error(`[exec] ${address.slice(0, 10)} partial TP error:`, e.message);
         return;
       }
     } else {
       // No key = no reduce-only order placed: never book a slice that didn't happen.
-      console.error(`[exec] ${address.slice(0, 10)} ${label} skipped: no key`);
+      console.error(`[exec] ${address.slice(0, 10)} partial TP skipped: no key`);
       return;
     }
   }
@@ -2359,22 +2305,18 @@ async function partialClose(address, state, config, env, action, cache) {
   state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
   pos.partial_pnl = (Number(pos.partial_pnl) || 0) + pnlUsdc; // the whole position's P&L at close (circuit breakers)
   pos.remaining_qty = afterRemain;
-  if (half) {
-    pos.ladder_qty = ladderBase(pos) * (afterRemain / remaining); // the targets left keep their shares of the rest
-    pos.halves = (pos.halves || 0) + 1;
-    await tapDone(address, pos, env, "half", action.tap, { price: slicePrice });
-  } else pos.tp_hits = [...(pos.tp_hits || []), action.level];
+  pos.tp_hits = [...(pos.tp_hits || []), action.level];
 
   const sliceTrade = {
     symbol: pos.symbol, direction: pos.direction, entry_price: pos.entry_price,
     exit_price: slicePrice, qty: slice, leverage: pos.leverage ?? null, pnl: pnlUsdc, pnl_percent: pnlPct,
-    reason,
+    reason: "TP_PARTIAL",
     opened_at: new Date(pos.opened_at).toISOString(), closed_at: new Date().toISOString(),
   };
   if (paper) {
     // tp_level is added on the PAPER row only — the live insert keeps its exact
     // existing column set (an unmigrated column would drop the row to the fallback).
-    const paperSlice = { id: `paper_${Date.now()}`, ...(half ? {} : { tp_level: action.level }), ...sliceTrade };
+    const paperSlice = { id: `paper_${Date.now()}`, tp_level: action.level, ...sliceTrade };
     state.paper_trades = state.paper_trades || [];
     state.paper_trades.unshift(paperSlice);
     if (state.paper_trades.length > 50) state.paper_trades.pop();
@@ -2384,14 +2326,14 @@ async function partialClose(address, state, config, env, action, cache) {
       ...sliceTrade,
       entry_order_id: pos.order_id ?? null, close_order_id: sliceOrderId,
       ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
-      parent_id: `agent_${address.slice(2, 8)}_${pos.opened_at}`, exit_seq: slicesOf(pos),
+      parent_id: `agent_${address.slice(2, 8)}_${pos.opened_at}`, exit_seq: pos.tp_hits.length,
     });
   }
 
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
-  console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}${label} slice=${slice} pnl=$${pnlUsdc.toFixed(4)} remaining=${afterRemain}`);
+  console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}PARTIAL TP L${action.level} ${action.sizePct}% slice=${slice} pnl=$${pnlUsdc.toFixed(4)} remaining=${afterRemain}`);
   await fireCallback(address, config, env, "PARTIAL_TP", {
-    symbol: pos.symbol, direction: pos.direction, qty: slice, price, leverage: pos.leverage, reason, pnl: pnlUsdc, pnlPercent: pnlPct, paper,
+    symbol: pos.symbol, direction: pos.direction, qty: slice, price, leverage: pos.leverage, reason: "TP_PARTIAL", pnl: pnlUsdc, pnlPercent: pnlPct, paper,
   });
 }
 
@@ -2609,7 +2551,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // exchange (anyone can verify the order existed + its fill). Optional columns.
   // If this position scaled out (tp_hits), tag the final row with the same
   // parent_id so the slices + runner read as one position in the ledger.
-  const slices = slicesOf(pos), laddered = slices > 0;
+  const slices = (pos.tp_hits || []).length + (pos.outside_rows || 0), laddered = slices > 0;
   const auditable = {
     ...trade, entry_order_id: pos.order_id ?? null, close_order_id: closeOrderId,
     ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
@@ -2629,7 +2571,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     // `entry_avg`: a DCA position's entry_price is the blended average of its adds, a price no single trade
     // printed, so the tape check (lab-api paperTape.mjs) labels it AVERAGED instead of judging it. Record
     // only, 2026-11-13.
-    const row = { id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}), ...(pos.fork_of ? { fork_of: pos.fork_of, fork_at: pos.fork_at } : {}), ...(pos.be_tap || pos.halves ? { by_hand: true } : {}) };
+    const row = { id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}), ...(pos.fork_of ? { fork_of: pos.fork_of, fork_at: pos.fork_at } : {}) };
     state.paper_trades.unshift(row);
     if (state.paper_trades.length > 50) state.paper_trades.pop(); // keep last 50
     // ⚠️ That pop is why the window is NOT the record. Accrue the LIFETIME aggregate

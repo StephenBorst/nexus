@@ -745,12 +745,6 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     restarts it. `GET /agent/:a/fork` = your fork beside the original since that start, both at $100 risked, after fees + funding; a scaled-out trade is ONE trade. No winner is named. It never writes to either record.
   - The Agent tab's `ForkCard.tsx` = "Forked from X", what changed, the two records. Editing the form to another strategy or another exit ends the fork (`keepFork`). A fork link (`/lab?tab=agent&fork=…`) starts by itself
     only after the tap that made it, on this device; from anywhere else it loads and waits. A tap never takes over a live agent or an open trade.
-- **Taps on the open trade** (borst 2026-12-26; rules `app/lib/tradeTaps.mjs`, buttons `TradeTaps.tsx` under the exit map, tested on the deployed exec, `liveExecution.test.mjs` 1k): Move to BE · Scale out half ·
-  Finish then pause (= DEACTIVATE's own request, no second way to stop). `POST /agent/:a/tap {action, trade}` (session, no confirmation: both only take risk off) writes `agent:tap:{kind}:{addr}` and nothing exec
-  owns; exec does it on its next check, answers in `pos.taps`, and tells the owner when it couldn't. An ask names one trade, runs out after 10 minutes, and is never done twice. House runs: exec never reads it.
-  - Break-even = both taker fees paid back (live: the account's own rate; unread or paper: 3 bps a side), refused until the price is past it, never loosens a better stop. The stop resting on Orderly doesn't move.
-  - Half = half of what is OPEN, at market, reduce only, booked as reason `HALF` (`isSlice` in tradeReason.mjs: part of a trade, never a whole one). Targets left take their share of the rest (`pos.ladder_qty`). Not on a DCA ladder.
-  - A paper row its owner touched carries `by_hand`; a fork's record still counts it and says how many.
 - **Whole-strategy loads reset the experimental filters** (`EXPERIMENTAL_FILTERS_OFF` in `app/utils/agentPrefill.ts`,
   incl. `basisConfirm` and `exitContract`): presets, sweep rows, scoreboard Load, Proof Deploy, trader COPY, saved/copied
   strategies (`deployToAgent(..., { replaceFilters: true })`, applied by the receiver). Partial hand-offs keep filters.

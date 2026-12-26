@@ -13,7 +13,7 @@ import type { ForkPicks } from "./ForkSheet";
 const ForkSheet = lazy(() => import("./ForkSheet"));
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 type Tone = "pos" | "neg" | "flat";
-type Side = { trades: number; wonText: string; net: string; netTone: Tone; avg: string; avgTone: Tone; leftOut?: string; byHand?: string };
+type Side = { trades: number; wonText: string; net: string; netTone: Tone; avg: string; avgTone: Tone; leftOut?: string };
 type Fork = { ok: true; of: string; changes: string[]; mine: Side; original: Side; open: number; line: string; basis: string };
 const EVERY_MS = 2 * 60_000;
 const ink = (t: Tone) => (t === "pos" ? C.pos : t === "neg" ? C.neg : BRIGHT);
@@ -76,7 +76,7 @@ export default function ForkCard({ config, wallet, refresh }: { config: AgentCon
             {row("Won", (s) => s.wonText)}
           </div>
           <p style={{ margin: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: MUTED }}>
-            {fork.basis} {fork.line}{fork.open ? " Yours has a trade open now, not counted yet." : ""}{fork.mine.leftOut ? ` Yours: ${fork.mine.leftOut}.` : ""}{fork.mine.byHand ? ` Yours: ${fork.mine.byHand}.` : ""}{fork.original.leftOut ? ` The original: ${fork.original.leftOut}.` : ""}
+            {fork.basis} {fork.line}{fork.open ? " Yours has a trade open now, not counted yet." : ""}{fork.mine.leftOut ? ` Yours: ${fork.mine.leftOut}.` : ""}{fork.original.leftOut ? ` The original: ${fork.original.leftOut}.` : ""}
           </p>
         </>
       )}

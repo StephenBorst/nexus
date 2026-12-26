@@ -13,7 +13,6 @@
 import { exitConfigOf } from "./forkExit.mjs";
 import { fmtPrice, holdText } from "./tradeLog.mjs";
 import { restingStop } from "./agentControls.mjs";
-import { breakevenNow } from "./tradeTaps.mjs";
 
 // Copies of exec's backstop constants (nexus-agent-exec/backstop.mjs), pinned equal by the test.
 export const BACKSTOP_MULT = 1.5;
@@ -96,13 +95,13 @@ export function agentExitMap({ position, config: agent = {}, now = Date.now() } 
   const hits = Array.isArray(pos.tp_hits) ? pos.tp_hits : [];
   const targets = ladder(pos, config).map((t, i) => ({ ...t, price: at(t.pct), hit: hits.includes(i) }));
 
-  // Break-even (breakevenArmed): latched once the move reached the trigger, or by its owner's tap; the stop sits at the buffer.
+  // Break-even (breakevenArmed): latched once the move reached the trigger; the stop sits at the buffer.
   const bePct = num(config.breakevenTriggerPct) || 0;
   const beBuffer = num(config.breakevenBufferPct) || 0;
-  const held = breakevenNow(pos, pnl, config); // the agent's own, or the one its owner tapped (tradeTaps.mjs)
-  const be = bePct > 0 || held.armed
-    ? held.armed
-      ? { state: "armed", pct: held.bufferPct, price: at(held.bufferPct), text: `Break-even stop armed at ${fmtPrice(at(held.bufferPct))}.` }
+  const beArmed = bePct > 0 && (pos.be_armed === true || pnl >= bePct);
+  const be = bePct > 0
+    ? beArmed
+      ? { state: "armed", pct: beBuffer, price: at(beBuffer), text: `Break-even stop armed at ${fmtPrice(at(beBuffer))}.` }
       : { state: "waiting", pct: beBuffer, price: at(beBuffer), text: `Break-even stop arms at ${fmtPrice(at(bePct))}${withR(bePct)}, then sits at ${fmtPrice(at(beBuffer))}.` }
     : null;
 

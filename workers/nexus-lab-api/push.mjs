@@ -16,7 +16,6 @@
 
 import { parseVapidJwk, sendWebPush } from "./webpush.mjs";
 import { normCoins } from "../../app/lib/marketAlerts.mjs";
-import { isSlice } from "../../app/lib/tradeReason.mjs";
 
 export const MAX_DEVICES = 10;
 export const AGENT_WATCH_MAX = 200;
@@ -269,7 +268,7 @@ export function agentTransitions(prev, state) {
     const at = prev.lastPaperId ? rows.findIndex((r) => r?.id === prev.lastPaperId) : rows.length;
     if (at > 0) fresh = rows.slice(0, Math.min(at, 5));
   }
-  const fullCloses = fresh.filter((r) => r && !isSlice(r.reason));
+  const fullCloses = fresh.filter((r) => r && r.reason !== "TP_PARTIAL");
 
   if (prev.pos && prev.pos !== snap.pos) {
     const info = prev.posInfo || {};

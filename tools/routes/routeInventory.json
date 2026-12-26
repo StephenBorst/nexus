@@ -275,7 +275,6 @@
     "if (request.method === \"POST\" && parts[2] === \"read\")": 1,
     "if (request.method === \"POST\" && parts[2] === \"start\")": 1,
     "if (request.method === \"POST\" && parts[2] === \"stats\")": 1,
-    "if (request.method === \"POST\" && parts[2] === \"tap\")": 1,
     "if (request.method === \"POST\" && parts[2] === \"test-signal\")": 1,
     "if (request.method === \"POST\" && parts[2] === \"webhook\" && [\"enable\", \"rotate\", \"disable\"].includes(parts[3]))": 1,
     "if (request.method === \"POST\" && parts[3] && parts[4] === \"publish\")": 1,

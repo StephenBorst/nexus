@@ -70,7 +70,7 @@ export function holdHours(t) {
 // as such instead of shipping an always-zero "flip" column.
 export const EXIT_LABELS = {
   SL: "stop", TIMEOUT: "time", TRAIL: "trail", BE: "breakeven", TP: "take-profit",
-  TP_PARTIAL: "scale-out", WEBHOOK_CLOSE: "external / flip", KILLED: "kill switch", NO_STOP: "no stop on Orderly", OUTSIDE: "closed on Orderly", LIQUIDATED: "liquidated", HALF: "half, by hand",
+  TP_PARTIAL: "scale-out", WEBHOOK_CLOSE: "external / flip", KILLED: "kill switch", NO_STOP: "no stop on Orderly", OUTSIDE: "closed on Orderly", LIQUIDATED: "liquidated",
 };
 const labelFor = (t) => {
   const r = String(t?.reason || "—");
