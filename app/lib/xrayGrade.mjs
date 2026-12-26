@@ -251,7 +251,7 @@ export function hlCoinToOrderly(coin) {
 // lifetime = all the money the fills booked, still-open positions included; null = nothing was ever closed.
 /** @param {{ fills?: any[], completeFrom?: number | null, track?: any, now?: number }} [input] */
 export function xraySummary({ fills = [], completeFrom = null, track = null, now = Date.now() } = {}) {
-  const { positions, booked, unmatched, gaps } = closedPositions(fills, { completeFrom });
+  const { positions, booked, unmatched, gaps, openDays } = closedPositions(fills, { completeFrom });
   const hasTape = booked.some((r) => r.closing);
   const grades = hasTape ? gradeAllWindows(positions, now, booked) : null;
   const dflt = grades ? defaultWindow(grades) : { key: "30D", fellBack: false };
@@ -262,7 +262,7 @@ export function xraySummary({ fills = [], completeFrom = null, track = null, now
   const hl30CoveredDays = partialWindows.includes("30D") && Number.isFinite(oldestTs) ? (now - oldestTs) / 86400000 : null;
   const gate = edgeGate({ hl30: grades ? grades["30D"] : null, watched: track && !track.building ? track : null, hl30CoveredDays });
   return {
-    positions, unmatched, gaps, grades, lifetime: grades ? grades.ALL.bookedNet : null, defaultWindow: dflt, decay: grades ? decayRow(grades) : null,
+    positions, unmatched, gaps, openDays, grades, lifetime: grades ? grades.ALL.bookedNet : null, defaultWindow: dflt, decay: grades ? decayRow(grades) : null,
     partialWindows, gate, completeFrom, oldestTs,
   };
 }

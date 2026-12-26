@@ -46,7 +46,7 @@ export function xraySnapshotHtml(address) {
     + `<div><div style="font:10px/1.4 ${mono};letter-spacing:.18em;text-transform:uppercase;color:${B.muted};margin-bottom:6px">${XRAY_EYEBROW}</div>`
     + `<h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${XRAY_TITLE}</h1></div>`
     + `<div style="font:11px ${mono};color:${B.muted};padding-bottom:3px">${XRAY_NOTE}</div></div>`
-    + `<p style="font-size:13.5px;color:${B.fog};max-width:640px;line-height:1.65;margin:0 0 22px">Paste any wallet. We read its perp record from Hyperliquid and the Orderly network, straight off public data. No login.</p>`
+    + (a ? "" : `<p style="font-size:13.5px;color:${B.fog};max-width:640px;line-height:1.65;margin:0 0 22px">Paste any wallet. We read its perp record from Hyperliquid and the Orderly network, straight off public data. No login.</p>`)
     + reading
     + `</main></div>`;
 }

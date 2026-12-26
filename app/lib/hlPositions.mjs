@@ -57,13 +57,14 @@ function inOrder(group, from) {
  * @returns {{
  *   positions: { symbol: string, direction: "LONG" | "SHORT", side: string, pnl: number, qty: number, price: number, timestamp: number, openTimestamp?: number }[],
  *   booked: { timestamp: number, pnl: number, closing: boolean, open: boolean }[],
- *   unmatched: number, gaps: number,
+ *   unmatched: number, gaps: number, openDays: number,
  * }} positions = closed ones, oldest close first (qty = size closed, price = its average exit; openTimestamp only when the open is on the
  *    tape). booked = the money each perp fill booked (open = its position is still open). unmatched = closing fills no position could be worked out for.
  *    gaps = times a fill didn't start where the last one ended: Hyperliquid's public list skips some fills for some wallets.
+ *    openDays = separate UTC days a position was opened on, the ones still open included.
  */
 export function closedPositions(fills, { completeFrom = null } = {}) {
-  const coins = new Map(), positions = [], booked = [];
+  const coins = new Map(), positions = [], booked = [], days = new Set();
   let unmatched = 0, gaps = 0;
   for (const f of Array.isArray(fills) ? fills : []) {
     if (!f || isSpot(f)) continue;
@@ -72,7 +73,10 @@ export function closedPositions(fills, { completeFrom = null } = {}) {
   }
   for (const [symbol, list] of coins) {
     let cur = null, end = null;
-    const start = (t, long) => ({ openTimestamp: t, long, pnl: 0, qty: 0, paid: 0, rows: [] });
+    const start = (t, long) => {
+      if (t != null) days.add(Math.floor(t / 86400000));
+      return { openTimestamp: t, long, pnl: 0, qty: 0, paid: 0, rows: [] };
+    };
     const close = (f) => {
       positions.push({
         symbol, direction: cur.long ? "LONG" : "SHORT", side: cur.long ? "A" : "B", pnl: cur.pnl, qty: cur.qty,
@@ -107,5 +111,5 @@ export function closedPositions(fills, { completeFrom = null } = {}) {
   }
   positions.sort((a, b) => a.timestamp - b.timestamp);
   booked.sort((a, b) => a.timestamp - b.timestamp);
-  return { positions, booked, unmatched, gaps };
+  return { positions, booked, unmatched, gaps, openDays: days.size };
 }
