@@ -16,8 +16,9 @@ test("no route signs for a shared account: the worker never reads an Orderly key
   }
 });
 
-test("/trade and /set-sl-tp answer 401 when no session or walletSig comes with a wallet", () => {
-  for (const [cond, key] of [['if (parts[0] === "trade" && request.method === "POST")', "signingKey"], ['if (parts[0] === "set-sl-tp" && request.method === "POST")', "signKey2"]]) {
+// /trade and /close-position moved to routes-trade.mjs: routes-trade.test.mjs asks the handler itself.
+test("/set-sl-tp answers 401 when no session or walletSig comes with a wallet", () => {
+  for (const [cond, key] of [['if (parts[0] === "set-sl-tp" && request.method === "POST")', "signKey2"]]) {
     const r = from(cond);
     const last = r.slice(r.indexOf("      } else {\n        return json({"));
     assert.ok(last.length > 0, "the last branch refuses");

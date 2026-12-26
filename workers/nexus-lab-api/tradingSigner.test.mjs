@@ -102,10 +102,9 @@ const routeBody = (marker) => {
   const next = SRC.slice(a + marker.length).search(/\n {4}if \(\(?parts\[0\] === "/);
   return SRC.slice(a, a + marker.length + next);
 };
+// /trade and /close-position live in routes-trade.mjs: routes-trade.test.mjs sends them a real session and a real walletSig.
 const ROUTES = [
-  'parts[0] === "trade" && request.method === "POST"',
   'parts[0] === "set-sl-tp" && request.method === "POST"',
-  'parts[0] === "close-position" && request.method === "POST"',
   'parts[0] === "order-history" && request.method === "POST"',
   'parts[0] === "cancel" && request.method === "POST"',
   'parts[0] === "order-status" && request.method === "POST"',
@@ -125,10 +124,6 @@ test("each trading route asks v2Signer first and still has its v1 derivation in 
   }
 });
 
-test("/trade no longer asks for a per-trade challenge (borst, 2026-10-31)", () => {
-  assert.doesNotMatch(routeBody(ROUTES[0]), /requireOwnerV2/);
-});
-
 test("a session in the URL is refused like a walletSig", () => {
-  assert.match(routeBody(ROUTES[6]), /qp\.has\("session"\)/);
+  assert.match(routeBody(ROUTES[4]), /qp\.has\("session"\)/);
 });

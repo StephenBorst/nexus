@@ -1839,6 +1839,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   stopped or unread, never with the stored config). `paper/reset` zeroes the
   day's counts only for a PAPER agent (`paperReset.mjs`): nothing else in lab-api may touch a running day. The old walletSig path has no such
   step (the Bankr skill still uses it): it closes when the skill moves.
+- **Trades from chat** (borst 2026-12-26, step 3A; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
+  `routes-trade.test.mjs`): `POST /trade` + `/close-position`, market only (limit = 3B, moving a stop = 3C). Stop + target go INSIDE the entry (one BRACKET, body pinned to
+  Simple's), then the stop is read back over ~6 s; not there = what THIS trade added is closed, reduce-only (409 `closed_no_stop`); a close nobody confirmed = 502
+  `check_positions`, never ok. **One trade, once:** the id = wallet + market + side + dollars (or the caller's `clientOrderId`), a lease held 10 min, Orderly's lists searched
+  first, and that question comes before margin / stop checks (a retry must never read "nothing was placed"). Leverage is set for the ONE market (without `symbol` Orderly
+  changes every market on the account), over its max = lowered and said, refused = no trade. No stop = still placed, with "No stop set". A close is sized from the position.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
   own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
   leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new
