@@ -15,6 +15,6 @@ test("the reach is the card's top edge, unmoved by its open animation, and 0 wit
 
 test("the default orb and a dragged one both clear it; the phone button keeps its own rule", () => {
   assert.match(orb, /\.\.\.\(!anchor && !asTab && bannerReach \? \{ bottom: `max\(calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ 16px\), \$\{bannerReach\}px\)`/);
-  assert.match(orb, /\.\.\.\(anchor && !asTab && bannerReach \? \{ top: `max\(0px, min\(\$\{anchor\.y\}px, calc\(100dvh - \$\{bannerReach \+ 52\}px\)\)\)` \}/);
+  assert.match(orb, /\.\.\.\(anchor && !asTab && bannerReach \? \{ top: `max\(0px, min\(\$\{anchor\.y\}px, calc\(100dvh - \$\{bannerReach \+ LAUNCHER_H\}px\)\)\)` \}/);
   assert.match(orb, /bottom: `calc\(\$\{12 \+ bannerH\}px \+ var\(--nx-nav-offset/);
 });

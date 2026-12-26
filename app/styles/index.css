@@ -487,6 +487,76 @@ html.nx-proof-route :is(.nx-obsidian, .nx-obsidian-card) {
 html.nx-proof-route .nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
 html.nx-proof-route .nx-sheen-panel { background-image: none; }
 
+/* ── Ask Nexus: one trigger everywhere (AskNexusButton.tsx + the floating launcher) ───────────────── */
+.nx-ask {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+  height: 36px; padding: 0 14px; border-radius: 9999px; cursor: pointer; white-space: nowrap;
+  font-family: var(--nx-font-ui); font-size: 13px; font-weight: 600; line-height: 1; color: #ededf0;
+  background: #121417; border: 1px solid rgba(237,237,240,0.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.nx-ask:hover { background: #181b20; border-color: rgba(237,237,240,0.42); }
+.nx-ask:focus-visible { outline: 2px solid rgba(237,237,240,0.65); outline-offset: 2px; }
+.nx-ask-float { width: 76px; flex-shrink: 0; cursor: grab; touch-action: none; user-select: none; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 6px 18px rgba(0,0,0,0.55); }
+html .nx-ask-float::after { min-height: 44px; }
+.nx-ask-new { animation: nxAskPulse 2s infinite; }
+@keyframes nxAskPulse { 0%, 100% { box-shadow: 0 0 10px rgba(255,255,255,0.14); } 50% { box-shadow: 0 0 20px rgba(255,255,255,0.36); } }
+@media (prefers-reduced-motion: reduce) { .nx-ask-new { animation: none; } }
+
+/* ── Menu drawer (CustomLeftNav.tsx): fixed header, scrolling links, pinned footer ──────────────── */
+.oui-sheet-content.nx-menu-sheet {
+  display: flex; flex-direction: column; padding: 0 !important; background: var(--nx-canvas) !important;
+  height: 100vh; height: 100dvh; max-height: 100dvh; overflow: hidden; border-right: 1px solid rgba(255,255,255,0.08);
+}
+.nx-menu { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.nx-menu-head { display: flex; flex: none; align-items: center; gap: 9px; height: 56px; padding: 0 16px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.nx-menu-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 4px; scrollbar-width: none; }
+.nx-menu-scroll::-webkit-scrollbar { display: none; }
+.nx-menu-foot { flex: none; padding: 0 8px; padding-bottom: calc(16px + var(--nx-safe-bottom, 0px)); border-top: 1px solid rgba(255,255,255,0.08); }
+.nx-menu-group { width: 100%; }
+.nx-menu-group + .nx-menu-group { margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.06); }
+.nx-menu-label { padding: 8px 12px 0; font-family: var(--nx-font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #71717a; }
+
+/* ── Connect Wallet drawer (Orderly's ui-connector ConnectDrawer) in Obsidian Mercury ───────────────
+   Paint and layout only; its handlers and our wallet patch are untouched. It has no class of its own, so it is
+   named by its side + width (test-pinned against the SDK in mercuryShell.test.mjs). */
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) {
+  background: var(--nx-canvas) !important;
+  border-color: rgba(255,255,255,0.08) !important;
+}
+/* phone: a little wider so "Open in Phantom" stays on one line beside Solflare */
+.oui-sheet-content.oui-end-0[class~="oui-w-[280px]"] {
+  width: 320px !important; max-width: calc(100vw - 32px) !important;
+  padding-bottom: calc(16px + var(--nx-safe-bottom, 0px)) !important;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [style*="conic-gradient"] { display: none; }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) :is([class~="oui-cursor-pointer"][class~="oui-rounded-[6px]"]) {
+  box-sizing: border-box; height: 44px; min-width: 0; gap: 6px; padding: 0 6px !important;
+  background: #121417 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: 12px !important;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) :is([class~="oui-cursor-pointer"][class~="oui-rounded-[6px]"]):hover {
+  background: #181b20 !important; border-color: rgba(255,255,255,0.16) !important;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) :is([class~="oui-cursor-pointer"][class~="oui-rounded-[6px]"]) > div:last-child {
+  font-family: var(--nx-font-ui); font-size: 11.5px; font-weight: 600; color: #ededf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-justify-start"][class~="oui-rounded-[6px]"] img { width: 18px; height: 18px; border-radius: 4px; }
+/* the close glyph: Orderly's filled square becomes a hairline circle */
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) svg[class~="oui-cursor-pointer"][class~="oui-size-5"] {
+  box-sizing: border-box; width: 32px; height: 32px; flex-shrink: 0; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.08);
+  background: #121417 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) svg[class~="oui-cursor-pointer"][class~="oui-size-5"] > * { display: none; }
+/* "Try the PWA" card */
+.oui-sheet-content.oui-end-0[class~="oui-w-[280px]"] [class~="oui-cursor-pointer"][class~="oui-rounded-[8px]"],
+.oui-sheet-content.oui-end-0[class~="oui-w-[280px]"] [class*="oui-gradient-brand-end"][class~="oui-rounded-[8px]"] {
+  cursor: pointer; min-height: 44px; padding: 10px 12px; border-radius: 12px !important;
+  background: #121417 !important; border: 1px solid rgba(255,255,255,0.08);
+}
+.oui-sheet-content.oui-end-0[class~="oui-w-[280px]"] [class*="oui-gradient-brand-end"][class~="oui-bg-clip-text"] {
+  background: none !important; color: #ededf0 !important; font-weight: 600;
+}
+
 /* ═══ Obsidian / mercury surfaces (2026-12-20, PR 1a) ═══════════════════════════════════════════════════════════════
    Smoked glass with a lit top edge, an edge-lit silver pill, a diagonal silver sheen and the Lab's chrome tab bar. Built ONLY
    from the token vars and white / black alpha (no new hue, no raw hex, so check:palette needs no baseline); light is a 1 px
@@ -791,7 +861,7 @@ html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: va
 .nx-markets-shell #oui-markets-header > .oui-rounded-xl { min-height: 246px; }
 .nx-markets-shell #oui-markets-list .oui-my-1.oui-min-w-0 { min-height: 30px; }
 /* the ◆ on the row of the page's own tabs, over nothing (its floating button is off here) */
-.nx-markets-shell > .nx-markets-ask { position: absolute; z-index: 1; top: 11px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 16px; background: none; cursor: pointer; }
+.nx-markets-shell > .nx-markets-ask { position: absolute; z-index: 1; top: 9px; right: 12px; }
 @media (max-width: 1023.98px) {
   .nx-markets-shell tbody tr { height: 44px !important; }
   .nx-markets-shell tbody td .oui-gap-y-1 { row-gap: 0; }
@@ -1483,7 +1553,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 }
 /* The floating launcher sits in the bottom-right corner (52px, 16px in; 44px, 12px in under the cut): SEND stops short of it. */
 .nx-msg-compose {
-  padding-right: 80px !important;
+  padding-right: 100px !important;
 }
 /* Under the dock cut: above the dock and Orderly's banner (both already padded by the scaffold root), and no footer. */
 @media (max-width: 1023.98px) {
@@ -1491,7 +1561,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
     height: calc(100dvh - var(--nx-msg-top, 44px) - var(--nx-nav-reserve, 0px) - var(--nx-banner-height, 0px)) !important;
   }
   .nx-msg-compose {
-    padding-right: 68px !important;
+    padding-right: 96px !important;
   }
 }
 /* The dock: a floating full-radius capsule of mercury glass. It is its own box, so the page stays tappable in the gutters beside it.

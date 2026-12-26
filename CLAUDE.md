@@ -3147,6 +3147,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 
 ## Brand + voice (read `docs/brand.md` and `marketing/VOICE.md` before any brand-facing work)
 - Tokens in `app/config/theme.ts` (`C`), mirrored by the landing `:root`; share cards read `app/lib/brand.mjs`.
+- **Ask Nexus has one trigger** (borst 2026-12-26): the "Ask ◆" pill, `AskNexusButton.tsx` / `.nx-ask` (Lab header, /markets, Feed, and the
+  floating launcher). Where it shows is still `launcherRules.mjs`. Inline "Ask Nexus about X →" links are prompts, not the trigger.
+- **The two shell drawers** (`mercuryShell.test.mjs`): Menu = fixed head, scrolling links, pinned foot (`.nx-menu-*`). Connect Wallet is Orderly's own
+  component, painted by CSS alone, named by its side + width classes; an SDK bump that renames a seam fails the test.
 - **Lab + Feed surfaces = one ladder** (borst 2026-12-25, `SURFACE` in theme.ts, tested `surfaceLadder.test.mjs`): canvas `#08090b` = the page and every table
   and card on it (hairline, no fill) · recessed `#121417` = strips, wells, inputs · raised `#181b20` = sheets, pop-ups. Their files import `L as C`.
 - A coin with no logo wears its first letter (`CoinLogo.tsx`), same box, so nothing moves.

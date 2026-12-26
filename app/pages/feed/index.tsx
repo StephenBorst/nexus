@@ -14,6 +14,7 @@ import { readingShell, readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { CoinLink } from "@/components/CoinLink";
+import { AskNexusButton } from "@/components/AskNexusButton";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
 import { useNavigate } from "react-router-dom";
 import { useScreen } from "@orderly.network/ui";
@@ -1738,10 +1739,7 @@ export default function FeedPage() {
 
   // The ◆ has a place in the controls wherever its floating button is off (launcherRules.mjs), so it never sits on a card.
   const askHere = launcherPlacement({ pathname: "/feed", isMobile, phonePage }) === "hidden";
-  const askButton = (
-    <button type="button" className="nx-hit" onClick={() => window.dispatchEvent(new CustomEvent("nexus:assistant-open"))} aria-label="Ask Nexus" title="Ask Nexus"
-      style={{ ...navBtnStyle(false), flexShrink: 0, width: 32, padding: 0 }}>◆</button>
-  );
+  const askButton = <AskNexusButton style={{ flexShrink: 0 }} />;
 
   // Editorial sub-nav — the same treatment as the Lab tabs (Manrope, underline-active,
   // no boxes/glyphs on desktop; compact chip on mobile).
@@ -1909,7 +1907,7 @@ export default function FeedPage() {
                       type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search market or trader"
+                      placeholder={isMobile ? "Search" : "Search market or trader"}
                       aria-label="Search market or trader"
                       className="nx-feed-search"
                       style={{ background: C.inset, border: `1px solid ${SURFACE.hairline}`, color: C.text.bright }}
