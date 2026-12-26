@@ -18,7 +18,8 @@ import * as ed from "@noble/ed25519";
 import bs58 from "bs58";
 import { accruePaperAgg } from "../../app/lib/paperStats.mjs";
 import { nextPaperHead, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
-import { runKill } from "./killSwitch.mjs";
+import { runKill, switchOff } from "./killSwitch.mjs";
+import { stopKey, stopAsked } from "../../app/lib/agentStop.mjs";
 import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./delisted.mjs";
 import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, stopCheckDue, stopStillThere, BACKSTOP_MULT, STOP_UNREAD_ALERT_MS } from "./backstop.mjs";
 import { saveTrade, alreadySaved, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
@@ -48,6 +49,7 @@ const LIVE_LEASE_MS = 90_000;          // one live tick per wallet; runs out by 
 const ENTRY_NOTE_TTL_S = 24 * 3600;    // agent:entry:{addr}, the note of an order about to be sent
 const PROPAGATE_MS = 120_000;          // Orderly's position read can trail a fill: "flat" means flat only after this
 const CLOSE_TRIES = 3;                 // orders per close per tick (a part-filled close sends the rest at once)
+const KEY_GONE_AFTER_MS = 2 * 60_000, KEY_GONE_AGAIN_MS = 60 * 60_000; // a live position with no usable key: said after this long (one bad read is not a lost key), then this often
 const ALERT_AGAIN_MS = 10 * 60_000;    // a position that still can't be closed is said again this often
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an
@@ -654,9 +656,11 @@ async function runUser(address, env, cache, liveHalt) {
 }
 
 async function processUser(address, env, cache, liveHalt = { on: false }, held = []) {
-  const [stateRaw, killRaw] = await Promise.all([
+  // A house paper run is never asked to stop this way (lab-api refuses every write for one), so it costs no read.
+  const [stateRaw, killRaw, stopRaw] = await Promise.all([
     env.NEXUS_AGENT.get(`agent:state:${address}`),
     env.NEXUS_AGENT.get(`agent:kill:${address}`),
+    isHousePaper(address) ? null : env.NEXUS_AGENT.get(stopKey(address)),
   ]);
   if (!stateRaw) return;
   const state = JSON.parse(stateRaw);
@@ -664,6 +668,28 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   // Closed trades the ledger hasn't taken yet, whether or not the agent still runs (tradeLog.mjs).
   if (state.unsaved_trades?.length) await sendUnsavedTrades(address, state, env);
 
+  // What switching off needs, for KILL and for DEACTIVATE (agentStop.mjs).
+  const offIo = {
+    saveState: (s) => env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(s)),
+    clearFlag: async () => {
+      await env.NEXUS_AGENT.delete(`agent:kill:${address}`);
+      if (stopRaw) await env.NEXUS_AGENT.delete(stopKey(address));
+    },
+    clearDirective: () => env.NEXUS_AGENT.delete(`agent:directive:${address}`),
+    deleteKey: () => env.NEXUS_AGENT.delete(`agent:key:${address}`),
+    hasKey: async () => !!(await env.NEXUS_AGENT.get(`agent:key:${address}`)),
+    // Before the key goes: retry the cancels of backstops left by earlier closes (a stale position
+    // stop would close the owner's next position on that market). Returns what still rests.
+    sweep: async () => {
+      const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
+      if (!keyRaw) return state.backstop_cleanup || [];
+      const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
+      for (let i = 0; i < 2 && (state.backstop_cleanup || []).length; i++) await sweepBackstops(address, state, keyData, env);
+      return state.backstop_cleanup || [];
+    },
+    notify: (text) => notifyTelegram(address, env, text),
+    alert: (text) => liveAlert(address, env, text),
+  };
   // Kill switch — honored via a DEDICATED agent:kill key (set by lab-api) so an
   // emergency stop can never be lost to a state-write race. Legacy in-flight
   // state.kill_requested is still respected for backward compatibility.
@@ -683,31 +709,26 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
     const r = await runKill({
       state,
       io: {
+        ...offIo,
         close: () => closePosition(address, state, killConfig, env, "KILLED", cache),
         // An entry sent on a tick that never finished: find what it became first, or KILL would delete the key over it.
         recover: () => recoverEntry(address, state, killConfig, env, cache, { protect: false }),
-        saveState: (s) => env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(s)),
-        clearFlag: () => env.NEXUS_AGENT.delete(`agent:kill:${address}`),
-        clearDirective: () => env.NEXUS_AGENT.delete(`agent:directive:${address}`),
-        deleteKey: () => env.NEXUS_AGENT.delete(`agent:key:${address}`),
-        // Before the key goes: retry the cancels of backstops left by earlier closes (a stale position
-        // stop would close the owner's next position on that market). Returns what still rests.
-        sweep: async () => {
-          const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
-          if (!keyRaw) return state.backstop_cleanup || [];
-          const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
-          for (let i = 0; i < 2 && (state.backstop_cleanup || []).length; i++) await sweepBackstops(address, state, keyData, env);
-          return state.backstop_cleanup || [];
-        },
-        notify: (text) => notifyTelegram(address, env, text),
       },
     });
     console.log(`[exec] ${address.slice(0, 10)} KILL ${r.outcome} (attempt ${r.attempts})`);
     return;
   }
 
-  if (!state.active) return;
-  if (state.auto_pause || state.direct_order) { // its owner switched it back on
+  // DEACTIVATE (agentStop.mjs, 2026-12-26): nothing new opens from here on; what is open is managed to its own exit, and the
+  // agent switches off once flat (below, under the wallet's lock).
+  const stop = stopAsked(stopRaw, state);
+  if (!state.active && !stop) return;
+  const winding = stop && state.current_position ? stop.at : null; // shown on the Agent tab
+  if ((state.stopping ?? null) !== winding) {
+    if (winding) state.stopping = winding; else delete state.stopping;
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  }
+  if (state.active && (state.auto_pause || state.direct_order)) { // its owner switched it back on
     delete state.auto_pause;
     delete state.direct_order;
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
@@ -715,7 +736,10 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
 
   // Read config
   const configRaw = await env.NEXUS_AGENT.get(`agent:config:${address}`);
-  if (!configRaw) return;
+  if (!configRaw) {
+    if (stop && !state.current_position) await switchOff({ state, io: offIo, name: "Deactivate" }); // never set up: nothing can be under way
+    return;
+  }
   const config = JSON.parse(configRaw);
 
   // Auth v2: a live agent on the wallet's 30-day key gets one "rotate your key" alert a day from 3
@@ -824,6 +848,16 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
     const again = JSON.parse((await env.NEXUS_AGENT.get(`agent:state:${address}`)) || "null");
     if (!again || again.current_position) return; // opened (or reset) since this tick began: the next one reads it whole
     if ((await recoverEntry(address, state, config, env, cache)) !== "clear") return;
+  }
+
+  // Deactivated and flat, with no order left to settle: off, and the key goes. Before adoption on purpose: a position its
+  // owner opens by hand now is theirs, not the agent's. No lock = another tick may still be placing an order: next minute.
+  if (stop) {
+    if (!entriesOk) return;
+    await switchOff({ state, io: offIo, name: "Deactivate" });
+    console.log(`[exec] ${address.slice(0, 10)} DEACTIVATED`);
+    if (config.mode !== "PAPER") await notifyTelegram(address, env, "⏹ <b>The agent is off</b>\nIt holds nothing and its key is removed. Your settings are kept.");
+    return;
   }
 
   // Flat: recover any untracked live position (ghost) before doing anything else —
@@ -1741,6 +1775,18 @@ async function clearGone(address, state, config, env, cache, keyData, { wait = t
   return true;
 }
 
+// A live position and no key to manage it with: nothing can be read, moved or closed from here. The record stays as it is
+// (it may well still be open), and the owner and ops are told after two minutes, then once an hour. Only what rests on Orderly protects it.
+async function keyGone(address, state, env) {
+  const pos = state.current_position, bs = pos.backstop;
+  console.error(`[exec] ${address.slice(0, 10)} ${pos.symbol} is open and there is no usable trading key`);
+  const now = Date.now(), first = !pos.key_gone, g = pos.key_gone = pos.key_gone || { at: now };
+  const say = now - g.at >= KEY_GONE_AFTER_MS && now - (Number(g.said) || 0) >= KEY_GONE_AGAIN_MS;
+  if (say) g.said = now;
+  if (first || say) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  if (say) await liveAlert(address, env, `🚨 <b>The agent can't manage ${pos.direction} ${coinOf(pos.symbol)}</b>\nIts trading key is missing, so it can't close the position or move its stop.${bs?.id && bs.trigger ? ` The stop at $${bs.trigger} still rests on Orderly.` : " No stop is known to rest on Orderly."} Register a trading key in Settings, or close it yourself on the Trade page now.`);
+}
+
 // Finish an exit an earlier tick started and couldn't confirm. Still open after ten minutes of trying = said again.
 async function finishClose(address, state, config, env, cache) {
   const p = state.current_position.close_progress;
@@ -1763,11 +1809,12 @@ async function monitorPosition(address, state, config, env, cache) {
   // the cooldown). If the check itself fails (API hiccup), fall through and
   // manage on cached data rather than risk discarding a real position.
   // Paper positions have no exchange counterpart — skip reconciliation entirely.
-  const keyRaw = pos.paper ? null : await env.NEXUS_AGENT.get(`agent:key:${address}`);
+  const keyData = pos.paper ? null : await tradingKeyOf(address, env);
   let liveKey = null; // the key, once the reconcile read worked (the backstop uses it below)
-  if (keyRaw) {
+  if (!pos.paper && !keyData) { await keyGone(address, state, env); return; }
+  delete pos.key_gone;
+  if (keyData) {
     try {
-      const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
       const posRes = await orderlyRequest(keyData, "GET", `/v1/position/${pos.symbol}`);
       // An error answer reads as null (unreadable), never as flat: logic.mjs exchangePositionQty.
       const liveQty = exchangePositionQty(posRes);
@@ -2224,6 +2271,14 @@ async function closeOnExchange(address, state, keyData, reason, decisionPrice) {
   return { done: true, qty: p.qty, orderId: p.orderId ?? null, fill: p.priced ? { price: p.value / p.qty, source: "exchange" } : { price: null, source: "mark" } };
 }
 
+// The agent's signing key, or null when there is none it can use (nothing stored, or a link to a key that is gone).
+async function tradingKeyOf(address, env) {
+  const raw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
+  if (!raw) return null;
+  try { return await resolveKeyRecord(JSON.parse(raw), keyIo(address, env)); }
+  catch (e) { console.error(`[exec] ${address.slice(0, 10)} trading key unusable:`, e.message); return null; }
+}
+
 async function closePosition(address, state, config, env, reason, cache, decisionPrice = null) {
   const pos = state.current_position;
   if (!pos) return;
@@ -2242,14 +2297,14 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // Real positions: send a reduce-only market close. Paper positions never
   // touched the exchange, so there's nothing to close — skip straight to P&L.
   if (!paper) {
-    const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
-    if (!keyRaw) {
-      // Key was deleted (kill switch): we can't place a close. Clear the record
-      // anyway — the position auto-liquidates or the user closes it manually.
-      closeConfirmed = true;
-      console.warn(`[exec] ${address.slice(0, 10)} no key — cannot place close (reason=${reason}); clearing record`);
+    // No usable key = no close can be sent, so none is booked (borst 2026-12-26: it used to log one while the position stayed
+    // open). The exit is remembered: it goes out as soon as there is a key again.
+    const keyData = await tradingKeyOf(address, env);
+    if (!keyData) {
+      const p = pos.close_progress = pos.close_progress || {};
+      p.reason = reason === "KILLED" ? reason : p.reason || reason;
+      p.mark = p.mark || (Number.isFinite(decisionPrice) && decisionPrice > 0 ? decisionPrice : pos.current_price);
     } else {
-      const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
       closeKey = keyData;
       const r = await closeOnExchange(address, state, keyData, reason, decisionPrice);
       reason = pos.close_progress.reason;

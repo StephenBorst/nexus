@@ -228,7 +228,8 @@ test("a stop the owner set is never cancelled by exec", () => {
 
 test("kill: the queued backstop cancels are retried with the key, before runKill deletes it", () => {
   const p = fnBody("processUser");
-  const k = p.slice(p.indexOf("const r = await runKill({"), p.indexOf("if (!state.active) return;"));
+  const k = p.slice(p.indexOf("const offIo = {"), p.indexOf("const r = await runKill({")); // shared by KILL and DEACTIVATE
+  assert.match(p, /runKill\(\{\s*state,\s*io: \{\s*\.\.\.offIo,/);
   assert.match(k, /sweep: async \(\) => \{/);
   assert.match(k, /await sweepBackstops\(address, state, keyData, env\);/);
 });

@@ -203,7 +203,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Live app** = Cloudflare Pages project `nexus-trading-lab` (`trade.nexustradinglabs.com`, `nexus-trading-lab.pages.dev`),
   NO Git connection: deployed only by `.github/workflows/deploy.yml` (push to main, or `workflow_dispatch` "Build &
   Deploy to Cloudflare Pages"). deploy.yml runs tests, builds, `wrangler pages deploy build/client`, and redeploys
-  **nexus-lab-api, nexus-agent-exec, nexus-agent-brain, nexus-carry-engine** from committed source: commit worker
+  **nexus-agent-exec, nexus-lab-api, nexus-agent-brain, nexus-carry-engine** from committed source: commit worker
   changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor
   ships with it too.
 - `wrangler pages deploy` compiles `./functions` from the repo root (the call-permalink Function).
@@ -547,15 +547,20 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   (`readStoredSession`, never a prompt). agentKeys deletes any leftover `nexus_agent_sig_*`. **Key Remove** (lab-api
   `keyInUse.mjs`) also refuses 409 `agent_live` while an agent pointing at the key is on in a live mode, even flat, and
   `key_use_unread` when a record can't be read (it used to read a failed get as "free").
-- **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
-  trail and only what rests on Orderly (the backstop stop, or the owner's own; none on paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
-  close + delete key + deactivate. The agent must be flat before you trade manually on the same account.
-- **Kill order** (`nexus-agent-exec/killSwitch.mjs`, lab-api `routes-kill.mjs`, fixed 2026-11-06): the route only sets
+- **Controls** (borst 2026-12-26, Tier 1 PR C; words + rules `app/lib/agentStop.mjs`, tested on the deployed exec, `liveExecution.test.mjs` 1i): ASSISTED = pause entries, still manages.
+  **DEACTIVATE is a request, exec does it:** lab-api only writes `agent:stop:{addr}` (`agentSwitch.mjs handleAgentStop`), never the record or the key. From the next tick nothing new opens; an open trade
+  (paper too) keeps its stop, targets, planned safety orders and time limit until it closes; then exec, under the wallet's lock, stops the agent and deletes the key. It never adopts a hand-opened
+  position on the way out. `state.stopping` shows it; "Keep running" = activating again (`switchOn`, the one way on), which on live asks the go-live confirmation again. `switchOn` never writes over the
+  record of a running agent that holds a trade. An agent off for a day leaves `agent:users` (`pruneOffAgents`). House runs: exec doesn't read the request. KILL = close now + stop + delete key, and wins.
+  The agent must be flat before you trade manually on the same account.
+- **Kill order** (`nexus-agent-exec/killSwitch.mjs`, lab-api `routes-kill.mjs`): the route only sets
   `agent:kill:{addr}` (and puts the wallet back on `agent:users`); it never deletes the key or the list entry. Exec closes
-  WITH the key, then stops + deletes it. An unconfirmed close keeps flag + key and retries each tick; after
-  `KILL_MAX_ATTEMPTS` (10) it stops anyway, keeps the record and Telegrams the owner to close by hand.
+  WITH the key, then stops + deletes it. **An unconfirmed close is tried every tick for good** (2026-12-26; it used to give up after 10 and delete the key): flag + key stay, owner + ops are told at try 10,
+  then hourly. Only with NO key stored does it stop at once, record kept, both told.
+- **No key, no close** (2026-12-26): a live close that can't be sent is never booked (`tradingKeyOf`). An open trade whose key is missing keeps its record; owner + ops are told after 2 minutes, then hourly.
+- **exec deploys before lab-api** (deploy.yml, test-pinned): lab-api writes requests only exec acts on.
 - **Tick order** (`processUser`, pinned by `nexus-agent-exec/tickOrder.test.mjs`): kill → active/config → webhook CLOSE →
-  manage the open position → adopt a ghost → daily caps → entries. **Daily caps gate entries only** (fixed 2026-11-06:
+  manage the open position → finish a DEACTIVATE → adopt a ghost → daily caps → entries. **Daily caps gate entries only** (fixed 2026-11-06:
   the cap check used to run first, so the day's last allowed trade went unmanaged until the 24h reset).
 - **Circuit breakers** (borst 2026-12-13, PR 1 of the guardrails plan; rules `app/lib/agentGuardrails.mjs`, tested; UI
   `app/pages/lab/AgentBreakers.tsx` = the Agent tab's "Circuit breakers" fold): two OPT-IN risk breakers on a user's
@@ -679,7 +684,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     still never beside a live agent: refused both ways round by lab-api, asked by exec before every slice (unread = no slice). An agent that is off never blocks one.
   - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`, and every
     reader puts it back (`restoreReason`, `app/lib/tradeReason.mjs`; `/agents/ledger` serves the stored word, its hash covers it); a row
-    the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. DEACTIVATE keeps the wallet on
+    the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. A wallet stays on
     `agent:users` until it is saved. Optional SQL:
     `docs/runbooks/agent-trades-reason.sql`.
 - **Graded-exit contract** (`exitContract:"R_CONTRACT"`, `app/lib/gradedExit.mjs`): stop 1.2× H4 ATR-14, target 1.5×,

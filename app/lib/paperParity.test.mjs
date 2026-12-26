@@ -323,12 +323,10 @@ test("window start: older wallets keep their behaviour; a full ledger starts at 
 
 test("every route that creates an agent's state stamps started_at", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const f of ["../../workers/nexus-lab-api/index.js", "../../workers/nexus-lab-api/routes-arena.mjs"]) {
-    const src = readFileSync(new URL(f, import.meta.url), "utf8");
-    const fresh = src.match(/\{ active: true, daily_pnl: 0, trades_today: 0,[^}]*\}/g) || [];
-    assert.ok(fresh.length > 0, `${f} creates agent state`);
-    for (const lit of fresh) assert.match(lit, /started_at:/, `${f}: ${lit}`);
-  }
+  const lits = (f) => readFileSync(new URL(`../../workers/nexus-lab-api/${f}`, import.meta.url), "utf8").match(/\{ active: true, daily_pnl: 0, trades_today: 0,[^}]*\}/g) || [];
+  const fresh = lits("agentSwitch.mjs"); // switchOn: the one place a new record is made (2026-12-26)
+  assert.equal(fresh.length, 1); assert.match(fresh[0], /started_at:/);
+  for (const f of ["index.js", "routes-arena.mjs"]) assert.deepEqual(lits(f), [], `${f} makes one of its own`);
 });
 
 // ── Measurement change 2026-12-11: an event that fired just before the record began ──

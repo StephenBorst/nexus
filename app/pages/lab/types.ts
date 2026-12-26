@@ -212,6 +212,8 @@ export interface AgentConfig {
 
 export interface AgentState {
   active: boolean;
+  stopping?: number; // DEACTIVATE asked at this time and not finished yet (app/lib/agentStop.mjs)
+  kill_attempts?: number; // a KILL Orderly hasn't confirmed yet
   daily_pnl: number;
   trades_today: number;
   // Exec's breaker counters + why it last held back new entries (agentGuardrails.mjs). Absent on older states.

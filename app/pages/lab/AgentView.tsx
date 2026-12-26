@@ -35,7 +35,7 @@ import { errText } from "./helpers";
 import { NumberField, AgentTrackRecord, AgentToggleCard, PaperBlotter, PaperCostLine, PaperRecordCard, LiveSlippageLine } from "./AgentPanels";
 import { gradedExitRefusal } from "@/lib/gradedExit.mjs";
 import { riskSizingRefusal, RISK_PER_TRADE_MAX_USD } from "@/lib/riskSizing.mjs";
-import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
+import { deactivateWarning, deactivatedMessage } from "@/lib/agentStop.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
@@ -283,7 +283,7 @@ function AgentPanel() {
             }
           }
         } catch { /* ignore */ }
-        serverAgentRef.current = { config: data.config || null, active: data.state?.active === true };
+        serverAgentRef.current = { config: data.config || null, active: data.state?.active === true && !data.state?.stopping }; // switching off = carrying on is going live again
         if (data.state) setAgentState(data.state);
         if (data.trades) setTrades(data.trades);
         if (data.pending) setPending(data.pending);
@@ -374,7 +374,7 @@ function AgentPanel() {
       }
       setPendingLive(null);
       setSuccess(cfg.mode === "AUTONOMOUS" ? "Live. The agent places real orders from its next signal." : "Agent activated");
-      setAgentState((prev) => prev ? { ...prev, active: true } : { active: true, daily_pnl: 0, trades_today: 0, current_position: null, last_signal: null });
+      setAgentState((prev) => prev ? { ...prev, active: true, stopping: undefined } : { active: true, daily_pnl: 0, trades_today: 0, current_position: null, last_signal: null });
       setTimeout(() => setSuccess(null), 3000);
       return true;
     } catch (e) {
@@ -556,7 +556,7 @@ function AgentPanel() {
 
   async function deactivateAgent() {
     if (!walletAddress) return;
-    // A live position stays open after DEACTIVATE with only what rests on Orderly (agentControls.mjs): say so first.
+    // An open live trade is finished first, then the agent switches off (agentStop.mjs): say so before asking.
     const openPos = agentState?.current_position ?? null;
     const warning = deactivateWarning(openPos);
     if (warning && !window.confirm(warning)) return;
@@ -569,12 +569,11 @@ function AgentPanel() {
       }, { fallback: "Failed to deactivate" }));
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       if (!r.ok) throw new Error(r.line);
-      // The server's line wins: it also names an old backstop that may still rest (staleStops).
-      const reply = (r.data || {}) as { warning?: string };
-      const said = typeof reply?.warning === "string" && reply.warning ? reply.warning : deactivatedMessage(openPos);
-      setAgentState((prev) => prev ? { ...prev, active: false, current_position: null } : null);
-      setSuccess(said);
-      setTimeout(() => setSuccess(null), said !== deactivatedMessage(null) ? 12000 : 3000);
+      const reply = (r.data || {}) as { message?: string };
+      serverAgentRef.current = { ...serverAgentRef.current, active: false };
+      setAgentState((prev) => prev ? { ...prev, stopping: Date.now() } : null);
+      setSuccess(typeof reply.message === "string" && reply.message ? reply.message : deactivatedMessage(openPos));
+      setTimeout(() => setSuccess(null), openPos ? 12000 : 6000);
     } catch (e) {
       setError(errText(e));
     } finally {
@@ -734,7 +733,7 @@ function AgentPanel() {
 
   async function killSwitch() {
     if (!walletAddress) return;
-    if (!window.confirm("KILL SWITCH. Closes any open position and deactivates the agent. Continue?")) return;
+    if (!window.confirm("KILL SWITCH. Closes any open position at market now, then switches the agent off. Continue?")) return;
     setKilling(true);
     setError(null);
     try {
@@ -747,7 +746,6 @@ function AgentPanel() {
       // No answer: the kill may have landed. Say so, re-read, and leave KILL tappable to send it again.
       if (r.unknown) { setError("No answer to KILL in time. It may have gone through: re-reading your agent. If it still shows active, tap KILL again."); void fetchAgentData(); return; }
       if (!r.ok) throw new Error(r.line);
-      setAgentState((prev) => prev ? { ...prev, active: false } : null);
       setSuccess("Kill sent. Within about a minute the agent closes its position, stops, and removes its key.");
       setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
@@ -2035,13 +2033,19 @@ function AgentPanel() {
                 <button onClick={() => saveConfig()} disabled={saving} style={{ ...agentBtnStyle(true), flex: 1 }}>
                   {saving ? "SAVING..." : "UPDATE CONFIG"}
                 </button>
-                <button onClick={deactivateAgent} disabled={saving} style={{
-                  ...agentBtnStyle(false),
-                  borderColor: "#f7525f",
-                  color: "#f7525f",
-                }}>
-                  ■ DEACTIVATE
-                </button>
+                {agentState?.stopping ? (
+                  <button onClick={() => activateAgent()} disabled={saving} style={agentBtnStyle(false)}>
+                    ▶ KEEP RUNNING
+                  </button>
+                ) : (
+                  <button onClick={deactivateAgent} disabled={saving} style={{
+                    ...agentBtnStyle(false),
+                    borderColor: "#f7525f",
+                    color: "#f7525f",
+                  }}>
+                    ■ DEACTIVATE
+                  </button>
+                )}
                 <button onClick={killSwitch} disabled={killing} style={{
                   background: "#f7525f20",
                   border: "1px solid #f7525f",

@@ -11,6 +11,7 @@
 //    (nexus-agent-exec/agentKey.mjs). So DEACTIVATE / KILL, which delete the agent's record, stop the
 //    agent and leave the wallet's key alone, as the spec asks; removing the key is /v2/key/remove.
 //    Activation never makes a key: no active key = 409 with the register step to call.
+import { stopPending } from "./agentSwitch.mjs";
 import { checkTradingSession } from "./routes-session.mjs";
 import { wantsV2 } from "./tradingSigner.mjs";
 import { KEY_UNREAD, readKeyRecord, publicKeyStatus } from "./v2Keys.mjs";
@@ -90,6 +91,7 @@ export async function runningConfig(kv, address) {
   try {
     const state = JSON.parse((await kv.get(`agent:state:${address}`)) || "null");
     if (state?.active !== true) return null;
+    if (await stopPending(kv, address, state)) return null; // switching off (DEACTIVATE): carrying on is a restart
     return JSON.parse((await kv.get(`agent:config:${address}`)) || "null");
   } catch { return null; }
 }

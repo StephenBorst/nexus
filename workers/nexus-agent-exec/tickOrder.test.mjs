@@ -21,7 +21,15 @@ test("daily caps gate entries only: they come after the position monitor and gho
 
 test("the kill branch runs before everything else", () => {
   const kill = at("if (killRaw || state.kill_requested)");
-  for (const later of ["if (!state.active) return;", "entryCapBlocked(", "await monitorPosition("]) assert.ok(kill < at(later), later);
+  for (const later of ["if (!state.active && !stop) return;", "entryCapBlocked(", "await monitorPosition("]) assert.ok(kill < at(later), later);
+});
+
+test("DEACTIVATE: an open trade is managed first, an unfinished entry settled next, then off, before adoption or any entry", () => {
+  const off = at('switchOff({ state, io: offIo, name: "Deactivate" });\n    console.log');
+  assert.ok(at("await monitorPosition(") < off);
+  assert.ok(at("await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS)") < off, "under the wallet's lock");
+  assert.ok(at("(await recoverEntry(address, state, config, env, cache))") < off);
+  for (const later of ["adoptOrphanPosition(", "entryCapBlocked(state, config)", "enterPosition(address, state, config, signal, env, cache)"]) assert.ok(off < at(later), later);
 });
 
 test("a live safety order or partial TP with no key books nothing (fails closed)", () => {

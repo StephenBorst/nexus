@@ -8,6 +8,7 @@ import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
 import bs58 from "bs58";
 import { NexusLock } from "../nexus-lab-api/lock.mjs";
+import { handleAgentStop, switchOn } from "../nexus-lab-api/agentSwitch.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
@@ -793,6 +794,104 @@ test("PAPER sends nothing, takes no lock and writes no note", async () => {
   assert.equal(p.backstop, undefined); assert.equal(w.x.sent.length, 0);
   w.x.mark = 2130; await tick(w);
   assert.equal(w.state().paper_trades[0].qty, 1); assert.equal(w.state().paper_trades[0].reason, "TP"); assert.equal(w.x.sent.length, 0);
+});
+
+// ── 1i. Switching off (Tier 1 PR C, 2026-12-26): DEACTIVATE is a request exec carries out; KILL never gives up; no close without one ──
+const off = (w) => handleAgentStop({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN });
+const isOff = (w) => { const s = w.state(); assert.equal(s.active, false); assert.equal(s.current_position ?? null, null); assert.equal(w.kv.has(`agent:key:${ADDR}`), false); assert.equal(w.kv.has(`agent:stop:${ADDR}`), false); };
+
+test("DEACTIVATE with a trade open: managed to its own stop, counted, then off with the key gone; nothing else opens", async () => {
+  const w = world({ config: { maxTradesPerDay: 20 } }); await tick(w); await off(w); await tick(w, 5);
+  assert.equal(w.state().stopping, T0 + MIN); assert.equal(w.state().current_position.qty, 1); assert.equal(w.kv.has(`agent:key:${ADDR}`), true, "the key that closes it stays"); assert.equal(w.x.algos.length, 1);
+  w.x.mark = 1900; await tick(w);
+  assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "SL"); near(w.state().daily_pnl, -103);
+  w.x.mark = MARK; w.signal({ timestamp: T0 + 7 * MIN, sourceT: T0 + 6 * MIN }); await tick(w, 2);
+  isOff(w); assert.equal(w.entries().length, 1); assert.equal(w.x.algos.length, 0);
+  assert.ok(w.told.some((t) => /The agent is off/.test(t.text)));
+});
+
+test("DEACTIVATE lands while an entry is being placed: the trade is still managed, not orphaned", async () => {
+  const w = world({ rule: (k) => { if (k === "entry" && !w.asked) { w.asked = true; void off(w); } } }); await tick(w, 2);
+  assert.equal(w.x.pos, 1); assert.equal(w.state().current_position.qty, 1); assert.ok(w.state().stopping); assert.equal(w.x.algos.length, 1);
+  w.x.mark = 1900; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1); await tick(w); isOff(w);
+});
+
+test("DEACTIVATE after a tick died mid-entry: the order is found, managed and closed before the agent goes off", async () => {
+  const w = world({ kvRule: (op, k, me) => (op === "put" && !me.alive && k === `agent:state:${ADDR}` && me.x.fills ? new Error("KV 500") : undefined) });
+  await tick(w); w.alive = true; assert.equal(w.x.pos, 1); await off(w); await tick(w, 2);
+  assert.equal(w.state().current_position.qty, 1); assert.ok(w.state().stopping);
+  w.x.mark = 1900; await tick(w, 2); assert.equal(w.x.pos, 0); isOff(w);
+});
+
+test("DEACTIVATE while flat: off in one tick, a waiting direct order, a webhook and a fresh signal all open nothing", async () => {
+  const w = world();
+  w.kv.set(`agent:directive:${ADDR}`, JSON.stringify({ id: "d1", status: "ARMED", symbol: ETH, direction: "SHORT", entryType: "MARKET", stopLoss: 2060, takeProfit1: 1900, validUntil: T0 + 600 * MIN, createdAt: T0 }));
+  w.kv.set(`agent:webhook_signal:${ADDR}`, JSON.stringify({ symbol: ETH, direction: "LONG", timestamp: T0 }));
+  await off(w); await tick(w); isOff(w); assert.equal(w.x.sent.length, 0); assert.equal(w.kv.has(`agent:directive:${ADDR}`), false);
+  await tick(w, 3); assert.equal(w.x.sent.length, 0);
+});
+
+test("DEACTIVATE while flat never picks up a position its owner opens by hand", async () => {
+  const w = world(); w.x.pos = 2; w.x.avg = MARK; await off(w); await tick(w, 2);
+  isOff(w); assert.equal(w.x.pos, 2); assert.equal(w.x.sent.length, 0);
+});
+
+test("DEACTIVATE with no lock to be had: nothing opens and the key stays until it can be sure", async () => {
+  const w = world({ lock: "down" }); await off(w); await tick(w, 3);
+  assert.equal(w.kv.has(`agent:key:${ADDR}`), true); assert.equal(w.x.sent.length, 0);
+});
+
+test("switched on again while it was winding down: it carries on", async () => {
+  const w = world(); await tick(w); await off(w); await tick(w); assert.ok(w.state().stopping);
+  await switchOn({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN }); await tick(w);
+  assert.equal(w.state().stopping, undefined); assert.equal(w.state().active, true); assert.equal(w.state().current_position.qty, 1);
+  w.x.mark = 1900; await tick(w, 3); assert.equal(w.state().active, true); assert.equal(w.kv.has(`agent:key:${ADDR}`), true);
+});
+
+test("KILL during a wind-down closes at once and clears both requests", async () => {
+  const w = world(); await tick(w); await off(w); await tick(w); w.kv.set(`agent:kill:${ADDR}`, "1"); await tick(w);
+  isOff(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "KILLED"); assert.equal(w.kv.has(`agent:kill:${ADDR}`), false);
+});
+
+test("DEACTIVATE on paper: the paper trade runs to its own exit and stays on the record; then off", async () => {
+  const w = world({ config: { mode: "PAPER" } }); await tick(w); await off(w); await tick(w); assert.equal(w.state().current_position.paper, true);
+  w.x.mark = 1900; await tick(w, 2); isOff(w); assert.equal(w.state().paper_trades[0].reason, "SL"); assert.equal(w.x.sent.length, 0);
+});
+
+test("a house paper run never even reads the stop request", async () => {
+  const id = Object.values(HOUSE_PAPER_IDS)[0], read = [], w = world({ kvRule: (op, k) => { if (op === "get") read.push(k); } });
+  w.kv.set("agent:users", JSON.stringify([id])); w.kv.set(`agent:state:${id}`, JSON.stringify({ active: true, last_reset: T0, current_position: null })); w.kv.set(`agent:config:${id}`, JSON.stringify({ ...CONFIG, mode: "PAPER" })); w.kv.set(`agent:stop:${id}`, JSON.stringify({ at: T0 }));
+  await tick(w); assert.ok(read.includes(`agent:kill:${id}`)); assert.ok(!read.some((k) => k.startsWith("agent:stop:"))); assert.equal(JSON.parse(w.kv.get(`agent:state:${id}`)).active, true);
+});
+
+test("KILL that Orderly refuses for 25 minutes: never booked, never given up, ops told; it closes the minute Orderly takes it", async () => {
+  let down = true;
+  const w = world({ rule: (k) => (k === "close" && down ? LIMITED : undefined) }); await tick(w); w.kv.set(`agent:kill:${ADDR}`, "1"); await tick(w, 25);
+  assert.equal(w.x.pos, 1); assert.equal(w.ledger.length, 0); assert.equal(w.kv.has(`agent:key:${ADDR}`), true); assert.equal(w.kv.has(`agent:kill:${ADDR}`), true); assert.equal(w.x.algos.length, 1, "its stop still rests");
+  assert.deepEqual(w.told.filter((t) => /still isn't closed/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"]);
+  down = false; await tick(w); isOff(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1); assert.equal(w.ledger[0].reason, "KILLED");
+});
+
+test("the key is gone with a trade open: no close is booked, owner + ops are told; a new key carries on", async () => {
+  const w = world(); await tick(w); const key = w.kv.get(`agent:key:${ADDR}`); w.kv.delete(`agent:key:${ADDR}`);
+  w.x.mark = 1900; await tick(w, 10);
+  assert.equal(w.x.pos, 1); assert.equal(w.ledger.length, 0, "nothing closed, nothing booked"); assert.equal(w.state().daily_pnl || 0, 0); assert.equal(w.state().current_position.qty, 1); assert.equal(w.x.algos.length, 1);
+  assert.deepEqual(w.told.filter((t) => /can't manage LONG ETH/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"], "once an hour, not every minute");
+  w.kv.set(`agent:key:${ADDR}`, key); await tick(w);
+  assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1); near(w.state().daily_pnl, -103);
+});
+
+test("one bad read of the key isn't a lost key: nobody is alarmed", async () => {
+  let blind = false;
+  const w = world({ kvRule: (op, k) => (blind && op === "get" && k === `agent:key:${ADDR}` ? null : undefined) }); await tick(w);
+  blind = true; await tick(w); blind = false; await tick(w, 5);
+  assert.ok(!w.told.some((t) => /can't manage/.test(t.text))); assert.equal(w.state().current_position.key_gone, undefined);
+});
+
+test("KILL with no key stored: it says it couldn't close, keeps the record, and books nothing", async () => {
+  const w = world(); await tick(w); w.kv.delete(`agent:key:${ADDR}`); w.kv.set(`agent:kill:${ADDR}`, "1"); await tick(w);
+  assert.equal(w.x.pos, 1); assert.equal(w.ledger.length, 0); assert.equal(w.state().active, false); assert.equal(w.state().current_position.qty, 1);
+  assert.deepEqual(w.told.filter((t) => /couldn't close LONG ETH/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"]);
 });
 
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────

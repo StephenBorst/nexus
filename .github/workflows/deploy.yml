@@ -123,6 +123,13 @@ jobs:
             curl -s -o /dev/null -w "icon $src → %{http_code} %{content_type}\n" "$site$src"
           done
 
+      # exec BEFORE lab-api (2026-12-26): lab-api writes requests only exec acts on (agent:stop, agent:kill). The other way
+      # round, a DEACTIVATE sent between the two deploys (or after a failed exec deploy) would sit unread. Pinned by
+      # tools/deployConcurrency.test.mjs.
+      - name: Deploy Worker (nexus-agent-exec)
+        working-directory: workers/nexus-agent-exec
+        run: npm ci && npx wrangler@3 deploy
+
       - name: Deploy Worker (nexus-lab-api)
         working-directory: workers/nexus-lab-api
         run: npm ci && npx wrangler@3 deploy
@@ -162,10 +169,6 @@ jobs:
           done
           echo "unknown path → $junk"
           [ "$junk" = 404 ] || echo "::warning::an unknown path answered $junk, not 404 (404.html missing from the build?)"
-
-      - name: Deploy Worker (nexus-agent-exec)
-        working-directory: workers/nexus-agent-exec
-        run: npm ci && npx wrangler@3 deploy
 
       - name: Deploy Worker (nexus-agent-brain)
         working-directory: workers/nexus-agent-brain
