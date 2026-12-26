@@ -31,6 +31,8 @@ export const BEATS = Object.freeze([
     bad: (m) => `⚙️ Order worker down: last tick was <b>${m} min</b> ago (it runs every minute). Open agent positions aren't being managed; live ones have only the stop resting on Orderly.` },
   { id: "paper", store: "NEXUS_AGENT", key: "ops:exec:paper:heartbeat", label: "paper runs", maxMin: 10,
     bad: (m) => `📄 Paper runs stopped: their last pass was <b>${m} min</b> ago (it runs every minute). Their open trades aren't being checked. Live agents have their own line.` },
+  { id: "paper_schedule", store: "NEXUS_AGENT", key: "ops:exec:paper:own:heartbeat", label: "paper runs' own schedule", maxMin: 60,
+    bad: (m) => `📄 The paper runs' own schedule last did their pass <b>${m} min</b> ago. Nothing is lost while the live run covers for it ("paper" on /health), but live agents share its time again: redeploy nexus-agent-exec.` },
   { id: "labapi", store: "NEXUS_AGENT", key: "ops:labapi:beat:m1", label: "lab-api jobs", maxMin: 15,
     bad: (m) => `🕒 lab-api scheduler down: the minute call check last finished <b>${m} min</b> ago. Calls aren't being settled and the owner digest is silent.` },
   // Read from the carry engine's own KV. It used to be fetched from its workers.dev address, which Cloudflare refuses

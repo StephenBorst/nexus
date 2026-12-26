@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
-import { LIVE_CRON, PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_CRONS, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
+import { LIVE_CRON, PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_CRONS, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { HOUSE_PAPER_IDS, readPaperConfig } from "../../app/lib/housePaper.mjs";
 import { NexusLock } from "../nexus-lab-api/lock.mjs";
-import { HEALTH_BEATS } from "../nexus-lab-api/routes-health.mjs";
+import { HEALTH_BEATS, readHealth } from "../nexus-lab-api/routes-health.mjs";
 import { BEATS } from "../nexus-ledger-anchor/monitor.mjs";
 
 async function loadWorker() {
@@ -110,6 +110,17 @@ test("no paper schedule yet (a fresh deploy): the live run waits 10 s, then does
   assert.equal(w.kv.get(PAPER_BEAT_KEY), String(T0));
 });
 
+test("/health tells the paper schedule from the live run covering for it", async () => {
+  const w = world({ [HOUSE]: PAPER_CONFIG });
+  await w.run(LIVE_CRON); assert.equal(w.kv.has(PAPER_OWN_BEAT_KEY), false, "the live run did the pass: its schedule isn't said to have run");
+  await w.run(EVEN); assert.equal(w.kv.has(PAPER_OWN_BEAT_KEY), false, "too late for this minute's pass");
+  for (const cron of PAPER_CRONS) { w.now += MIN; await w.run(cron, LIVE_CRON); assert.equal(w.kv.get(PAPER_OWN_BEAT_KEY), String(w.now)); assert.equal(w.kv.get(PAPER_BEAT_KEY), String(w.now)); }
+  const at = w.now; w.now += 61 * MIN; await w.run(LIVE_CRON);
+  assert.deepEqual([w.kv.get(PAPER_OWN_BEAT_KEY), w.kv.get(PAPER_BEAT_KEY)], [String(at), String(w.now)], "the schedule died: paper is still covered, and it shows");
+  const checks = (await readHealth({ ...w.env, LAB_STORE: w.env.NEXUS_AGENT }, w.now)).checks;
+  assert.deepEqual(["paper", "paper_schedule"].map((id) => checks.find((c) => c.id === id).ok), [true, false]);
+});
+
 test("the lock is down: the paper schedule still runs its pass, the live run leaves it alone", async () => {
   const w = world({ [HOUSE]: PAPER_CONFIG, [LIVE]: LIVE_CONFIG }); w.lockDown = true;
   await w.run(LIVE_CRON); assert.deepEqual(w.log, [LIVE]); assert.equal(w.kv.has(PAPER_BEAT_KEY), false);
@@ -153,6 +164,6 @@ test("KILL goes through on a wallet whose config can't be read; anything else wa
 });
 
 test("a stopped paper pass is noticed, on /health and by the ops monitor, apart from the live one", () => {
-  for (const list of [HEALTH_BEATS, BEATS]) assert.equal(list.find((b) => b.id === "paper").key, PAPER_BEAT_KEY);
+  for (const list of [HEALTH_BEATS, BEATS]) assert.equal(list.find((b) => b.id === "paper").key, PAPER_BEAT_KEY), assert.equal(list.find((b) => b.id === "paper_schedule").key, PAPER_OWN_BEAT_KEY);
   assert.equal(new Set(BEATS.map((b) => b.id)).size, BEATS.length);
 });

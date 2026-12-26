@@ -12,6 +12,7 @@ export const LIVE_CRON = "* * * * *";
 /** Every minute, written as two schedules (even, odd): their names must differ from the live one, that is how a run knows its job. */
 export const PAPER_CRONS = Object.freeze(["*/2 * * * *", "1-59/2 * * * *"]);
 export const PAPER_BEAT_KEY = "ops:exec:paper:heartbeat"; // stamped by whichever run does the paper pass
+export const PAPER_OWN_BEAT_KEY = "ops:exec:paper:own:heartbeat"; // only by its own schedule: a dead one, covered by the live run for good, must not read as fine
 export const PAPER_TAKEOVER_MS = 10_000;
 export const PAPER_CLAIM_MS = 45_000; // under a minute, so the next minute's claim is always free
 

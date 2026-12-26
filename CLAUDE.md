@@ -246,7 +246,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   **Two passes a minute** (borst 2026-12-26, Tier 1 PR F; `passes.mjs`, tested on the deployed worker in `passes.test.mjs`): `* * * * *` = live agents, then TWAP; `*/2` + `1-59/2` = the paper bots on
   their own run, own limits and price cache. The live run handles every wallet that isn't SURELY paper (`needsLivePass`: a real position, unsaved trade or stop to cancel keeps a paper config there; unread = live). The
   paper pass is claimed once a minute from NexusLock (`agentPaperPass`, 45 s, never released); unclaimed 10 s in = the live run does it after its own work (a new cron takes up to 15 min to start, and a
-  paper record must not lose minutes). Lock down = the paper schedule still runs, the live run doesn't take over. Stamp `ops:exec:paper:heartbeat` = `paper` on /health and in the ops monitor. A test of paper on the worker uses a paper cron.
+  paper record must not lose minutes). Lock down = the paper schedule still runs, the live run doesn't take over. Stamps, on /health and in the ops monitor: `paper` = the pass was done, by either run; `paper_schedule` = by its own schedule. A test of paper on the worker uses a paper cron.
 - **nexus-agent-brain**: 5-min cron, writes `agent:signal:{addr}` and the hourly history series. Its price/OI delta is
   measured from `market:prev:{symbol}` only when that snapshot is ≤ 12 min old (`prevSnapshotUsable`, shared rule
   `app/lib/marketSnapshot.mjs`; lab-api's `/signals` rows and trend-regime OI use it too, rows carry `delta_fresh`);

@@ -44,7 +44,7 @@ import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFr
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
-import { PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
+import { PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
@@ -491,6 +491,7 @@ async function paperPass(env, ownSchedule) {
   if (!(await paperPassMine(() => holdLease(env, LOCK_KEYS.agentPaperPass(), PAPER_CLAIM_MS), ownSchedule))) return;
   if (!ownSchedule) console.warn("[exec] the paper schedule didn't start this minute: the live run does its pass");
   await beat(env, PAPER_BEAT_KEY);
+  if (ownSchedule) await beat(env, PAPER_OWN_BEAT_KEY);
   // Paper never reads the pause. Handed over as ON, so nothing live could open from here even by mistake.
   await runPass(env, "paper", new Map(), HALT_READ_FAILED);
 }
