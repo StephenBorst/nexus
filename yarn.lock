@@ -4554,7 +4554,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-transfer@npm:3.5.0":
+"@orderly.network/ui-transfer@npm:3.5.0, @orderly.network/ui-transfer@npm:^3.5.0":
   version: 3.5.0
   resolution: "@orderly.network/ui-transfer@npm:3.5.0"
   dependencies:
@@ -15366,6 +15366,7 @@ __metadata:
     "@orderly.network/types": "npm:^3.5.0"
     "@orderly.network/ui": "npm:^3.5.0"
     "@orderly.network/ui-scaffold": "npm:^3.5.0"
+    "@orderly.network/ui-transfer": "npm:^3.5.0"
     "@orderly.network/vaults": "npm:^3.5.0"
     "@orderly.network/wallet-connector": "npm:^3.5.0"
     "@orderly.network/wallet-connector-privy": "patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch"
