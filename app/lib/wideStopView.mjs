@@ -3,6 +3,7 @@
 // The page says three things this must keep: the two paper runs and Part 1 are three different measurements, nothing
 // combines them, and neither contract is called better. So: numbers side by side, no comparative word, no score, no
 // colour (wideStopView.test.mjs). The component formats nothing; every string is finished here.
+import { vsRandom } from "./separateBets.mjs";
 import { WIDE_PART1_LINE, WIDE_STOP_DOC } from "./wideStop.mjs";
 
 export const WIDE_TITLE = "The wide stop · a paper test";
@@ -28,9 +29,7 @@ export function wideRunLine(reply) {
 
 function contractLine(label, c) {
   if (!c || !num(c.n) || c.n === 0) return null;
-  const rnd = num(c.random?.beatPct)
-    ? `beat ${c.random.beatPct}% of ${c.random.runs} random entries on its own stop`
-    : `under ${c.random?.minEvents ?? 5} events: not set beside random entries yet`;
+  const vs = vsRandom(c).record, rnd = vs ? `${vs}, on its own stop` : "not compared with random yet";
   return `${label}: average ${fmtR(c.meanR)} · ${fmtBps(c.meanNetBps)} after fees · ${rnd}.`;
 }
 

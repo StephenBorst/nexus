@@ -3154,3 +3154,7 @@ has no such step until the Bankr skill moves.
 - Checked against the live board: all 35 strategies' signals and old scores reproduced on the public series; no measurable build time.
 - The people count: every call in it (1 open, 6 settled that week) was house-1's. Without them people are 0 open, 0 settled, the last one 21 days back, so a quiet people count is now left
   out. Weekly cards already stored keep their numbers: they are never rewritten.
+- **Everywhere else, the same day** (borst: "so nothing in the app contradicts /proof"): the bell, the Wire, the Telegram row, Ask Nexus, the weekly card, the In shadow cards and the wider-stop
+  section inside a /proof row moved to the same count. Found on the way: the bell's fade line said the plain funding fade "beats random entries" (100% of runs, 5,043 signals); counted
+  properly it is 83% over 90 separate bets. Smart-money follow went from 1% to 18%. Counting longs and shorts apart on every row costs no measurable build time.
+- **In-house signal, quiet limit 48h → 5 days:** its public calls from Nov 23 to Dec 25 hold 4 gaps past 48h (54, 84, 93, 101h), none a fault. Not switched off: a dead poster must still be heard.

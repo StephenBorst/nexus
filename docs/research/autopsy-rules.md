@@ -93,3 +93,11 @@ Signed by borst in session 2026-12-10: "Once that `< 20%` gate is in, sign the a
 green."
 
 ## Results
+
+### 2026-12-26 · how §4.3's share is shown
+
+borst, in session: move the In shadow cards to "the same shared clustered-bet module and 30-separate-bet 'Too few' floor" as `/proof`. The
+cards now show each group's separate bets (days with a signal) and, from 30 of them, the share of random tries beaten when the
+group's signals move in time together (`app/lib/separateBets.mjs`). The share this page signed (each signal redrawn on its own, 300
+runs) is still counted on every build and still frozen in the closed record as `beatPct`; it is no longer printed. No check, threshold,
+seed, window or closing rule changed.

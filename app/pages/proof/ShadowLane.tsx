@@ -12,7 +12,7 @@ const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
-type Group = { title: string; sub: string; events: string; avgR: string; beat: string; note: string | null };
+type Group = { title: string; sub: string; events: string; avgR: string; bets: string; beat: string; note: string | null };
 type Row = {
   key: string; name: string; from: string; autopsyHref: string | null; state: string; status: string;
   message?: string; started?: string | null; statusLine?: string | null; check?: string | null;
@@ -37,7 +37,8 @@ function GroupCol({ g, isMobile }: { g: Group; isMobile: boolean }) {
       </div>
       {stat("Events", g.events)}
       {stat("Average", g.avgR)}
-      {stat(isMobile ? "Beat random" : "Beat random runs", g.beat)}
+      {stat("Separate bets", g.bets)}
+      {stat("Vs random", g.beat)}
       {g.note && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}>{g.note}</div>}
     </div>
   );

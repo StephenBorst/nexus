@@ -3,10 +3,14 @@
 // last call (`lastPostedAt`, GET /calls/pulse engineRecords), /proof says when one is quiet, and the owner's digest
 // alerts the hour one goes quiet (and again when it posts again). Display + alert only: it stops and starts nothing.
 //
-// QUIET = an engine that has posted before and has posted nothing for ENGINE_QUIET_H. An engine that never posted is
+// QUIET = an engine that has posted before and has posted nothing for ENGINE_QUIET_H (or its own QUIET_H). An engine that never posted is
 // "not started", never quiet (a first rollout isn't an outage). Pure: no fetch, no KV.
 
 export const ENGINE_QUIET_H = 48;
+// An engine that posts less often gets its own limit, or every normal lull is an alert. The in-house signal (house-1) went past
+// 48h four times in its first 33 days, 101h at the longest (its public calls, read 2026-12-26): 5 days. Still alerts, never off.
+const QUIET_H = Object.freeze({ "0x76a22635ecd0e86c555ccd2202d250d82f3bb17b": 120 });
+const span = (h) => (h >= 72 ? `${h / 24} days` : `${h}h`);
 const H = 3600000;
 
 const ago = (ms) => (ms < 90 * 60000 ? `${Math.max(1, Math.round(ms / 60000))} min` : ms < 48 * H ? `${Math.round(ms / H)}h` : `${Math.round(ms / (24 * H))}d`);
@@ -14,10 +18,11 @@ const ago = (ms) => (ms < 90 * 60000 ? `${Math.max(1, Math.round(ms / 60000))} m
 /** One engine's beat from its pulse row ({ wallet, caller, posted, lastPostedAt }). */
 export function engineBeat(row, now = Date.now()) {
   const last = Number(row?.lastPostedAt) || null;
+  const wallet = String(row?.wallet || "").toLowerCase(), quietH = QUIET_H[wallet] ?? ENGINE_QUIET_H;
   const ageMs = last ? Math.max(0, now - last) : null;
   return {
-    wallet: String(row?.wallet || "").toLowerCase(), caller: row?.caller || null, posted: Number(row?.posted) || 0,
-    lastPostedAt: last, ageMs, state: !last ? "NOT_STARTED" : ageMs > ENGINE_QUIET_H * H ? "QUIET" : "POSTING",
+    wallet, quietAfter: span(quietH), caller: row?.caller || null, posted: Number(row?.posted) || 0,
+    lastPostedAt: last, ageMs, state: !last ? "NOT_STARTED" : ageMs > quietH * H ? "QUIET" : "POSTING",
   };
 }
 
@@ -34,7 +39,7 @@ export function enginesLines(beats) {
   if (!beats) return ["Engine calls unread right now."];
   if (!beats.length) return ["No engine wallet has a Lab record yet."];
   return beats.map((b) => b.state === "NOT_STARTED" ? `${name(b)} · no call posted yet`
-    : b.state === "QUIET" ? `${name(b)} · QUIET: last call ${ago(b.ageMs)} ago (none in ${ENGINE_QUIET_H}h). Check its automation.`
+    : b.state === "QUIET" ? `${name(b)} · QUIET: last call ${ago(b.ageMs)} ago (none in ${b.quietAfter}). Check its automation.`
     : `${name(b)} · last call ${ago(b.ageMs)} ago · ${b.posted} posted`);
 }
 
@@ -43,7 +48,7 @@ export function engineAlerts(prevQuiet, beats) {
   if (!beats || !Array.isArray(prevQuiet)) return [];
   const was = new Set(prevQuiet), out = [];
   for (const b of beats) {
-    if (b.state === "QUIET" && !was.has(b.wallet)) out.push({ key: `engine:${b.wallet}:QUIET`, text: `${name(b)} has posted no call in ${ENGINE_QUIET_H}h (last ${ago(b.ageMs)} ago). Check its automation: Engine A stopped this way.` });
+    if (b.state === "QUIET" && !was.has(b.wallet)) out.push({ key: `engine:${b.wallet}:QUIET`, text: `${name(b)} has posted no call in ${b.quietAfter} (last ${ago(b.ageMs)} ago). Check its automation: Engine A stopped this way.` });
     if (b.state === "POSTING" && was.has(b.wallet)) out.push({ key: `engine:${b.wallet}:POSTING`, text: `${name(b)} is posting again (last call ${ago(b.ageMs)} ago).` });
   }
   return out;

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { separateBets, vsRandom, MIN_SEPARATE_BETS, MIN_SHIFT_H } from "./separateBets.mjs";
+import { separateBets, separateBetsBySide, vsRandom, MIN_SEPARATE_BETS, MIN_SHIFT_H } from "./separateBets.mjs";
 
 const H0 = 24 * 20000; // an hour that starts a UTC day
 const DAYS = 60, HOURS = DAYS * 24;
@@ -90,4 +90,22 @@ test("wired: the board works it out on the main card's new-data line, and /proof
   const numbers = readStats({ axis: "x", side: "BOTH" }, { r: { samples: 298, meanR: 0.1 }, random: { pooled: { pctBeaten: 99.8 } }, bets: { days: 43, pct: 85.6 } }, null);
   assert.deepEqual([numbers.beatsRandomPct, numbers.bets], [99.8, { days: 43, pct: 85.6 }], "added beside the older number, which other readers still use");
   assert.equal(recordLine({ registeredAt: "2026-11-08T00:00:00Z", numbers: { ...numbers, events: 298 } }), "298 signals since Nov 8 · average +0.10R · beat 86% of random tries over 43 separate bets");
+});
+
+test("longs and shorts are counted on their own days; a side under 30 has no percentage even when the whole record does", () => {
+  const pools = poolsOf((i) => (i % 5 < 2 ? 1.5 : -1)), all = eventsAt(pools, daily(40)).map((e, i, a) => (i >= a.length - 11 * 10 ? { ...e, side: "SHORT" } : e));
+  for (const p of pools.values()) p.SHORT = p.LONG;
+  const b = separateBetsBySide(all, pools);
+  assert.deepEqual([b.days, b.bySide.LONG.days, b.bySide.SHORT.days], [40, 30, 10]);
+  assert.ok(b.pct != null && b.bySide.LONG.pct != null);
+  assert.equal(b.bySide.SHORT.pct, null);
+});
+
+test("one rule everywhere: no screen or assistant file reads the old every-signal share", () => {
+  const files = ["signals.mjs", "copilotLab.mjs", "copilotLive.mjs", "weeklyScorecard.mjs", "shadowLane.mjs", "wideStopView.mjs", "fadeGrade.mjs", "readTable.mjs", "readBlock.mjs"];
+  for (const f of files) {
+    const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+    assert.match(src, /from "\.\/separateBets\.mjs"/, f);
+    assert.doesNotMatch(src, /beatsRandomPct|pctBeaten|beatPct|BEATS_RANDOM|BELOW_RANDOM/, f);
+  }
 });

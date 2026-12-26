@@ -51,7 +51,7 @@ const RUN = {
   trades: [{ n: 12, coin: "XRP", side: "SHORT", openedAt: "2026-12-04T22:40:48.080Z", closedAt: "2026-12-04T22:49:42.614Z", holdH: 0.15, entry: 0.7559, exit: 0.6993, reason: "TP", outcome: "WIN", r: 1.53 }],
   quiet: null,
 };
-const ROW = { axis: "btc_lead_lag", status: "running", live: false, numbers: { events: 206, meanR: 0.34, beatsRandomPct: 97 } };
+const ROW = { axis: "btc_lead_lag", status: "running", live: false, numbers: { events: 206, meanR: 0.34, beatsRandomPct: 97, bets: { days: 39, pct: 86.9 } } };
 
 test("a paper run: the rule in words, each trade on its own, the regime at entry when tagged, two samples apart", () => {
   const stamps = [{ id: `p:btc_lead_lag:HYPE:SHORT:${Date.parse("2026-12-04T23:05:43.220Z")}`, trend: "DOWN", vol: "EXTREME", macro: "CLEAR" }];
@@ -60,7 +60,7 @@ test("a paper run: the rule in words, each trade on its own, the regime at entry
   assert.equal(v.rule_page, "https://github.com/StephenBorst/nexus/blob/main/docs/research/btc-lead-lag-prereg.md");
   assert.equal(v.status, "running");
   assert.equal(v.live, false);
-  assert.deepEqual(v.record_since_registration, { signals: 206, mean_r: 0.34, beat_pct_of_random_runs: 97 });
+  assert.deepEqual(v.record_since_registration, { signals: 206, mean_r: 0.34, vs_random: "beat 87% of random tries over 39 separate bets" });
   assert.equal(v.paper_run.trades, 12);
   assert.deepEqual(v.paper_run.open_trade, { coin: "HYPE", side: "SHORT", entry: 59.985, opened_at: "2026-12-04T23:05:43.220Z", regime_at_entry: { trend: "DOWN", vol: "EXTREME", macro: "CLEAR" } });
   assert.equal(v.paper_run.last_closed[0].r, 1.53);

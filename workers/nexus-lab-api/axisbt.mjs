@@ -20,7 +20,7 @@ import { GRADED_EXIT, GRADED_CONTRACTS, gradedExitLevels, gradedContractOf, GRAD
 import { contractOfRead, exitKeyOfRead, hasOwnExit } from "../../app/lib/readExit.mjs";
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
-import { separateBets } from "../../app/lib/separateBets.mjs";
+import { separateBetsBySide } from "../../app/lib/separateBets.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
@@ -1042,7 +1042,7 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
   };
   const random = randomPools ? randomEntryBaselineR(all, randomPools) : null;
   // /proof's Vs random (separateBets.mjs): the same signals moved in time together. Only where a caller asks for it.
-  const together = bets && randomPools ? { bets: separateBets(all.filter((e) => e._r != null).map((e) => ({ h: hourBucket(e.t), mkt: e.mkt, side: e.side, r: e._r })), randomPools) } : {};
+  const together = bets && randomPools ? { bets: separateBetsBySide(all.filter((e) => e._r != null).map((e) => ({ h: hourBucket(e.t), mkt: e.mkt, side: e.side, r: e._r })), randomPools) } : {};
   return { ...together, random, sides, samples: all.length, horizons: horizonsOut, r, rsQuartileDist, headline: useR ? "R" : "bps", verdict: useR ? rVerdict : (bestHorizon ? bestHorizon.verdict : "INSUFFICIENT"), bestHorizon, ...exitGrades, exitGraded };
 }
 
@@ -1104,9 +1104,9 @@ export function runScorecard(coinSets, cfg = {}) {
     const shadow = !AXIS_EXITS[a.name] && SHADOW_EXITS[a.name];
     const gx = GRADED_EXIT_AXES.includes(a.name) ? GRADED_EXIT_CUTOFFS[a.name] : false;
     const exitKey = exitKeyOfRead(a.name), own = { exitKey, randomPools: poolsOf(exitKey) };
-    const s = scoreEvents(coinSets, a.gen, { ...cfg, ...own, exit: AXIS_EXITS[a.name] || (shadow ? shadow.exit : null), gradedExit: gx });
+    const s = scoreEvents(coinSets, a.gen, { ...cfg, ...own, exit: AXIS_EXITS[a.name] || (shadow ? shadow.exit : null), gradedExit: gx, bets: !!cfg.oosExclude });
     if (shadow) for (const g of [s.exit, s.exit24h]) if (g) { g.presetExit = false; g.shadowOf = shadow.shadowOf; }
-    const row = { name: a.name, label: a.label, verdict: s.verdict, headline: s.headline, r: s.r, sides: s.sides, random: s.random, rsQuartileDist: s.rsQuartileDist, best: s.bestHorizon, horizons: s.horizons, exit: s.exit, exit24h: s.exit24h, exitGraded: s.exitGraded, ...(hasOwnExit(a.name) ? { contract: { key: exitKey, ...contractOfRead(a.name) } } : {}) };
+    const row = { name: a.name, label: a.label, verdict: s.verdict, headline: s.headline, r: s.r, sides: s.sides, random: s.random, ...(s.bets ? { bets: s.bets } : {}), rsQuartileDist: s.rsQuartileDist, best: s.bestHorizon, horizons: s.horizons, exit: s.exit, exit24h: s.exit24h, exitGraded: s.exitGraded, ...(hasOwnExit(a.name) ? { contract: { key: exitKey, ...contractOfRead(a.name) } } : {}) };
     // A pipeline read (app/lib/readPipeline.mjs): the SAME grade on events after its registration
     // only. The row above is the whole recorded history = in-sample; only `oos` counts for a stage.
     const reg = (cfg.registered || []).find((x) => x.axis === a.name);

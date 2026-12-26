@@ -6,15 +6,20 @@
 // So the honest label is "not graded yet" plus that relative's LIVE grade, read from the scorecard
 // as served, so the words can't go stale when the grade moves. Display only: nothing here grades.
 
+import { vsRandom } from "./separateBets.mjs";
+
 export const FADE_FAMILY_AXIS = "funding_fade";
 
 const TIER = { PREDICTIVE: "PREDICTIVE", PROMISING: "PROMISING", NOISE: "NOISE", INSUFFICIENT: "ACCRUING" };
-const VS_RANDOM = {
-  BEATS_RANDOM: "beats random entries",
-  LEANS_ABOVE: "leans above random entries",
-  NOT_DISTINGUISHABLE: "no better than random entries",
-  BELOW_RANDOM: "worse than random entries",
+// The tier in plain words (R before fees, on all our recorded history): what each word on the scoreboard was worked out from.
+const TIER_WORDS = {
+  PREDICTIVE: "averaged above zero before fees in both halves of our data",
+  PROMISING: "averaged above zero before fees, but not in both halves of our data",
+  NOISE: "didn’t average above zero",
+  ACCRUING: "has too few signals to say",
 };
+/** Against random, in /proof's own words and count of separate bets (separateBets.mjs). Null = not on this board. */
+const vsRandomOf = (axis) => vsRandom({ bets: axis.bets }).record;
 
 /**
  * @typedef {{ tier: string, vsRandom: string | null, samples: number | null }} FadeFamilyGrade
@@ -22,7 +27,7 @@ const VS_RANDOM = {
 
 /**
  * The plain funding fade's grade from a scorecard as served, or null when it isn't there.
- * @param {{ axes?: Array<{ name?: string, verdict?: string, r?: { samples?: number }, random?: { pooled?: { verdict?: string } } }> } | null | undefined} scorecard
+ * @param {{ axes?: Array<{ name?: string, verdict?: string, r?: { samples?: number }, bets?: { days?: number, pct?: number | null } }> } | null | undefined} scorecard
  * @returns {FadeFamilyGrade | null}
  */
 export function fadeFamilyGrade(scorecard) {
@@ -33,22 +38,20 @@ export function fadeFamilyGrade(scorecard) {
   const n = Number(axis.r?.samples);
   return {
     tier,
-    vsRandom: VS_RANDOM[/** @type {keyof typeof VS_RANDOM} */ (axis.random?.pooled?.verdict)] || null,
+    vsRandom: vsRandomOf(axis),
     samples: Number.isFinite(n) && n > 0 ? Math.round(n) : null,
   };
 }
 
 /**
- * One line naming the relative's grade, e.g. "The plain funding fade measures NOISE, worse than
- * random entries (3,444 samples)." Null when the grade isn't known: say nothing rather than guess.
+ * One line naming the relative's grade, e.g. "The plain funding fade didn’t average above zero; beat 12% of
+ * random tries over 90 separate bets (3,444 signals)." Null when the grade isn't known: say nothing rather than guess.
  * @param {FadeFamilyGrade | null | undefined} g
  * @returns {string | null}
  */
 export function fadeFamilyLine(g) {
   if (!g) return null;
-  const vs = g.vsRandom ? `, ${g.vsRandom}` : "";
-  const n = g.samples ? ` (${g.samples.toLocaleString("en-US")} samples)` : "";
-  return `The plain funding fade measures ${g.tier}${vs}${n}.`;
+  return `The plain funding fade ${gradeText(g)}.`;
 }
 
 // ── Every lens, labelled with its nearest graded relative (the market drawer, 2026-11-14) ─────
@@ -65,12 +68,12 @@ export function axisGrade(scorecard, name) {
   const n = Number(axis.r?.samples);
   return {
     tier,
-    vsRandom: VS_RANDOM[/** @type {keyof typeof VS_RANDOM} */ (axis.random?.pooled?.verdict)] || null,
+    vsRandom: vsRandomOf(axis),
     samples: Number.isFinite(n) && n > 0 ? Math.round(n) : null,
   };
 }
 
-const gradeText = (g) => `${g.tier}${g.vsRandom ? `, ${g.vsRandom}` : ""}${g.samples ? ` (${g.samples.toLocaleString("en-US")} samples)` : ""}`;
+const gradeText = (g) => `${TIER_WORDS[/** @type {keyof typeof TIER_WORDS} */ (g.tier)]}${g.vsRandom ? `; ${g.vsRandom}` : ""}${g.samples ? ` (${g.samples.toLocaleString("en-US")} signals)` : ""}`;
 
 /** lens id → { axis, what it graded, what the lens adds that isn't graded }. */
 export const LENS_RELATIVES = Object.freeze({
@@ -90,8 +93,8 @@ function exactLine(axisName, scorecard) {
   const day = since.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const k = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
   return k >= 30
-    ? `The 2× rule itself is registered from ${day}: ${k} out-of-sample events, its record is on /proof.`
-    : `The 2× rule itself is registered from ${day}: ${k} out-of-sample events, too few to say much.`;
+    ? `The 2× rule itself counts from ${day}: ${k} signals since, its record is on /proof.`
+    : `The 2× rule itself counts from ${day}: ${k} signals since, too few to say much.`;
 }
 export const UNGRADED_LENSES = Object.freeze(["forecast", "catalysts", "venues"]);
 
@@ -102,7 +105,7 @@ export function lensGradeLine(lensId, scorecard) {
     const g = axisGrade(scorecard, rel.axis);
     if (!g) return null;
     const exact = rel.exact ? exactLine(rel.exact, scorecard) : null;
-    return `Nearest measured rule: ${rel.graded.charAt(0).toLowerCase()}${rel.graded.slice(1)} measures ${gradeText(g)}. ${exact ?? rel.gap}`;
+    return `Nearest measured rule: ${rel.graded.charAt(0).toLowerCase()}${rel.graded.slice(1)} ${gradeText(g)}. ${exact ?? rel.gap}`;
   }
   if (UNGRADED_LENSES.includes(lensId)) return "Not measured: no read on this lens is registered yet.";
   return null;

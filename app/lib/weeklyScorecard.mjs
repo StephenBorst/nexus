@@ -10,8 +10,9 @@
 import { parsePersonFrom } from "./callPulse.mjs";
 import { registrationFor } from "./readPipeline.mjs";
 import { countedPaperTrades } from "./paperRun.mjs";
+import { vsRandom } from "./separateBets.mjs";
 
-export const WEEKLY_V = 2; // 2 (2026-12-23): status / live per read instead of a stage; weeks stored before keep theirs, unedited
+export const WEEKLY_V = 3; // 3 (2026-12-26): each side carries its separate bets (separateBets.mjs), not the old share of replays · 2 (2026-12-23): status / live per read instead of a stage; weeks stored before keep theirs, unedited
 const DAY = 86_400_000;
 const SIDES = ["LONG", "SHORT"];
 const r2 = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -73,7 +74,8 @@ export function weeklyCalls(records, { from, to }, opts = {}) {
 const sideOf = (o, side) => {
   const s = o?.sides?.[side], rb = o?.random?.bySide?.[side];
   if (!s?.events) return null;
-  return { n: s.events, meanR: r2(s?.r?.meanR), randomR: r2(rb?.randomMedianR), pct: typeof rb?.pctBeaten === "number" ? rb.pctBeaten : null };
+  const b = o?.bets?.bySide?.[side];
+  return { n: s.events, meanR: r2(s?.r?.meanR), randomR: r2(rb?.randomMedianR), bets: b ? { days: b.days, pct: b.pct } : null };
 };
 
 /**
@@ -118,7 +120,7 @@ export function weeklySnapshot({ board, prev = null, calls, paper, week, builtAt
   return {
     v: WEEKLY_V, week: week.week, from: new Date(week.from).toISOString(), to: new Date(week.to).toISOString(),
     builtAt: new Date(builtAt).toISOString(), boardAsOf: board.asOf ?? null, tide, reads, paper, calls,
-    note: "New data = events since each read's registration. Each side is compared with a random entry on the same coins, side and hours. A record, not a rating. Paper runs are counts.",
+    note: "New data = events since each read's registration. Each side is compared with its own signals moved to other times, all together. One day counts as one separate bet, and under 30 there is no percentage. A record, not a rating. Paper runs are counts.",
   };
 }
 
@@ -133,13 +135,21 @@ export function weekLabel(s) {
   return `${day(s.from)} – ${day(new Date(Date.parse(s.to) - DAY).toISOString())}`;
 }
 
-/** One plain line per side, the same rule the review uses: judged against its random entry, never zero. */
+/**
+ * One plain line per side: its average beside a random entry's, then /proof's own words on how it did against random. A week
+ * stored before separate bets were counted keeps its file, but its old share of random is not printed (`oldShareNote`).
+ */
 export function sideLine(side, s) {
   if (!s) return null;
   const S = side === "LONG" ? "Longs" : "Shorts", w = side === "LONG" ? "longs" : "shorts";
-  if (s.n < 10 || s.pct == null) return `${S}: ${s.n} new events, too few to compare.`;
-  return `${S} ${fR(s.meanR)} vs random ${w} ${fR(s.randomR)} (beat ${Math.round(s.pct)}% of replays).`;
+  const vs = vsRandom(s).record;
+  if (s.meanR == null || s.randomR == null) return `${S}: ${s.n} signal${s.n === 1 ? "" : "s"}, too few to compare with random.`;
+  return `${S} averaged ${fR(s.meanR)}, random ${w} ${fR(s.randomR)}${vs ? ` · ${vs}` : ""}.`;
 }
+
+/** Said under a week stored before separate bets were counted. Null on a newer week. */
+export const oldShareNote = (snap) => (snap && Number(snap.v ?? 1) < 3
+  ? "This week was stored before we counted separate bets. Its old percentage against random isn’t shown here, because it counted coins that moved together as separate wins. The stored file is unchanged." : null);
 
 /** Where a read stands this week: running, stopped or live. A week stored before 2026-12-23 carries no status = "". */
 export const statusWord = (r) => (r?.status === "stopped" ? "Stopped" : r?.live ? "Live" : r?.status === "running" ? "Running" : "");

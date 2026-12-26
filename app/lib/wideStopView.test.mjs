@@ -7,8 +7,8 @@ import { WIDE_PART1_LINE } from "./wideStop.mjs";
 
 const part1 = (over = {}) => ({
   axis: "btc_lead_lag", since: "2026-12-13T00:00:00.000Z", fired: 18, scored: 14, pending: 3, leftOut: { noLevels: 1, gap: 0 },
-  house: { n: 14, meanR: -0.12, meanNetBps: -8.4, exits: { TP: 4, SL: 8, TIMEOUT: 2 }, random: { runs: 300, beatPct: 41, minEvents: 5 } },
-  wide: { n: 14, meanR: 0.05, meanNetBps: 3.1, exits: { TP: 5, SL: 5, TIMEOUT: 4 }, random: { runs: 300, beatPct: 56.5, minEvents: 5 } },
+  house: { n: 14, meanR: -0.12, meanNetBps: -8.4, exits: { TP: 4, SL: 8, TIMEOUT: 2 }, random: { runs: 300, beatPct: 41, minEvents: 5 }, bets: { days: 34, pct: 47.6 } },
+  wide: { n: 14, meanR: 0.05, meanNetBps: 3.1, exits: { TP: 5, SL: 5, TIMEOUT: 4 }, random: { runs: 300, beatPct: 56.5, minEvents: 5 }, bets: { days: 34, pct: 60.2 } },
   paired: { n: 14, meanDiffBps: 11.5, meanDiffR: 0.17 }, ...over,
 });
 const reply = (over = {}) => ({ ok: true, read: "btc_lead_lag", part1: part1(), run: { wallet: "0x1", count: 4 }, ...over });
@@ -23,13 +23,15 @@ test("the run: a count of closed trades, not started said as not started, unread
 test("Part 1: the same events on both stops, side by side, then the paired line, then rule 4", () => {
   assert.deepEqual(part1Lines(reply()), [
     "Same events, both stops, since Dec 13: 14 events (3 still inside their 168 hours, 1 left out (no levels or a hole in the candles)).",
-    "House stop (1.2×): average −0.12R · −8.4 bps after fees · beat 41% of 300 random entries on its own stop.",
-    "Wide stop (2.0×): average +0.05R · +3.1 bps after fees · beat 56.5% of 300 random entries on its own stop.",
+    "House stop (1.2×): average −0.12R · −8.4 bps after fees · beat 48% of random tries over 34 separate bets, on its own stop.",
+    "Wide stop (2.0×): average +0.05R · +3.1 bps after fees · beat 60% of random tries over 34 separate bets, on its own stop.",
     "Per event, wide minus house: +11.5 bps · +0.17R (n 14).",
     WIDE_PART1_LINE,
   ]);
-  const few = reply({ part1: part1({ scored: 3, house: { ...part1().house, n: 3, random: { runs: 0, beatPct: null, minEvents: 5 } } }) });
-  assert.match(part1Lines(few)[1], /under 5 events: not set beside random entries yet/);
+  const few = reply({ part1: part1({ scored: 3, house: { ...part1().house, n: 3, bets: { days: 3, pct: null } } }) });
+  assert.match(part1Lines(few)[1], /3 separate bets, too few to compare with random, on its own stop/);
+  const old = part1(); delete old.house.bets;
+  assert.match(part1Lines(reply({ part1: old }))[1], /not compared with random yet\.$/, "a board from before separate bets never prints its old share");
 });
 
 test("Part 1 before anything finished, before the board has it, and unread: said, never a zero", () => {

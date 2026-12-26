@@ -46,3 +46,14 @@ test("wired: the digest reads the pulse's engine rows and the rule check once a 
   assert.match(src, /engineBeats\(\(await readPulse\(env, \{ scorecardKey \}\)\)\?\.engineRecords, nowMs\)/);
   assert.match(src, /if \(withReceivers\) \{\n\s+for \(const w of Object\.keys\(RULE_CHECKS\)\)/);
 });
+
+test("the in-house signal posts less often: quiet after 5 days, never switched off; every other engine keeps 48h", () => {
+  const HOUSE = "0x76A22635ECD0E86C555CCD2202D250D82F3BB17B";
+  const beat = (h) => engineBeat(row(HOUSE, "Nexus In-House Signal", h), NOW);
+  for (const h of [49, 101, 120]) assert.equal(beat(h).state, "POSTING", `${h}h is a normal lull for it`);
+  assert.equal(beat(121).state, "QUIET");
+  assert.match(engineAlerts([], [beat(121)])[0].text, /has posted no call in 5 days \(last 5d ago\)\. Check its automation/);
+  assert.match(enginesLines([beat(121)])[0], /none in 5 days/);
+  assert.equal(engineBeat(row("0xa", "Ember", 49), NOW).quietAfter, "48h");
+  assert.equal(engineBeat(row("0xa", "Ember", 49), NOW).state, "QUIET");
+});

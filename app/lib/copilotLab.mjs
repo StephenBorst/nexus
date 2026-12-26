@@ -4,6 +4,7 @@
 // only: no side, no score, no advice. An unread source stays named in `unread`, never turned into "nothing".
 // Pure, tested (copilotLab.test.mjs).
 
+import { vsRandom } from "./separateBets.mjs";
 import { venueLine, VENUE_NOTE } from "./crossFunding.mjs";
 import { untilWords, eventDetail, CALENDAR_NOTE } from "./eventsCalendar.mjs";
 import { riskLine, usd, RISK_NOTE } from "./riskDesk.mjs";
@@ -160,20 +161,19 @@ export function callsForCopilot(reply, { max = 8 } = {}) {
 // GET /intel/axis-backtest → the copilot's answer. Every axis on recorded history (in-sample) as before, plus each
 // REGISTERED read's status and its OUT-OF-SAMPLE split per side against a random entry on that side, so the model
 // can say "its shorts made +0.5R but a random short made +0.7R" instead of praising a side that rode the market.
-const sideVsRandom = (sides, random, side) => {
+// vs_random is a finished sentence in /proof's own words (separateBets.mjs): under 30 separate bets it holds no percentage.
+const vsWords = (bets) => vsRandom({ bets }).record ?? "not compared yet";
+const sideVsRandom = ({ sides, random, bets } = {}, side) => {
   const s = sides?.[side], rb = random?.bySide?.[side];
   const events = s?.events ?? 0;
   if (!events) return null;
-  if (!rb || rb.verdict === "TOO_FEW" || rb.pctBeaten == null) return { events, read_mean_r: s?.r?.meanR ?? null, vs_random: "too few to test" };
-  return { events, read_mean_r: s?.r?.meanR ?? rb.realMeanR ?? null, random_entry_mean_r: rb.randomMedianR ?? null, beat_pct_of_random: rb.pctBeaten, verdict: rb.verdict };
+  return { events, read_mean_r: s?.r?.meanR ?? null, random_entry_mean_r: rb?.randomMedianR ?? null, vs_random: vsWords(bets?.bySide?.[side]) };
 };
 
 /** @param {any} sc the scoreboard reply  @returns {object} */
 export function scoreboardForCopilot(sc) {
   if (!sc || !Array.isArray(sc.axes) || !sc.axes.length) return { error: "scorecard warming up — check back" };
   const byName = new Map(sc.axes.map((a) => [a.name, a]));
-  const vsRandom = (r) => !r ? null : r.verdict === "TOO_FEW" ? { verdict: "TOO_FEW", events: r.n }
-    : { verdict: r.verdict, beat_pct_of_random: r.pctBeaten, read_mean_r: r.realMeanR, random_entry_mean_r: r.randomMedianR, events: r.n };
   const reads = Array.isArray(sc.pipeline?.reads) ? sc.pipeline.reads : [];
   return {
     as_of: sc.asOf, pooled_markets: sc.config?.coins?.length ?? null, min_samples_to_rate: sc.config?.minSamples ?? null,
@@ -185,8 +185,8 @@ export function scoreboardForCopilot(sc) {
       return {
         read: r.axis, label: byName.get(r.axis)?.label ?? null, trades: r.side ?? "BOTH", status: r.status ?? "running", live: r.live === true,
         new_data_since: r.registeredAt ?? null, events: r.numbers?.events ?? 0, mean_r: r.numbers?.events ? r.numbers.meanR : null,
-        long: o ? sideVsRandom(o.sides, o.random, "LONG") : null,
-        short: o ? sideVsRandom(o.sides, o.random, "SHORT") : null,
+        long: o ? sideVsRandom(o, "LONG") : null,
+        short: o ? sideVsRandom(o, "SHORT") : null,
       };
     }),
     axes: sc.axes.map((a) => ({
@@ -194,11 +194,11 @@ export function scoreboardForCopilot(sc) {
       best: a.best && a.verdict !== "INSUFFICIENT"
         ? { horizon_h: a.best.h, hit_rate_pct: a.best.hitRate, mean_forward_bps: a.best.meanBps, observations: a.best.samples, walk_forward_stable: a.best.stable }
         : "accruing — not yet rated",
-      vs_random: a.random?.bySide ? { long: vsRandom(a.random.bySide.LONG), short: vsRandom(a.random.bySide.SHORT) } : null,
+      old_data_vs_random: { long: sideVsRandom(a, "LONG"), short: sideVsRandom(a, "SHORT") },
     })),
     note: "registered_reads = the reads under test, measured on NEW data only (events since new_data_since); status = running or stopped; live = switched to real money by hand (none is unless it says true). axes = every read on all recorded history (old data, in-sample). " +
       "Compare each side with its random entry, never with zero: a side that made money while trailing its random entry rode the market; a side that lost less than its random entry still lost. " +
-      "PREDICTIVE is measured against zero. A read is not an edge until it BEATS_RANDOM on its side. We publish the misses too.",
+      "PREDICTIVE is measured against zero. vs_random = the read's signals moved to other times all together, same coins and sides; one day = one separate bet, and under 30 there is no percentage: say it is too few, never estimate one. A side is not an edge unless it beat 95% or more of random tries on new data, and with this many reads one can do that by luck. We publish the misses too.",
   };
 }
 

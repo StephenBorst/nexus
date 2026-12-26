@@ -25,6 +25,7 @@ import { venuesForCopilot, calendarForCopilot, riskForCopilot, watchlistForCopil
 import { regimeForCopilot, paperRunForCopilot, paperCountsForCopilot, resolveRead, agentForCopilot, forecastsForCopilot } from "@/lib/copilotLive.mjs";
 import { myCallRows, WIRE_SEEN_KEY } from "@/lib/wire.mjs";
 import { readWatch } from "@/lib/watchStore";
+import { fadeFamilyLine, type FadeFamilyGrade } from "@/lib/fadeGrade.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
@@ -596,7 +597,7 @@ export const TOOLS: ToolDef[] = [
           inputs_with_the_fade: r.reads.filter((x: CRead) => x.ok).map((x: CRead) => x.label), inputs_against_it: r.reads.filter((x: CRead) => !x.ok).map((x: CRead) => x.label),
           funding_annual_pct: r.fundingAnnualPct,
         })),
-        fade_grade: fg?.grade ? `The plain funding fade measures ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
+        fade_grade: fadeFamilyLine((fg?.grade ?? null) as FadeFamilyGrade | null) ?? "unread right now",
         note: "Stretched markets ordered by how stretched funding is, with the other inputs beside each (counts, not a rating). The fade itself is measured above. Triage only, not advice; get_market_read gives one coin with its numbers.",
       });
     },
@@ -604,7 +605,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_signal_scoreboard",
     description:
-      "Get the SIGNAL SCOREBOARD: our OWN reads measured in the open (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Reading vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the same events re-entered at random hours (same window, market, side, contract): whether the read picks good moments or the window did the work. A read is only an edge if it BEATS_RANDOM on its side; PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. BELOW_RANDOM means the read's timing on that side is reliably WORSE than random entries — say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been measured. Never call a read an edge, proven or validated unless vs_random says BEATS_RANDOM. `registered_reads` = the reads under test on NEW data: running or stopped, live or paper only, and each side against a random entry on that side. Compare a side with its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
+      "Get the SIGNAL SCOREBOARD: our OWN reads measured in the open (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Reading vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the read's signals moved to other times ALL TOGETHER (same coins and sides): whether it picks good moments or the window did the work. It is a finished sentence counted in separate bets (one day = one bet, however many coins); quote it as it stands, always with its count, and under 30 separate bets it holds no percentage: say too few, never work one out. PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. A low share means the read's timing trailed random entries: say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been measured. Never call a read an edge, proven or validated unless vs_random says 95% or more on new data, and then say that with this many reads one can do that by luck. `registered_reads` = the reads under test on NEW data: running or stopped, live or paper only, and each side against a random entry on that side. Compare a side with its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const sc = await fetch(`${AGENT_API}/intel/axis-backtest`).then((r) => r.json()).catch(() => null);
@@ -624,7 +625,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_paper_run",
     description:
-      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, whether it is running and live, its record since registration (signals, mean R, % of random runs beaten), the paper run's closed-trade count, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run has the most trades'. Why a trade opened = the read's rule fired; never invent more. Never sum or average the paper run's R: it leaves costs out, and the /proof table has the net after fees and funding. The paper run and the record since registration are two samples: name them apart.",
+      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, whether it is running and live, its record since registration (signals, mean R, how it did against random tries and over how many separate bets), the paper run's closed-trade count, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run has the most trades'. Why a trade opened = the read's rule fired; never invent more. Never sum or average the paper run's R: it leaves costs out, and the /proof table has the net after fees and funding. The paper run and the record since registration are two samples: name them apart.",
     input_schema: { type: "object", properties: { read: { type: "string", description: "A read id (btc_lead_lag) or words from its name (\"BTC impulse\"). Omit for every run." } } },
     run: async (args) => {
       const sc = await sharedJson(`${AGENT_API}/intel/axis-backtest`).catch(() => null) as { axes?: { name: string; label?: string }[]; pipeline?: { reads?: { axis: string }[] } } | null;
@@ -758,7 +759,7 @@ export const TOOLS: ToolDef[] = [
         scanned: board?.scanned ?? null,
         mispriced_count: board?.mispricedCount ?? null,
         markets: rows,
-        fade_grade: fg?.grade ? `The plain funding fade measures ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
+        fade_grade: fadeFamilyLine((fg?.grade ?? null) as FadeFamilyGrade | null) ?? "unread right now",
         note: "fade = the side that bets funding reverts; not a measured edge (fade_grade is its live reading: relay it). past_fades = how this market's own past fades went, counted in-sample: TRAP = stretched before and the fade lost (always surface it), PROVEN / MIXED / UNPROVEN are that count's labels, NOT a scoreboard reading, so never repeat 'proven' as a claim. 'divergence' = the callers lean the other way. Positioning input, not advice.",
       });
     },

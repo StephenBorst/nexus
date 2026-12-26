@@ -26,7 +26,7 @@ test("one stream from every board: a house run's paper trade, funding, news, a w
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
   assert.deepEqual(w.rows.map((r) => r.kind), ["FUNDING", "NEWS", "WALLET", "READ", "CALL"]);
-  assert.equal(w.rows.find((r) => r.kind === "READ").title, "SOL: a registered read opened a paper short");
+  assert.equal(w.rows.find((r) => r.kind === "READ").title, "SOL: a strategy opened a paper short");
   assert.deepEqual(w.upcoming.map((r) => r.title), ["CPI m/m"]);
   assert.deepEqual(w.unread, ["news: Decrypt"]);
 });

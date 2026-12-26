@@ -8,17 +8,17 @@ const sig = (symbol, f) => ({ symbol, funding_rate_8h: f });
 const NOW = Date.UTC(2026, 10, 14, 21, 0, 0);
 const scorecard = {
   axes: [
-    { name: "funding_fade", verdict: "NOISE", r: { samples: 3933 }, random: { pooled: { verdict: "BELOW_RANDOM" } } },
+    { name: "funding_fade", verdict: "NOISE", r: { samples: 3933 }, bets: { days: 90, pct: 11.6 } },
     { name: "oi_div_reversal_4h", label: "Extreme 4h move on falling OI, faded", verdict: "PREDICTIVE" },
     { name: "level_reclaim", label: "Prior-day high/low swept and reclaimed", verdict: "PREDICTIVE" },
   ],
   pipeline: { reads: [
-    { axis: "oi_div_reversal_4h", status: "running", paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 } },
-    { axis: "level_reclaim", status: "running", paperWallet: "0x95", numbers: { events: 96, meanR: 0.12, beatsRandomPct: 99 } },
+    { axis: "oi_div_reversal_4h", status: "running", paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2, bets: { days: 40, pct: 71.2 } } },
+    { axis: "level_reclaim", status: "running", paperWallet: "0x95", numbers: { events: 96, meanR: 0.12, beatsRandomPct: 99, bets: { days: 6, pct: null } } },
     { axis: "session_momentum", status: "stopped", paperWallet: "0x00", numbers: {} },
   ] },
 };
-const FADE_LINE = /^Nearest measured rule: the plain funding fade measures NOISE, worse than random entries \(3,933 samples\)\./;
+const FADE_LINE = /^Nearest measured rule: the plain funding fade didn’t average above zero; beat 12% of random tries over 90 separate bets \(3,933 signals\)\./;
 
 test("every row carries a grade line; nothing claims an edge, a proof or an entry", () => {
   const out = buildSignals({
@@ -66,11 +66,12 @@ test("a registered read's paper trade leads the bell with its paper count and ou
   };
   const out = buildSignals({ signals: [sig("BTC", 0.0006)], scorecard, paperRuns: runs, now: NOW });
   assert.deepEqual(out.slice(0, 2).map((r) => r.kind), ["READ", "READ"], "settled reads outrank every not measured row");
-  assert.equal(out[0].title, "ETH: a registered read opened a paper short");
+  assert.equal(out[0].title, "ETH: a strategy opened a paper short");
   assert.equal(out[0].detail, "Extreme 4h move on falling OI, faded. Opened 2h ago on its paper wallet; it closes on its own stop, target or clock.");
-  assert.equal(out[0].graded, "3 paper trades closed · all its signals since registration: 85 signals, mean +0.31R, beats random 99%.");
+  assert.equal(out[0].graded, "3 paper trades closed · all its signals since registration: 85 signals, average +0.31R, beat 71% of random tries over 40 separate bets.");
+  assert.match(out[1].graded, /average \+0\.12R, 6 separate bets, too few to compare with random\.$/, "never the old 99%");
   assert.equal(out[0].path, "/proof/paper/oi_div_reversal_4h");
-  assert.equal(out[1].title, "BTC: a registered read closed a paper long (loss, −1.02R)");
+  assert.equal(out[1].title, "BTC: a strategy closed a paper long (loss, −1.02R)");
   assert.ok(!out.some((r) => /session_momentum|X:/.test(r.id + r.title)), "a stopped read never shows");
 });
 

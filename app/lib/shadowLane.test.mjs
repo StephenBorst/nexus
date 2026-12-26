@@ -87,7 +87,7 @@ test("a counting row: plain name, its source autopsy, the start date, kept and l
   assert.equal(r.check, "Side");
   assert.equal(r.kept.title, "Longs");
   assert.equal(r.removed.title, "Shorts");
-  assert.deepEqual([r.kept.events, r.kept.avgR, r.kept.beat], ["1", "+0.50R", "too few"]); // < 5 events: never a % beside random
+  assert.deepEqual([r.kept.events, r.kept.avgR, r.kept.bets, r.kept.beat], ["1", "+0.50R", "1", "Too few"]); // under 30 separate bets: never a %
   assert.deepEqual([r.removed.events, r.removed.avgR], ["1", "−1.00R"]);
   plain(laneStrings({ rows: [r] }), "counting row");
 });
@@ -107,9 +107,12 @@ test("events still inside their 168h are named; a group too small beside random 
   const g = groupCells(c.kept);
   assert.equal(g.events, "1");
   assert.equal(g.avgR, "—");
-  assert.equal(g.note, "1 event still inside its 168h");
-  assert.equal(groupCells({ events: 3, settled: 3, pending: 0, avgR: 0.2, beatPct: null }).beat, "too few");
-  assert.deepEqual(groupCells(undefined), { events: "unread", avgR: "—", beat: "—", note: null });
+  assert.equal(g.note, "1 event still open");
+  const cell = (o) => { const x = groupCells({ events: 40, settled: 40, pending: 0, avgR: 0.2, beatPct: 97, ...o }); return [x.bets, x.beat]; };
+  assert.deepEqual(cell({ bets: { days: 29, pct: null } }), ["29", "Too few"]);
+  assert.deepEqual(cell({ bets: { days: 30, pct: 61.4 } }), ["30", "61%"]);
+  assert.deepEqual(cell({}), ["—", "—"], "a record frozen before separate bets never prints its old share");
+  assert.deepEqual(groupCells(undefined), { events: "unread", avgR: "—", bets: "—", beat: "—", note: null });
 });
 
 test("error rows (frozen record unread, parent off the board, bad entry) each say what happened", () => {
@@ -183,9 +186,9 @@ test("the pages render only the shaped strings: no Math, no toFixed in the compo
   }
 });
 
-test("with enough settled events the share of random runs beaten prints as a percent", () => {
-  const evs = Array.from({ length: 6 }, (_, i) => ev(START + (i + 1) * H, "LONG", 0.5));
-  const r = laneRow(counted({}, evs));
-  assert.equal(r.kept.events, "6");
+test("with 30 separate bets the share of random tries beaten prints as a percent", () => {
+  const evs = Array.from({ length: 30 }, (_, i) => ev(START + i * DAY, "LONG", 0.5));
+  const r = laneRow(counted({}, evs, START + 60 * DAY));
+  assert.deepEqual([r.kept.events, r.kept.bets], ["30", "30"]);
   assert.match(r.kept.beat, /^\d{1,3}%$/);
 });

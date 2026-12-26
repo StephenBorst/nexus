@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { sideLine, statusWord, callsLine, weekLabel, fmtR } from "@/lib/weeklyScorecard.mjs";
+import { sideLine, oldShareNote, statusWord, callsLine, weekLabel, fmtR } from "@/lib/weeklyScorecard.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import Fold from "./Fold";
 
@@ -13,11 +13,11 @@ const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
-type Side = { n: number; meanR: number | null; randomR: number | null; pct: number | null } | null;
+type Side = { n: number; meanR: number | null; randomR: number | null; bets?: { days: number; pct: number | null } | null } | null;
 type Read = { axis: string; status?: string | null; live?: boolean; events: number; eventsWeek: number | null; meanR: number | null; sides: { LONG: Side; SHORT: Side } };
 type Paper = { axis: string; unread?: boolean; closedWeek?: number; targets?: number; stops?: number; timeStops?: number; trades?: number | null };
 type Calls = { graded: number; wins: number; netR: number; mae: { n: number; median: number | null }; mfe: { n: number; median: number | null } };
-type Week = { week: string; from: string; to: string; builtAt: string; tide: { long: number; short: number } | null; reads: Read[]; paper: Paper[]; calls: { people: Calls; engines: Calls }; note: string };
+type Week = { v?: number; week: string; from: string; to: string; builtAt: string; tide: { long: number; short: number } | null; reads: Read[]; paper: Paper[]; calls: { people: Calls; engines: Calls }; note: string };
 type Index = { week: string; sha256: string; builtAt: string }[];
 
 export default function WeeklyScorecard() {
@@ -68,7 +68,7 @@ export default function WeeklyScorecard() {
                   <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, overflowWrap: "anywhere" }}>{readTitle(r.axis)}</span>
                   <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>{statusWord(r)}</span>
                   <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
-                    {r.eventsWeek != null ? `+${r.eventsWeek} this week · ` : ""}{r.events} since registration{r.meanR != null ? ` · mean ${fmtR(r.meanR)}` : ""}
+                    {r.eventsWeek != null ? `+${r.eventsWeek} this week · ` : ""}{r.events} since registration{r.meanR != null ? ` · average ${fmtR(r.meanR)}` : ""}
                   </span>
                 </div>
                 {(["LONG", "SHORT"] as const).map((s) => { const t = sideLine(s, r.sides[s]); return t ? <p key={s} style={{ ...line, fontSize: 12.5, color: MUTED }}>{t}</p> : null; })}
@@ -94,7 +94,7 @@ export default function WeeklyScorecard() {
             <p style={{ ...line, fontSize: 12.5 }}>{callsLine(snap.calls.engines, "Engines")}</p>
           </div>
 
-          <p style={{ ...line, fontSize: 12, color: MUTED }}>{snap.note}</p>
+          <p style={{ ...line, fontSize: 12, color: MUTED }}>{oldShareNote(snap) ?? snap.note}</p>
           {entry && (
             <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.6, overflowWrap: "anywhere" }}>
               Built {snap.builtAt.slice(0, 16).replace("T", " ")} UTC · sha256 {entry.sha256}
