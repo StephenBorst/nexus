@@ -21,7 +21,8 @@ export type HLFill = {
   startPosition?: string; // the size held before the fill (hlPositions.mjs)
 };
 
-export type HLPortfolio = { allTime: number; perpAllTime: number };
+// perpPoints = the running perp profit [ms, "usd"], open trades, fees and funding in, deposits and withdrawals not. null = the reply had none.
+export type HLPortfolio = { allTime: number; perpAllTime: number; perpPoints: Array<[number, string]> | null };
 
 // Hyperliquid's serving cap: only a wallet's 10,000 most recent fills are public.
 // Holding this many means older history exists that no public endpoint returns.
@@ -29,8 +30,9 @@ export const HL_FILLS_MAX = HL_SERVED_MAX;
 
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 
-async function postInfo(body: Record<string, unknown>): Promise<unknown> {
+async function postInfo(body: Record<string, unknown>, timeoutMs?: number): Promise<unknown> {
   const res = await fetch(HL_INFO, {
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -39,17 +41,25 @@ async function postInfo(body: Record<string, unknown>): Promise<unknown> {
   return res.json();
 }
 
-// Total vs perp-only lifetime PnL, from the portfolio endpoint's pnlHistory tails.
+// Total vs perp-only lifetime PnL, from the portfolio endpoint's pnlHistory tails, and the perp history itself.
 export async function fetchHLPortfolio(address: string): Promise<HLPortfolio> {
   const data = await postInfo({ type: "portfolio", user: address.trim().toLowerCase() });
-  const last = (name: string): number => {
-    if (!Array.isArray(data)) return 0;
-    const rows = data as Array<[string, { pnlHistory?: Array<[number, string]> }]>;
-    const hist = rows.find(([n]) => n === name)?.[1]?.pnlHistory;
-    if (!hist || hist.length === 0) return 0;
-    return parseFloat(hist[hist.length - 1][1] || "0") || 0;
-  };
-  return { allTime: last("allTime"), perpAllTime: last("perpAllTime") };
+  const rows = Array.isArray(data) ? (data as Array<[string, { pnlHistory?: Array<[number, string]> }]>) : [];
+  const history = (name: string) => rows.find(([n]) => n === name)?.[1]?.pnlHistory ?? null;
+  const last = (name: string) => parseFloat(history(name)?.at(-1)?.[1] || "0") || 0;
+  return { allTime: last("allTime"), perpAllTime: last("perpAllTime"), perpPoints: history("perpAllTime") };
+}
+
+// Bitcoin's daily open and close since Hyperliquid began: one request, shared by every wallet read on this page load.
+export type BtcDay = { t: number; o: number; c: number };
+let btcDays: Promise<BtcDay[]> | null = null;
+export function fetchBtcDays(): Promise<BtcDay[]> {
+  btcDays ??= postInfo({ type: "candleSnapshot", req: { coin: "BTC", interval: "1d", startTime: 0, endTime: Date.now() } }, 15_000).then((r) => {
+    const days = (Array.isArray(r) ? r : []).map((c) => ({ t: Number(c.t), o: Number(c.o), c: Number(c.c) })).filter((c) => c.t > 0 && c.o > 0 && c.c > 0);
+    if (!days.length) throw new Error("no Bitcoin days");
+    return days;
+  }).catch((e) => { btcDays = null; throw e; });
+  return btcDays;
 }
 
 // The fill tape, oldest → newest. Hyperliquid serves only a wallet's 10,000 MOST RECENT

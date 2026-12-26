@@ -2742,6 +2742,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   order of fills in a millisecond; older rows get it from one re-read on a view. A close with no known size is left out and counted
   (`countNote`), never guessed. Money booked on a position still open is said apart and can only lock a copy. Spot fills don't count. Say
   "closed positions", never "trades" (`unit="position"` on the shared analytics; the Lab keeps "trades").
+- **"Is it luck?"** (borst 2026-12-26, `app/lib/xrayLuck.mjs`, tested; `LuckCard.tsx` only draws it): one trading week = one bet. A week's result = the change in
+  Hyperliquid's own `perpAllTime.pnlHistory` (open trades, fees, funding in; deposits and withdrawals out), never the change in account value. Points come a week or two apart: a
+  result is ONE point to the next 6.5+ days on, so a two-week one counts once. Floor `LUCK_MIN_WEEKS` 30 results, + `LUCK_MIN_OPEN_DAYS` 30 separate days opened on when the whole
+  tape is visible (cut short or unread = not asked, said). Coin flips of the same sizes (fixed seed), again with Bitcoin's move taken out, the WEAKER shown; ≤ 1 in 100 = "Hard to call
+  luck". The unfinished week is in the money, not in the count. Bitcoin's prices unread = "Couldn't check", never a pass. Orderly has no weekly history = "Too few weeks to tell".
+  It feeds nothing: the copy lock, the windows, the share card and Ask Nexus don't read it.
 - Windows 24H/7D/30D/ALL with minimums 5/10/20/20 closed positions (else ACCRUING). Every COPY goes through `edgeGate` (30D net > 0 and
   PF > 1, or a ≥20-day watched record; any negative graded evidence vetoes). Never estimate Orderly leverage/liq.
   **A partial 30D is not a 30-day record** (2026-11-21): when the HL tape reaches back < 30 days (`hl30CoveredDays`,
