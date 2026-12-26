@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { liveAgentOn, twapBlocked, twapRunning } from "./twapGate.mjs";
+import { liveAgentOn, twapBlocked, twapRunning, TWAP_OPEN } from "./twapGate.mjs";
 import { liveArmingRefusal, twapRefusal } from "./liveArming.mjs";
 
 const kv = (o) => ({ get: async (k) => { const v = o[k.split(":").slice(0, -1).join(":")]; if (v instanceof Error) throw v; return v === undefined ? null : typeof v === "string" ? v : JSON.stringify(v); } });
@@ -24,9 +24,15 @@ test("an unread or broken record is never free", async () => {
   assert.equal(await twapRunning(kv({ twap: new Error("x") }), "0x1"), null); assert.equal(await twapRunning(kv({ twap: { status: "COMPLETE" } }), "0x1"), false);
 });
 test("going live is refused while a TWAP runs, or when that can't be read", () => {
-  const cfg = { maxDailyLossUsdc: 5, maxTradesPerDay: 4, capitalPerTrade: 30, leverage: 3 }, ok = { killPending: false, halt: { on: false } };
+  const cfg = { maxDailyLossUsdc: 5, maxTradesPerDay: 4, capitalPerTrade: 30, leverage: 3, slPercent: 2, maxHoldHours: 24 }, ok = { killPending: false, halt: { on: false } };
   assert.equal(liveArmingRefusal(cfg, { ...ok, twapActive: false }), null);
   assert.equal(liveArmingRefusal(cfg, { ...ok, twapActive: true }).code, "twap_active"); assert.equal(twapRefusal({ twapActive: null }).code, "twap_unread");
+});
+test("TWAP stays closed until its slices go through sendOrder", () => {
+  const exec = readFileSync(new URL("../../workers/nexus-agent-exec/index.js", import.meta.url), "utf8");
+  const fire = exec.slice(exec.indexOf("async function processTwap"), exec.indexOf("async function processUser"));
+  assert.ok(fire.indexOf("if (!TWAP_OPEN)") > 0 && fire.indexOf("if (!TWAP_OPEN)") < fire.indexOf("orderlyRequest("));
+  if (TWAP_OPEN) assert.match(fire, /sendOrder\(/, "open it only once each slice is a checked order");
 });
 test("lab-api and exec ask before anything is stored or sent", () => {
   const api = readFileSync(new URL("../../workers/nexus-lab-api/index.js", import.meta.url), "utf8"), exec = readFileSync(new URL("../../workers/nexus-agent-exec/index.js", import.meta.url), "utf8");

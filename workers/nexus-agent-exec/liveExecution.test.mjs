@@ -8,6 +8,7 @@ import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
 import bs58 from "bs58";
 import { NexusLock } from "../nexus-lab-api/lock.mjs";
+import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
 async function loadWorker() {
@@ -336,26 +337,130 @@ test("the row landed but the reply was lost: found, never saved twice", async ()
   await tick(w, 5); assert.equal(w.ledger.length, 1); assert.equal(w.state().unsaved_trades, undefined);
 });
 
-// ── 1e. TWAP never beside a live agent ─────────────────────────────────────────────────────────────────────────
+// ── 1e. TWAP is closed ─────────────────────────────────────────────────────────────────────────────────────────
 const twap = () => ({ status: "ACTIVE", symbol: ETH, side: "BUY", leverage: 2, totalNotional: 100, startedAt: T0 - MIN, intervalMs: MIN, slices: [0, 1].map((i) => ({ seq: i, qty: 0.02, notionalEst: 50, offsetMs: 0, done: false })) });
 function twapWorld(o) {
   const w = world(o); w.kv.delete(`agent:signal:${ADDR}`);
   w.kv.set("twap:users", JSON.stringify([ADDR])); w.kv.set(`twap:key:${ADDR}`, w.kv.get(`agent:key:${ADDR}`)); w.kv.set(`twap:${ADDR}`, JSON.stringify(twap()));
   return w;
 }
-test("a live agent is on: no slice is sent, the TWAP is stopped and its owner told", async () => {
-  const w = twapWorld(); await tick(w, 2);
-  const t = JSON.parse(w.kv.get(`twap:${ADDR}`));
-  assert.equal(w.x.sent.length, 0); assert.equal(t.status, "CANCELLED"); assert.equal(t.stoppedBy, "live_agent");
-  assert.equal(w.told.filter((m) => /TWAP on ETH stopped at 0 of 2/.test(m.text)).length, 1); assert.deepEqual(JSON.parse(w.kv.get("twap:users")), []);
+test("TWAP is closed: a running one sends nothing more and is stopped, whatever its agent is doing; its owner is told once", async () => {
+  for (const o of [{}, { config: { mode: "PAPER" } }, { state: { active: false } }]) {
+    const w = twapWorld(o); await tick(w, 2);
+    const t = JSON.parse(w.kv.get(`twap:${ADDR}`));
+    assert.equal(w.x.sent.length, 0); assert.equal(t.status, "CANCELLED"); assert.equal(t.stoppedBy, "closed");
+    assert.equal(w.told.filter((m) => /TWAP on ETH stopped at 0 of 2/.test(m.text)).length, 1); assert.deepEqual(JSON.parse(w.kv.get("twap:users")), []);
+  }
 });
 
-test("agent state unreadable: no slice this tick, the TWAP isn't lost; a paper or stopped agent doesn't block one", async () => {
-  let bad = true;
-  const w = twapWorld({ config: { mode: "PAPER" }, kvRule: (op, k) => (bad && op === "get" && k === `agent:config:${ADDR}` ? new Error("KV 500") : undefined) }); await tick(w);
-  assert.equal(w.x.sent.length, 0); assert.equal(JSON.parse(w.kv.get(`twap:${ADDR}`)).status, "ACTIVE");
-  bad = false; await tick(w); assert.equal(w.x.sent.length, 2);
-  const off = twapWorld({ state: { active: false } }); await tick(off); assert.equal(off.x.sent.length, 2);
+// ── 1f. Who may open a trade, and how big (2026-12-26, app/lib/agentEntryRules.mjs) ────────────────────────────────────
+const D = `agent:directive:${ADDR}`, HOOK = `agent:webhook_signal:${ADDR}`, BTC = "PERP_BTC_USDC";
+const order = (o = {}) => ({ id: "d1", status: "ARMED", symbol: ETH, direction: "SHORT", entryType: "LIMIT", entryPrice: 3000, entryTolerancePct: 0.1, stopLoss: 3100, takeProfit1: 2800, validUntil: T0 + 600 * MIN, createdAt: T0, ...o });
+const withOrder = (o, opts) => { const w = world(opts); w.kv.set(D, JSON.stringify(order(o))); return w; };
+const hook = (w, o = {}) => w.kv.set(HOOK, JSON.stringify({ symbol: ETH, direction: "LONG", action: "BUY", timestamp: T0 + w.minute * MIN, ...o }));
+const said = (w, re) => w.told.filter((m) => re.test(m.text)).length;
+
+test("bug 1: a direct order is waiting, so the strategy's own signal and a webhook open nothing", async () => {
+  for (const o of [{}, { resumeSignals: true }]) {
+    const w = withOrder(o); await tick(w, 2);
+    assert.equal(w.x.sent.length, 0); assert.equal(w.state().active, true); assert.equal(JSON.parse(w.kv.get(D)).status, "ARMED");
+    hook(w); await tick(w);
+    assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /short ETH order is still waiting/);
+  }
+});
+
+test("bug 1: an expired or cancelled direct order switches the agent off and nothing opens in its place", async () => {
+  for (const [o, words] of [[{ validUntil: T0 - 1 }, /expired without filling/], [{ status: "CANCELLED", cancelledAt: T0 - 1 }, /You cancelled/]]) {
+    const w = withOrder(o); hook(w); await tick(w, 30);
+    assert.equal(w.x.sent.length, 0);
+    const s = w.state(); assert.equal(s.active, false); assert.match(s.direct_order.line, words);
+    assert.equal(JSON.parse(w.kv.get(D)).status, "DONE"); assert.equal(said(w, words), 1);
+  }
+});
+
+test("bug 1: an order Orderly didn't fill ends the same way: one try, then the agent is off", async () => {
+  const w = withOrder({ entryType: "MARKET", direction: "LONG", stopLoss: 1960, takeProfit1: 2100 }, { rule: (k) => (k === "entry" ? { fill: 0 } : undefined) });
+  await tick(w, 30);
+  assert.equal(w.entries().length, 1); assert.equal(w.x.pos, 0); assert.equal(w.state().active, false); assert.equal(JSON.parse(w.kv.get(D)).status, "DONE");
+});
+
+test("asked to carry on: the expired order ends, the strategy waits out its 15 minutes, then trades", async () => {
+  const w = withOrder({ validUntil: T0 - 1, resumeSignals: true }); await tick(w, 5);
+  assert.equal(w.x.sent.length, 0); assert.equal(w.state().active, true); assert.equal(w.state().direct_order, undefined);
+  w.signal({ timestamp: T0 + 16 * MIN }); w.minute = 16; await tick(w);
+  assert.equal(w.entries().length, 1);
+});
+
+test("switched back on after an order ended: the old order doesn't switch it off again, and a stale copy opens nothing", async () => {
+  const w = withOrder({ status: "CANCELLED", cancelledAt: T0 - MIN }, { state: { activated_at: T0 } }); await tick(w, 2);
+  assert.equal(w.x.sent.length, 0); assert.equal(w.state().active, true);
+  await tick(w, 1); assert.equal(w.entries().length, 1); assert.equal(w.state().active, true); assert.equal(said(w, /Direct order over/), 0);
+});
+
+test("a direct order fills, then its stop fires on Orderly: the agent is off, the strategy doesn't take its place", async () => {
+  const w = withOrder({ entryType: "MARKET", direction: "LONG", stopLoss: 1960, takeProfit1: 2100 }); await tick(w);
+  assert.equal(w.entries().length, 1); assert.equal(w.state().current_position.direction, "LONG");
+  w.x.pos = 0; w.x.algos = []; w.x.stopFired = true; await tick(w, 30);
+  assert.equal(w.entries().length, 1); assert.equal(w.state().active, false); assert.equal(JSON.parse(w.kv.get(D)).status, "DONE");
+});
+
+test("bug 6: a webhook, a direct order or the strategy outside the agent's markets opens nothing", async () => {
+  const list = { config: { symbols: [BTC] } };
+  const w = world(list); w.kv.delete(`agent:signal:${ADDR}`); hook(w); await tick(w);
+  assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /ETH isn’t in this agent’s markets/);
+  const s = world(list); await tick(s); assert.equal(s.x.sent.length, 0);
+  const d = withOrder({ entryType: "MARKET", direction: "LONG", stopLoss: 1960, takeProfit1: 2100 }, list); await tick(d);
+  assert.equal(d.x.sent.length, 0); assert.equal(d.state().active, false); assert.match(d.state().direct_order.line, /isn’t in this agent’s markets/);
+  const ok = world(); ok.kv.delete(`agent:signal:${ADDR}`); hook(ok); await tick(ok); assert.equal(ok.entries().length, 1, "on the list = as before");
+});
+
+test("bug 6: autocopy passes over a leader's trade outside the list and takes one inside it", async () => {
+  const L = "0x00000000000000000000000000000000000000bb", copy = { autocopy: { enabled: true, leaders: [L] } };
+  const lead = (w) => { w.kv.delete(`agent:signal:${ADDR}`); w.kv.set(`agent:state:${L}`, JSON.stringify({ active: true, current_position: { symbol: ETH, direction: "LONG", entry_price: 2000, opened_at: T0 - MIN } })); return w; };
+  const off = lead(world({ config: { ...copy, symbols: [BTC] } })); await tick(off, 3); assert.equal(off.x.sent.length, 0);
+  assert.match(off.state().last_skip.reason, /ETH isn’t in this agent’s markets/);
+  const on = lead(world({ config: copy })); await tick(on); assert.equal(on.entries().length, 1);
+});
+
+test("bug 8: a direct order bigger than the agent, or with a stop past 5%, is refused at the fill; nothing is sent", async () => {
+  const ok = { entryType: "MARKET", direction: "SHORT", stopLoss: 2060, takeProfit1: 1900 };
+  for (const [o, words] of [[{ leverage: 50, capitalPerTrade: 5000, stopLoss: 3000, takeProfit1: 1500 }, /leverage/], [{ leverage: 6 }, /asks for 6× leverage/], [{ capitalPerTrade: 401 }, /asks for \$401 margin/], [{ stopLoss: 2200 }, /most a stop can be is 5%/]]) {
+    const w = withOrder({ ...ok, ...o }); await tick(w, 3);
+    assert.equal(w.x.sent.length, 0, JSON.stringify(o)); assert.equal(w.state().active, false); assert.match(w.state().direct_order.line, words);
+  }
+  const w = withOrder({ ...ok, leverage: 5, capitalPerTrade: 400 }); await tick(w); assert.equal(w.entries().length, 1); assert.equal(w.entries()[0].quantity, 1);
+});
+
+test("Basis fade is paper only: its own signal opens nothing live; an open trade is still managed", async () => {
+  const w = world({ config: { signalMode: "BASIS_FADE" } }); await tick(w, 2);
+  assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /Basis fade runs on paper only/);
+  const p = world({ config: { signalMode: "BASIS_FADE", mode: "PAPER" } }); await tick(p); assert.equal(p.state().current_position?.direction, "LONG");
+  const open = world(); await tick(open); open.kv.set(`agent:config:${ADDR}`, JSON.stringify({ ...CONFIG, signalMode: "BASIS_FADE" }));
+  open.x.mark = 1900; await tick(open); assert.equal(open.x.pos, 0, "its stop still closes it");
+});
+
+test("a live agent saved with limits past the range is held; exits carry on; paper isn't asked", async () => {
+  for (const bad of [{ leverage: 50 }, { slPercent: 12 }, { maxHoldHours: 5000 }]) {
+    const w = world({ config: bad }); await tick(w); assert.equal(w.x.sent.length, 0, JSON.stringify(bad));
+    const p = world({ config: { ...bad, mode: "PAPER" } }); await tick(p); assert.ok(p.state().current_position, `paper ${JSON.stringify(bad)}`);
+  }
+});
+
+test("house paper runs meet none of the new checks: same trade, no added reads or writes, even off its own list", async () => {
+  const HOUSE = HOUSE_PAPER_IDS.oi_div_reversal;
+  const go = async (symbols) => {
+    const w = world(); w.kv.clear(); w.kv.set("agent:users", JSON.stringify([HOUSE]));
+    w.kv.set(`agent:config:${HOUSE}`, JSON.stringify({ ...CONFIG, mode: "PAPER", signalMode: "BASIS_FADE", symbols }));
+    w.kv.set(`agent:state:${HOUSE}`, JSON.stringify({ active: true, last_reset: T0 }));
+    w.kv.set(`agent:signal:${HOUSE}`, JSON.stringify({ symbol: ETH, direction: "LONG", confidence: 80, timestamp: T0, sourceT: T0 - 5 * MIN }));
+    await tick(w); return JSON.parse(w.kv.get(`agent:state:${HOUSE}`));
+  };
+  for (const s of [await go([ETH]), await go([BTC])]) { assert.equal(s.current_position?.direction, "LONG"); assert.equal(s.last_skip, undefined); }
+});
+
+test("an Arena agent (paper, its builder's own signals, no list) still takes any market from its webhook", async () => {
+  const w = world({ config: { mode: "PAPER", signalMode: "EXTERNAL", symbols: [], arena: true } }); w.kv.delete(`agent:signal:${ADDR}`); hook(w); await tick(w);
+  assert.equal(w.state().current_position?.symbol, ETH);
 });
 
 // ── 2. The same signal twice ────────────────────────────────────────────────────────────────────────────────

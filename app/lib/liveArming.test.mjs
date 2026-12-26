@@ -7,12 +7,12 @@ import {
   liveRiskSummary, firstOrderLine, preflightBlock,
 } from "./liveArming.mjs";
 
-const LIVE = { mode: "AUTONOMOUS", maxDailyLossUsdc: 5, maxTradesPerDay: 4, capitalPerTrade: 50, leverage: 3, symbols: ["PERP_ETH_USDC", "PERP_BTC_USDC"] };
+const LIVE = { mode: "AUTONOMOUS", maxDailyLossUsdc: 5, maxTradesPerDay: 4, capitalPerTrade: 50, leverage: 3, slPercent: 2, maxHoldHours: 24, symbols: ["PERP_ETH_USDC", "PERP_BTC_USDC"] };
 const OPEN = { killPending: false, halt: { on: false } };
 
 test("caps: real numbers in range pass; missing, zero, negative, NaN, Infinity or text are refused", () => {
   assert.equal(capsRefusal(LIVE), null);
-  for (const key of ["maxDailyLossUsdc", "maxTradesPerDay", "capitalPerTrade", "leverage"]) {
+  for (const key of ["maxDailyLossUsdc", "maxTradesPerDay", "capitalPerTrade", "leverage", "slPercent", "maxHoldHours"]) {
     for (const bad of [undefined, null, 0, -1, NaN, Infinity, "5"]) {
       assert.ok(capsRefusal({ ...LIVE, [key]: bad }), `${key}=${String(bad)}`);
     }
