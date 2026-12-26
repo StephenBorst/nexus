@@ -29,6 +29,8 @@ export const BEATS = Object.freeze([
     bad: (m) => `🧠 Brain down: last run was <b>${m} min</b> ago (it runs every 5 min). Agents get no new signals.` },
   { id: "exec", store: "NEXUS_AGENT", key: "ops:exec:heartbeat", label: "order worker", maxMin: 10,
     bad: (m) => `⚙️ Order worker down: last tick was <b>${m} min</b> ago (it runs every minute). Open agent positions aren't being managed; live ones have only the stop resting on Orderly.` },
+  { id: "paper", store: "NEXUS_AGENT", key: "ops:exec:paper:heartbeat", label: "paper runs", maxMin: 10,
+    bad: (m) => `📄 Paper runs stopped: their last pass was <b>${m} min</b> ago (it runs every minute). Their open trades aren't being checked. Live agents have their own line.` },
   { id: "labapi", store: "NEXUS_AGENT", key: "ops:labapi:beat:m1", label: "lab-api jobs", maxMin: 15,
     bad: (m) => `🕒 lab-api scheduler down: the minute call check last finished <b>${m} min</b> ago. Calls aren't being settled and the owner digest is silent.` },
   // Read from the carry engine's own KV. It used to be fetched from its workers.dev address, which Cloudflare refuses

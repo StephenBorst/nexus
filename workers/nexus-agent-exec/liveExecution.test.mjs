@@ -164,7 +164,7 @@ async function run(w, fn) {
   try { return await fn(); }
   finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; console.log = real.log; console.error = real.err; console.warn = real.warn; }
 }
-const once = (w) => worker.scheduled({ cron: "* * * * *" }, w.env, { waitUntil() {} });
+const once = (w) => worker.scheduled({ cron: w.cron ?? "* * * * *" }, w.env, { waitUntil() {} });
 const tick = (w, n = 1) => run(w, async () => { for (let i = 0; i < n; i++) { mock.timers.setTime(T0 + w.minute * MIN); await once(w); w.minute++; } });
 const REFUSED = [400, { success: false, code: -1103, message: "stop refused" }];
 const LIMITED = [429, { success: false, code: -1003, message: "rate limit exceeded" }];
@@ -802,7 +802,7 @@ test("KILL while another tick is placing an entry: it waits, then closes what th
 });
 
 test("PAPER sends nothing, takes no lock and writes no note", async () => {
-  const w = world({ config: { mode: "PAPER" }, lock: "down" }); await tick(w);
+  const w = world({ config: { mode: "PAPER" }, lock: "down" }); w.cron = "*/2 * * * *"; await tick(w);
   const p = w.state().current_position;
   assert.equal(p.paper, true); assert.equal(p.entry_price, MARK); assert.equal(p.entry_fill, "paper"); assert.equal(p.qty, 1); assert.equal(p.order_id, null);
   assert.equal(p.backstop, undefined); assert.equal(w.x.sent.length, 0);

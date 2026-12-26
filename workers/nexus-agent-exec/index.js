@@ -12,6 +12,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import { orderlyGet } from "../nexus-lab-api/orderlyGet.mjs";
+import { mapLimit } from "../nexus-lab-api/orderlyGet.mjs";
 import { recordFunnelEvent } from "../nexus-lab-api/funnelStore.mjs";
 import { liveFunnelId } from "../../app/lib/funnel.mjs";
 import * as ed from "@noble/ed25519";
@@ -43,6 +44,7 @@ import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFr
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
+import { PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
@@ -433,18 +435,17 @@ export default {
     return new Response(JSON.stringify({ ok: true, users, lastTickAgeSec: tickAgeSec }), { headers: { "content-type": "application/json" } });
   },
 
+  // Two passes a minute (passes.mjs): this run is the live one unless a paper schedule started it.
   async scheduled(event, env) {
     try {
+      if (isPaperRun(event?.cron)) { await paperPass(env, true); return; }
+      const started = Date.now();
       // Heartbeat so ops can monitor that the 1-min cron is firing (mirrors the
       // brain's ops:brain:heartbeat). Cheap; lets us distinguish "agent idle by
       // design" from "exec cron actually stopped".
-      await env.NEXUS_AGENT.put("ops:exec:heartbeat", String(Date.now()));
-      const usersRaw = await env.NEXUS_AGENT.get("agent:users");
-      if (!usersRaw) return;
-      const users = JSON.parse(usersRaw);
-      if (users.length === 0) return;
+      await beat(env, "ops:exec:heartbeat");
 
-      // One shared price cache for the whole tick.
+      // One shared price cache for the whole pass.
       const priceCache = new Map();
 
       // The owner's live-entry pause (app/lib/liveHalt.mjs), read once per tick. Unreadable = live
@@ -453,19 +454,7 @@ export default {
       try { liveHalt = parseLiveHalt(await env.NEXUS_AGENT.get(LIVE_HALT_KEY)); }
       catch (e) { liveHalt = HALT_READ_FAILED; console.error("[exec] halt flag read failed:", e.message); }
 
-      // Process users in bounded-concurrency batches: O(users/BATCH) wall-clock
-      // instead of O(users), while the price cache keeps public fetches at
-      // O(unique symbols) regardless of user count.
-      for (let i = 0; i < users.length; i += BATCH_SIZE) {
-        const batch = users.slice(i, i + BATCH_SIZE);
-        await Promise.all(
-          batch.map((address) =>
-            runUser(address, env, priceCache, liveHalt).catch((e) =>
-              console.error(`[exec] ${address.slice(0, 10)} error:`, e.message)
-            )
-          )
-        );
-      }
+      try { await runPass(env, "live", priceCache, liveHalt); } catch (e) { console.error("[exec] live pass:", e.message); }
 
       // ── TWAP pass — fire any due order slices ─────────────────────────────
       // Independent of the agent user set (a wallet can run a TWAP without the
@@ -484,11 +473,38 @@ export default {
           );
         }
       } catch (e) { console.error("[twap] pass error:", e.message); }
+
+      // Real money is done. Has the paper pass's own schedule started it this minute? If not, it is done here.
+      const wait = started + PAPER_TAKEOVER_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      await paperPass(env, false);
     } catch (e) {
       console.error("[exec] fatal:", e.message);
     }
   },
 };
+
+// A stamp that can't be written is logged: it says a run started, it must never stop one.
+const beat = (env, key) => env.NEXUS_AGENT.put(key, String(Date.now())).catch((e) => console.error(`[exec] ${key} not written:`, e.message));
+
+async function paperPass(env, ownSchedule) {
+  if (!(await paperPassMine(() => holdLease(env, LOCK_KEYS.agentPaperPass(), PAPER_CLAIM_MS), ownSchedule))) return;
+  if (!ownSchedule) console.warn("[exec] the paper schedule didn't start this minute: the live run does its pass");
+  await beat(env, PAPER_BEAT_KEY);
+  // Paper never reads the pause. Handed over as ON, so nothing live could open from here even by mistake.
+  await runPass(env, "paper", new Map(), HALT_READ_FAILED);
+}
+
+// Every wallet that belongs to this pass, BATCH_SIZE at a time: a slow one holds up its own place, never the others. The
+// price cache keeps public fetches at O(unique symbols) however many wallets there are.
+async function runPass(env, pass, priceCache, liveHalt) {
+  const usersRaw = await env.NEXUS_AGENT.get("agent:users");
+  const users = usersRaw ? JSON.parse(usersRaw) : [];
+  await mapLimit(pass === "live" ? users.filter((a) => !isHousePaper(a)) : users, BATCH_SIZE, (address) =>
+    runUser(address, env, priceCache, liveHalt, pass).catch((e) =>
+      console.error(`[exec] ${address.slice(0, 10)} error:`, e.message)
+    ), { gapMs: 0 });
+}
 
 // Remove a wallet from the twap:users index (called when a TWAP reaches a terminal
 // state). Best-effort; the per-address state carries the authoritative status.
@@ -693,20 +709,26 @@ async function keyExpiryAlert(address, state, env) {
 }
 
 // One agent's tick. A live agent that is flat takes a lock first (inside processUser); it is given back here, whatever happened.
-async function runUser(address, env, cache, liveHalt) {
+async function runUser(address, env, cache, liveHalt, pass) {
+  // Read once: what decides the pass is exactly what the tick then acts on. An unread config (undefined; a missing one is
+  // null) goes on as live, so it can't hold up a KILL, which needs none.
+  const [stateRaw, configRaw] = await Promise.all([
+    env.NEXUS_AGENT.get(`agent:state:${address}`),
+    env.NEXUS_AGENT.get(`agent:config:${address}`).catch(() => undefined),
+  ]);
+  if (needsLivePass(address, stateRaw, configRaw) !== (pass === "live")) return;
   const held = [];
-  try { await processUser(address, env, cache, liveHalt, held); }
+  try { await processUser(address, env, cache, liveHalt, held, stateRaw, configRaw); }
   finally { for (const l of held) await l.release(); }
 }
 
-async function processUser(address, env, cache, liveHalt = { on: false }, held = []) {
+async function processUser(address, env, cache, liveHalt, held, stateRaw, configRaw) {
+  if (!stateRaw) return;
   // A house paper run is never asked to stop this way (lab-api refuses every write for one), so it costs no read.
-  const [stateRaw, killRaw, stopRaw] = await Promise.all([
-    env.NEXUS_AGENT.get(`agent:state:${address}`),
+  const [killRaw, stopRaw] = await Promise.all([
     env.NEXUS_AGENT.get(`agent:kill:${address}`),
     isHousePaper(address) ? null : env.NEXUS_AGENT.get(stopKey(address)),
   ]);
-  if (!stateRaw) return;
   const state = JSON.parse(stateRaw);
 
   // Closed trades the ledger hasn't taken yet, whether or not the agent still runs (tradeLog.mjs).
@@ -779,7 +801,7 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   }
 
   // Read config
-  const configRaw = await env.NEXUS_AGENT.get(`agent:config:${address}`);
+  if (configRaw === undefined) throw new Error("config unread");
   if (!configRaw) {
     if (stop && !state.current_position) await switchOff({ state, io: offIo, name: "Deactivate" }); // never set up: nothing can be under way
     return;

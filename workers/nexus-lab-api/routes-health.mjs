@@ -9,6 +9,7 @@ const limitOf = (id) => JOBS.find((j) => j.id === id).maxMin;
 export const HEALTH_BEATS = Object.freeze([
   { id: "brain", key: "ops:brain:heartbeat", maxMin: 15 },
   { id: "exec", key: "ops:exec:heartbeat", maxMin: 10 },
+  { id: "paper", key: "ops:exec:paper:heartbeat", maxMin: 10 }, // the paper bots' own pass (nexus-agent-exec passes.mjs)
   { id: "calls", key: `${BEAT_PREFIX}m1`, maxMin: limitOf("m1") },
   { id: "scoreboard", key: `${BEAT_PREFIX}scoreboard`, maxMin: limitOf("scoreboard") },
   { id: "monitor", key: "ops:monitor:heartbeat", maxMin: 30 }, // nexus-ledger-anchor monitor.mjs MONITOR_BEAT_KEY

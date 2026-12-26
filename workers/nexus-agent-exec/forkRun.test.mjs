@@ -53,7 +53,7 @@ function world(configs, { bars = true } = {}) {
       for (const r of rs) {
         w.mark = MARK * (1 + r * SL / 100);
         mock.timers.setTime(T0 + w.minute * MIN);
-        await worker.scheduled({ cron: "* * * * *" }, env, { waitUntil() {} });
+        await worker.scheduled({ cron: "*/2 * * * *" }, env, { waitUntil() {} });
         w.minute++;
       }
     } finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }

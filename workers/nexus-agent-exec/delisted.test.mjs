@@ -93,7 +93,7 @@ async function drive({ minutes, answer, paper = true, extra = {}, from = 0, step
   try {
     for (; minute < from + minutes; minute++) {
       mock.timers.setTime(T0 + minute * step);
-      await worker.scheduled({ cron: "* * * * *" }, { NEXUS_AGENT: KV, LAB_STORE: KV }, { waitUntil() {} });
+      await worker.scheduled({ cron: "*/2 * * * *" }, { NEXUS_AGENT: KV, LAB_STORE: KV }, { waitUntil() {} });
       if (!state().current_position) break;
     }
     return { state: state(), minute, orders, asked };
