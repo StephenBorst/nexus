@@ -134,6 +134,7 @@ import { unhandledResponse, logError } from "./safeError.mjs";
 import { handleXBoardCard } from "./routes-xboardcard.mjs";
 import { marketQuotes } from "../../app/lib/marketQuotes.mjs";
 import { fundingPeriods } from "./marketFunding.mjs";
+import { handleMarketData } from "./routes-marketdata.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -2699,23 +2700,9 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       return json({ challenge, nonce, expires, action, wallet, amount, ttlSeconds: TTL_SEC }, request);
     }
 
-    // Public endpoint, no auth required. Symbol: BTC, ETH, SOL, or PERP suffix.
-    // Returns { symbol, markPrice, indexPrice, lastPrice }
+    // /mark-price, /funding-rate and /24h-stats: one market's public numbers (routes-marketdata.mjs).
     if (parts[0] === "mark-price" && request.method === "GET") {
-      const qp2 = new URL(request.url).searchParams;
-      const rawSym = qp2.get("symbol") || qp2.get("sym") || "";
-      if (!rawSym) return json({ error: "symbol required — GET /mark-price?symbol=BTC" }, request, 400);
-      const symMap = { BTC:"PERP_BTC_USDC", ETH:"PERP_ETH_USDC", SOL:"PERP_SOL_USDC", ARB:"PERP_ARB_USDC", LINK:"PERP_LINK_USDC", WIF:"PERP_WIF_USDC" };
-      const mpSym = symMap[rawSym.toUpperCase()] || (rawSym.toUpperCase().startsWith("PERP_") ? rawSym.toUpperCase() : "PERP_" + rawSym.toUpperCase() + "_USDC");
-      try {
-        const mpRes = await fetch(`https://api-evm.orderly.org/v1/public/futures/${mpSym}`);
-        const mpData = await mpRes.json();
-        if (!mpData?.data) return json({ error: "symbol not found", symbol: mpSym }, request, 404);
-        const d = mpData.data;
-        return json({ symbol: mpSym, markPrice: d.mark_price, indexPrice: d.index_price, lastPrice: d.last_price, openInterest: d.open_interest, volume24h: d.volume }, request);
-      } catch (e) {
-        logError("price-fetch-failed", e); return json({ error: "price fetch failed" }, request, 500);
-      }
+      return handleMarketData("mark-price", request, env);
     }
 
 
@@ -3516,58 +3503,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       return new Response(rec.value, { headers: { "Content-Type": ct, "Cache-Control": "public, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Content-Disposition": "inline", ...cors(request) } });
     }
 
-    // ── /funding-rate — current funding rate for a symbol ────────────────────
-    // Public endpoint, no auth. Returns current funding rate + next funding time.
     if (parts[0] === "funding-rate" && request.method === "GET") {
-      const frSym = new URL(request.url).searchParams.get("symbol") || "";
-      if (!frSym) return json({ error: "symbol required — GET /funding-rate?symbol=BTC" }, request, 400);
-      const symMap2 = { BTC:"PERP_BTC_USDC", ETH:"PERP_ETH_USDC", SOL:"PERP_SOL_USDC", ARB:"PERP_ARB_USDC", LINK:"PERP_LINK_USDC", WIF:"PERP_WIF_USDC", HYPE:"PERP_HYPE_USDC", XMR:"PERP_XMR_USDC" };
-      const frFull = symMap2[frSym.toUpperCase()] || (frSym.toUpperCase().startsWith("PERP_") ? frSym.toUpperCase() : "PERP_" + frSym.toUpperCase() + "_USDC");
-      try {
-        const frRes  = await fetch(`https://api-evm.orderly.org/v1/public/funding_rate/${frFull}`);
-        const frData = await frRes.json();
-        if (!frData?.data) return json({ error: "symbol not found or no funding data", symbol: frFull }, request, 404);
-        const fd = frData.data;
-        return json({
-          symbol: frFull,
-          fundingRate: fd.last_funding_rate,         // annualized rate as decimal (e.g. 0.0001 = 0.01%)
-          fundingRatePct: (fd.last_funding_rate * 100).toFixed(6) + "%",
-          nextFundingTime: fd.next_funding_time,     // unix ms
-          estFundingRate: fd.est_funding_rate,
-        }, request);
-      } catch (e) {
-        logError("funding-rate-fetch-failed", e); return json({ error: "funding rate fetch failed" }, request, 500);
-      }
+      return handleMarketData("funding-rate", request, env);
     }
 
-    // ── /24h-stats — 24h volume, OI, price stats for a symbol ───────────────
-    // Public endpoint, no auth.
     if ((parts[0] === "24h-stats" || parts[0] === "stats") && request.method === "GET") {
-      const stSym = new URL(request.url).searchParams.get("symbol") || "";
-      if (!stSym) return json({ error: "symbol required — GET /24h-stats?symbol=BTC" }, request, 400);
-      const symMap3 = { BTC:"PERP_BTC_USDC", ETH:"PERP_ETH_USDC", SOL:"PERP_SOL_USDC", ARB:"PERP_ARB_USDC", LINK:"PERP_LINK_USDC", WIF:"PERP_WIF_USDC", HYPE:"PERP_HYPE_USDC", XMR:"PERP_XMR_USDC" };
-      const stFull = symMap3[stSym.toUpperCase()] || (stSym.toUpperCase().startsWith("PERP_") ? stSym.toUpperCase() : "PERP_" + stSym.toUpperCase() + "_USDC");
-      try {
-        const stRes  = await fetch(`https://api-evm.orderly.org/v1/public/futures/${stFull}`);
-        const stData = await stRes.json();
-        if (!stData?.data) return json({ error: "symbol not found", symbol: stFull }, request, 404);
-        const sd = stData.data;
-        return json({
-          symbol: stFull,
-          markPrice: sd.mark_price,
-          indexPrice: sd.index_price,
-          lastPrice: sd.last_price,
-          change24h: sd.change,                      // % price change 24h
-          high24h: sd["24h_high"] || sd.high,
-          low24h: sd["24h_low"] || sd.low,
-          volume24h: sd.volume,                      // USDC volume
-          openInterest: sd.open_interest,
-          fundingRate: sd.last_funding_rate,
-          nextFundingTime: sd.next_funding_time,
-        }, request);
-      } catch (e) {
-        logError("stats-fetch-failed", e); return json({ error: "stats fetch failed" }, request, 500);
-      }
+      return handleMarketData("24h-stats", request, env);
     }
 
     // ── /order-history — recent filled/cancelled orders ──────────────────────
