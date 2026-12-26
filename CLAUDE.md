@@ -732,6 +732,15 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   within-tick + 1 retry, best-effort (`fireCallback`/`buildCallbackPayload`, exec; never blocks the trade lifecycle).
   Shape + PRO gate = `validateOperatorConfig` (lab-api `logic.mjs`) on all 3 config-write paths → 400 bad shape /
   402 `pro_operator_locked`. Surfaced in AgentView's OPERATOR card + the Bankr skill (`docs/SKILL.md`).
+- **Fork a strategy** (borst 2026-12-26; rules `app/lib/forkExit.mjs` + `forkConfig.mjs` + `forkRecord.mjs`, tested, on the deployed exec in `nexus-agent-exec/forkRun.test.mjs`): "Fork" on every /proof row
+  opens one sheet (`ForkSheet.tsx`, loaded on the tap) filled in with the original's own coins, size and exits; the six exit numbers stay folded. Nothing changed = the original's exact paper run, no fork.
+  - **PAPER only** (`forkExitRefusal`, lab-api 409 `fork_exit_refused` on every route that stores a strategy, then exec). `config.fork {of, at}` + `config.forkExit {stopAtr, targetR, halfAtR, beAtR, trailR}`, all
+    optional; house runs never carry them. Exits are in R: exec turns them into % ONCE at entry from the coin's own 4h ATR (no ATR = no trade) and stamps `exit_plan` on the position, so an edit never moves an open
+    trade; the monitor reads `exitConfigOf(pos, config)`. `targetsFirst` = half comes off the minute its level trades, before the trail moves up. Break-even = the entry + both taker fees.
+  - **Its own record:** the strategy's own trades carry `fork_of` + `fork_at` (never a direct order, webhook or copy). The SERVER sets `at` (`settledFork`): kept while coins and exits hold, new when they change, size never
+    restarts it. `GET /agent/:a/fork` = your fork beside the original since that start, both at $100 risked, after fees + funding; a scaled-out trade is ONE trade. No winner is named. It never writes to either record.
+  - The Agent tab's `ForkCard.tsx` = "Forked from X", what changed, the two records. Editing the form to another strategy or another exit ends the fork (`keepFork`). A fork link (`/lab?tab=agent&fork=…`) starts by itself
+    only after the tap that made it, on this device; from anywhere else it loads and waits. A tap never takes over a live agent or an open trade.
 - **Whole-strategy loads reset the experimental filters** (`EXPERIMENTAL_FILTERS_OFF` in `app/utils/agentPrefill.ts`,
   incl. `basisConfirm` and `exitContract`): presets, sweep rows, scoreboard Load, Proof Deploy, trader COPY, saved/copied
   strategies (`deployToAgent(..., { replaceFilters: true })`, applied by the receiver). Partial hand-offs keep filters.

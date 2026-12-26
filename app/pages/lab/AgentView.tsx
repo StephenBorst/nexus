@@ -2,7 +2,7 @@
 // track-record panels, and the Orderly delegated-key readers.
 // Extracted from index.tsx (god-file split).
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
 import { DEFAULT_CONFIG } from "./types";
@@ -13,7 +13,7 @@ import { STRATEGY_PRESETS } from "@/config/strategyPresets";
 import { fmtUsdLoss } from "@/lib/fmtUsd.mjs";
 import { paperSummary } from "@/lib/paperStats.mjs";
 import { STYLE_PRESETS, deriveStyle, type TradingStyle } from "@/config/agentStyles";
-import { AGENT_PREFILL_KEY, DIRECTIVE_PREFILL_KEY, EXPERIMENTAL_FILTERS_OFF, type AgentPrefill, type DirectiveDraft } from "@/utils/agentPrefill";
+import { AGENT_PREFILL_KEY, AGENT_PREFILL_EVENT, DIRECTIVE_PREFILL_KEY, EXPERIMENTAL_FILTERS_OFF, type AgentPrefill, type DirectiveDraft } from "@/utils/agentPrefill";
 import { PnlChart, CountUp, TableSkeleton, Coachmark } from "./components";
 import { AgentShowcase } from "./AgentShowcase";
 import { Collapsible } from "./Collapsible";
@@ -34,6 +34,7 @@ import type { BacktestResult, SweepResult, ValidationResult } from "./backtestTy
 import { errText } from "./helpers";
 import { NumberField, AgentTrackRecord, AgentToggleCard, PaperBlotter, PaperCostLine, PaperRecordCard, LiveSlippageLine } from "./AgentPanels";
 import { gradedExitRefusal } from "@/lib/gradedExit.mjs";
+import { isFork, keepFork } from "@/lib/forkExit.mjs";
 import { riskSizingRefusal, RISK_PER_TRADE_MAX_USD } from "@/lib/riskSizing.mjs";
 import { deactivateWarning, deactivatedMessage } from "@/lib/agentStop.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
@@ -56,6 +57,7 @@ const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadiu
 const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
 // The go-live box + its trading-key step load on demand (auth v2 PR 4b-3), never on /lab's first load.
 const LiveArmingConfirm = lazy(() => import("./LiveArmingConfirm"));
+const ForkCard = lazy(() => import("@/components/ForkCard"));
 import { needsLiveConfirm, firstOrderLine } from "@/lib/liveArming.mjs";
 import { BOX_CLOSED_LINE, createWalletScope, goLiveBody, goLiveSnapshot, snapshotRefusal, walletKey } from "@/lib/agentWalletScope.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
@@ -82,7 +84,9 @@ export function AgentView() {
 
 function AgentPanel() {
   const isMobile = useIsMobile();
-  const [config, setConfig] = useState<AgentConfig>(DEFAULT_CONFIG);
+  const [config, setConfigRaw] = useState<AgentConfig>(DEFAULT_CONFIG);
+  // Every edit goes through keepFork: picking another strategy or another exit ends a fork (app/lib/forkExit.mjs).
+  const setConfig = useCallback((next: React.SetStateAction<AgentConfig>) => setConfigRaw((prev) => keepFork(typeof next === "function" ? next(prev) : next) as AgentConfig), []);
   const [featuresOpen, setFeaturesOpen] = useState(false); // disconnected view: the feature cards fold under live proof
   // The config editor is a working copy: load the server config ONCE, then it's the
   // user's to edit. Without this, the 10s status poll re-set config on every tick and
@@ -141,7 +145,8 @@ function AgentPanel() {
     setError(BOX_CLOSED_LINE);
   }
   // One read of this wallet's run vs the read's own run, shared by the Agent-tab card and the Shelf card (executionGap.mjs).
-  const gapRead = useExecutionGap(walletAddress, config.mode === "PAPER" && !!axisForConfig(config as unknown as Record<string, unknown>));
+  const forked = isFork(config) as boolean; // a fork is its own strategy: its card compares it with the original, trade pairing would not
+  const gapRead = useExecutionGap(walletAddress, !forked && config.mode === "PAPER" && !!axisForConfig(config as unknown as Record<string, unknown>));
   const { isPro, isLoading: subLoading } = useSubscription(walletAddress);
   // A PRO-locked click says so next to what was clicked (2026-11-22: it used to render far below, so a preset looked dead).
   const [proLock, setProLock] = useState<{ where: "preset" | "mode"; name: string } | null>(null);
@@ -169,7 +174,8 @@ function AgentPanel() {
     scopeRef.current = scope;
     fetchAgentData();
     const interval = setInterval(fetchAgentData, 10000);
-    return () => { clearInterval(interval); scope.end(); };
+    window.addEventListener(AGENT_PREFILL_EVENT, fetchAgentData); // a hand-off made while this tab is open
+    return () => { clearInterval(interval); window.removeEventListener(AGENT_PREFILL_EVENT, fetchAgentData); scope.end(); };
   }, [walletAddress]);
 
   // Consume a directive draft handed over from a thesis (▶ TRADE managed). Read once
@@ -269,7 +275,13 @@ function AgentPanel() {
             window.localStorage.removeItem(AGENT_PREFILL_KEY);
             const p: AgentPrefill = JSON.parse(raw);
             if (p?.config && typeof p.config === "object") {
-              setConfig((prev) => ({ ...prev, ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config }));
+              const onto = (prev: AgentConfig) => {
+                const next = { ...prev, ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
+                // A fork's record is the strategy's own trades: copying others is switched off (who you follow is kept), and so is the
+                // daily stop in R, which needs a fixed risk a trade.
+                return p.config.fork ? { ...next, maxDailyLossR: undefined, ...(next.autocopy?.enabled ? { autocopy: { ...next.autocopy, enabled: false } } : {}) } : next;
+              };
+              setConfig(onto);
               setTab("config");
               setSuccess(`Config prefilled${p.source ? ` from ${p.source}` : ""}. Review, then Save or Backtest.`);
               setTimeout(() => setSuccess(null), 5000);
@@ -277,8 +289,8 @@ function AgentPanel() {
               if (p.notice) setPrefillNotice(p.notice);
               // A setup link's one-tap paper start (2026-12-04): the exact config is activated as it lands.
               if (p.start) {
-                const merged = { ...(data.config || DEFAULT_CONFIG), ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
-                void startPaper(merged, p.source || "this read", !!data.state?.current_position);
+                const live = data.state?.active === true && !!data.config && data.config.mode !== "PAPER";
+                void startPaper(onto(data.config || DEFAULT_CONFIG), p.source || "this read", !!data.state?.current_position, live);
               }
             }
           }
@@ -388,15 +400,21 @@ function AgentPanel() {
   // One tap from a read to a running paper agent (borst 2026-12-04): the config is loaded AND activated, one signature.
   // Paper only, never inverted (the brain refuses REGISTERED_READ off paper; lab-api refuses the graded exit live). An
   // open position (paper or live) is never switched under: the config is loaded and Save stays the owner's step.
-  async function startPaper(cfg: AgentConfig, name: string, openPosition: boolean) {
+  // A live agent is never taken over by a tap elsewhere in the app either: its owner switches it off first.
+  async function startPaper(cfg: AgentConfig, name: string, openPosition: boolean, live = false) {
     if (cfg.mode !== "PAPER" || cfg.invertSignal) return;
+    if (live) {
+      setSuccess(`Loaded "${name}" on paper, not started: your agent is live. Deactivate it first, then activate this one.`);
+      setTimeout(() => setSuccess(null), 12000);
+      return;
+    }
     if (openPosition) {
       setSuccess(`Loaded "${name}" on paper. Your agent holds an open trade, so it wasn’t switched: Save below once it closes.`);
       setTimeout(() => setSuccess(null), 8000);
       return;
     }
     if (await activateAgent(cfg)) {
-      setSuccess(`"${name}" is running on paper. This is your own paper run: the read’s public record is its own run.`);
+      setSuccess(`"${name}" is running on paper. This is your own paper run: the ${cfg.fork ? "original’s" : "read’s"} public record is its own run.`);
       setTimeout(() => setSuccess(null), 8000);
     }
   }
@@ -839,7 +857,7 @@ function AgentPanel() {
   };
   const nSymbols = (config.symbols || []).length;
   const universeSummary = `${config.mode ?? "PAPER"} · ${config.signalMode === "REGISTERED_READ" && config.read ? config.read : (config.signalMode ?? "—")} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
-  const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
+  const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
   // Saved on the server and not touched here: the URL and secret are never sent back (types.ts callbackSet).
@@ -975,8 +993,9 @@ function AgentPanel() {
       {/* ── The read block (app/components/ReadBlock.tsx, full): the agent's read, running or live, its record, and
           (on paper) this run vs the read's own run. A strategy that isn't a registered read says so in one line. ── */}
       <div style={{ marginBottom: 12 }}>
-        <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={walletAddress}
-          gap={config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title="YOUR AGENT’S READ" />
+        {forked && <Suspense fallback={null}><ForkCard config={config} wallet={walletAddress} refresh={`${isActive}:${saving}:${agentState?.paper_trades?.[0]?.closed_at ?? ""}`} /></Suspense>}
+        <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={forked ? null : walletAddress}
+          gap={!forked && config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title={forked ? "THE ORIGINAL" : "YOUR AGENT’S READ"} />
       </div>
 
       {/* ── Telegram trade alerts — passive updates without opening the app ── */}

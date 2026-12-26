@@ -2,19 +2,18 @@
 // Win rate over the rate it needed, expectancy over the realized reward to risk, net over drawdown, then the rest. Rows come
 // finished from GET /signals/story (openBoard.mjs) with one number from the scoreboard (app/lib/readTable.mjs, tested). A row
 // opens the board's own detail. Green / red on the money only.
-import { ArrowRight as LxArrowRight } from "lucide-react";
+import { GitFork as LxGitFork } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
-import { paperHref } from "@/lib/callLink.mjs";
 import { canRunOnPaper } from "@/utils/agentPrefill";
 import { COLUMNS, TABLE_TITLE, TABLE_NOTE, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine } from "@/lib/readTable.mjs";
 import type { Scorecard } from "./scorecardTypes";
 
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
+const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 // Under this width a row is a card: eight columns need a laptop.
@@ -32,19 +31,20 @@ function Status({ r }: { r: Row }) {
   return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{pill(r.statusWord, false, r.stopped ? MUTED : FOG)}{r.live && pill("Live", true, BRIGHT)}</span>;
 }
 
-// The visitor's own paper run of this strategy (/lab?tab=agent&paper=<read>). A tap here never opens the row.
-function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
-  const to = canRunOnPaper(axis) ? paperHref(axis) : null;
-  if (!to) return <span aria-hidden="true" />;
+// Run this strategy on paper as your own agent, as it is or with your own coins, size and exits (ForkSheet, loaded on the tap).
+// A tap here never opens the row.
+function ForkButton({ r, full, onFork }: { r: Row; full?: boolean; onFork: (r: Row) => void }) {
+  if (!canRunOnPaper(r.axis)) return <span aria-hidden="true" />;
   return (
-    <Link to={to} title="Run this on paper as your own agent" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="nx-pill-silver"
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: "0 14px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, textDecoration: "none", width: full ? "100%" : undefined }}>
-      Paper <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginLeft: 4, flexShrink: 0 }} />
-    </Link>
+    <button type="button" title="Run it on paper, as it is or your own version" aria-label={`Fork ${r.name}: run it on paper, as it is or your own version`} aria-haspopup="dialog"
+      onClick={(e) => { e.stopPropagation(); onFork(r); }} onKeyDown={(e) => e.stopPropagation()} className="nx-pill-silver"
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: "0 14px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, width: full ? "100%" : undefined }}>
+      <LxGitFork size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }} />Fork
+    </button>
   );
 }
 
-function TableRow({ r, isMobile, open, onToggle, commonBookFrom }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void; commonBookFrom: string | null }) {
+function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void; onFork: (r: Row) => void; commonBookFrom: string | null }) {
   const h = r.hero, big = isMobile ? 18 : 14;
   const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
   const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
@@ -75,7 +75,7 @@ function TableRow({ r, isMobile, open, onToggle, commonBookFrom }: { r: Row; isM
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.randomLine}</div>
             {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book}{bookUnder ? <> · {bookUnder}</> : null} · {r.book.n} newer trades</div>}
-            <PaperButton axis={r.axis} full />
+            <ForkButton r={r} full onFork={onFork} />
           </>
         ) : (
           <>
@@ -83,7 +83,7 @@ function TableRow({ r, isMobile, open, onToggle, commonBookFrom }: { r: Row; isM
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
             </div>
             {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, bookUnder)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
-            <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
+            <span style={{ justifySelf: "end" }}><ForkButton r={r} onFork={onFork} /></span>
           </>
         )}
       </div>
@@ -100,6 +100,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   const [status, setStatus] = useState("all");
   const [direction, setDirection] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
+  const [fork, setFork] = useState<Row | null>(null);
   const base = useMemo(() => readRows(story, scorecard) as Row[] | null, [story, scorecard]);
   const rows = useMemo(() => (base ? filterRows(sortRows(base, sort.key, sort.dir), { status, direction }) as Row[] : []), [base, sort, status, direction]);
   const commonBookFrom = useMemo(() => {
@@ -161,7 +162,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
               {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip, false, c.key === "book" ? commonBookFrom : null))}<span aria-hidden="true" />
             </div>
           )}
-          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} commonBookFrom={commonBookFrom} />)}
+          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span>{emptyLine(status, direction)}</span>{pill("reset", "Show all", false, () => { setStatus("all"); setDirection("all"); })}
@@ -169,6 +170,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
           )}
         </div>
       )}
+      {fork && <Suspense fallback={null}><ForkSheet read={fork.axis} record={fork.hero.exp === "—" ? null : `So far: ${fork.all?.usd ?? "—"} net · won ${fork.hero.win}, ${fork.hero.needed}`} onClose={() => setFork(null)} /></Suspense>}
     </section>
   );
 }

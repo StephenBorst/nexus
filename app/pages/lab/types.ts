@@ -157,6 +157,10 @@ export interface AgentConfig {
   // "R_CONTRACT_WIDE" = the same exit with the stop at 2.0× H4 ATR-14, a paper test (docs/research/exit-wide-stop-prereg.md).
   // "R_CONTRACT_SNAP" = the same stop, a 0.75R target, 24h: the exit of reads named in app/lib/readExit.mjs. Paper only.
   exitContract?: "R_CONTRACT" | "R_CONTRACT_WIDE" | "R_CONTRACT_SNAP";
+  // A fork of a strategy on /proof (app/lib/forkExit.mjs), PAPER only: whose it is, when this version started (the server sets
+  // `at`), and its own exits in R when it changed them. Unset on every other agent.
+  fork?: { of: string; at: number };
+  forkExit?: { stopAtr: number; targetR: number; halfAtR: number; beAtR: number; trailR: number };
   // Fixed-risk sizing: dollars lost at the graded stop (notional = this ÷ the trade's stop %). PAPER + graded exit
   // only (app/lib/riskSizing.mjs); capitalPerTrade stays the margin ceiling. Unset/0 = size by margin.
   riskPerTradeUsd?: number;

@@ -165,6 +165,7 @@ import { snapBooks, runBookFills, handleBookCosts, FILLS_RUN_MINUTE } from "./pa
 import { handlePaperHistory } from "./routes-paperhistory.mjs";
 import { handleOiVenues } from "./routes-oivenues.mjs";
 import { gapFor } from "./routes-gap.mjs";
+import { forkFor, settledFork, FORK_UNREAD } from "./routes-fork.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { handleAutopsy } from "./autopsyJob.mjs";
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
@@ -234,6 +235,7 @@ import { computeSignalRows, deliverSignals, snapshotTrendRegimes } from "./signa
 // wrangler like the other ../ imports.
 import { h4Atr14Frac } from "../../app/lib/atr.mjs";
 import { gradedExitRefusal } from "../../app/lib/gradedExit.mjs";
+import { forkExitRefusal } from "../../app/lib/forkExit.mjs";
 import { riskSizingRefusal } from "../../app/lib/riskSizing.mjs";
 import { guardrailConfigRefusal, recordedPause } from "../../app/lib/agentGuardrails.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
@@ -4895,6 +4897,12 @@ document.getElementById("btn").addEventListener("click",go);
         return json(body, request, status);
       }
 
+      // GET /agent/:address/fork — this wallet's fork of a strategy beside the original (routes-fork.mjs). Public, read-only.
+      if (request.method === "GET" && parts[2] === "fork") {
+        const { status, body } = await forkFor(address, env);
+        return json(body, request, status);
+      }
+
       // GET /agent/:address/parity — LIVE-vs-GRADED parity (public, read-only)
       // Pairs every paper entry with the scoreboard event it traded (same market, side, basis
       // hour) and lists every graded event the agent was free to take but didn't. Explained
@@ -5131,7 +5139,8 @@ document.getElementById("btn").addEventListener("click",go);
         const denied = await requireOwner(body); if (denied) return denied;
         const kept = await keepCallback(AGENT_KV, address, body.config); // callback settings a read never shows (agentCallback.mjs)
         if (!kept.ok) return json(kept.body, request, kept.status);
-        const config = kept.config;
+        let config = kept.config;
+        try { config = await settledFork(AGENT_KV, address, config); } catch { return json(FORK_UNREAD, request, 503); } // a fork's start is the server's
         const { tradingKey, accountId } = body;
         // PAPER mode is fully simulated — it never places real orders, so no
         // trading key is required or stored.
@@ -5155,6 +5164,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // A fork's own exits: paper only, and inside their limits (app/lib/forkExit.mjs; exec refuses them too).
+        { const why = forkExitRefusal(config, config.mode === "PAPER"); if (why) return json({ error: "fork_exit_refused", hint: why }, request, 409); }
         // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
         { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
@@ -5207,7 +5218,8 @@ document.getElementById("btn").addEventListener("click",go);
         const denied = await requireOwner(body); if (denied) return denied;
         const kept = await keepCallback(AGENT_KV, address, body.config); // callback settings a read never shows (agentCallback.mjs)
         if (!kept.ok) return json(kept.body, request, kept.status);
-        const config = kept.config;
+        let config = kept.config;
+        try { config = await settledFork(AGENT_KV, address, config); } catch { return json(FORK_UNREAD, request, 503); } // a fork's start is the server's
         if (!config) return json({ error: "config required" }, request, 400);
         if (config.signalMode && PRO_STRATEGIES.includes(config.signalMode) && !(await walletIsPro(address, env))) {
           return json({ error: "pro_strategy_locked", strategy: config.signalMode, hint: "MOMENTUM and MEAN_REVERSION require Nexus PRO — hold ARCHITECT-tier $NEXUS or subscribe. Free: CONFLUENCE, FUNDING_ONLY, OI_ONLY, BASIS_FADE." }, request, 402);
@@ -5220,6 +5232,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // A fork's own exits: paper only, and inside their limits (app/lib/forkExit.mjs; exec refuses them too).
+        { const why = forkExitRefusal(config, config.mode === "PAPER"); if (why) return json({ error: "fork_exit_refused", hint: why }, request, 409); }
         // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
         { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
@@ -5416,7 +5430,8 @@ document.getElementById("btn").addEventListener("click",go);
         const defaults = { symbols: ["PERP_BTC_USDC"], leverage: 5, capitalPerTrade: 30, tpPercent: 1.5, slPercent: 0.75, maxHoldHours: 4, maxTradesPerDay: 10, maxDailyLossUsdc: 5, fundingThreshold: 0.01 };
         const kept = await keepCallback(AGENT_KV, address, body?.config || {}); // callback settings a read never shows (agentCallback.mjs)
         if (!kept.ok) return json(kept.body, request, kept.status);
-        const config = { ...defaults, ...kept.config, mode };
+        let config = { ...defaults, ...kept.config, mode };
+        try { config = await settledFork(AGENT_KV, address, config); } catch { return json(FORK_UNREAD, request, 503); } // a fork's start is the server's
         // Any mode: activating deletes the kill flag below, so while a kill is still closing a live trade it waits.
         { const why = killRefusal(await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
 
@@ -5432,6 +5447,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // A fork's own exits: paper only, and inside their limits (app/lib/forkExit.mjs; exec refuses them too).
+        { const why = forkExitRefusal(config, config.mode === "PAPER"); if (why) return json({ error: "fork_exit_refused", hint: why }, request, 409); }
         // Strategies that run on paper only (liveArming.mjs PAPER_ONLY_MODES): never stored on a live agent.
         { const why = paperOnlyStoreRefusal(await storedConfig(), config); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
@@ -5498,6 +5515,7 @@ document.getElementById("btn").addEventListener("click",go);
         const stepsDown = mode === "ASSISTED" && config.mode === "AUTONOMOUS";
         if (mode !== "PAPER" && !stepsDown) { const why = capsRefusal(config); if (why) return json({ error: "caps_invalid", hint: why }, request, 400); }
         if (mode === "AUTONOMOUS") { const why = liveArmingRefusal({ ...config, mode }, await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        { const why = forkExitRefusal(config, mode === "PAPER"); if (why) return json({ error: "fork_exit_refused", hint: why }, request, 409); }
         { const why = paperOnlyStoreRefusal(config, { ...config, mode }); if (why) return json({ error: "paper_only_strategy", hint: why }, request, 409); }
         // The one-wallet live lift (app/lib/liveLift.mjs, build #3, disarmed: the var is empty in wrangler.toml).
         { const cfgL = { ...config, mode }; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);

@@ -203,7 +203,10 @@ export function evaluateExit(pos, pnlPct, holdMs, config) {
     if (peak >= activate) {
       const trailStop = peak - trailPct;
       if (pnlPct <= trailStop) return { type: "FULL_CLOSE", reason: "TRAIL" };
-      if (peak > (pos.peak_pnl_pct ?? -Infinity)) return { type: "TRAIL_UPDATE", trailStop, peak };
+      // `targetsFirst` (a fork's own exits, forkExit.mjs): a target reached on a new high is taken now. Without it a run-up
+      // moves the trail minute after minute and half comes off late, or never.
+      const due = config.targetsFirst === true && tps.some((t, i) => !(pos.tp_hits || []).includes(i) && pnlPct >= t.pct);
+      if (!due && peak > (pos.peak_pnl_pct ?? -Infinity)) return { type: "TRAIL_UPDATE", trailStop, peak };
     }
   }
 

@@ -38,6 +38,7 @@ import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from 
 import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from "../../app/lib/agentGuardrails.mjs";
 // Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip, record only).
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
+import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf } from "../../app/lib/forkExit.mjs";
 import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
@@ -1283,6 +1284,10 @@ async function enterPosition(address, state, config, signal, env, cache) {
     console.error(`[exec] ${address.slice(0, 10)} graded exit refused: ${gradedRefusal}`);
     return;
   }
+  // A fork's own exits (app/lib/forkExit.mjs): PAPER only, read from the coin's ATR below like the graded exit.
+  // A direct order brings its own levels and never uses them.
+  const forkRefusal = directive ? null : forkExitRefusal(config, paper);
+  if (forkRefusal) { console.error(`[exec] ${address.slice(0, 10)} fork exits refused: ${forkRefusal}`); return; }
   // Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER only, graded exit only, never with DCA or vol-targeted
   // capital. Refused here, before anything is read or placed. A directive keeps its own size.
   const riskSized = !directive && usesRiskSizing(config);
@@ -1359,8 +1364,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // Graded-exit levels are read BEFORE anything is placed (and before sizing: fixed-risk needs the stop): no H4 ATR → sit this one out, never a
   // fallback to the flat config % (that would trade an exit the scoreboard didn't grade).
   let gradedLv = null;
-  if (!directive && usesGradedExit(config)) {
-    gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config));
+  if (!directive && (usesGradedExit(config) || usesForkExit(config))) {
+    gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config) || forkContractOf(config));
     if (!gradedLv) {
       console.error(`[exec] ${address.slice(0, 10)} graded exit: no H4 ATR for ${symbol}, sitting out`);
       return;
@@ -1433,7 +1438,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // so PAPER validates the exact behavior before anyone goes live with it.
   // Worked out BEFORE the order (2026-12-24), so the stop can go on the moment it fills.
   let effTp = config.tpPercent, effSl = config.slPercent;
-  let takeProfits;
+  let takeProfits, forkPlan = null;
   if (directive) {
     // Directive: honor the user's explicit levels (converted off the fill above).
     // Skip volatility-scaling — the user gave concrete prices, not a % to scale.
@@ -1442,7 +1447,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
   } else if (gradedLv) {
     effTp = gradedLv.tpPercent; effSl = gradedLv.slPercent;
     console.log(`[exec] ${address.slice(0, 10)} graded exit → tp=${effTp} sl=${effSl} hold=${config.maxHoldHours}h`);
-    takeProfits = normTakeProfits({ tpPercent: effTp }, {});
+    forkPlan = forkPlanAt(config, gradedLv); // null for every agent but a fork with its own exits
+    takeProfits = normTakeProfits({ takeProfits: forkPlan?.takeProfits, tpPercent: effTp }, {});
   } else {
     if (config.volScaledStops) {
       const atrPct = await fetchAtrPct(symbol, env);
@@ -1502,6 +1508,9 @@ async function enterPosition(address, state, config, signal, env, cache) {
         || (directive && /^0x[a-fA-F0-9]{40}$/.test(String(directive.source || "")) ? String(directive.source) : null);
       return lead ? { source_leader: lead.toLowerCase() } : {};
     })(),
+    // A fork's own trade: whose fork, which version of it, and its exits in % of this entry (app/lib/forkExit.mjs).
+    ...(directive ? {} : forkStamp(config, brainSignalKey(signal))),
+    ...(forkPlan ? { exit_plan: forkPlan.exit_plan } : {}),
     // Back-link to the source directive so the one-shot close can retire it.
     ...(directive ? { directive_id: directive.id } : {}),
     // Multi-TP + trailing exit state (evaluateExit). remaining_qty shrinks as
@@ -1985,7 +1994,7 @@ async function monitorPosition(address, state, config, env, cache) {
   // without a price is the time-based TIMEOUT. Fire it so a position can't be held
   // forever during a price outage, then bail.
   if (!Number.isFinite(currentPrice) || currentPrice <= 0) {
-    if (Date.now() - pos.opened_at >= config.maxHoldHours * 60 * 60 * 1000) {
+    if (Date.now() - pos.opened_at >= exitConfigOf(pos, config).maxHoldHours * 60 * 60 * 1000) {
       console.log(`[exec] ${address.slice(0, 10)} no price + past max hold — force TIMEOUT close`);
       await closePosition(address, state, config, env, "TIMEOUT", cache);
     }
@@ -2042,7 +2051,8 @@ async function monitorPosition(address, state, config, env, cache) {
   // Breakeven / "risk-free trade" stop: latch pos.be_armed once price has moved
   // breakevenTriggerPct in our favor (stays latched even through a pullback —
   // evaluateExit just reads it below). No-op unless the user set a trigger.
-  pos.be_armed = breakevenArmed(pos, pnlPct, config.breakevenTriggerPct);
+  const exits = exitConfigOf(pos, config); // a fork's trade carries its own exits, fixed at entry; every other one reads the config
+  pos.be_armed = breakevenArmed(pos, pnlPct, exits.breakevenTriggerPct);
 
   // Exit decision: multi-TP scale-out + trailing stop, with hard-stop priority
   // BE→SL→TIMEOUT→trail over take-profit (tested in logic.mjs). Uses per-position
@@ -2050,11 +2060,12 @@ async function monitorPosition(address, state, config, env, cache) {
   const action = evaluateExit(pos, pnlPct, Date.now() - pos.opened_at, {
     tpPercent: pos.tpPercent ?? config.tpPercent,
     slPercent: pos.slPercent ?? config.slPercent,
-    maxHoldHours: config.maxHoldHours,
+    maxHoldHours: exits.maxHoldHours,
     takeProfits: pos.takeProfits,
-    trailingStopPct: config.trailingStopPct,
-    trailActivatePct: config.trailActivatePct,
-    breakevenBufferPct: config.breakevenBufferPct,
+    trailingStopPct: exits.trailingStopPct,
+    trailActivatePct: exits.trailActivatePct,
+    breakevenBufferPct: exits.breakevenBufferPct,
+    targetsFirst: exits.targetsFirst,
   });
 
   if (action && action.type === "FULL_CLOSE") {
@@ -2062,6 +2073,7 @@ async function monitorPosition(address, state, config, env, cache) {
     return;
   }
   if (action && action.type === "PARTIAL_TP") {
+    if (exits.targetsFirst) pos.peak_pnl_pct = Math.max(Number(pos.peak_pnl_pct) || 0, pnlPct); // the high it was taken on counts for the trail
     await partialClose(address, state, config, env, action, cache);
     return; // partialClose persists state (and full-closes if only dust remains)
   }
@@ -2536,7 +2548,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     // `entry_avg`: a DCA position's entry_price is the blended average of its adds, a price no single trade
     // printed, so the tape check (lab-api paperTape.mjs) labels it AVERAGED instead of judging it. Record
     // only, 2026-11-13.
-    const row = { id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}) };
+    const row = { id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}), ...(pos.fork_of ? { fork_of: pos.fork_of, fork_at: pos.fork_at } : {}) };
     state.paper_trades.unshift(row);
     if (state.paper_trades.length > 50) state.paper_trades.pop(); // keep last 50
     // ⚠️ That pop is why the window is NOT the record. Accrue the LIFETIME aggregate

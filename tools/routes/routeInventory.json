@@ -260,6 +260,7 @@
     "if (parts[3] === \"disable\")": 1,
     "if (request.method === \"DELETE\" && parts[2] === \"directive\")": 1,
     "if (request.method === \"DELETE\" && parts[2] === \"thesis\" && parts[3])": 1,
+    "if (request.method === \"GET\" && parts[2] === \"fork\")": 1,
     "if (request.method === \"GET\" && parts[2] === \"gap\")": 1,
     "if (request.method === \"GET\" && parts[2] === \"paper-costs\")": 1,
     "if (request.method === \"GET\" && parts[2] === \"parity\")": 1,
