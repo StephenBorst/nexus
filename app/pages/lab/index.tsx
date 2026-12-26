@@ -29,6 +29,7 @@ import {
 } from "./labTabs.lazy";
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
+const ForkLink = lazy(() => import("./ForkLink")); // only for a fork link from /proof
 import { normTab as normLabTab, tabFromParams, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
@@ -408,6 +409,7 @@ export default function TheLabPage() {
               : `${readTitle(paperAxis)} is stopped or not a strategy we run, so there is nothing to run on paper.`}
           </div>
         )}
+        {activeTab === "agent" && searchParams.has("fork") && <Suspense fallback={null}><ForkLink search={searchParams.toString()} connected={connected} /></Suspense>}
         {activeTab === "agent" && <AgentView />}
         {activeTab === "holders" && <HoldersRoom walletAddress={rootWalletAddress} />}
         </Suspense>

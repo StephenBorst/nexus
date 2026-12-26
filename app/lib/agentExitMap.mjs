@@ -10,6 +10,7 @@
 // evaluateExit fires at that level and not before. Display only: nothing trades on it.
 //
 // Every string is finished here; the component formats nothing. Ink only: green / red stay on the P&L.
+import { exitConfigOf } from "./forkExit.mjs";
 import { fmtPrice, holdText } from "./tradeLog.mjs";
 import { restingStop } from "./agentControls.mjs";
 
@@ -65,8 +66,8 @@ function liveStop(pos, where) {
  * The exit map of the agent's open position, or null with none.
  * @param {{ position?: object | null, config?: object, now?: number }} args
  */
-export function agentExitMap({ position, config = {}, now = Date.now() } = {}) {
-  const pos = position;
+export function agentExitMap({ position, config: agent = {}, now = Date.now() } = {}) {
+  const pos = position, config = exitConfigOf(position, agent); // a fork's trade carries its own exits (forkExit.mjs)
   if (!pos || !pos.symbol) return null;
   const dir = pos.direction === "SHORT" ? "SHORT" : pos.direction === "LONG" ? "LONG" : null;
   const entry = pos0(pos.entry_price);

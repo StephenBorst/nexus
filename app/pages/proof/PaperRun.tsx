@@ -4,7 +4,7 @@
 
 import { R_CONTRACT } from "@/lib/rContract.mjs";
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, SIGNAL } from "@/config/theme";
@@ -20,6 +20,8 @@ import { WideStopSection } from "@/components/WideStopSection";
 import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { LAUNCHER_CLEAR_DESKTOP, LAUNCHER_CLEAR_PHONE } from "@/lib/pageShell.mjs";
+
+const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -97,6 +99,7 @@ export default function PaperRunPage() {
 
   const line = run ? paperRunLine(run) : null;
   const exit = run?.contract ?? HOUSE_EXIT;
+  const [forking, setForking] = useState(false);
   const pageUrl = `https://trade.nexustradinglabs.com/proof/paper/${encodeURIComponent(axis)}`;
   const shareText = line ? `${line} Every trade in R. Wins, losses and the stops.` : "";
   const pad = isMobile ? 16 : 32;
@@ -135,6 +138,8 @@ export default function PaperRunPage() {
               style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 18px", borderRadius: 8, cursor: "pointer", background: BRIGHT, color: C.canvas, border: `1px solid ${BRIGHT}` }}>
               Run this on paper
             </button>
+            <button type="button" className="nx-pill-dark" aria-haspopup="dialog" onClick={() => setForking(true)} style={{ minHeight: 44, padding: "0 18px", borderRadius: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: BRIGHT }}>Make it yours</button>
+            {forking && <Suspense fallback={null}><ForkSheet read={axis} onClose={() => setForking(false)} /></Suspense>}
             <span style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5, maxWidth: 460 }}>Your own paper agent on this exact rule: simulated fills, no key, one signature. This run stays the public record.</span>
           </div>}
           {/* Its whole signal record, the two switches (running, live), and, with a wallet connected whose paper run IS this

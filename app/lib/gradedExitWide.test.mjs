@@ -111,6 +111,6 @@ test("the scoreboard's exit grader reads the wide contract too, and its house li
 
 test("exec reads the levels through the config's contract, never a hard-coded one", () => {
   const src = read("workers/nexus-agent-exec/index.js");
-  assert.match(src, /fetchGradedExitLevels\(symbol, gradedContractOf\(config\)\)/);
+  assert.match(src, /fetchGradedExitLevels\(symbol, gradedContractOf\(config\) \|\| forkContractOf\(config\)\)/);
   assert.match(src, /gradedExitLevelsFromHourly\(hourly, contract \|\| undefined\)/);
 });

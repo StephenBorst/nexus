@@ -9,6 +9,8 @@ import { shelfConfig } from "@/lib/strategyShelf.mjs";
 import { paperHref } from "@/lib/callLink.mjs";
 
 export const AGENT_PREFILL_KEY = "nexus_agent_prefill";
+/** Told to an Agent tab that is already open, so a hand-off lands now and not on its next 10 s read. */
+export const AGENT_PREFILL_EVENT = "nexus:agent-prefill";
 
 // Theses store a bare ticker ("BTC"); the agent/exec key everything by the Orderly
 // perp symbol ("PERP_BTC_USDC"). Normalize at the handoff so signals/orders match.
@@ -32,6 +34,8 @@ export const EXPERIMENTAL_FILTERS_OFF: Partial<AgentConfig> = {
   exitContract: undefined,
   // Fixed-risk sizing needs the graded exit (app/lib/riskSizing.mjs): it goes with it.
   riskPerTradeUsd: undefined,
+  // Another strategy never inherits a fork's name, exits or record (app/lib/forkExit.mjs).
+  fork: undefined, forkExit: undefined,
 };
 
 export type AgentPrefill = {
@@ -62,6 +66,7 @@ export function deployToAgent(config: Partial<AgentConfig>, source?: string, not
     window.localStorage.setItem(AGENT_PREFILL_KEY, JSON.stringify(payload));
   } catch { /* ignore quota/availability */ }
   goAgentTab(navigate);
+  try { window.dispatchEvent(new CustomEvent(AGENT_PREFILL_EVENT)); } catch { /* the tab's next read takes it */ }
 }
 
 // Switch to the Lab's Agent tab. A client-side navigate is a NO-OP when the URL is

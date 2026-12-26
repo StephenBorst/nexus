@@ -6,6 +6,7 @@
 // What it says is arithmetic and config, nothing else: no grade, no edge, no advice. Dollars are BEFORE fees, funding and
 // slippage, and a stop that gaps loses more than its level. A graded exit (stop from each coin's own H4 ATR at entry) has no
 // fixed stop % to multiply, so its dollars are known only with fixed-risk sizing; without it they are said "not fixed".
+import { usesForkExit, exitWords } from "./forkExit.mjs";
 import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
@@ -56,7 +57,7 @@ export function stressTest(config, streak = STRESS_STREAK) {
   let perTrade = null, basis = "unsized";
   if (gradedKey(cfg)) {
     if (risk > 0) { perTrade = risk; basis = "fixed"; }
-  } else {
+  } else if (!usesForkExit(cfg)) { // a fork's stop comes from each coin's ATR, so its dollars aren't fixed either
     const cap = num(cfg.capitalPerTrade), lev = num(cfg.leverage), sl = num(cfg.slPercent);
     if (cap > 0 && lev > 0 && sl > 0) { perTrade = cap * lev * (sl / 100); basis = "flat"; }
   }
@@ -74,6 +75,7 @@ function exitLine(config) {
     const c = CONTRACTS[key];
     return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, target ${plain(c.rMultiple)}R, ${c.maxHoldH}h hold. Paper only.`;
   }
+  if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)} Paper only.`;
   const sl = num(config.slPercent), tp = num(config.tpPercent), hold = num(config.maxHoldHours);
   const parts = [];
   parts.push(config.volScaledStops ? "stop and target scaled to each coin’s ATR" : `stop ${sl > 0 ? `${plain(sl)}%` : "—"}, target ${tp > 0 ? `${plain(tp)}%` : "—"}${sl > 0 && tp > 0 ? ` (${plain(tp / sl)}R)` : ""}`);
@@ -149,7 +151,7 @@ export function detectAgentPreset(config) {
     const p = AGENT_PRESETS[key];
     const setOk = Object.entries(p.set).every(([k, v]) => (typeof v === "string" ? cfg[k] === v : num(cfg[k]) === v));
     if (!setOk) continue;
-    if (!Object.hasOwn(p.set, "exitContract") && gradedKey(cfg)) continue; // a flat preset is not the graded exit
+    if (!Object.hasOwn(p.set, "exitContract") && (gradedKey(cfg) || usesForkExit(cfg))) continue; // a flat preset is not the graded exit, nor a fork's own
     if (p.off.every((k) => isOff(cfg[k]))) return key;
   }
   return "custom";
@@ -164,6 +166,7 @@ export function applyAgentPreset(config, key) {
   const p = Object.hasOwn(AGENT_PRESETS, key) ? AGENT_PRESETS[key] : null;
   if (!p) return { ...config };
   const next = { ...config, ...p.set };
+  delete next.fork; delete next.forkExit; // a preset is its own exit and size: no longer that fork
   for (const k of p.off) next[k] = k === "takeProfits" ? undefined : k === "dcaEnabled" || k === "volScaledStops" ? false : 0;
   if (p.paperOnly) next.mode = "PAPER";
   else next.exitContract = undefined;
