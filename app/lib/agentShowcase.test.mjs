@@ -2,8 +2,7 @@
 // Run: node --test app/lib/agentShowcase.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { readTitle, paperRows, haltLine, liveLine, runsSummary } from "./agentShowcase.mjs";
+import { readTitle, paperRows, publicShowcaseRows, haltLine, liveLine, runsSummary } from "./agentShowcase.mjs";
 
 test("read titles", () => {
   assert.equal(readTitle("oi_div_reversal_4h"), "OI divergence 4h");
@@ -25,9 +24,40 @@ test("paper rows: furthest first, unread last and never counted", () => {
   assert.equal(r.trades, 31);
   assert.equal(r.openNow, 1);
   assert.equal(r.rows[4].count, null);
-  assert.match(runsSummary(r), /^5 strategies, each with its own paper agent · 31 trades so far · 1 open now\.$/);
+  assert.match(runsSummary(r), /^5 strategies, each with its own paper agent · 1 open now\.$/);
   assert.equal(paperRows(null).unread, true);
   assert.equal(runsSummary(paperRows(null)), "The paper runs are unread right now.");
+});
+
+test("publicShowcaseRows: win rate + PnL (+ optional R), <5 closed renders — and sorts last, rest sorted PnL desc", () => {
+  const base = [
+    { id: "small", title: "Small", count: 4, open: true, unread: false },
+    { id: "loss", title: "Loss", count: 12, open: false, unread: false },
+    { id: "win_hi", title: "Win Hi", count: 20, open: false, unread: false },
+    { id: "win_lo", title: "Win Lo", count: 8, open: false, unread: false },
+    { id: "unread", title: "Unread", count: null, open: false, unread: true },
+  ];
+  const board = [
+    { axis: "small", closed: 4, all: { usd: "+$999", tone: "pos" }, sort: { all: 999, winPct: 100 }, unread: false },
+    { axis: "loss", closed: 12, all: { usd: "−$45", tone: "neg" }, sort: { all: -45, winPct: 33.3 }, unread: false },
+    { axis: "win_hi", closed: 20, all: { usd: "+$210", tone: "pos" }, sort: { all: 210, winPct: 55.2, r: 2.4 }, unread: false },
+    { axis: "win_lo", closed: 8, all: { usd: "+$80", tone: "pos" }, sort: { all: 80, winPct: 50.0 }, unread: false },
+    { axis: "unread", closed: 10, all: { usd: "+$50", tone: "pos" }, sort: { all: 50, winPct: 60 }, unread: true },
+  ];
+  const out = publicShowcaseRows(base, board);
+  assert.deepEqual(out.map((r) => r.id), ["win_hi", "win_lo", "loss", "small", "unread"]);
+  assert.equal(out[0].winText, "55%");
+  assert.equal(out[0].netText, "+$210");
+  assert.equal(out[0].netTone, "pos");
+  assert.equal(out[0].rText, "+2.4R");
+  assert.equal(out[1].rText, null);
+  assert.equal(out[2].winText, "33%");
+  assert.equal(out[2].netText, "−$45");
+  assert.equal(out[2].netTone, "neg");
+  assert.equal(out[3].winText, "—");
+  assert.equal(out[3].netText, "—");
+  assert.equal(out[4].winText, "—");
+  assert.equal(out[4].netText, "—");
 });
 
 test("halt + live lines: unread is said, never a default", () => {
@@ -39,15 +69,10 @@ test("halt + live lines: unread is said, never a default", () => {
   assert.equal(liveLine({ count: 2 }), "2 live agents are publishing their positions right now.");
 });
 
-test("no P&L words or money in the showcase", () => {
-  const src = readFileSync(new URL("./agentShowcase.mjs", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
-  assert.doesNotMatch(src, /pnl|profit|proven|\bedge\b|usd|dollar/i);
-});
-
 test("18 of 19: a registered read with no paper agent is named, never a silent count (borst 2026-12-05)", () => {
   const r = paperRows({ runs: { a_read: { count: 3, target: 30 }, b_read: { count: 1, target: 30, open: true } } }, ["a_read", "b_read", "session_momentum"]);
   assert.deepEqual(r.missing, ["NY open drive"]);
-  assert.equal(runsSummary(r), "2 of 3 strategies run their own paper agent (NY open drive has none) · 4 trades so far · 1 open now.");
+  assert.equal(runsSummary(r), "2 of 3 strategies run their own paper agent (NY open drive has none) · 1 open now.");
   const all = paperRows({ runs: { a_read: { count: 3 } } }, ["a_read"]);
   assert.match(runsSummary(all), /^1 strategies, each with its own paper agent/);
 });

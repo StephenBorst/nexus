@@ -10,18 +10,12 @@ import { usesForkExit, exitWords } from "./forkExit.mjs";
 import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
+import { modeLabel, signalModeLabel } from "./strategyNames.mjs";
 
 /** The stress streak the card prints. */
 export const STRESS_STREAK = 3;
 /** Said once under the stress line: what the dollars leave out. */
 export const STRESS_NOTE = "Before fees, funding and slippage. A gap can fill past the stop.";
-
-const MODE_WORDS = { PAPER: "Paper", ASSISTED: "Assisted", AUTONOMOUS: "Autonomous" };
-const SIGNAL_WORDS = {
-  CONFLUENCE: "Confluence", FUNDING_ONLY: "Funding", OI_ONLY: "OI divergence", MOMENTUM: "Momentum",
-  MEAN_REVERSION: "Mean reversion", BASIS_FADE: "Basis fade", LEVEL_RECLAIM: "level_reclaim",
-  OI_DIV_4H: "oi_div_reversal_4h", REGISTERED_READ: "Registered read",
-};
 const CONTRACTS = { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP };
 const CONTRACT_NAMES = { R_CONTRACT: "House", R_CONTRACT_WIDE: "Wide", R_CONTRACT_SNAP: "Snap" };
 
@@ -108,8 +102,8 @@ function riskLine(config) {
 export function formatAgentBlueprint(config) {
   const cfg = config ?? {};
   const uni = universeWords(cfg.symbols);
-  const mode = MODE_WORDS[cfg.mode] ?? "Paper";
-  const sig = cfg.signalMode === "REGISTERED_READ" && cfg.read ? String(cfg.read) : (SIGNAL_WORDS[cfg.signalMode] ?? String(cfg.signalMode ?? "—"));
+  const mode = modeLabel(cfg.mode);
+  const sig = signalModeLabel(cfg.signalMode, cfg.read);
   const line1 = `${mode}: ${sig} signal on ${uni ? `${uni.count} market${uni.count === 1 ? "" : "s"} (${uni.text})` : "no markets yet, so it evaluates nothing"}.`;
   const lines = [line1, exitLine(cfg), riskLine(cfg), guardrailBlueprintLine(cfg)];
   const stress = stressTest(cfg);

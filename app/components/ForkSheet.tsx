@@ -78,12 +78,13 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   return createPortal(
     <>
       <div role="presentation" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99998, background: "rgba(0,0,0,0.6)" }} />
-      <div ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Run ${name} on paper, or make your own version`} className="nx-obsidian"
+      <div ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Copy ${name} to paper — risk-free copy you can tweak`} className="nx-obsidian"
         style={{ position: "fixed", zIndex: 99998, display: "flex", flexDirection: "column", overflow: "hidden", boxSizing: "border-box", outline: "none", background: "var(--nx-raised, #181b20)", ...frame }}>
         <div style={{ flexShrink: 0, padding: `14px ${pad}px 12px`, display: "flex", alignItems: "flex-start", gap: 12 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 style={{ margin: 0, fontFamily: UI, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: BRIGHT }}>{name}</h2>
-            <p style={{ ...note, marginTop: 2 }}>{record || "Run it as it is, or make it yours. On paper."}</p>
+            <p style={{ ...note, marginTop: 2 }}>Risk-free paper copy you can tweak — no real money at risk.</p>
+            {record && <p style={{ ...note, fontSize: 11.5, color: MUTED, marginTop: 2 }}>{record}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="nx-hit" style={{ flexShrink: 0, width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: FOG, cursor: "pointer" }}><LxX size={18} strokeWidth={2} aria-hidden="true" /></button>
         </div>
@@ -137,10 +138,10 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
 
             <div style={{ flexShrink: 0, borderTop: `1px solid ${C.border}`, padding: `12px ${pad}px 14px`, display: "grid", gap: 8 }}>
               <p role="status" style={{ ...note, fontSize: 12, color: problem ? SIGNAL.watch : FOG }}>
-                {problem || (built?.changed ? "Your fork keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs the original, trade for trade.")}
+                {problem || (built?.changed ? "Your paper copy keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs a paper copy of the original, trade for trade.")}
               </p>
               <button type="button" disabled={!built} onClick={start} className="nx-pill-silver" style={{ minHeight: 46, width: "100%", fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: built ? BRIGHT : MUTED, cursor: built ? "pointer" : "not-allowed" }}>
-                {built?.changed ? "Run my fork on paper" : "Run it on paper"}
+                {built?.changed ? "Start my paper copy" : "Copy to paper"}
               </button>
               <p style={{ ...note, fontSize: 11.5, color: MUTED }}>Simulated trades, no real money. One agent a wallet: this replaces what yours runs now.</p>
             </div>
