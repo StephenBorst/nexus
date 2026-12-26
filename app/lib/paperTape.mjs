@@ -98,7 +98,7 @@ export function legsOf(row) {
 
 /** The entry fill of an open PAPER position (a DCA one is averaged), or null. */
 export function openLeg(pos) {
-  if (!pos || !pos.paper || !pos.symbol) return null;
+  if (!pos || !pos.paper || pos.dry || !pos.symbol) return null; // a dry run's trade is on no record
   const opened = ms(pos.opened_at), px = Number(pos.dca ? pos.base_entry_price : pos.entry_price);
   if (opened == null || !(px > 0)) return null;
   return { key: entryKey(pos.symbol, opened), kind: "entry", symbol: pos.symbol, t: opened, px };

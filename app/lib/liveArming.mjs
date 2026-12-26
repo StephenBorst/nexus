@@ -16,6 +16,7 @@
 // Pure: no fetch, no storage. Tests: app/lib/liveArming.test.mjs.
 
 import { usesGradedExit } from "./gradedExit.mjs";
+import { isDryRun } from "./dryRun.mjs";
 
 export const LIVE_CONFIRM = "GO LIVE";
 
@@ -71,6 +72,8 @@ export function capsRefusal(config) {
 export const PAPER_ONLY_MODES = Object.freeze({ BASIS_FADE: "Basis fade" });
 export function paperOnlyRefusal(config) {
   const name = Object.hasOwn(PAPER_ONLY_MODES, config?.signalMode ?? "") ? PAPER_ONLY_MODES[config.signalMode] : null;
+  // A dry run runs what a live agent would, and a live one would open nothing here.
+  if (name && isDryRun(config)) return `${name} runs on paper only, so a dry run of it would open nothing. Keep this agent on paper, or pick another strategy.`;
   return name && config.mode !== "PAPER" ? `${name} runs on paper only. Keep this agent on paper, or pick another strategy to go live.` : null;
 }
 /** The same, for a config being stored: a live agent may always step down to Assisted, the mode that only manages exits. */

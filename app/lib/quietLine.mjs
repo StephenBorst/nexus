@@ -7,10 +7,20 @@
 // Display only. A signal older than BRAIN_STALE_MS says so instead of passing an old check off as current: the brain
 // runs every 5 minutes, so 20 minutes without a check means it is down or skipping this wallet.
 
+import { coinLabel } from "./ticker.mjs";
+import { plainReason, reasonText } from "./skipLog.mjs";
+
 export const BRAIN_STALE_MS = 20 * 60_000;
 const MAX_LEN = 240;
 
-const clean = (s) => Array.from(String(s ?? ""), (ch) => (ch.charCodeAt(0) < 32 ? " " : ch)).join("").replace(/\s+/g, " ").trim();
+// A trade its own strategy asked for and one of this agent's filters held back says more than "no signal": it leads.
+function heldBack(skipped) {
+  const all = (Array.isArray(skipped) ? skipped : []).filter((s) => s?.by && s.symbol), first = all[0];
+  if (!first) return null;
+  const more = all.reduce((n, s) => n + 1 + (Number(s.n?.more) || 0), 0) - 1;
+  const side = first.direction === "LONG" ? " long" : first.direction === "SHORT" ? " short" : "";
+  return `${coinLabel(first.symbol)}${side} held back: ${reasonText(first)}${more > 0 ? ` · ${more} more held back` : ""}`;
+}
 
 /**
  * @param {object|null} signal agent:signal as the brain wrote it (or state.last_signal from GET /agent/:a)
@@ -25,7 +35,7 @@ export function quietLine(signal, now = Date.now()) {
   if (!Number.isFinite(at) || at <= 0) return null;
   const ageMin = Math.max(0, Math.floor((now - at) / 60_000));
   const stale = now - at > BRAIN_STALE_MS;
-  let text = clean(signal.reason) || "no signal";
+  let text = heldBack(signal.skipped) || plainReason(signal.reason) || "no signal";
   if (text.length > MAX_LEN) text = `${text.slice(0, MAX_LEN - 1)}…`;
   return { text, checkedAt: at, ageMin, stale };
 }

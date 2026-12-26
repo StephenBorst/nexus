@@ -7,6 +7,7 @@
 // A read that fails refuses (`key_use_unread`): an unread state is never "free to remove".
 // Reads only the pointers, the config and the two states. → null (free to remove) | { error, hint } for a 409.
 import { KEY_POINTER_REF } from "./agentAuth.mjs";
+import { placesNoOrders } from "../../app/lib/dryRun.mjs";
 
 const isPointer = (rec) => !!rec && rec.v === 2 && rec.ref === KEY_POINTER_REF;
 
@@ -25,7 +26,7 @@ export async function keyInUse(kv, address) {
   if (isPointer(agentKey) && state?.current_position && !state.current_position.paper) {
     return { error: "agent_position_open", hint: "The agent holds a live position on this key. Kill the agent (it closes first) or close the position, then remove the key." };
   }
-  if (isPointer(agentKey) && state?.active && config && config.mode !== "PAPER") {
+  if (isPointer(agentKey) && state?.active && config && !placesNoOrders(config.mode)) {
     return { error: "agent_live", hint: "Your live agent is on and trades with this key. Switch it to paper or deactivate it first, then remove the key." };
   }
   if (isPointer(twapKey) && twap?.status === "ACTIVE") {

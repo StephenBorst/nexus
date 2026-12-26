@@ -126,8 +126,8 @@ test("lab-api: each live-key path has a v2 branch that stores the pointer", () =
   const sites = [
     ["PUT /agent/:address — activate", "if (v2Link)"],
     ["POST /agent/:address/directive", 'mode === "AUTONOMOUS" && wantsV2(body)'],
-    ["POST /agent/:address/bankr/activate", 'mode !== "PAPER" && wantsV2(body)'],
-    ["POST /agent/:address/bankr/mode", 'mode !== "PAPER" && wantsV2(body)'],
+    ["POST /agent/:address/bankr/activate", '!placesNoOrders(mode) && wantsV2(body)'],
+    ["POST /agent/:address/bankr/mode", '!placesNoOrders(mode) && wantsV2(body)'],
     ["POST /twap/:address/start", "twapFitsKey("],
   ];
   for (const [marker, branch] of sites) {

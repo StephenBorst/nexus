@@ -184,7 +184,8 @@ export interface AgentConfig {
     safetyOrderStepScale: number;  // widen each subsequent step by this factor
     safetyOrderVolumeScale: number;// scale each safety order's size (martingale)
   };
-  mode: "ASSISTED" | "AUTONOMOUS" | "PAPER";
+  // "dry_run" (shown as "Dry run", app/lib/dryRun.mjs): every live check on real prices, no order and no key.
+  mode: "ASSISTED" | "AUTONOMOUS" | "PAPER" | "dry_run";
   // Autocopy — trustless copy-trading. When enabled, a FLAT agent mirrors a followed
   // leader's currently-open position (symbol+direction), executed at THIS agent's own
   // mode/sizing/guardrails. Written through the normal config path; consumed by exec.
@@ -214,6 +215,17 @@ export interface AgentConfig {
   cooldownHours?: number;
 }
 
+/** One line of the skip log, as GET /agent/:address serves it. */
+export interface SkipLogRow {
+  at: number;
+  kind: "skip" | "open" | "add" | "trim" | "close";
+  coin: string | null;
+  side: "long" | "short" | null;
+  text: string;
+  detail: string | null;
+  pnl: number | null;
+}
+
 export interface AgentState {
   active: boolean;
   stopping?: number; // DEACTIVATE asked at this time and not finished yet (app/lib/agentStop.mjs)
@@ -228,6 +240,7 @@ export interface AgentState {
   cooldown_until?: number;
   cooldown_losses?: number;
   last_skip?: { by: string; reason: string; at: number; until: number | null } | null;
+  skip_log?: SkipLogRow[]; // why it passed on trades, already in words (app/lib/skipLog.mjs); absent on older states
   live_slip?: unknown[]; // exec's record of live fills (app/lib/slippage.mjs); empty = nothing has traded live yet
   paper_trades?: AgentTrade[];
   current_position: {
@@ -238,6 +251,7 @@ export interface AgentState {
     pnl_percent: number;
     opened_at: number;
     paper?: boolean;
+    dry?: boolean; // a dry run's trade: `paper` is true too, nothing is on Orderly
   } | null;
   last_signal: {
     symbol: string;
