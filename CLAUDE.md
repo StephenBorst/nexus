@@ -676,10 +676,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     "gone" (asked every tick, said once at 15 min). Stop placements keep 1.1 s apart: Orderly takes ONE `POST /v1/algo/order` a second.
   - **2 forced closes (`NO_STOP`) in 24h = the agent switches itself off**, once flat (`app/lib/autoPause.mjs`: `state.forced_closes`,
     `state.auto_pause`). Only its owner turns it on again; the count stays, so a third inside the day pauses it at once.
-  - **TWAP never beside a live agent** (`app/lib/twapGate.mjs`, until TWAP uses `sendOrder`): refused both ways round by lab-api, and exec
-    asks before every slice (a live agent = the TWAP is stopped; unread = no slice). An agent that is off never blocks one, even with a position
-    a kill gave up on (only a kill still pending does). A TWAP on a wallet with no live agent still runs
-    unguarded, and the live-entry pause doesn't stop it.
+  - **TWAP is closed for everyone** (`TWAP_OPEN` false, `app/lib/twapGate.mjs`, borst 2026-12-26) until its slices use `sendOrder`; a running one is stopped by exec. Once open again it is
+    still never beside a live agent: refused both ways round by lab-api, asked by exec before every slice (unread = no slice). An agent that is off never blocks one.
   - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`, and every
     reader puts it back (`restoreReason`, `app/lib/tradeReason.mjs`; `/agents/ledger` serves the stored word, its hash covers it); a row
     the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. DEACTIVATE keeps the wallet on
@@ -1839,6 +1837,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   stopped or unread, never with the stored config). `paper/reset` zeroes the
   day's counts only for a PAPER agent (`paperReset.mjs`): nothing else in lab-api may touch a running day. The old walletSig path has no such
   step (the Bankr skill still uses it): it closes when the skill moves.
+- **Which entries an agent may open** (borst 2026-12-26, Tier 1 PR A; rules `app/lib/agentEntryRules.mjs`, tested on the deployed exec in `liveExecution.test.mjs` 1f). House paper
+  runs skip every line of this (`isHousePaper`): their records are frozen. (1) **A waiting direct order holds everything else**: no strategy, webhook or copy entry. Ended unfilled
+  (expired / cancelled / refused / not filled) or closed on Orderly = the agent switches off, unless `resumeSignals`; `DELETE directive` marks it CANCELLED for exec, never deletes an armed
+  one. `state.activated_at` (stamped by all three ways on) = an older order never switches it off again. (2) **Only `config.symbols`, for every source**; an empty list = none, except a paper `EXTERNAL`
+  agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
+  Agent tab's own ranges (test-pinned). (5) **Basis fade is paper only** (`PAPER_ONLY_MODES`): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
+  closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
 - **Trades from chat** (borst 2026-12-26, step 3A; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
   `routes-trade.test.mjs`): `POST /trade` + `/close-position`, market only (limit = 3B, moving a stop = 3C). Stop + target go INSIDE the entry (one BRACKET, body pinned to
   Simple's), then the stop is read back over ~6 s; not there = what THIS trade added is closed, reduce-only (409 `closed_no_stop`); a close nobody confirmed = 502

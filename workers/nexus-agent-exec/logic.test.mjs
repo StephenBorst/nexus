@@ -737,7 +737,7 @@ test("exchangePositionRows: an error is null, never an empty book", () => {
 import { entryCapBlocked } from "./logic.mjs";
 
 test("entryCapBlocked: a live agent with a missing, zero, NaN or string cap is held", () => {
-  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 4, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3 };
+  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 4, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3, slPercent: 2, maxHoldHours: 24 };
   const st = { trades_today: 0, daily_pnl: 0 };
   assert.equal(entryCapBlocked(st, live).blocked, false, "valid limits pass");
   for (const bad of [undefined, 0, -5, NaN, "5", Infinity]) {
@@ -754,7 +754,7 @@ test("entryCapBlocked: a live agent with a missing, zero, NaN or string cap is h
 test("entryCapBlocked: paper keeps the old behaviour, and real caps still block", () => {
   const st = { trades_today: 0, daily_pnl: 0 };
   assert.equal(entryCapBlocked(st, { mode: "PAPER" }).blocked, false, "paper with no caps is untouched");
-  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 2, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3 };
+  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 2, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3, slPercent: 2, maxHoldHours: 24 };
   assert.equal(entryCapBlocked({ trades_today: 2, daily_pnl: 0 }, live).reason, "max trades reached");
   assert.equal(entryCapBlocked({ trades_today: 0, daily_pnl: -5 }, live).reason, "max daily loss reached");
 });

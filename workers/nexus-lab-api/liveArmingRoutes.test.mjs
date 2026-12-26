@@ -32,7 +32,7 @@ test("Bankr chat routes: going live runs the same limits / kill / pause check be
   before(act, "liveArmingRefusal(config, await liveArmCtx())", "AGENT_KV.put(`agent:config:", "activate");
   const mode = route('if (request.method === "POST" && parts[2] === "bankr" && parts[3] === "mode") {');
   before(mode, "capsRefusal(config)", "AGENT_KV.put(`agent:key:", "a stored config with no caps can't go live");
-  before(mode, "liveArmingRefusal(config, await liveArmCtx())", "AGENT_KV.put(`agent:key:", "mode");
+  before(mode, "liveArmingRefusal({ ...config, mode }, await liveArmCtx())", "AGENT_KV.put(`agent:key:", "mode");
 });
 
 test("an unread kill flag or pause flag reads as null, which the rules refuse (fail closed)", () => {

@@ -2,8 +2,8 @@
 // confirm step, lab-api's PUT /agent + PUT /agent/config + Bankr routes, and exec's entry gate.
 //
 // What it decides:
-// - `capsRefusal(config)`: the daily loss cap and the trade cap a live agent runs under must both be real
-//   numbers in range. Missing, 0, negative, NaN or a string = refused. exec's old check compared against
+// - `capsRefusal(config)`: the limits a live agent runs under (daily loss, trades a day, margin, leverage, stop, longest
+//   hold) must all be real numbers in range. Missing, 0, negative, NaN or a string = refused. exec's old check compared against
 //   whatever was there, so a missing cap meant NO cap (fail open).
 // - `liveArmingRefusal(config, ctx)`: caps + no kill pending + the platform's live-entry pause readable and off.
 //   Anything unread counts as a refusal.
@@ -15,14 +15,19 @@
 //
 // Pure: no fetch, no storage. Tests: app/lib/liveArming.test.mjs.
 
+import { usesGradedExit } from "./gradedExit.mjs";
+
 export const LIVE_CONFIRM = "GO LIVE";
 
-// The same ranges the Lab's own inputs and the Bankr defaults use (AgentView paramGrid; lab-api logic.mjs clamp).
+// What a live agent may run at. Leverage, stop and hold are the Lab's own input ranges (AgentView PARAM_FIELDS, pinned equal
+// by agentEntryRules.test.mjs), so a config sent straight to the server gets no more than the screen offers (2026-12-26).
 export const CAP_LIMITS = Object.freeze({
   maxDailyLossUsdc: { min: 1, max: 10000 },
   maxTradesPerDay: { min: 1, max: 50 },
   capitalPerTrade: { min: 1, max: 100000 },
-  leverage: { min: 1, max: 100 },
+  leverage: { min: 1, max: 20 },
+  slPercent: { min: 0.25, max: 5 },
+  maxHoldHours: { min: 1, max: 336 },
 });
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -44,10 +49,33 @@ export function capsRefusal(config) {
   }
   const lev = num(config.leverage);
   if (lev == null || lev < CAP_LIMITS.leverage.min || lev > CAP_LIMITS.leverage.max) {
-    return "The leverage is missing or out of range.";
+    return `The leverage is missing or out of range. Set it between ${CAP_LIMITS.leverage.min}× and ${CAP_LIMITS.leverage.max}×.`;
+  }
+  // The house exit sets its own stop from the market (gradedExit.mjs), so its config carries none worth reading.
+  const sl = num(config.slPercent);
+  if (!usesGradedExit(config) && (sl == null || sl < CAP_LIMITS.slPercent.min || sl > CAP_LIMITS.slPercent.max)) {
+    return `The stop is missing or out of range. Set it between ${CAP_LIMITS.slPercent.min}% and ${CAP_LIMITS.slPercent.max}%.`;
+  }
+  const hold = num(config.maxHoldHours);
+  if (hold == null || hold < CAP_LIMITS.maxHoldHours.min || hold > CAP_LIMITS.maxHoldHours.max) {
+    return `The longest hold is missing or out of range. Set it between ${CAP_LIMITS.maxHoldHours.min} and ${CAP_LIMITS.maxHoldHours.max} hours.`;
   }
   return null;
 }
+
+/**
+ * Strategies that run on paper only (borst 2026-12-26: the screen said so and nothing enforced it). Asked by every lab-api
+ * route that stores a config, and by exec before the agent's own signal opens anything. A direct order or a webhook isn't
+ * the strategy's trade, so it is never asked for those.
+ */
+export const PAPER_ONLY_MODES = Object.freeze({ BASIS_FADE: "Basis fade" });
+export function paperOnlyRefusal(config) {
+  const name = Object.hasOwn(PAPER_ONLY_MODES, config?.signalMode ?? "") ? PAPER_ONLY_MODES[config.signalMode] : null;
+  return name && config.mode !== "PAPER" ? `${name} runs on paper only. Keep this agent on paper, or pick another strategy to go live.` : null;
+}
+/** The same, for a config being stored: a live agent may always step down to Assisted, the mode that only manages exits. */
+export const paperOnlyStoreRefusal = (stored, next) =>
+  (next?.mode === "ASSISTED" && stored?.mode && stored.mode !== "PAPER" ? null : paperOnlyRefusal(next));
 
 /** A kill still closing this agent's trade (or one that couldn't be checked) stops any activation. */
 export function killRefusal(ctx = {}) {
@@ -65,6 +93,8 @@ export function killRefusal(ctx = {}) {
 export function liveArmingRefusal(config, ctx = {}) {
   const caps = capsRefusal(config);
   if (caps) return { code: "caps_invalid", line: caps };
+  const paper = paperOnlyRefusal(config);
+  if (paper) return { code: "paper_only_strategy", line: paper };
   const kill = killRefusal(ctx);
   if (kill) return kill;
   if (!ctx.halt || typeof ctx.halt.on !== "boolean") return { code: "halt_unread", line: "Couldn’t check whether live trading is open right now. Nothing was switched on: try again in a minute." };
@@ -105,6 +135,8 @@ export function liveConfirmRefusal(stored, next, body, ctx) {
   // Every live config, confirmed or not, runs under real limits.
   const caps = capsRefusal(next);
   if (caps) return { status: 400, error: "caps_invalid", hint: caps };
+  const paper = paperOnlyRefusal(next);
+  if (paper) return { status: 409, error: "paper_only_strategy", hint: paper };
   if (!needsLiveConfirm(stored, next)) return null;
   if (body?.confirm !== LIVE_CONFIRM) {
     return { status: 409, error: "confirm_required", hint: "Going live needs your confirmation of its limits. Review them in the Lab and confirm." };
