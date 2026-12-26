@@ -13,6 +13,7 @@
 // Numbers only, no comparative words (borst 2026-11-28). Each run as its closed trade count; medians only from
 // GAP_MIN_MATCHED paired trades. A visitor's run is their own: it is never counted in the read's record (OWN_RUN_LINE).
 
+import { isSlice } from "./tradeReason.mjs";
 import { readPaperConfig } from "./housePaper.mjs";
 import { tradeR, countedPaperTrades } from "./paperRun.mjs";
 import { registrationFor } from "./readPipeline.mjs";
@@ -57,7 +58,7 @@ export function lifetimeCount(state, read = null) {
 }
 
 const rowsOf = (state, from, contract) => (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
-  .filter((t) => t && t.symbol && ms(t.opened_at) != null && ms(t.closed_at) != null && ms(t.opened_at) >= from && t.reason !== "TP_PARTIAL")
+  .filter((t) => t && t.symbol && ms(t.opened_at) != null && ms(t.closed_at) != null && ms(t.opened_at) >= from && !isSlice(t.reason))
   .map((t) => ({ coin: coinOf(t.symbol), side: t.direction === "SHORT" ? "SHORT" : "LONG", openedMs: ms(t.opened_at), closedMs: ms(t.closed_at),
     entry: Number(t.entry_price) || null, exit: Number(t.exit_price) || null, reason: t.reason || null, r: tradeR(t, contract).r }));
 const openOf = (state, from) => {

@@ -20,6 +20,7 @@ import { Collapsible } from "./Collapsible";
 import { AgentAccordion } from "./AgentAccordion";
 import { AgentBreakers } from "./AgentBreakers";
 import { AgentExitMap } from "./AgentExitMap";
+import { TradeTaps } from "./TradeTaps";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
 import { shortName, modeLabel, signalModeLabel } from "@/lib/strategyNames.mjs";
@@ -574,11 +575,27 @@ function AgentPanel() {
     } catch (e) { setError(errText(e)); } finally { setSaving(false); }
   }
 
-  async function deactivateAgent() {
+  /** One tap on the open trade (tradeTaps.mjs): the ask is stored, the agent does it on its next check. Returns when it was asked, or why not. */
+  async function sendTap(action: "breakeven" | "half", trade: string): Promise<{ at: number } | { error: string }> {
+    if (!walletAddress) return { error: "Connect your wallet first." };
+    try {
+      const r = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/tap`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...auth, action, trade }),
+      }, { fallback: "That didn’t go through. Nothing was sent." }));
+      // A second tap on the same trade while the first waits is the same ask, so tapping again is safe.
+      if (r.unknown) return { error: "No answer in time. It may have gone through: tap again to be sure, it is never done twice." };
+      if (!r.ok) return { error: r.line };
+      return { at: Number((r.data as { at?: number } | null)?.at) || Date.now() };
+    } catch (e) { return { error: errText(e) }; }
+  }
+
+  async function deactivateAgent({ ask = true }: { ask?: boolean } = {}) {
     if (!walletAddress) return;
     // An open live trade is finished first, then the agent switches off (agentStop.mjs): say so before asking.
     const openPos = agentState?.current_position ?? null;
-    const warning = deactivateWarning(openPos);
+    const warning = ask ? deactivateWarning(openPos) : null;
     if (warning && !window.confirm(warning)) return;
     setSaving(true);
     try {
@@ -2104,7 +2121,7 @@ function AgentPanel() {
                     ▶ KEEP RUNNING
                   </button>
                 ) : (
-                  <button onClick={deactivateAgent} disabled={saving} style={{
+                  <button onClick={() => deactivateAgent()} disabled={saving} style={{
                     ...agentBtnStyle(false),
                     borderColor: "#f7525f",
                     color: "#f7525f",
@@ -2377,6 +2394,10 @@ function AgentPanel() {
               </div>
               {/* Where it closes: stop → target track + the levels, R, time stop and backstop (app/lib/agentExitMap.mjs). */}
               <AgentExitMap position={agentState.current_position as unknown as Record<string, unknown>} config={config as unknown as Record<string, unknown>} isMobile={isMobile} />
+              {isActive && (
+                <TradeTaps position={agentState.current_position as unknown as Record<string, unknown>} config={config as unknown as Record<string, unknown>} stopping={!!agentState.stopping} busy={saving}
+                  send={sendTap} onPause={() => deactivateAgent({ ask: false })} onKeep={() => activateAgent()} />
+              )}
             </div>
           )}
 
