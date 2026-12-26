@@ -462,6 +462,23 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   visibility: hidden !important;
   pointer-events: none !important;
 }
+/* /proof surface alignment (2026-12-26): flat #08090b canvas and subtle hairlines matching Lab & Vaults.
+   Placed above the Obsidian block and the brand sheen block so obsidianHeader and mercuryStep5Wrapup stay green. */
+html.nx-proof-route {
+  --nx-canvas: #08090b;
+  --nx-surface-alt: #08090b;
+  --nx-surface: #08090b;
+  --nx-inset: #121417;
+  --nx-raised: #181b20;
+  --nx-hairline: rgba(255, 255, 255, 0.06);
+}
+html.nx-proof-route :is(.nx-obsidian, .nx-obsidian-card) {
+  background: var(--nx-canvas);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+}
+html.nx-proof-route .nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
+html.nx-proof-route .nx-sheen-panel { background-image: none; }
 
 /* ═══ Obsidian / mercury surfaces (2026-12-20, PR 1a) ═══════════════════════════════════════════════════════════════
    Smoked glass with a lit top edge, an edge-lit silver pill, a diagonal silver sheen and the Lab's chrome tab bar. Built ONLY

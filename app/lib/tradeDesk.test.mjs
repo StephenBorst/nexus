@@ -48,10 +48,12 @@ test("desktop merges Spot into Trade, highlights Trade on /perp and /token, hono
   const desktopBlock = cfg.slice(cfg.indexOf("const primaryDesktopMenus"), cfg.indexOf("const primaryMobileMenus"));
   assert.doesNotMatch(desktopBlock, /tokenMenu/, "no standalone Spot link in desktop top bar");
   assert.match(desktopBlock, /\.\.\.labMenu,\s*\{ name: "X-Ray", href: "\/analyze" \},\s*\.\.\.feedMenu/, "X-Ray sits between Lab and Feed on desktop");
-  assert.match(cfg, /const moreDesktopChildren: SdkNavItem\[\] = moreChildren\.filter\(\(c\) => c\.href !== "\/analyze"\);/, "desktop More drops duplicate Wallet X-Ray");
-  assert.match(cfg, /const flatMenus: SdkNavItem\[\] = \[\.\.\.primaryMobileMenus, \.\.\.moreChildren\];/, "mobile Menu keeps Wallet X-Ray intact");
+  assert.match(cfg, /const analyzeMenu\s*=\s*\[\{ name: "X-Ray",\s*href: "\/analyze"\s*\}\];/, "drawer labels /analyze as X-Ray to match desktop");
+  assert.match(cfg, /const moreDesktopChildren: SdkNavItem\[\] = moreChildren\.filter\(\(c\) => c\.href !== "\/analyze"\);/, "desktop More drops duplicate X-Ray");
+  assert.match(cfg, /const flatMenus: SdkNavItem\[\] = \[\.\.\.primaryMobileMenus, \.\.\.moreChildren\];/, "mobile Menu keeps X-Ray intact");
   const mobileBlock = cfg.slice(cfg.indexOf("const primaryMobileMenus"), cfg.indexOf("const moreMenu"));
-  assert.match(mobileBlock, /\.\.\.tokenMenu/, "mobile drawer/header lookup keeps Spot");
+  assert.doesNotMatch(mobileBlock, /\.\.\.tokenMenu/, "no duplicate Spot entry in mobile Menu drawer");
+  assert.match(cfg, /const mobileMenus: SdkNavItem\[\] = \[\.\.\.flatMenus, \.\.\.tokenMenu,/, "Scaffold internal mobile lookup keeps /token");
 
   const nav = src("hooks/useNav.ts");
   assert.match(nav, /tradeHref\(getSymbol\(\), firstDesk\(\)\)/, "clicking Trade honors Perps first / Spot first");

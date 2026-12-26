@@ -20,7 +20,7 @@ type Row = {
 };
 type Lane = { title: string; intro: string; line: string; rulesUrl: string; state: string; message: string | null; rows: Row[]; contextLine?: string | null };
 
-const card: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: "14px 16px", minWidth: 0 };
+const card: React.CSSProperties = { border: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", borderRadius: 10, background: "var(--nx-canvas)", padding: "14px 16px", minWidth: 0 };
 
 function GroupCol({ g, isMobile }: { g: Group; isMobile: boolean }) {
   const stat = (label: string, value: string) => (

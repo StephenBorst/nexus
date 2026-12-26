@@ -10,6 +10,7 @@ test("Proof pages clear floating launcher, launcher preserved", () => {
   assert.match(read("pages/proof/PaperRun.tsx"), /LAUNCHER_CLEAR_DESKTOP/);
   assert.ok(LAUNCHER_CLEAR_PHONE >= 12 + 44 + 8);
   assert.ok(LAUNCHER_CLEAR_DESKTOP >= 16 + 52 + 8);
-  assert.equal(launcherPlacement({ pathname: "/proof", isMobile: true }), "tab");
+  assert.equal(launcherPlacement({ pathname: "/proof", isMobile: true }), "hidden");
+  assert.equal(launcherPlacement({ pathname: "/proof/paper/x", isMobile: true }), "tab");
   assert.equal(launcherPlacement({ pathname: "/proof/paper/x", isMobile: false }), "orb");
 });

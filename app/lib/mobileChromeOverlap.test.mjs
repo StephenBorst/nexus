@@ -69,8 +69,9 @@ test("#4 scroll rule: down past the top hides, any up or the top shows, small mo
   assert.equal(nextScrollHidden({ hidden: false, prevY: 300, y: NaN }), false);
 });
 
-test("#4 launcher: still mounted and visible on /proof, /arena and the pages under /feed (phone); desktop orb unchanged", () => {
-  for (const pathname of ["/feed/trader/0x1", "/proof", "/arena", "/analyze"]) assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
+test("#4 launcher: still mounted and visible on /arena, /analyze and pages under /feed (phone); hidden on /proof; desktop orb unchanged", () => {
+  for (const pathname of ["/feed/trader/0x1", "/arena", "/analyze"]) assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
+  assert.equal(launcherPlacement({ pathname: "/proof", isMobile: true }), "hidden", "/proof phone");
   for (const pathname of ["/feed", "/proof", "/arena"]) assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", pathname);
 });
 
