@@ -265,6 +265,7 @@ export function FlowMap() {
               background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
             {TRAPS_LABEL}
           </button>
+          {isMobile && <span aria-hidden="true" className="nx-fade-end" />}
         </div>
       )}
       {filterNote && (
@@ -414,8 +415,8 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
 }
 
 function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; trapped: Set<string> | null; matched: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
-  const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
-  const pad = { l: 2, r: 2, t: 34, b: 34 };
+  const H = Math.round(Math.min(400, Math.max(260, width * 0.66))) + (phone ? 12 : 0);
+  const pad = { l: 2, r: 2, t: 34, b: phone ? 46 : 34 };
   const pw = width - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
   const cx = pad.l + pw / 2;
@@ -488,11 +489,11 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
         <path stroke={W(0.3)} d={`M${pad.l + 1} ${pad.t + 9} V${pad.t + 1} H${pad.l + 9} M${pad.l + pw - 9} ${pad.t + 1} H${pad.l + pw - 1} V${pad.t + 9} M${pad.l + 1} ${pad.t + ph - 9} V${pad.t + ph - 1} H${pad.l + 9} M${pad.l + pw - 9} ${pad.t + ph - 1} H${pad.l + pw - 1} V${pad.t + ph - 9}`} />
       </g>
 
-      {/* Minimal corner axis cues */}
+      {/* Minimal corner axis cues (phones move −Price/+Price below the plot edge so left-side clusters stay unobstructed) */}
       <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.62)} style={microFont}>+OI</text>
       <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.62)} style={microFont}>−OI</text>
-      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.62)} style={microFont}>−Price</text>
-      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.62)} style={microFont}>+Price</text>
+      <text x={pad.l + (phone ? 4 : 6)} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="start" fill={W(0.62)} style={microFont}>−Price</text>
+      <text x={pad.l + pw - (phone ? 4 : 6)} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="end" fill={W(0.62)} style={microFont}>+Price</text>
 
       {flow.quadrants.map((q) => {
         const c = corner(q);

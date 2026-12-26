@@ -44,11 +44,12 @@ function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
   );
 }
 
-function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void }) {
+function TableRow({ r, isMobile, open, onToggle, commonBookFrom }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void; commonBookFrom: string | null }) {
   const h = r.hero, big = isMobile ? 18 : 14;
   const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
   const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
   const book = <span style={{ ...num, fontSize: 13, color: r.book ? toneInk(r.book.tone) : MUTED }}>{r.book?.value ?? "—"}</span>;
+  const bookUnder = r.book?.under && r.book.under !== commonBookFrom ? r.book.under : null;
   const under = (v: React.ReactNode) => <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
   const win = <span style={{ ...num, fontSize: big, fontWeight: 600, color: BRIGHT }}>{h.win}</span>;
   const exp = <span style={{ ...num, fontSize: big, fontWeight: 600, color: toneInk(h.expTone) }}>{h.exp}</span>;
@@ -73,7 +74,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             </div>
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
             <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.randomLine}</div>
-            {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book} · {r.book.under} · {r.book.n} newer trades</div>}
+            {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book}{bookUnder ? <> · {bookUnder}</> : null} · {r.book.n} newer trades</div>}
             <PaperButton axis={r.axis} full />
           </>
         ) : (
@@ -81,7 +82,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
             </div>
-            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, r.book?.under)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
+            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, bookUnder)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
             <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
           </>
         )}
@@ -101,6 +102,10 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   const [open, setOpen] = useState<string | null>(null);
   const base = useMemo(() => readRows(story, scorecard) as Row[] | null, [story, scorecard]);
   const rows = useMemo(() => (base ? filterRows(sortRows(base, sort.key, sort.dir), { status, direction }) as Row[] : []), [base, sort, status, direction]);
+  const commonBookFrom = useMemo(() => {
+    const froms = rows.map((r) => r.book?.under).filter((u): u is string => !!u && /^from /.test(u));
+    return froms.length > 0 && froms.every((u) => u === froms[0]) ? froms[0] : null;
+  }, [rows]);
   const count = useMemo(() => countByStatus(base ? filterRows(base, { direction }) : []) as Record<string, number>, [base, direction]);
   const tap = (key: string) => setSort((s) => ({ key, dir: s.key === key ? (s.dir === "desc" ? "asc" : "desc") : key === "name" ? "asc" : "desc" }));
   const mark = (key: string) => (sort.key === key ? (sort.dir === "desc" ? " ↓" : " ↑") : "");
@@ -116,9 +121,12 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
       {!(isMobile && label === "Status") /* its four pills fill a phone's row */ && <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>}{pills}
     </div>
   );
-  const head = (key: string, label: string, tip?: string, left = false) => (
+  const head = (key: string, label: string, tip?: string, left = false, sub?: string | null) => (
     <div key={key} role="columnheader" aria-sort={sort.key === key ? (sort.dir === "desc" ? "descending" : "ascending") : "none"} style={{ textAlign: left ? "left" : "right" }}>
-      <button type="button" title={tip} onClick={() => tap(key)} className="nx-btn" style={{ background: "none", border: "none", padding: "6px 0", cursor: "pointer", fontFamily: UI, fontSize: 12, color: sort.key === key ? BRIGHT : MUTED, whiteSpace: "nowrap" }}>{label}{mark(key)}</button>
+      <button type="button" title={tip} onClick={() => tap(key)} className="nx-btn" style={{ background: "none", border: "none", padding: sub ? "4px 0" : "6px 0", cursor: "pointer", fontFamily: UI, fontSize: 12, color: sort.key === key ? BRIGHT : MUTED, whiteSpace: "nowrap", display: sub ? "inline-grid" : undefined, justifyItems: sub ? (left ? "start" : "end") : undefined, lineHeight: sub ? 1.15 : undefined }}>
+        <span>{label}{mark(key)}</span>
+        {sub && <span style={{ fontSize: 10.5, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{sub}</span>}
+      </button>
     </div>
   );
 
@@ -150,10 +158,10 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
           </div>
           {!cards && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center", padding: "0 14px", borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", background: "var(--nx-canvas)" }}>
-              {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip))}<span aria-hidden="true" />
+              {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip, false, c.key === "book" ? commonBookFrom : null))}<span aria-hidden="true" />
             </div>
           )}
-          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} />)}
+          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} commonBookFrom={commonBookFrom} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span>{emptyLine(status, direction)}</span>{pill("reset", "Show all", false, () => { setStatus("all"); setDirection("all"); })}
