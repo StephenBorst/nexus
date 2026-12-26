@@ -47,6 +47,12 @@ test("the fork's own trades beside the original's over the same time; nothing ol
   assert.doesNotMatch(compareLine({ trades: 40 }, { trades: 40 }), /better|worse|wins|beat/i);
 });
 
+test("a trade changed by hand while open still counts, and is said; half taken off by a tap is part of its trade", async () => {
+  const last = { ...row(9, 2080, stamp), by_hand: true }, half = { ...row(9, 2080, stamp), reason: "HALF", sl_percent: undefined };
+  const { body } = await forkFor(ME, envOf({ mine: [last, half, row(5, 1952, stamp)] }));
+  assert.equal(body.mine.trades, 2); assert.equal(body.mine.byHand, "1 changed by hand while open"); assert.equal(body.original.byHand, undefined);
+});
+
 test("a paper reset after the fork moves both sides' start", async () => {
   const env = envOf({ mine: [row(9, 2080, stamp), row(1, 2080, stamp)], theirs: [row(9, 2060), row(1, 2060)], state: { paper_reset_at: AT + 4 * H } });
   const { body } = await forkFor(ME, env); assert.deepEqual([body.mine.trades, body.original.trades], [1, 1]);

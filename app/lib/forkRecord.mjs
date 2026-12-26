@@ -6,9 +6,9 @@
 import { tradeUsd, tally, usdText } from "./marketStory.mjs";
 import { rowsSinceStart } from "./runLedger.mjs";
 import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { isSlice } from "./tradeReason.mjs";
 
 const ms = (v) => { const n = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(n) ? n : null; };
-const SLICE = "TP_PARTIAL";
 
 /** Closed rows → whole trades: { rows, stopPct }. A trade whose last part is still open isn't one yet. */
 export function wholeTrades(rows) {
@@ -18,7 +18,7 @@ export function wholeTrades(rows) {
     by.set(k, [...(by.get(k) || []), t]);
   }
   return [...by.values()].flatMap((parts) => {
-    const last = parts.find((t) => t.reason !== SLICE);
+    const last = parts.find((t) => !isSlice(t.reason));
     return last ? [{ rows: parts, stopPct: Number(last.sl_percent), last }] : [];
   });
 }
@@ -43,13 +43,14 @@ const tone = (v) => (Math.round(v) > 0 ? "pos" : Math.round(v) < 0 ? "neg" : "fl
 export function sideRecord(rows, { feeBps, fmapOf }) {
   const all = wholeTrades(rows);
   const priced = all.map((t) => ({ usd: wholeTradeUsd(t, { feeBps, fmap: fmapOf(t.last.symbol) }) })).filter((t) => t.usd != null);
-  const t = tally(priced), leftOut = all.length - priced.length;
+  const t = tally(priced), leftOut = all.length - priced.length, byHand = all.filter((t) => t.last.by_hand).length;
   return {
     trades: t.n, won: priced.filter((x) => x.usd > 0).length,
     wonText: t.n ? `${priced.filter((x) => x.usd > 0).length} of ${t.n}` : "—",
     net: t.n ? usdText(t.usd) : "—", netTone: t.n ? tone(t.usd) : "flat",
     avg: t.n ? signedR(t.usd / t.n / 100) : "—", avgTone: t.n ? tone(t.usd / t.n) : "flat",
     ...(leftOut ? { leftOut: `${leftOut} left out: a price or its funding couldn’t be read` } : {}),
+    ...(byHand ? { byHand: `${byHand} changed by hand while open` } : {}), // counted all the same: leaving them out would let anyone pick
   };
 }
 

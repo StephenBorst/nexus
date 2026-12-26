@@ -10,6 +10,8 @@ import bs58 from "bs58";
 import { NexusLock } from "../nexus-lab-api/lock.mjs";
 import { handleAgentStop, switchOn } from "../nexus-lab-api/agentSwitch.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
+import { handleAgentTap } from "../nexus-lab-api/routes-tap.mjs";
+import { breakevenPct, tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
 async function loadWorker() {
@@ -60,6 +62,7 @@ function orderly(rule = () => {}) {
     if (path === `/v1/public/futures/${WLD}`) return [200, { success: true }]; // delisted: Orderly's exact answer for one
     if (path === "/v1/public/info") return ok({ rows: ["PERP_BTC_USDC", ETH, ...Array.from({ length: 60 }, (_, i) => `PERP_C${i}_USDC`)].map((symbol) => ({ symbol })) });
     if (path === `/v1/public/info/${ETH}`) return ok({ base_tick: 0.001, base_min: 0.001, min_notional: 10, quote_tick: 0.01, base_imr: 0.01, base_mmr: 0.006, imr_factor: 1.724e-7, status: "ACTIVE", ...x.info });
+    if (path === "/v1/client/info") { const f = fault("fees"); return f ?? ok({ futures_taker_fee_rate: 5, rwa_taker_fee_rate: 6 }); }
     if (path === "/v1/client/leverage") { const f = fault("leverage", body); if (f) return f; x.leverage.push(body.leverage); return ok({}); }
     if (path === `/v1/orderbook/${ETH}`) {
       const f = fault("book"); if (f) return f;
@@ -1012,6 +1015,87 @@ test("paper is untouched: no order book, account or second price is read, and it
   const w = world({ config: { mode: "PAPER", leverage: 5 } }); Object.assign(w.x, { spread: 50, depth: 0.001, row: { "24h_amount": 0, index_price: 1 }, info: { base_imr: 0.5, status: "SUSPENDED" } }); await tick(w, 2);
   const p = w.state().current_position; assert.equal(p.qty, 1); assert.equal(p.leverage, 5); for (const k of ["price_at", "price_doubt", "lev_line"]) assert.equal(k in p, false);
   w.x.pub = 1000; await tick(w); assert.equal(w.state().paper_trades[0].exit_price, 1000); assert.deepEqual([...new Set(w.x.reads)], [`/v1/public/futures/${ETH}`, `/v1/public/info/${ETH}`]);
+});
+
+// ── 1k. Taps on the open trade (2026-12-26): Move to BE, Scale out half (app/lib/tradeTaps.mjs) ──
+const tapOn = (w, action) => handleAgentTap({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN, body: { action, trade: tradeIdOf(w.state().current_position) } });
+const LONG_HAUL = { tpPercent: 20 };
+
+test("Move to BE: the stop goes to what pays back both fees at the account's own rate, and closes the trade there", async () => {
+  const w = world({ config: LONG_HAUL }); await tick(w); w.x.mark = 2040; await tick(w);
+  assert.equal((await tapOn(w, "breakeven")).status, 200); await tick(w);
+  const p = w.state().current_position, pct = breakevenPct("LONG", 6);
+  assert.equal(p.be_tap.pct, pct, "the higher of the two rates: this market's kind isn't known here"); near(p.taps.breakeven.price, 2001 * (1 + pct / 100)); assert.equal(p.taps.breakeven.ok, true);
+  assert.equal(w.x.algos.length, 1, "the stop resting on Orderly stays"); assert.equal(w.closes().length, 0);
+  w.x.mark = 2006; await tick(w); assert.equal(w.x.pos, 1);
+  w.x.mark = 2003; await tick(w, 2); assert.equal(w.x.pos, 0); assert.deepEqual(w.ledger.map((r) => r.reason), ["BE"]); assert.equal(w.closes().length, 1);
+});
+
+test("Move to BE before the price is there, or when the stop is already better: nothing moves, its owner is told once, the old stop still works", async () => {
+  const w = world(); await tick(w); w.x.mark = 1990; await tick(w); await tapOn(w, "breakeven"); await tick(w, 4);
+  const p = w.state().current_position; assert.deepEqual(p.taps.breakeven.why, "not_yet"); assert.equal(p.be_tap, undefined); assert.equal(p.be_armed, false);
+  assert.equal(w.told.filter((m) => /Stop not moved/.test(m.text)).length, 1); assert.equal(w.x.pos, 1);
+  w.x.mark = 1900; await tick(w); assert.equal(w.ledger[0].reason, "SL");
+  const t = world({ config: { ...LONG_HAUL, trailingStopPct: 1, trailActivatePct: 1 } }); await tick(t); t.x.mark = 2060; await tick(t); await tapOn(t, "breakeven"); await tick(t);
+  assert.equal(t.state().current_position.taps.breakeven.why, "better");
+});
+
+test("the fee rate can't be read: the assumed one is used, never zero", async () => {
+  const w = world({ config: LONG_HAUL, rule: (k) => (k === "fees" ? LIMITED : undefined) }); await tick(w); w.x.mark = 2040; await tick(w); await tapOn(w, "breakeven"); await tick(w);
+  assert.equal(w.state().current_position.be_tap.pct, breakevenPct("LONG"));
+});
+
+test("Scale out half: one reduce-only order for half, booked as executed, the stop still resting; the rest closes whole", async () => {
+  const w = world({ config: LONG_HAUL }); await tick(w); w.x.mark = 2040; await tick(w); await tapOn(w, "half"); await tick(w, 4);
+  const p = w.state().current_position;
+  assert.deepEqual(w.closes().map((o) => [o.side, o.order_quantity, o.reduce_only]), [["SELL", 0.5, true]], "once, however often the ask is read");
+  assert.equal(w.x.pos, 0.5); assert.equal(p.remaining_qty, 0.5); assert.equal(p.taps.half.price, 2038); assert.equal(w.x.algos.length, 1);
+  assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty, r.exit_seq]), [["HALF", 0.5, 1]]); near(w.state().daily_pnl, 18.5);
+  await tapOn(w, "half"); await tick(w, 2); assert.equal(w.x.pos, 0.25, "a second tap is half of what is left");
+  w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0);
+  assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty, r.exit_seq]), [["HALF", 0.5, 1], ["HALF", 0.25, 2], ["SL", 0.25, 3]]); assert.equal(new Set(w.ledger.map((r) => r.parent_id)).size, 1, "one trade");
+});
+
+test("half off, then the targets left take their share of the rest", async () => {
+  const w = world({ config: { takeProfits: [{ pct: 3, sizePct: 50 }, { pct: 8, sizePct: 50 }] } }); await tick(w); w.x.mark = 2020; await tapOn(w, "half"); await tick(w); assert.equal(w.x.pos, 0.5);
+  w.x.mark = 2070; await tick(w, 2); assert.equal(w.x.pos, 0.25); w.x.mark = 2170; await tick(w); assert.equal(w.x.pos, 0);
+  assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty]), [["HALF", 0.5], ["TP_PARTIAL", 0.25], ["TP", 0.25]]);
+});
+
+test("half whose reply is lost, refused, or whose saved record is lost: never sold twice, never booked if it didn't happen", async () => {
+  let n = 0;
+  const lost = world({ config: LONG_HAUL, rule: (k) => (k === "close" && !n++ ? { lost: true } : undefined) }); await tick(lost); await tapOn(lost, "half"); await tick(lost, 4);
+  assert.equal(lost.x.pos, 0.5); assert.equal(lost.closes().length, 1); assert.equal(lost.ledger.length, 1);
+  n = 0;
+  const refused = world({ config: LONG_HAUL, rule: (k) => (k === "close" && n++ < 2 ? LIMITED : undefined) }); await tick(refused); await tapOn(refused, "half"); await tick(refused); assert.equal(refused.ledger.length, 0);
+  await tick(refused, 4); assert.equal(refused.x.pos, 0.5); assert.equal(refused.ledger.length, 1);
+  let bad = 0;
+  const kv = world({ config: LONG_HAUL, kvRule: (op, k, me) => (op === "put" && k === `agent:state:${ADDR}` && me.x.fills === 2 && !bad++ ? new Error("KV 500") : undefined) }); await tick(kv); await tapOn(kv, "half"); await tick(kv, 4);
+  assert.equal(bad > 0, true); assert.equal(kv.x.pos, 0.5); assert.equal(kv.closes().length, 1); assert.equal(kv.ledger.length, 1); assert.equal(kv.state().current_position.remaining_qty, 0.5);
+});
+
+test("an ask left waiting too long, or meant for the last trade, does nothing", async () => {
+  const w = world({ config: LONG_HAUL }); await tick(w); await tapOn(w, "half"); await tapOn(w, "breakeven"); w.x.mark = 2040; w.minute += 12; await tick(w);
+  assert.equal(w.x.pos, 1); assert.deepEqual([w.state().current_position.taps.half.why, w.state().current_position.taps.breakeven.why], ["late", "late"]);
+  const o = world({ config: LONG_HAUL }); await tick(o); await tapOn(o, "half");
+  o.kv.set(`agent:state:${ADDR}`, JSON.stringify({ ...o.state(), current_position: { ...o.state().current_position, opened_at: T0 - 5 } })); await tick(o, 3);
+  assert.equal(o.x.pos, 1); assert.equal(o.state().current_position.taps, undefined);
+});
+
+test("both taps in one minute: the stop moves and half comes off; a stop hit that minute closes it whole", async () => {
+  const w = world({ config: LONG_HAUL }); await tick(w); w.x.mark = 2040; await tapOn(w, "breakeven"); await tapOn(w, "half"); await tick(w);
+  assert.equal(w.x.pos, 0.5); assert.ok(w.state().current_position.be_tap);
+  const s = world(); await tick(s); await tapOn(s, "half"); s.x.mark = 1900; await tick(s); assert.deepEqual(s.ledger.map((r) => [r.reason, r.qty]), [["SL", 1]]);
+});
+
+test("taps on paper: same rules, nothing sent; a house paper run is never even asked", async () => {
+  const w = world({ config: { ...LONG_HAUL, mode: "PAPER" } }); await tick(w); w.x.mark = 2040; await tapOn(w, "half"); await tapOn(w, "breakeven"); await tick(w);
+  assert.equal(w.state().current_position.remaining_qty, 0.5); w.x.mark = 2000; await tick(w);
+  assert.deepEqual(w.state().paper_trades.map((t) => [t.reason, t.qty, t.by_hand]), [["BE", 0.5, true], ["HALF", 0.5, undefined]]); assert.equal(w.x.sent.length, 0);
+  const id = Object.values(HOUSE_PAPER_IDS)[0], read = [], h = world({ kvRule: (op, k) => { if (op === "get") read.push(k); } }), pos = { symbol: ETH, direction: "LONG", entry_price: 1990, qty: 1, paper: true, opened_at: T0 - MIN, slPercent: 4, tpPercent: 20 };
+  h.kv.set("agent:users", JSON.stringify([id])); h.kv.set(`agent:state:${id}`, JSON.stringify({ active: true, last_reset: T0, current_position: pos })); h.kv.set(`agent:config:${id}`, JSON.stringify({ ...CONFIG, ...LONG_HAUL, mode: "PAPER" }));
+  for (const k of ["half", "breakeven"]) h.kv.set(tapKey(k, id), JSON.stringify({ at: T0, trade: tradeIdOf(pos) }));
+  await tick(h, 2); assert.ok(!read.some((k) => k.startsWith("agent:tap:"))); assert.equal(JSON.parse(h.kv.get(`agent:state:${id}`)).current_position.remaining_qty ?? 1, 1);
 });
 
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────
