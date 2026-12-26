@@ -73,10 +73,16 @@ test("the strip line: People and Our engines as labelled segments; quiet week = 
   assert.equal(l.segments[1].short, "11 settled/wk");
   assert.equal(pulseLine({ open: 3, gradedWeek: 2, last: null }, NOW).segments[0].text, "3 open · 2 settled this week");
   // engines with no record at all: no engine segment
-  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 0, last: null } }, NOW).segments.length, 1);
+  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 0, last: null } }, NOW).segments, null, "nobody has any record = the method line, never two bare zeros");
   // A phone's one line at 360 px: "graded" is said once when both segments are weekly counts.
   assert.deepEqual(pulseLine({ open: 0, gradedWeek: 4, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments.map((s) => s.short), ["0 open · 4 settled/wk", "7/wk"]);
-  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments[1].short, "7 settled/wk");
+  // Nobody posted this week (2026-12-26): the people part is left out, never "0 open" beside our own engines, and ours keep their name.
+  for (const last of [null, { at: NOW - 21 * 86400000 }]) {
+    const quiet = pulseLine({ open: 0, gradedWeek: 0, last, engines: { open: 1, gradedWeek: 13, last: null } }, NOW).segments;
+    assert.deepEqual(quiet, [{ label: "Our engines", text: "1 open · 13 settled this week", short: "1 open · 13 settled/wk" }]);
+  }
+  assert.equal(pulseLine({ open: 1, gradedWeek: 0, last: null, engines: { open: 1, gradedWeek: 13, last: null } }, NOW).segments[0].label, "People", "one open call brings it back");
+  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: { at: NOW - 21 * 86400000 } }, NOW).segments[0].text, "0 open · last settled 21d ago", "no engines to show: the people line stands alone");
   assert.equal(pulseLine(null, NOW).segments, null);
   assert.equal(pulseLine({ open: NaN, gradedWeek: 1 }, NOW).segments, null);
 });

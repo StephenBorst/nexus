@@ -1,12 +1,13 @@
 // One line on the Trade page while a connected wallet can't trade yet: what's missing, in words, and the ONE
 // next step (create account → enable trading → deposit). Rules app/lib/accountSetupBar.mjs. Opens Orderly's
 // own dialogs by their registered ids; signs and moves nothing itself.
+import { useEffect } from "react";
 import { useAccount, useHoldingStream } from "@orderly.network/hooks";
 import { useAppContext } from "@orderly.network/react-app";
 import { modal } from "@orderly.network/ui";
 import { C, UI } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { openDeposit } from "@/utils/openDeposit";
+import { openDeposit, preloadDeposit } from "@/utils/openDeposit";
 import { setupStep, dialogIdFor, STATUS } from "@/lib/accountSetupBar.mjs";
 
 export default function AccountSetupBar() {
@@ -36,6 +37,9 @@ function WithHolding({ address, status, wrongNetwork, isMobile }: { address: str
 }
 
 function Bar({ step, isMobile, status }: { step: ReturnType<typeof setupStep>; isMobile: boolean; status?: number }) {
+  // The Deposit window's code is fetched while the line is read, so the tap opens it at once.
+  const deposit = step?.dialog === "deposit";
+  useEffect(() => { if (deposit) preloadDeposit(); }, [deposit]);
   if (!step) return null;
   const open = () => {
     if (step.dialog === "deposit") { openDeposit(isMobile); return; }

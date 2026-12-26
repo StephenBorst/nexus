@@ -41,6 +41,7 @@
     "@orderly.network/types": "^3.5.0",
     "@orderly.network/ui": "^3.5.0",
     "@orderly.network/ui-scaffold": "^3.5.0",
+    "@orderly.network/ui-transfer": "^3.5.0",
     "@orderly.network/vaults": "^3.5.0",
     "@orderly.network/wallet-connector": "^3.5.0",
     "@orderly.network/wallet-connector-privy": "patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch",

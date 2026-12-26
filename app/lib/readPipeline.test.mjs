@@ -35,7 +35,7 @@ test("every read carries a status and a live switch, both plain values", () => {
 test("readStats: the served numbers as they are, no bar, no stage; a missing number is null, never 0", () => {
   const oos = { r: { samples: 40, meanR: -0.05, hitRate: 38 }, random: { pooled: { pctBeaten: 12 }, bySide: { LONG: { pctBeaten: 71 } } }, exitGraded: { samples: 33, netBps: -4 } };
   const both = readStats({ side: "BOTH" }, oos, { r: { samples: 9, meanR: 0.2 }, random: { pooled: { pctBeaten: 60 } } });
-  assert.deepEqual(both, { events: 40, meanR: -0.05, hitRate: 38, beatsRandomPct: 12, holdoutEvents: 9, holdoutMeanR: 0.2, holdoutBeatsRandomPct: 60, exitTrades: 33, exitNetBps: -4 });
+  assert.deepEqual(both, { events: 40, meanR: -0.05, hitRate: 38, beatsRandomPct: 12, holdoutEvents: 9, holdoutMeanR: 0.2, holdoutBeatsRandomPct: 60, exitTrades: 33, exitNetBps: -4, bets: null });
   assert.equal(readStats({ side: "LONG" }, oos, null).beatsRandomPct, 71, "a one-sided read reads its own side");
   const none = readStats({ side: "BOTH" }, null, null);
   assert.deepEqual([none.events, none.hitRate, none.beatsRandomPct, none.exitNetBps], [0, null, null, null]);

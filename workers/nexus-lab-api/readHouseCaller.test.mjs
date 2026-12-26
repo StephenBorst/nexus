@@ -76,13 +76,13 @@ test("status route: says off and why, never the read's signals", async () => {
   assert.ok(!JSON.stringify(b).includes("signals\""));
 });
 
-test("config: the new house wallet is set, house-1's isn't reused, it's left out of the people/engine counts", () => {
+test("config: the new house wallet is set and is not house-1's, and it's left out of the people/engine counts", () => {
   const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
   assert.match(toml, /^HOUSE_READ_CALLER_ADDRESS = "0x65eca27cb89fd50063300c9be32b6107c912c0c8"$/m);
   assert.equal(readHouseAddress({ HOUSE_READ_CALLER_ADDRESS: WALLET.toUpperCase().replace("0X", "0x") }), WALLET);
-  assert.ok(!toml.toLowerCase().includes(HOUSE1));
+  assert.equal(toml.toLowerCase().split(HOUSE1).length - 1, 1, "house-1's wallet stands in one place: the engine list (2026-12-26)");
   const engines = toml.match(/^ENGINE_CALLER_ADDRESSES = "(.*)"$/m)[1].toLowerCase();
-  assert.ok(!engines.includes(WALLET));
+  assert.ok(!engines.includes(WALLET)); assert.ok(engines.includes(HOUSE1));
   for (const f of ["routes-pulse.mjs", "weeklyScorecard.mjs"]) {
     assert.match(readFileSync(new URL(`./${f}`, import.meta.url), "utf8"), /exclude: \[[^\]]*env\.HOUSE_READ_CALLER_ADDRESS\]/, f);
   }

@@ -91,8 +91,11 @@ test("engines counted apart and named; both house wallets left out; the wrangler
   assert.ok(m, "ENGINE_CALLER_ADDRESSES is set in wrangler.toml");
   assert.deepEqual(m[1].split(",").map((a) => a.toLowerCase()).sort(), [
     "0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4", "0x493dc0ce72b8b761844cb25bc17b6aff9a28c086",
-    "0xbce4b16be2088696d11d271ad29149f2dd97f432",
-  ]);
+    "0xbce4b16be2088696d11d271ad29149f2dd97f432", "0x76a22635ecd0e86c555ccd2202d250d82f3bb17b",
+  ].sort());
+  // every sealed in-house signal's wallet is an engine, never a person (borst 2026-12-26: house-1's calls were the whole people count)
+  const { SEALED_READS } = await import("../../app/lib/sealedReads.mjs");
+  for (const s of SEALED_READS) assert.ok(m[1].toLowerCase().split(",").includes(s.wallet.toLowerCase()), `${s.name} is counted as an engine`);
   // Engine A's wallet is a person from 2026-11-08 (Apex Tape), never an engine and never both
   const pf = /^PERSON_FROM_ADDRESSES = "([^"]+)"/m.exec(toml);
   assert.ok(pf, "PERSON_FROM_ADDRESSES is set in wrangler.toml");

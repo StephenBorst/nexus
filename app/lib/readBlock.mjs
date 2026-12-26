@@ -7,6 +7,7 @@
 // Pure; tested in readBlock.test.mjs.
 
 import { OWN_RUN_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
+import { vsRandom } from "./separateBets.mjs";
 
 export const NOT_REGISTERED_LINE = "Not a registered strategy, so it has no public record.";
 export const BLOCK_UNREAD_LINE = "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess.";
@@ -23,14 +24,15 @@ const day = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? ne
 /** "Running" / "Stopped", + " · Live" only when the registry switched it live. One copy of the words. */
 export const statusWordOf = (reg) => (!reg ? null : reg.status === "stopped" ? "Stopped" : reg.live === true ? "Running · Live" : "Running");
 
-/** Its record on new data in one line: "85 signals since Nov 8 · average +0.31R · beat 99% of random entries". */
+/** Its record on new data in one line: "85 signals since Nov 8 · average +0.31R · beat 71% of random tries over 40 separate bets". */
 export function recordLine(reg) {
   const n = reg?.numbers;
   if (!n) return "Its record is unread right now.";
   const since = day(reg.registeredAt);
   const parts = [`${n.events || 0} ${n.events === 1 ? "signal" : "signals"}${since ? ` since ${since}` : ""}`];
   if (n.events > 0 && num(n.meanR)) parts.push(`average ${fmtR(n.meanR)}`);
-  if (num(n.beatsRandomPct)) parts.push(`beat ${Math.round(n.beatsRandomPct)}% of random entries`);
+  const vs = vsRandom(n).record; // the same number and words as /proof's column
+  if (vs) parts.push(vs);
   return parts.join(" · ");
 }
 

@@ -15,7 +15,8 @@
 //     2026-11-07: 0xd9f7…b449, once Engine A, is "Apex Tape" from 2026-11-08, manual calls only;
 //   - ENGINES = our bot callers (worker var ENGINE_CALLER_ADDRESSES: Engine B "Ember" and Ember M, its
 //     variant). Counted in their own block, never mixed into the people's numbers. Agent trades never get
-//     here (they live in agent:feed:, not lab:);
+//     here (they live in agent:feed:, not lab:). Our sealed in-house signal posts from its own wallet and is one of
+//     them (borst 2026-12-26): until then its calls were the whole people count;
 //   - OPEN = the entry traded and the call isn't graded (callLifecycle "OPEN"). A resting order that never
 //     filled isn't a position, so it isn't counted: it could sit unfilled forever and pad the number.
 //   - GRADED THIS WEEK = a current grader stamp (WIN or LOSS) whose resolution (`exitedAt`, else
@@ -160,6 +161,12 @@ export function agoShort(at, now) {
 
 const validBlock = (b) => !!b && Number.isFinite(b.open) && Number.isFinite(b.gradedWeek);
 const hasAny = (b) => validBlock(b) && (b.open > 0 || b.gradedWeek > 0 || !!b.last);
+/**
+ * Does the people count have anything to say? Nobody with a call open and nobody's settled in the week = the people part is
+ * left out wherever our engines have something (strip, share post, share card, /proof's first paint): "0 open" beside our own
+ * busy engines reads as broken, and the engines keep their own name either way, so nothing of ours passes as people.
+ */
+export const showPeople = (p) => validBlock(p) && (p.open > 0 || p.gradedWeek > 0 || !hasAny(p.engines));
 /** "11 graded this week" — or, in a quiet week, "last graded 21d ago" (never a bare 0 when there is a past). */
 export function gradedText(b, now = Date.now()) {
   if (b.gradedWeek === 0 && b.last && Number(b.last.at) > 0) return `last settled ${agoShort(b.last.at, now)} ago`;
@@ -170,14 +177,16 @@ const gradedShort = (b, now) =>
 
 /**
  * The strip's words, people and engines as separate labelled segments. Real numbers always; a quiet week
- * names the last grade's age. The engine segment appears only when the engines have any record. Unread
- * pulse = no numbers, no claim. `short` = the phone's one 360 px line: "4 graded/wk" said once, the engines just "7/wk".
+ * names the last grade's age. The engine segment appears only when the engines have any record, the people segment only
+ * when people have a call open or settled this week (`showPeople`). Unread, or nobody has any record
+ * = no numbers, no claim. `short` = the phone's one 360 px line: "4 graded/wk" said once, the engines just "7/wk".
  * @returns {{ segments: { label:string, text:string, short:string }[] | null, title: string }}
  */
 export function pulseLine(p, now = Date.now()) {
-  if (!p || !validBlock(p)) return { segments: null, title: "How calls are settled" };
+  if (!validBlock(p) || !(hasAny(p) || hasAny(p.engines))) return { segments: null, title: "How calls are settled" };
   const open = (n) => `${n} open`;
-  const segments = [{ label: "People", text: `${open(p.open)} · ${gradedText(p, now)}`, short: `${open(p.open)} · ${gradedShort(p, now)}` }];
-  if (hasAny(p.engines)) segments.push({ label: "Our engines", text: `${open(p.engines.open)} · ${gradedText(p.engines, now)}`, short: p.gradedWeek > 0 && p.engines.gradedWeek > 0 ? `${p.engines.gradedWeek}/wk` : gradedShort(p.engines, now) });
+  const people = showPeople(p);
+  const segments = people ? [{ label: "People", text: `${open(p.open)} · ${gradedText(p, now)}`, short: `${open(p.open)} · ${gradedShort(p, now)}` }] : [];
+  if (hasAny(p.engines)) segments.push({ label: "Our engines", text: `${open(p.engines.open)} · ${gradedText(p.engines, now)}`, short: !people ? `${open(p.engines.open)} · ${gradedShort(p.engines, now)}` : p.gradedWeek > 0 && p.engines.gradedWeek > 0 ? `${p.engines.gradedWeek}/wk` : gradedShort(p.engines, now) });
   return { segments, title: "Every call is scored from public price. People and our engine callers are counted apart. See the record." };
 }

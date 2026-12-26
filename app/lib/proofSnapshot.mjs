@@ -12,6 +12,7 @@
 // Pure: no fetch, no DOM. Zero links or buttons inside the static layer.
 
 import { bootLayerHtml } from "./bootLayer.mjs";
+import { showPeople } from "./callPulse.mjs";
 import { liveSignals, paperLine } from "./signalProgress.mjs";
 import { BRAND } from "./brand.mjs";
 import { HEADLINE_DEFAULT, PROOF_LINE } from "./proofCopy.mjs";
@@ -22,12 +23,13 @@ const escH = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const count = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
 const calls = (n) => `${n} ${n === 1 ? "call" : "calls"}`;
 
-/** The week's call counts in one line, people and engines apart; null when either side is unread. */
+/** The week's call counts in one line, people and engines apart; null when either side is unread. No people this week = the engines' line alone. */
 export function pulseCountsLine(pulse) {
   const pg = count(pulse?.gradedWeek), po = count(pulse?.open);
   const eg = count(pulse?.engines?.gradedWeek), eo = count(pulse?.engines?.open);
   if (pg == null || po == null || eg == null || eo == null) return null;
   const days = count(pulse?.windowDays) || 7;
+  if (!showPeople(pulse)) return `Last ${days} days: ${calls(eg)} settled from our engine callers. Open now: ${eo}.`;
   return `Last ${days} days: ${calls(pg)} settled from people, ${eg} from our engine callers. Open now: ${po} from people, ${eo} from engines.`;
 }
 

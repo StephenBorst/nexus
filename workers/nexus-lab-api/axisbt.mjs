@@ -20,6 +20,7 @@ import { GRADED_EXIT, GRADED_CONTRACTS, gradedExitLevels, gradedContractOf, GRAD
 import { contractOfRead, exitKeyOfRead, hasOwnExit } from "../../app/lib/readExit.mjs";
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
+import { separateBets } from "../../app/lib/separateBets.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
@@ -953,7 +954,7 @@ export function eventsWithR(coinSets, signalGen, ctxSets = null, contract = R_CO
   return out;
 }
 
-export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSamples = 20, exit = null, randomPools = null, gradedExit = false, ctxSets = null, fromMs = null, exitKey = GRADED_EXIT } = {}) {
+export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSamples = 20, exit = null, randomPools = null, gradedExit = false, ctxSets = null, fromMs = null, exitKey = GRADED_EXIT, bets = false } = {}) {
   const all = buildEvents(coinSets, signalGen, ctxSets, fromMs);
   const gxCut = typeof gradedExit === "number" ? gradedExit : GRADED_EXIT_OOS_CUTOFF_MS;
   if (!all.length) return { random: null, sides: { LONG: { events: 0, r: aggR([]) }, SHORT: { events: 0, r: aggR([]) } }, samples: 0, horizons: horizons.map((h) => ({ h, samples: 0, hitRate: 0, meanBps: 0, stable: false, verdict: "INSUFFICIENT" })), r: { available: false, samples: 0, hitRate: 0, meanR: 0, avgRWin: 0, maxDdR: 0, stable: false, verdict: "INSUFFICIENT" }, rsQuartileDist: [], headline: "bps", verdict: "INSUFFICIENT", bestHorizon: null, ...scoreExitVariants([], exit, 0, minSamples), exitGraded: gradedExit ? scoreGradedExit([], 0, minSamples, gxCut, exitKey) : null };
@@ -1040,7 +1041,9 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
     SHORT: { events: all.filter((e) => e.side === "SHORT").length, r: aggR(rBySide.SHORT) },
   };
   const random = randomPools ? randomEntryBaselineR(all, randomPools) : null;
-  return { random, sides, samples: all.length, horizons: horizonsOut, r, rsQuartileDist, headline: useR ? "R" : "bps", verdict: useR ? rVerdict : (bestHorizon ? bestHorizon.verdict : "INSUFFICIENT"), bestHorizon, ...exitGrades, exitGraded };
+  // /proof's Vs random (separateBets.mjs): the same signals moved in time together. Only where a caller asks for it.
+  const together = bets && randomPools ? { bets: separateBets(all.filter((e) => e._r != null).map((e) => ({ h: hourBucket(e.t), mkt: e.mkt, side: e.side, r: e._r })), randomPools) } : {};
+  return { ...together, random, sides, samples: all.length, horizons: horizonsOut, r, rsQuartileDist, headline: useR ? "R" : "bps", verdict: useR ? rVerdict : (bestHorizon ? bestHorizon.verdict : "INSUFFICIENT"), bestHorizon, ...exitGrades, exitGraded };
 }
 
 // The full scorecard across every registered axis, ranked by best-horizon mean return.
@@ -1111,7 +1114,7 @@ export function runScorecard(coinSets, cfg = {}) {
     // main card for its older reads — out of the main card's out-of-sample grade, so no event is
     // counted on both lines. The in-sample row above is unchanged.
     const oosSets = cfg.oosExclude ? coinSets.filter((cs) => !cfg.oosExclude(cs.coin)) : coinSets;
-    if (reg) row.oos = { since: new Date(reg.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, reg.fromMs, { ...cfg, ...own, gradedExit: gx === false ? false : reg.fromMs }) };
+    if (reg) row.oos = { since: new Date(reg.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, reg.fromMs, { ...cfg, ...own, gradedExit: gx === false ? false : reg.fromMs, bets: !!cfg.oosExclude /* the main card's line, the one /proof prints */ }) };
     // A registered TEST of a read that isn't a pipeline read (e.g. the Basis × CVD regime window,
     // app/lib/regimeWindow.mjs): the same grade as `oos`, from its own date, under its own key, with
     // the graded exit counted from that date. Additive: every other field of the row is unchanged.
@@ -1138,7 +1141,7 @@ export function runScorecard(coinSets, cfg = {}) {
 // The out-of-sample grade of one read: its own generator, events at or after `fromMs` only.
 function registeredGrade(coinSets, gen, fromMs, opts) {
   const s = scoreEvents(coinSets, gen, { ...opts, fromMs });
-  return { verdict: s.verdict, r: s.r, sides: s.sides, random: s.random, exitGraded: s.exitGraded };
+  return { verdict: s.verdict, r: s.r, sides: s.sides, random: s.random, exitGraded: s.exitGraded, ...(opts.bets ? { bets: s.bets || { days: 0, pct: null } } : {}) };
 }
 
 // Pairs of reads that are one bet: app/lib/overlapPairs.mjs (shared with the brain's family-agreement bot since 2026-12-22).
