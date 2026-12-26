@@ -23,6 +23,7 @@ import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 import { useIsMobile } from "./useIsMobile";
+import { useRailFade } from "@/hooks/useRailFade";
 
 type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
@@ -123,6 +124,7 @@ export function FlowMap() {
   const feedShown = shownWin === "4h" ? feed : altFeed;
   const failed = feed.data === null;
   const [boxRef, width] = useWidth();
+  const filterRailRef = useRailFade<HTMLDivElement>();
   const isMobile = useIsMobile();
   const [sel, setSel] = useState<string | null>(null);
   const [hov, setHov] = useState<string | null>(null); // mouse / keyboard-focus preview; a tap or click still pins via `sel`
@@ -249,12 +251,12 @@ export function FlowMap() {
       )}
       {replayActive && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>{replayMissingNote(sel, framePoints) ?? (reduced ? REPLAY_REDUCED_NOTE : REPLAY_HINT)}</div>}
       {flow && view === "chart" && (
-        <div role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 6, paddingRight: isMobile ? 20 : 0 }}>
+        <div ref={filterRailRef} role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 6 }}>
           {FLOW_FILTERS.map(({ id, label }) => {
             const on = filter === id;
             return (
               <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => { setFilter(id); setHov(null); }}
-                style={{ flexShrink: 0, minHeight: 30, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: on ? 600 : 500,
+                style={{ flexShrink: 0, whiteSpace: "nowrap", minHeight: 30, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: on ? 600 : 500,
                   color: on ? C.text.bright : C.text.fog }}>
                 {label}
               </button>

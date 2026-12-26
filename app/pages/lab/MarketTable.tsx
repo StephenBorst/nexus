@@ -35,6 +35,7 @@ import { EveryTag, LeanMark } from "./marketMarks";
 import { coinLabel } from "@/lib/ticker.mjs";
 import type { CrowdRow } from "./CrowdSheet";
 import type { MarketRow as Row } from "./CoinSheet";
+import { useRailFade } from "@/hooks/useRailFade";
 
 // One coin, opened: loaded on the first tap. /markets opens the same one.
 const CoinSheet = lazy(() => import("./CoinSheet"));
@@ -71,6 +72,7 @@ export function MarketTable() {
   const pickChip = (id: string) => { setChip(id); setAll(false); setHold(false); keep(CHIP_KEY, id); };
   // …and its pill is brought into view before the first paint: a short list never goes unexplained
   const rail = useRef<HTMLDivElement | null>(null);
+  const setRailFade = useRailFade<HTMLDivElement>();
   useLayoutEffect(() => { const on = rail.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on && rail.current) rail.current.scrollLeft = on.offsetLeft - rail.current.offsetLeft - 48; }, []);
   const [all, setAll] = useState(false);
   const [help, setHelp] = useState(false);
@@ -176,12 +178,11 @@ export function MarketTable() {
     <section aria-label="Every market" style={{ marginBottom: isMobile ? 24 : 32 }}>
       <div style={{ minHeight: 32, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 12 }}>
-          {!isMobile && <div style={{ fontFamily: UI, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: BRIGHT }}>Every market</div>}
           {table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} />}
         </div>
         <SortPill label="Sort markets" options={MARKET_SORTS} value={sort.col} onChange={(col) => { if (col !== sort.col) pick(nextSort(sort, col)); }} dir={sort.dir as "asc" | "desc"} onDir={() => pick(nextSort(sort, sort.col))} />
       </div>
-      <div ref={rail} role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
+      <div ref={(el: HTMLDivElement | null) => { rail.current = el; setRailFade(el); }} role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
         {MARKET_FILTERS.map((f) => (
           <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => pickChip(f.id)}
             style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 12px", fontFamily: UI, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: chip === f.id ? BRIGHT : FOG }}>
