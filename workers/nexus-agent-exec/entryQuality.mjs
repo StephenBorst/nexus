@@ -35,24 +35,25 @@ export function bookOf(reply, need = 0) {
 /**
  * Why an order of `notional` dollars shouldn't go into this market now, or null.
  * `row` = the market's public row (mark, index, 24h). `dayUsd` counts the whole position (a DCA ladder's later orders too).
- * @returns {{ by: string, why: string } | null}
+ * @returns {{ by: string, why: string, n?: object } | null}  n = the numbers behind it, for the skip log (app/lib/skipLog.mjs)
  */
 export function marketRefusal({ coin, mark, notional, dayUsd = notional, row, book }) {
   const m = num(mark), index = num(row?.index_price), day = num(row?.["24h_amount"]);
-  const no = (by, why) => ({ by, why });
+  const no = (by, why, n) => ({ by, why, ...(n ? { n } : {}) });
+  const off = (x) => Math.round(Math.abs(x) * 10_000) / 100;
   if (!(m > 0) || !(index > 0)) return no("price_unread", `${coin}’s price couldn’t be checked`);
-  if (Math.abs(m / index - 1) > INDEX_GAP) return no("price_check", `${coin}’s price on Orderly is ${pct(m / index - 1)} away from its index, so it isn’t trusted`);
+  if (Math.abs(m / index - 1) > INDEX_GAP) return no("price_check", `${coin}’s price on Orderly is ${pct(m / index - 1)} away from its index, so it isn’t trusted`, { pct: off(m / index - 1), from: "index" });
   if (!book) return no("book_unread", `${coin}’s order book couldn’t be read`);
   const bid = book.b[0][0], ask = book.a[0][0], mid = (bid + ask) / 2;
-  if (Math.abs(m / mid - 1) > BOOK_GAP) return no("price_check", `${coin}’s price is ${pct(m / mid - 1)} away from its order book, so it isn’t trusted`);
+  if (Math.abs(m / mid - 1) > BOOK_GAP) return no("price_check", `${coin}’s price is ${pct(m / mid - 1)} away from its order book, so it isn’t trusted`, { pct: off(m / mid - 1), from: "book" });
   if (!(day >= 0)) return no("volume_unread", `${coin}’s 24h volume couldn’t be read`);
-  if (day < MIN_DAY_USD) return no("volume", `only ${usd(day)} of ${coin} traded in 24 hours; the agent needs ${usd(MIN_DAY_USD)}`);
-  if (dayUsd > day * DAY_SHARE) return no("volume", `this ${usd(dayUsd)} trade is more than ${DAY_SHARE * 100}% of the ${usd(day)} of ${coin} traded in 24 hours`);
+  if (day < MIN_DAY_USD) return no("volume", `only ${usd(day)} of ${coin} traded in 24 hours; the agent needs ${usd(MIN_DAY_USD)}`, { day: Math.round(day) });
+  if (dayUsd > day * DAY_SHARE) return no("volume", `this ${usd(dayUsd)} trade is more than ${DAY_SHARE * 100}% of the ${usd(day)} of ${coin} traded in 24 hours`, { usd: Math.round(dayUsd), day: Math.round(day) });
   const spread = ((ask - bid) / mid) * 10_000;
-  if (spread > MAX_SPREAD_BPS) return no("spread", `${coin}’s buyers and sellers are ${pct(spread / 10_000)} apart; the most the agent accepts is ${pct(MAX_SPREAD_BPS / 10_000)}`);
+  if (spread > MAX_SPREAD_BPS) return no("spread", `${coin}’s buyers and sellers are ${pct(spread / 10_000)} apart; the most the agent accepts is ${pct(MAX_SPREAD_BPS / 10_000)}`, { bps: Math.round(spread * 10) / 10 });
   for (const buy of [true, false]) { // one is the way in, the other the way out
     const c = crossBps(book, buy, notional);
-    if (!c || c.thin || c.bps > MAX_COST_BPS) return no("depth", `${coin}’s order book is too thin for a ${usd(notional)} trade`);
+    if (!c || c.thin || c.bps > MAX_COST_BPS) return no("depth", `${coin}’s order book is too thin for a ${usd(notional)} trade`, { usd: Math.round(notional) });
   }
   return null;
 }
@@ -98,5 +99,5 @@ export function liquidationRefusal({ coin, direction, mark, stop, liq }) {
   if (liq === null) return { by: "liq_unread", why: `${coin}’s liquidation price couldn’t be worked out` };
   if (liq === 0) return null;
   if (Math.abs(stop - mark) <= Math.abs(liq - mark) * LIQ_ROOM && (direction === "LONG" ? stop > liq : stop < liq)) return null;
-  return { by: "liquidation", why: `Orderly would liquidate this ${coin} ${direction === "SHORT" ? "short" : "long"} near ${price(liq)}, before or right at its stop (${price(stop)}). Trade smaller, use a closer stop, or add funds` };
+  return { by: "liquidation", why: `Orderly would liquidate this ${coin} ${direction === "SHORT" ? "short" : "long"} near ${price(liq)}, before or right at its stop (${price(stop)}). Trade smaller, use a closer stop, or add funds`, n: { liq: Number(liq.toPrecision(6)), stop } };
 }

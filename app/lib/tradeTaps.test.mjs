@@ -78,6 +78,7 @@ test("the answer is said on the card and, when it couldn't be done, to the owner
   const pos = { ...POS, taps: { breakeven: { at: 1, ok: true, price: 2001.2 }, half: { at: 2, ok: false, why: "small" } } };
   assert.deepEqual(tapResults(pos).map((r) => [r.kind, r.ok, r.text]), [["half", false, "Half not taken off. Half of it is under this market’s smallest order."], ["breakeven", true, "Stop moved to break-even after fees, $2,001.20."]]);
   assert.match(tapFailedText({ ...POS, paper: true }, "breakeven", "not_yet"), /paper ETH LONG[\s\S]*carries on as it was/);
+  assert.match(tapFailedText({ ...POS, paper: true, dry: true }, "half", "small"), /: dry run ETH LONG</, "a dry run trade is never called paper");
 });
 
 test("the exit map shows the tapped stop at exactly the level the agent closes at", () => {

@@ -31,6 +31,7 @@ import { budgetLeft, fitBudget, ladderAdds, budgetRefusal, budgetCutLine } from 
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
 import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
 import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
+import { levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { marketApproved, marketRefusal, directOrderRefusal, directOrderState, directOrderEnd, orderEndedBefore } from "../../app/lib/agentEntryRules.mjs";
 import { sendOrder, clientOrderId, entryOrderId, entryBlock, filledPosition, trimQty, CLAIM_TTL_MS } from "./liveOrder.mjs";
 import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
@@ -46,6 +47,10 @@ import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFr
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
+import { EXIT_WORDS } from "../../app/lib/exitWords.mjs";
+import { logSkip, logDryRun } from "../../app/lib/skipLog.mjs";
+import { isDryRun, dryRunStarted, startDryRun, endDryRun } from "../../app/lib/dryRun.mjs";
+import { sealed, isSealed, publicBook, crossCost, fillAt, dryAccount, levelsAt } from "./dryRun.mjs";
 import { PAPER_BEAT_KEY, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
@@ -184,7 +189,7 @@ async function notifyTelegram(address, env, text) {
   if (!env.TELEGRAM_TOKEN) return null;
   try {
     const chatId = await env.NEXUS_AGENT.get(`tg:chat:${address}`);
-    if (chatId) await sendTelegram(env, chatId, text);
+    if (chatId) await sendTelegram(env, chatId, isSealed(env) ? `🧪 <b>Dry run, no order placed</b>\n${text}` : text);
     return chatId;
   } catch (e) { console.error(`[exec] ${address.slice(0, 10)} tg notify failed:`, e.message); return null; }
 }
@@ -199,10 +204,12 @@ function noteIncident(address, state, { kind, symbol, detail }) {
 async function liveAlert(address, env, text) {
   const owner = await notifyTelegram(address, env, text);
   const ops = env.OPS_TELEGRAM_CHAT_ID;
+  if (isSealed(env)) return; // nothing real happened: its owner's business only
   if (!env.TELEGRAM_TOKEN || !ops || String(owner) === String(ops)) return;
   try { await sendTelegram(env, ops, `${text}\n<i>Agent ${address.slice(0, 6)}…${address.slice(-4)}</i>`); }
   catch (e) { console.error(`[exec] ${address.slice(0, 10)} ops alert failed:`, e.message); }
 }
+const costOf = (bps, usd) => ({ bps, costUsd: bps == null ? null : (usd * bps) / 10_000 }); // for the skip log
 const coinOf = (symbol) => String(symbol || "").replace("PERP_", "").replace("_USDC", "");
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -221,7 +228,7 @@ async function hmacHex(secret, message) {
 
 async function fireCallback(address, config, env, event, data) {
   const url = config?.callbackUrl, secret = config?.webhookSecret;
-  if (!url || !secret) return;
+  if (!url || !secret || isSealed(env)) return; // a dry run tells nobody else a trade happened
   try {
     const body = JSON.stringify(buildCallbackPayload(event, { address, ...data, ts: Date.now() }));
     const sig = await hmacHex(secret, body);
@@ -270,7 +277,12 @@ async function decryptTradingKey(stored, env) {
 }
 
 // What resolveKeyRecord needs to follow a v2 pointer (agentKey.mjs) and open a sealed key.
-const keyIo = (address, env) => ({ address, kv: env.NEXUS_AGENT, decrypt: (sealed) => decryptTradingKey(sealed, env) });
+// A dry run's env is sealed (dryRun.mjs): this is the one way to a trading key, so under it no request can be signed at all,
+// not even a read.
+const keyIo = (address, env) => {
+  if (isSealed(env)) throw new Error("dry run: no trading key is opened");
+  return { address, kv: env.NEXUS_AGENT, decrypt: (locked) => decryptTradingKey(locked, env) };
+};
 
 // What sendOrder (liveOrder.mjs) needs to talk to Orderly about one market's orders.
 const orderIo = (keyData, symbol, extra = {}) => ({
@@ -403,7 +415,28 @@ async function livePrice(address, state, env, cache, keyData, own) {
     r = judgePrice({ mark: mark?.e ? null : mark, own, ...seen, again: true });
   }
   if (r.doubt) {
+    if (!pos.price_doubt) keepSkip(address, state, { by: "price_doubt", symbol: pos.symbol, direction: pos.direction });
     if (!pos.price_doubt) noteIncident(address, state, { kind: "price_doubt", symbol: pos.symbol, detail: `public ${mark?.e ? "unread" : mark}, own position ${own || "unread"}, last ${pos.current_price}` });
+    pos.price_doubt = r.doubt;
+  } else delete pos.price_doubt;
+  if (r.price === null) return pos.current_price;
+  pos.price_at = now;
+  return r.price;
+}
+
+// A dry run's price: the live rule with one number to go on (nothing of its own sits on Orderly), so a jump has to hold for a
+// minute before anything would close on it. Throws when the price can't be read, like getMarkPrice.
+async function dryPrice(address, state, cache) {
+  const pos = state.current_position, now = Date.now();
+  const seen = { own: null, last: pos.current_price, lastAt: pos.price_at, doubt: pos.price_doubt ?? null, now };
+  let r = judgePrice({ mark: parseFloat((await getMarketRow(pos.symbol, cache)).mark_price), ...seen });
+  if (r.look) {
+    await sleepMs(LOOK_AGAIN_MS);
+    const again = await getMarketRow(pos.symbol, cache, "again").then((row) => parseFloat(row.mark_price), () => null);
+    r = judgePrice({ mark: again, ...seen, again: true });
+  }
+  if (r.doubt) {
+    if (!pos.price_doubt) keepSkip(address, state, { by: "price_doubt", symbol: pos.symbol, direction: pos.direction });
     pos.price_doubt = r.doubt;
   } else delete pos.price_doubt;
   if (r.price === null) return pos.current_price;
@@ -814,9 +847,20 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   }
   const config = JSON.parse(configRaw);
 
+  // A dry run (app/lib/dryRun.mjs) uses none of the real day's counts, and never touches a trade it didn't make up: a real or
+  // paper one still open from before is finished the way it was opened, first.
+  const dry = isDryRun(config) && !isHousePaper(address), started = dry && dryRunStarted(state);
+  if (!dry && (state.before_dry || state.current_position?.dry)) {
+    endDryRun(state);
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    console.log(`[exec] ${address.slice(0, 10)} dry run over`);
+  }
+  // From here on no trading key can be opened (dryRun.mjs), so nothing below can send Orderly anything.
+  if (started) env = sealed(env);
+
   // Auth v2: a live agent on the wallet's 30-day key gets one "rotate your key" alert a day from 3
   // days out (agentKey.mjs). Reads the key's public fields only; never blocks the tick.
-  if (config.mode !== "PAPER") {
+  if (config.mode !== "PAPER" && !dry) {
     try { await keyExpiryAlert(address, state, env); } catch (e) { console.error(`[exec] ${address.slice(0, 10)} key alert:`, e.message); }
   }
 
@@ -838,6 +882,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // the brain. A CLOSE acts even while holding; an OPEN is dispatched below through
   // the normal mode logic (so it inherits PAPER/ASSISTED/AUTONOMOUS + guardrails).
   let whSignal = null;
+  const logged = (entry) => keepSkip(address, state, entry); // goes out with the next state write
   const whRaw = await env.NEXUS_AGENT.get(`agent:webhook_signal:${address}`);
   if (whRaw) {
     await env.NEXUS_AGENT.delete(`agent:webhook_signal:${address}`);
@@ -854,7 +899,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
         if (wh.direction === "LONG" || wh.direction === "SHORT") {
           whSignal = { symbol: wh.symbol, direction: wh.direction, confidence: 100, price: 0, funding: 0, timestamp: wh.timestamp, source: "WEBHOOK" };
         }
-      }
+      } else await skipNote(address, state, env, { by: "stale_webhook", symbol: wh.symbol, direction: wh.direction });
     } catch { /* ignore malformed intent */ }
   }
 
@@ -900,6 +945,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // (after the webhook CLOSE check above so an external CLOSE can flatten.) An OPEN
   // that arrives while already in a position is dropped — we don't stack entries.
   if (state.current_position) {
+    if (whSignal) logged({ by: "busy", symbol: whSignal.symbol, direction: whSignal.direction });
     await monitorPosition(address, state, config, env, cache);
     return;
   }
@@ -907,8 +953,10 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // Flat and live: one tick at a time (2026-12-24). A slow tick can still be placing an order when the next one starts, and
   // KV can hand that one a copy from before the order. So: take this wallet's lock, read the state again under it, then
   // finish any entry an earlier tick couldn't (recoverEntry). No lock = nothing opens; recovery and adoption still run.
+  // A dry run does this once, before its first look at the market: a live order still being placed when it was switched is
+  // settled as the live order it is.
   let entriesOk = true;
-  if (config.mode !== "PAPER") {
+  if (config.mode !== "PAPER" && !started) {
     try {
       const lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS);
       if (!lease) { console.log(`[exec] ${address.slice(0, 10)} another tick is still working on this agent`); return; }
@@ -928,7 +976,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     if (!entriesOk) return;
     await switchOff({ state, io: offIo, name: "Deactivate" });
     console.log(`[exec] ${address.slice(0, 10)} DEACTIVATED`);
-    if (config.mode !== "PAPER") await notifyTelegram(address, env, "⏹ <b>The agent is off</b>\nIt holds nothing and its key is removed. Your settings are kept.");
+    if (config.mode !== "PAPER" && !dry) await notifyTelegram(address, env, "⏹ <b>The agent is off</b>\nIt holds nothing and its key is removed. Your settings are kept.");
     return;
   }
 
@@ -938,6 +986,12 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // that can't be read is not "flat": nothing opens this tick.
   if (config.mode === "AUTONOMOUS" && await adoptOrphanPosition(address, state, config, env, cache)) return;
   if (!entriesOk) return;
+  if (dry && !started) {
+    startDryRun(state, now);
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    console.log(`[exec] ${address.slice(0, 10)} dry run started`);
+    return; // sealed from the next tick on
+  }
 
   // A direct order that ended unfilled ends the agent's run with it, unless its owner asked for its strategy to carry on.
   if (ended && orderEndedBefore(ended.directive, state.activated_at)) {
@@ -960,6 +1014,10 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     const rec = holdUpdate(state.last_skip, hold, now);
     if (rec) {
       state.last_skip = rec;
+      logged({ by: hold.blockedBy, why: hold.reason, n: {
+        daily_trades: { count: Number(state.trades_today) || 0, cap: config.maxTradesPerDay }, daily_loss_usd: { pnl: state.daily_pnl, cap: config.maxDailyLossUsdc },
+        daily_loss_r: { r: state.daily_r, cap: config.maxDailyLossR }, loss_streak: { losses: state.cooldown_losses },
+      }[hold.blockedBy] });
       await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
     }
     return;
@@ -970,7 +1028,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
 
   // Your waiting direct order comes first: a webhook, a copy or the strategy opens nothing beside it.
   if (waiting && !directiveSignal) {
-    if (whSignal) await noteSkip(address, state, env, "direct_order", `your ${waiting.direction === "SHORT" ? "short" : "long"} ${coinOf(waiting.symbol)} order is still waiting, so the ${coinOf(whSignal.symbol)} webhook was skipped`);
+    if (whSignal) await noteSkip(address, state, env, "direct_order", `your ${waiting.direction === "SHORT" ? "short" : "long"} ${coinOf(waiting.symbol)} order is still waiting, so the ${coinOf(whSignal.symbol)} webhook was skipped`, { symbol: whSignal.symbol, direction: whSignal.direction, n: { order: `${waiting.direction === "SHORT" ? "short" : "long"} ${coinOf(waiting.symbol)}` } });
     return;
   }
   // The market list and the paper-only rule are asked of every agent but a house paper run, whose record is frozen.
@@ -1005,7 +1063,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     const ok = (x) => (x && marketApproved(config, x.symbol) ? x : null);
     const pick = selectCopySignal(config, leaders.map((l) => ({ ...l, position: ok(l.position), latestCall: ok(l.latestCall) })), state.last_copy_key, now);
     const outside = pick ? null : selectCopySignal(config, leaders, state.last_copy_key, now);
-    if (outside) await noteSkip(address, state, env, "market_list", marketRefusal(config, outside.symbol));
+    if (outside) await noteSkip(address, state, env, "market_list", marketRefusal(config, outside.symbol), { symbol: outside.symbol, direction: outside.direction });
     if (pick) {
       copySignal = { symbol: pick.symbol, direction: pick.direction, confidence: 100, price: 0, funding: 0, timestamp: now, source: "COPY", leader: pick.leader, key: pick.key };
       state.last_copy_key = pick.key;             // persisted by enterPosition → mirror once
@@ -1020,20 +1078,28 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     const signalRaw = await env.NEXUS_AGENT.get(`agent:signal:${address}`);
     if (!signalRaw) return;
     signal = JSON.parse(signalRaw);
-    if (now - signal.timestamp > 10 * 60 * 1000) return; // hard cap: never act on a >10min-old signal
+    const age = now - signal.timestamp;
+    if (age > 10 * 60 * 1000) return; // hard cap: never act on a >10min-old signal
+    // The trades this agent's own filters held back this time round (nexus-agent-brain logic.mjs).
+    if (Array.isArray(signal.skipped) && signal.skipped.filter((x) => logged(x)).length) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
     // Opt-in tighter freshness for FAST-reverting edges. Backtest finding (hunt6): the
     // regime-gated invert reverts within a bar, so a signal even a few minutes stale is
     // a LATE entry that loses — better to skip and wait for a fresh one. Off by default
     // (existing agents keep the 10min cap); the fast presets set ~180s. House signal only.
-    if ((config.maxSignalAgeSec ?? 0) > 0 && now - signal.timestamp > config.maxSignalAgeSec * 1000) return;
+    const passed = (by, n) => skipNote(address, state, env, { by, symbol: signal.symbol, direction: signal.direction, n });
+    const real = signal.direction !== "NONE" && !alreadyTradedSignal(state, signal);
+    if ((config.maxSignalAgeSec ?? 0) > 0 && age > config.maxSignalAgeSec * 1000) { if (real) await passed("stale_signal", { min: Math.max(1, Math.round(age / 60_000)) }); return; }
     if (signal.direction === "NONE") return;
-    if (signal.confidence < 50) return;
+    if (signal.confidence < 50) { if (real) await passed("low_confidence"); return; }
   }
 
   // Cooldown check — user-authored intents (webhook / directive / autocopy) are
   // explicit, so they bypass it; only the brain's own signals are cooldown-gated.
   const userAuthored = signal.source === "WEBHOOK" || signal.source === "DIRECTIVE" || signal.source === "COPY";
-  if (!userAuthored && state.last_trade_time && now - state.last_trade_time < COOLDOWN_MS) return;
+  if (!userAuthored && state.last_trade_time && now - state.last_trade_time < COOLDOWN_MS) {
+    if (!alreadyTradedSignal(state, signal)) await skipNote(address, state, env, { by: "cooldown", symbol: signal.symbol, direction: signal.direction });
+    return;
+  }
   // One entry per signal: the brain repeats a read until its next row lands (logic.mjs).
   if (!userAuthored && alreadyTradedSignal(state, signal)) return;
 
@@ -1041,13 +1107,15 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     // Whoever asked for it, only a market on the agent's list (agentEntryRules.mjs). lab-api refuses these first; this is the
     // check that counts (the list may have changed since).
     const off = marketRefusal(config, signal.symbol);
+    const at = { symbol: signal.symbol, direction: signal.direction };
     if (off) {
       if (directiveSignal) await endDirectOrder(address, state, env, directiveSignal.directive, off);
-      else await noteSkip(address, state, env, "market_list", off);
+      else await noteSkip(address, state, env, "market_list", off, at);
       return;
     }
-    const paperOnly = userAuthored ? null : paperOnlyRefusal(config);
-    if (paperOnly) { await noteSkip(address, state, env, "paper_only", paperOnly); return; }
+    const paperOnly = userAuthored ? null : paperOnlyRefusal(config)
+      ?? levelReclaimRefusal(config, { liveLift: liveLifted(config, address, parseLiveLift(env[LIVE_LIFT_VAR])) }); // a signal written while it ran on paper never opens anything live
+    if (paperOnly) { await noteSkip(address, state, env, "paper_only", paperOnly, at); return; }
   }
 
   // Mode check
@@ -1092,6 +1160,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // ARMED until it expires; a webhook OPEN was consumed above and is dropped. PAPER never stops.
   if (haltBlocksEntry(liveHalt, config.mode)) {
     console.log(`[exec] ${address.slice(0, 10)} live entries paused (${liveHalt.reason || "owner switch"}) · skipped ${signal.direction} ${signal.symbol}`);
+    await skipNote(address, state, env, { by: "live_paused", symbol: signal.symbol, direction: signal.direction });
     return;
   }
 
@@ -1099,21 +1168,31 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   await enterPosition(address, state, config, signal, env, cache);
 }
 
+// The skip log (app/lib/skipLog.mjs): one more line on this agent's own record, once an hour a reason. keepSkip changes the state
+// the caller is about to save; skipNote saves it itself, only when there was something new. A house paper run has no skip log:
+// its record is frozen, and this costs it no KV write.
+const keepSkip = (address, state, entry) => !isHousePaper(address) && logSkip(state, entry, Date.now());
+async function skipNote(address, state, env, entry) {
+  if (keepSkip(address, state, entry)) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+}
+
 // Why an entry was held back, kept for the Agent tab (state.last_skip). The same reason is written once an hour, not every tick.
-async function noteSkip(address, state, env, by, reason) {
+async function noteSkip(address, state, env, by, reason, entry = {}) {
   console.log(`[exec] ${address.slice(0, 10)} entry held (${by}): ${reason}`);
   const p = state.last_skip, now = Date.now();
   if (p?.by === by && p.reason === reason && now - p.at < 3600_000) return;
+  keepSkip(address, state, { by, why: reason, ...entry });
   state.last_skip = { by, reason, at: now, until: null };
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
 }
 
 // A live entry held because of the market itself, not the agent. Written once an hour a reason (the numbers in it move every
 // minute). A direct order keeps waiting until it fits or expires, so its owner is told why it hasn't gone in.
-async function holdEntry(address, state, env, symbol, { by, why }, directive = null) {
+async function holdEntry(address, state, env, symbol, { by, why, n }, directive = null, { direction = directive?.direction, add = false } = {}) {
   console.log(`[exec] ${address.slice(0, 10)} live entry held on ${symbol} (${by}): ${why}`);
   const p = state.last_skip, now = Date.now(), id = `${by}:${symbol}`;
   if (p?.by === id && now - p.at < 3600_000) return;
+  keepSkip(address, state, { by, symbol, direction, why, n: { ...n, ...(add ? { add: true } : {}) } });
   state.last_skip = { by: id, reason: why, at: now, until: null };
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   if (directive) await notifyTelegram(address, env, `⏳ <b>Your ${directive.direction === "SHORT" ? "short" : "long"} ${coinOf(symbol)} order is waiting</b>\nNot placed yet: ${why}. It is tried again every minute until it expires.`);
@@ -1121,15 +1200,15 @@ async function holdEntry(address, state, env, symbol, { by, why }, directive = n
 
 // A market with no price at entry. Delisted (both witnesses, delisted.mjs) = no live entry there, its owner and ops told once a
 // day, a direct order for it ended. Anything else = just not this minute.
-async function noPrice(address, state, env, cache, symbol, e, directive) {
-  if (refusedRead(e) || !(await marketDelisted(symbol, cache))) { await holdEntry(address, state, env, symbol, { by: "price_unread", why: `${coinOf(symbol)}’s price couldn’t be read` }, directive); return; }
+async function noPrice(address, state, env, cache, symbol, e, directive, direction) {
+  if (refusedRead(e) || !(await marketDelisted(symbol, cache))) { await holdEntry(address, state, env, symbol, { by: "price_unread", why: `${coinOf(symbol)}’s price couldn’t be read` }, directive, { direction }); return; }
   const why = `Orderly has delisted ${coinOf(symbol)}`, now = Date.now(), told = state.delisted_told || {};
   if (now - (told[symbol] || 0) >= 24 * 3600_000) {
     state.delisted_told = { ...told, [symbol]: now };
     await liveAlert(address, env, `⚠️ <b>${why}</b>\nThe agent opens nothing there. Take ${coinOf(symbol)} off its markets.`);
   }
   if (directive) await endDirectOrder(address, state, env, directive, why);
-  else await noteSkip(address, state, env, "delisted", why);
+  else await noteSkip(address, state, env, "delisted", why, { symbol, direction });
 }
 
 // A direct order is over and nothing filled. The agent stops (unless `resumeSignals`): it was switched on for that one trade.
@@ -1137,6 +1216,7 @@ async function noPrice(address, state, env, cache, symbol, e, directive) {
 async function endDirectOrder(address, state, env, directive, result) {
   const now = Date.now();
   const end = directOrderEnd(directive, result, now);
+  if (result !== "cancelled") keepSkip(address, state, { by: "order_over", symbol: directive.symbol, direction: directive.direction, why: result });
   if (!directive.resumeSignals) { state.active = false; state.direct_order = end; } // the Agent tab says why it is off
   state.last_trade_time = now; // carrying on, its strategy still waits out the usual 15 minutes
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
@@ -1287,12 +1367,16 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // TP/SL/timeout management, daily limits) runs identically so results are
   // realistic — they're just recorded to a separate paper ledger in state.
   const paper = config.mode === "PAPER";
+  // A dry run takes every live branch below that only reads the market, and none that needs the account. It stops at the first
+  // thing that would be sent.
+  const dry = isSealed(env), live = !paper && !dry;
+  const passed = (by, why, n) => skipNote(address, state, env, { by, symbol: signal.symbol, direction: signal.direction, why, n });
   // A house paper run (app/lib/housePaper.mjs) trades on paper only, whatever its config says. Refused before anything.
   if (isHousePaper(address) && !paper) { console.error(`[exec] ${address.slice(0, 10)} house paper run refused a non-PAPER entry`); return; }
   // A directive is the user's exact directional trade — it overrides sizing/levels
   // for THIS entry (the user supplies the edge). null for normal signal entries.
   const directive = signal.directive || null;
-  // The graded exit (the scoreboard's R contract) is PAPER ONLY and the WHOLE contract. Refused here,
+  // The graded exit (the scoreboard's R contract) is never live and the WHOLE contract. Refused here,
   // before any price read, key read, order or state write (app/lib/gradedExit.mjs; borst 2026-10-15:
   // the uncapped stop never reaches live money without its own review).
   // The one-wallet live lift (app/lib/liveLift.mjs, build #3 of the live plan): only a listed wallet trading the plan's
@@ -1305,23 +1389,25 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // (a directive carries its own size), whatever the config says. Refused before anything is read or placed.
   if (liveLift) {
     const why = liftedSignalRefusal(signal, config);
-    if (why) { console.error(`[exec] ${address.slice(0, 10)} live-plan entry refused: ${why}`); return; }
+    if (why) { console.error(`[exec] ${address.slice(0, 10)} live-plan entry refused: ${why}`); await passed("live_plan", why); return; }
   }
-  const gradedRefusal = gradedExitRefusal(config, paper, { liveLift });
+  const gradedRefusal = gradedExitRefusal(config, !live, { liveLift }); // a dry run is simulated too: it trades any exit Paper does
   if (gradedRefusal) {
     console.error(`[exec] ${address.slice(0, 10)} graded exit refused: ${gradedRefusal}`);
+    await passed(live ? "paper_exit" : "exit_setup");
     return;
   }
-  // A fork's own exits (app/lib/forkExit.mjs): PAPER only, read from the coin's ATR below like the graded exit.
+  // A fork's own exits (app/lib/forkExit.mjs): never live, read from the coin's ATR below like the graded exit.
   // A direct order brings its own levels and never uses them.
-  const forkRefusal = directive ? null : forkExitRefusal(config, paper);
-  if (forkRefusal) { console.error(`[exec] ${address.slice(0, 10)} fork exits refused: ${forkRefusal}`); return; }
-  // Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER only, graded exit only, never with DCA or vol-targeted
+  const forkRefusal = directive ? null : forkExitRefusal(config, !live);
+  if (forkRefusal) { console.error(`[exec] ${address.slice(0, 10)} fork exits refused: ${forkRefusal}`); await passed(live ? "paper_exit" : "exit_setup"); return; }
+  // Fixed-risk sizing (app/lib/riskSizing.mjs): never live, graded exit only, never with DCA or vol-targeted
   // capital. Refused here, before anything is read or placed. A directive keeps its own size.
   const riskSized = !directive && usesRiskSizing(config);
-  const riskRefusal = riskSized ? riskSizingRefusal(config, paper, { liveLift }) : null;
+  const riskRefusal = riskSized ? riskSizingRefusal(config, !live, { liveLift }) : null;
   if (riskRefusal) {
     console.error(`[exec] ${address.slice(0, 10)} fixed-risk sizing refused: ${riskRefusal}`);
+    await passed("size_setup");
     return;
   }
   let effLeverage = (directive && directive.leverage > 0) ? directive.leverage : config.leverage;
@@ -1333,7 +1419,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // Fetch current mark price (shared per-symbol cache) + tick size
   let markPrice;
   try { markPrice = await getMarkPrice(symbol, env, cache); }
-  catch (e) { if (paper) throw e; await noPrice(address, state, env, cache, symbol, e, directive); return; }
+  catch (e) { if (paper) { await passed("price_unread"); throw e; } await noPrice(address, state, env, cache, symbol, e, directive, signal.direction); return; }
 
   // B — volatility-targeted sizing (opt-in). Scale capital inversely to recent
   // realized vol so risk-per-trade is steady across symbols/regimes. Gated on
@@ -1367,7 +1453,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   let levLine = null;
   if (!paper) {
     const top = maxLeverage(info), open = info.status === undefined || info.status === "ACTIVE";
-    if (!top || !open) { await holdEntry(address, state, env, symbol, top ? { by: "market_closed", why: `${coinOf(symbol)} isn’t open for trading on Orderly` } : { by: "rules_unread", why: `${coinOf(symbol)}’s trading rules couldn’t be read` }, directive); return; }
+    if (!top || !open) { await holdEntry(address, state, env, symbol, top ? { by: "market_closed", why: `${coinOf(symbol)} isn’t open for trading on Orderly` } : { by: "rules_unread", why: `${coinOf(symbol)}’s trading rules couldn’t be read` }, directive, { direction: signal.direction }); return; }
     if (effLeverage > top) { levLine = `Leverage lowered from ${effLeverage}× to ${top}×, the most ${coinOf(symbol)} allows.`; effLeverage = top; }
   }
 
@@ -1396,6 +1482,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config) || forkContractOf(config));
     if (!gradedLv) {
       console.error(`[exec] ${address.slice(0, 10)} graded exit: no H4 ATR for ${symbol}, sitting out`);
+      await passed("no_range");
       return;
     }
   }
@@ -1405,7 +1492,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   let sizeMargin = baseMargin;
   if (riskSized) {
     const rs = riskSizedMargin({ riskPerTradeUsd: config.riskPerTradeUsd, slPercent: gradedLv?.slPercent, leverage: effLeverage, maxMargin: config.capitalPerTrade });
-    if (!rs) { console.error(`[exec] ${address.slice(0, 10)} fixed-risk sizing: no stop for ${symbol}, sitting out`); return; }
+    if (!rs) { console.error(`[exec] ${address.slice(0, 10)} fixed-risk sizing: no stop for ${symbol}, sitting out`); await passed("no_stop"); return; }
     sizeMargin = rs.margin;
     console.log(`[exec] ${address.slice(0, 10)} fixed-risk: $${config.riskPerTradeUsd} at sl=${gradedLv.slPercent}% → margin $${rs.margin}${rs.capped ? " (capped at capitalPerTrade)" : ""}`);
   }
@@ -1418,6 +1505,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   });
   if (!snap.ok) {
     console.error(`[exec] ${address.slice(0, 10)} ${snap.reason} for ${symbol}`);
+    await passed("size", null, minNotional ? { min: minNotional } : null);
     return;
   }
   let qty = snap.qty; // a live one may be made smaller below, to fit the day's loss limit
@@ -1426,27 +1514,29 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // Load the (decrypted) trading key up front for LIVE — needed for both the
   // portfolio delta-cap read and the order itself. PAPER never touches a key.
   let keyData = null;
-  if (!paper) {
+  if (live) {
     const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
-    if (!keyRaw) { console.error(`[exec] no key for ${address.slice(0, 10)}`); return; }
-    keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));    // Auth v2: a 30-day key must outlive the position's max hold, or the agent could be left unable
+    if (!keyRaw) { console.error(`[exec] no key for ${address.slice(0, 10)}`); await passed("no_key"); return; }
+    try { keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env)); }
+    catch (e) { await passed("no_key"); throw e; }
+    // Auth v2: a 30-day key must outlive the position's max hold, or the agent could be left unable
     // to close it (agentKey.mjs). v1 keys pass.
     const keyWhy = keyHoldRefusal({ keyData, now: Date.now(), maxHoldHours: config.maxHoldHours });
-    if (keyWhy) { console.error(`[exec] ${address.slice(0, 10)} entry skipped: ${keyWhy}`); return; }
+    if (keyWhy) { console.error(`[exec] ${address.slice(0, 10)} entry skipped: ${keyWhy}`); await passed("key_expiring"); return; }
     // A backstop left over from an earlier close must be gone before a new position on that market
     // (a positional stop would attach to it).
     const stale = await sweepBackstops(address, state, keyData, env);
-    if (stale.has(symbol)) { console.error(`[exec] ${address.slice(0, 10)} entry skipped: an old backstop on ${symbol} isn't cancelled yet`); return; }
+    if (stale.has(symbol)) { console.error(`[exec] ${address.slice(0, 10)} entry skipped: an old backstop on ${symbol} isn't cancelled yet`); await passed("old_stop"); return; }
   }
 
   // ── Portfolio delta cap (PRO) ── Reject an entry that would push the account's
   // NET directional exposure past config.maxPortfolioDeltaUsd. LIVE sums the REAL
   // account's open positions (manual / Bankr / concurrent trades included); PAPER
-  // has no exchange account, so it checks this agent's own book only. Fail-OPEN
+  // has no exchange account, so it checks this agent's own book only (a dry run too). Fail-OPEN
   // only when the live read truly fails (null) — never silently over-leverage a
   // real account on a transient read error.
   if (Number(config.maxPortfolioDeltaUsd) > 0) {
-    const positions = paper
+    const positions = !live
       ? (state.current_position
           ? [{ signedQty: (state.current_position.direction === "SHORT" ? -1 : 1) * (state.current_position.total_qty ?? state.current_position.qty ?? 0), mark: state.current_position.current_price }]
           : [])
@@ -1455,6 +1545,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
       const dc = portfolioDeltaCheck(positions, entryNotional, signal.direction, config.maxPortfolioDeltaUsd);
       if (dc.blocked) {
         console.log(`[exec] ${address.slice(0, 10)} delta cap: projected $${dc.projectedDelta.toFixed(0)} > cap $${dc.cap} (existing $${dc.existingDelta.toFixed(0)}) — ${signal.direction} ${symbol} entry blocked`);
+        await passed("exposure", null, { cap: dc.cap });
         return;
       }
     }
@@ -1499,7 +1590,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     if (!fit.ok) {
       const why = budgetRefusal({ left, config, coin: coinOf(symbol) });
       if (directive) await endDirectOrder(address, state, env, directive, why);
-      else await noteSkip(address, state, env, "daily_budget", why);
+      else await noteSkip(address, state, env, "daily_budget", why, { symbol, direction: signal.direction, n: { left: Math.max(0, left), cap: config.maxDailyLossUsdc } });
       return;
     }
     if (fit.scale < 1) {
@@ -1515,7 +1606,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
     direction: signal.direction,
     current_price: markPrice,
     pnl_percent: 0,
-    paper,
+    paper: !live, // a dry run's trade is on paper for every reader: it isn't on Orderly
+    ...(dry ? { dry: true } : {}),
     leverage: effLeverage,
     tpPercent: effTp,
     slPercent: effSl,
@@ -1572,37 +1664,49 @@ async function enterPosition(address, state, config, signal, env, cache) {
 
   // ── The live order ── never sent unless its stop can exist, Orderly says this market is empty, and this exact signal
   // hasn't been sent before (liveOrder.mjs).
-  if (!backstopWanted({ ...plan, entry_price: markPrice }) || !backstopTrigger({ direction: plan.direction, entryPrice: markPrice, slPercent: stopPctOf(plan), quoteTick })) {
+  if (!backstopWanted({ ...plan, paper: false, entry_price: markPrice }) || !backstopTrigger({ direction: plan.direction, entryPrice: markPrice, slPercent: stopPctOf(plan), quoteTick })) {
     console.error(`[exec] ${address.slice(0, 10)} entry refused: no usable stop for ${signal.direction} ${symbol}`);
+    await passed("no_stop");
     return;
   }
   const cid = await entryOrderId(address, config, signal);
-  if (!cid) { console.error(`[exec] ${address.slice(0, 10)} entry refused: the signal carries no time or id`); return; }
+  if (!cid) { console.error(`[exec] ${address.slice(0, 10)} entry refused: the signal carries no time or id`); await passed("no_id"); return; }
   const answer = async (path) => { try { return await orderlyRequest(keyData, "GET", path); } catch { return null; } };
   const at = `symbol=${encodeURIComponent(symbol)}&status=INCOMPLETE`;
-  const [positionQty, orders, algos] = [await readPositionQty(keyData, symbol), await answer(`/v1/orders?${at}`), await answer(`/v1/algo/orders?${at}`)];
-  const blocked = entryBlock({ positionQty, orders, algos });
+  let blocked = null;
+  if (live) {
+    const [positionQty, orders, algos] = [await readPositionQty(keyData, symbol), await answer(`/v1/orders?${at}`), await answer(`/v1/algo/orders?${at}`)];
+    blocked = entryBlock({ positionQty, orders, algos });
+  }
   if (blocked) {
     console.error(`[exec] ${address.slice(0, 10)} entry held on ${symbol}: ${blocked}`);
     const rec = holdUpdate(state.last_skip, { allowed: false, blockedBy: "exchange_check", reason: `${coinOf(symbol)}: ${blocked}`, until: null }, Date.now());
-    if (rec) { state.last_skip = rec; await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); }
+    if (rec) { state.last_skip = rec; keepSkip(address, state, { by: "exchange_check", symbol, direction: signal.direction, why: blocked }); await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); }
     return;
   }
 
   // Is the market itself fit for this, right now? (entryQuality.mjs: a real price, traded enough, cheap to get in and out of, and a
   // stop that comes before liquidation.) The last thing read before the order.
   const usd = qty * markPrice, whole = usd + ladderAdds(cut?.capital ?? config.capitalPerTrade, dca, effLeverage), coin = coinOf(symbol);
-  const unfit = await marketUnfit(keyData, cache, { symbol, mark: markPrice, notional: usd, dayUsd: whole }) ?? liquidationRefusal({
+  const market = await marketCheck(keyData, cache, { symbol, mark: markPrice, notional: usd, dayUsd: whole });
+  const unfit = market.unfit ?? liquidationRefusal({
     coin, direction: plan.direction, mark: markPrice,
     stop: backstopTrigger({ direction: plan.direction, entryPrice: markPrice, slPercent: stopPctOf(plan), quoteTick }),
-    liq: liquidationPrice({ direction: plan.direction, mark: markPrice, notional: whole, info, account: accountOf(await answer("/v1/positions")) }),
+    liq: liquidationPrice({ direction: plan.direction, mark: markPrice, notional: whole, info, account: live ? accountOf(await answer("/v1/positions")) : dryAccount(whole / effLeverage) }),
   });
-  if (unfit) { await holdEntry(address, state, env, symbol, unfit, directive); return; }
+  if (unfit) { await holdEntry(address, state, env, symbol, unfit, directive, { direction: signal.direction }); return; }
+
+  // A dry run ends here: everything above read the market, everything below sends Orderly something.
+  if (dry) {
+    const bps = crossCost(market.book, side === "BUY", usd);
+    await openFilled(address, state, config, env, cache, null, note, { qty, price: fillAt(markPrice, side === "BUY", bps), source: "dry", orderId: null, bps }, directive);
+    return;
+  }
 
   // Orderly has to take the leverage first: its refusal used to be ignored, and the order went out on whatever was set before.
   let lev = null;
   try { lev = await orderlyRequest(keyData, "POST", "/v1/client/leverage", { symbol, leverage: effLeverage }); } catch { /* no answer = not set */ }
-  if (lev?.success !== true) { await holdEntry(address, state, env, symbol, { by: "leverage", why: `Orderly didn’t take ${effLeverage}× leverage on ${coin}${lev?.message ? ` (${String(lev.message).slice(0, 80)})` : ""}` }, directive); return; }
+  if (lev?.success !== true) { await holdEntry(address, state, env, symbol, { by: "leverage", why: `Orderly didn’t take ${effLeverage}× leverage on ${coin}${lev?.message ? ` (${String(lev.message).slice(0, 80)})` : ""}`, n: { lev: effLeverage } }, directive, { direction: signal.direction }); return; }
   const noteKey = `agent:entry:${address}`;
   const sent = await sendOrder({
     cid,
@@ -1619,29 +1723,37 @@ async function enterPosition(address, state, config, signal, env, cache) {
     return;
   }
   console.error(`[exec] ${address.slice(0, 10)} entry ${sent.state} for ${signal.direction} ${symbol}${sent.why ? `: ${sent.why}` : ""}`);
-  if (sent.state === "refused") await env.NEXUS_AGENT.delete(noteKey); // nothing was placed: the next tick may try again
+  if (sent.state === "refused") { // nothing was placed: the next tick may try again
+    await env.NEXUS_AGENT.delete(noteKey);
+    await passed("order_refused", sent.why);
+  }
   if (sent.state === "none") { // finished with nothing executed: this signal has had its one order
     if (note.signalKey) state.last_signal_key = note.signalKey;
     state.last_trade_time = Date.now();
     if (directive) await endDirectOrder(address, state, env, directive, "not filled");
-    else await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); // also keeps last_copy_key
+    else {
+      keepSkip(address, state, { by: "not_filled", symbol, direction: signal.direction });
+      await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state)); // also keeps last_copy_key
+    }
     await env.NEXUS_AGENT.delete(noteKey);
   }
   // "unknown" keeps the note: the next tick looks the order up before anything else.
 }
 
-// The market checks of entryQuality.mjs on live reads: the order book through the agent's own key, the public row this tick already has.
-async function marketUnfit(keyData, cache, { symbol, mark, notional, dayUsd }) {
+// The market checks of entryQuality.mjs on live reads: the public row this tick already has, and the order book through the agent's
+// own key. No key = a dry run: the same book from Orderly's public socket (dryRun.mjs). → { unfit: refusal|null, book }
+async function marketCheck(keyData, cache, { symbol, mark, notional, dayUsd }) {
   let row = null, book = null;
   try { row = await getMarketRow(symbol, cache); } catch { /* unread = refused */ }
-  try { book = bookOf(await orderlyRequest(keyData, "GET", `/v1/orderbook/${symbol}?max_level=100`), notional); } catch { /* unread = refused */ }
-  return unfitMarket({ coin: coinOf(symbol), mark, notional, dayUsd, row, book });
+  if (!keyData) book = await publicBook(symbol, cache, notional);
+  else try { book = bookOf(await orderlyRequest(keyData, "GET", `/v1/orderbook/${symbol}?max_level=100`), notional); } catch { /* unread = refused */ }
+  return { unfit: unfitMarket({ coin: coinOf(symbol), mark, notional, dayUsd, row, book }), book };
 }
 
 // An entry that filled (or a paper one): protect it first, then save and tell. Also the end of a recovered entry.
 async function openFilled(address, state, config, env, cache, keyData, note, fill, directive = null) {
-  const paper = !!note.plan.paper;
-  const entryFill = paper ? { price: fill.price, source: "paper" } : fillOf(fill, note.mark);
+  const paper = !!note.plan.paper, dry = !!note.plan.dry;
+  const entryFill = paper ? { price: fill.price, source: fill.source } : fillOf(fill, note.mark);
   const { qty } = fill;
   state.current_position = filledPosition(note.plan, { qty, ...entryFill, orderId: fill.orderId ?? null, at: note.at });
   const pos = state.current_position;
@@ -1686,14 +1798,20 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
     }
   }
 
+  if (dry) {
+    const usd = qty * markPrice;
+    logDryRun(state, { kind: "open", symbol, direction, n: {
+      usd: Math.round(usd * 100) / 100, lev: effLeverage, entry: pos.entry_price, ...levelsAt(pos), ...costOf(fill.bps, usd), ...(pos.cut ? { cut: true } : {}),
+    } });
+  }
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   if (!paper) await env.NEXUS_AGENT.delete(`agent:entry:${address}`);
 
-  console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}ENTER ${signal.direction} ${symbol} @ ${markPrice} qty=${qty}`);
+  console.log(`[exec] ${address.slice(0, 10)} ${dry ? "DRY RUN " : paper ? "PAPER " : ""}ENTER ${signal.direction} ${symbol} @ ${markPrice} qty=${qty}`);
 
   const tkEnter = symbol.replace("PERP_", "").replace("_USDC", "");
   await notifyTelegram(address, env,
-    `${paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
+    `${dry ? "Would open: " : paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
     `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}${pos.lev_line ? `\n${pos.lev_line}` : ""}`);
 
   await fireCallback(address, config, env, "ENTRY", {
@@ -2001,7 +2119,7 @@ async function monitorPosition(address, state, config, env, cache) {
   let currentPrice;
   if (!pos.paper) currentPrice = await livePrice(address, state, env, cache, keyData, ownMark);
   else try {
-    currentPrice = await getMarkPrice(pos.symbol, env, cache);
+    currentPrice = pos.dry ? await dryPrice(address, state, cache) : await getMarkPrice(pos.symbol, env, cache);
     delete pos.delist; // Orderly still answers for this market
   } catch (e) {
     currentPrice = pos.current_price;
@@ -2235,7 +2353,7 @@ async function orderNotFilled(address, state, env, r, what) {
 async function addSafetyOrder(address, state, config, env, so, price, cache) {
   const pos = state.current_position;
   if (!pos) return;
-  const paper = !!pos.paper;
+  const paper = !!pos.paper && !pos.dry; // a dry run sizes and checks an add as a live agent does
   const tick = pos.base_tick || 0.001;
   const snap = snapQty({
     // Live: the leverage the position was opened on (this market may allow less than the settings ask for).
@@ -2253,20 +2371,27 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
   let addQty = snap.qty;
   let addPrice = price; // live: the safety order's own fill
   const side = pos.direction === "LONG" ? "BUY" : "SELL";
-  if (!paper) {
+  // Adding to a position asks the same of the market as opening one. Not fit = not this minute, and every exit above ran
+  // first. The final stop only runs once the ladder is spent, so a refused order must not hold it up: past it = closed.
+  const asked = { symbol: pos.symbol, mark: price, notional: addQty * price, dayUsd: (pos.total_qty + addQty) * price };
+  const notNow = async (unfit) => {
+    if (Math.abs(price / stopEntryOf(pos) - 1) * 100 >= (stopPctOf(pos) ?? Infinity)) { await closePosition(address, state, config, env, "SL", cache, price); return; }
+    await holdEntry(address, state, env, pos.symbol, unfit, null, { direction: pos.direction, add: true });
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  };
+  let bps = null; // dry run: what crossing the book would have cost
+  if (pos.dry) {
+    const { unfit, book } = await marketCheck(null, cache, asked);
+    if (unfit) { await notNow(unfit); return; }
+    bps = crossCost(book, side === "BUY", asked.notional);
+    addPrice = fillAt(price, side === "BUY", bps);
+  } else if (!paper) {
     const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
     if (keyRaw) {
       try {
         const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
-        // Adding to a position asks the same of the market as opening one. Not fit = not this minute, and every exit above ran
-        // first. The final stop only runs once the ladder is spent, so a refused order must not hold it up: past it = closed.
-        const unfit = await marketUnfit(keyData, cache, { symbol: pos.symbol, mark: price, notional: addQty * price, dayUsd: (pos.total_qty + addQty) * price });
-        if (unfit) {
-          if (Math.abs(price / stopEntryOf(pos) - 1) * 100 >= (stopPctOf(pos) ?? Infinity)) { await closePosition(address, state, config, env, "SL", cache, price); return; }
-          await holdEntry(address, state, env, pos.symbol, unfit);
-          await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
-          return;
-        }
+        const { unfit } = await marketCheck(keyData, cache, asked);
+        if (unfit) { await notNow(unfit); return; }
         const cid = await clientOrderId("add", address, pos.symbol, pos.opened_at, so.level, pos.order_try || 0);
         const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side, order_quantity: addQty, slippage: ENTRY_SLIPPAGE, broker_id: "nexus_trading" },
           io: orderIo(keyData, pos.symbol, { claim: claimOrder(env, cid) }) });
@@ -2288,8 +2413,9 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
   pos.remaining_qty = blended.newQty;
   pos.qty = blended.newQty; // keep qty in sync (used by the reduce-only close)
   pos.filled_safety_orders = (pos.filled_safety_orders || 0) + 1;
+  if (pos.dry) logDryRun(state, { kind: "add", symbol: pos.symbol, direction: pos.direction, n: { usd: Math.round(asked.notional * 100) / 100, entry: pos.avg_entry, ...costOf(bps, asked.notional) } });
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
-  console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}DCA SO${so.level} +${addQty} @ ${price} → avg ${pos.avg_entry.toFixed(4)} qty ${pos.total_qty}`);
+  console.log(`[exec] ${address.slice(0, 10)} ${pos.dry ? "DRY RUN " : paper ? "PAPER " : ""}DCA SO${so.level} +${addQty} @ ${price} → avg ${pos.avg_entry.toFixed(4)} qty ${pos.total_qty}`);
   await fireCallback(address, config, env, "DCA_ADD", {
     symbol: pos.symbol, direction: pos.direction, qty: addQty, price, leverage: paper ? config.leverage : pos.leverage ?? config.leverage, paper,
   });
@@ -2328,6 +2454,11 @@ async function partialClose(address, state, config, env, action, cache) {
     return;
   }
 
+  let bps = null; // dry run: what crossing the book would have cost
+  if (pos.dry) {
+    bps = crossCost(await publicBook(pos.symbol, cache, slice * price), pos.direction !== "LONG", slice * price);
+    slicePrice = fillAt(price, pos.direction !== "LONG", bps);
+  }
   // Place the reduce-only slice (real positions only).
   let sliceOrderId = null;
   if (!paper) {
@@ -2374,7 +2505,9 @@ async function partialClose(address, state, config, env, action, cache) {
     reason,
     opened_at: new Date(pos.opened_at).toISOString(), closed_at: new Date().toISOString(),
   };
-  if (paper) {
+  if (pos.dry) { // never on a record: not the paper one, not the live one
+    logDryRun(state, { kind: "trim", by: reason, symbol: pos.symbol, direction: pos.direction, n: { pnl: pnlUsdc, exit: slicePrice, ...costOf(bps, slice * price) } });
+  } else if (paper) {
     // tp_level is added on the PAPER row only — the live insert keeps its exact
     // existing column set (an unmigrated column would drop the row to the fallback).
     const paperSlice = { id: `paper_${Date.now()}`, ...(half ? {} : { tp_level: action.level }), ...sliceTrade };
@@ -2487,9 +2620,30 @@ async function tradingKeyOf(address, env) {
   catch (e) { console.error(`[exec] ${address.slice(0, 10)} trading key unusable:`, e.message); return null; }
 }
 
+// A dry run's close: what a live one would have got, at the price it was decided on less what crossing the book would cost. It
+// moves the dry run's own day (its limits and pauses work as they would live) and goes in the skip log. It is on no record: not
+// the paper one, not the live one, not the public feed.
+async function closeDry(address, state, config, realEnv, reason, cache, decisionPrice) {
+  const env = sealed(realEnv), pos = state.current_position, buy = pos.direction !== "LONG";
+  const qty = pos.remaining_qty ?? pos.qty, mark = decisionPrice > 0 ? decisionPrice : pos.current_price, usd = qty * mark;
+  const bps = crossCost(await publicBook(pos.symbol, cache, usd), buy, usd), exit = fillAt(mark, buy, bps);
+  const { pnlUsdc, pnlPct } = computePnl(pos.direction, pos.avg_entry ?? pos.entry_price, exit, qty), whole = pnlUsdc + (Number(pos.partial_pnl) || 0);
+  state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
+  Object.assign(state, guardAfterClose(state, config, { pnl: whole, riskUsd: pos.risk_usd, at: Date.now() }));
+  state.current_position = null;
+  state.last_trade_time = Date.now();
+  logDryRun(state, { kind: "close", by: reason, symbol: pos.symbol, direction: pos.direction, n: { pnl: pnlUsdc, exit, ...costOf(bps, usd) } });
+  await retireFilledOrder(address, state, env, pos.directive_id, reason);
+  await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  console.log(`[exec] ${address.slice(0, 10)} DRY RUN CLOSE ${pos.direction} ${pos.symbol} reason=${reason} pnl=$${pnlUsdc.toFixed(4)}`);
+  const sign = pnlUsdc >= 0 ? "+" : "";
+  await notifyTelegram(address, env, `Would close: <b>${pos.direction} ${coinOf(pos.symbol)}</b> at ${EXIT_WORDS[reason] ?? "its exit"}\nP&L ${sign}$${pnlUsdc.toFixed(2)} (${sign}${pnlPct.toFixed(2)}%), before fees and funding`);
+}
+
 async function closePosition(address, state, config, env, reason, cache, decisionPrice = null) {
   const pos = state.current_position;
   if (!pos) return;
+  if (pos.dry) { await closeDry(address, state, config, env, reason, cache, decisionPrice); return; }
   const paper = !!pos.paper;
   let closeOrderId = null;
   let closeFill = null; // live: { price, source } of the reduce-only close (averaged over its orders)

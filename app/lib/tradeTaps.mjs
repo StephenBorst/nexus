@@ -127,5 +127,5 @@ export function tapResults(pos) {
 
 /** An ask that couldn't be done, for the owner's Telegram: they may have put the phone away. */
 export function tapFailedText(pos, kind, why) {
-  return `ℹ️ <b>${kind === "breakeven" ? "Stop not moved to break-even" : "Half not taken off"}: ${pos.paper ? "paper " : ""}${what(pos)}</b>\n${FAIL[why] ?? ""}${why === "better" ? "" : " The trade carries on as it was."}`;
+  return `ℹ️ <b>${kind === "breakeven" ? "Stop not moved to break-even" : "Half not taken off"}: ${pos.dry ? "dry run " : pos.paper ? "paper " : ""}${what(pos)}</b>\n${FAIL[why] ?? ""}${why === "better" ? "" : " The trade carries on as it was."}`;
 }

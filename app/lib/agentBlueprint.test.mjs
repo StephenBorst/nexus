@@ -145,6 +145,13 @@ test("preset values sit inside the form's own bounds (NumberField min / max)", (
   }
 });
 
+test("a dry run keeps its mode under every preset: it may trade the house exits too", () => {
+  for (const key of Object.keys(AGENT_PRESETS)) {
+    assert.equal(applyAgentPreset({ mode: "dry_run" }, key).mode, "dry_run", key); assert.equal(presetModeNote(key, "dry_run"), null, key);
+    if (AGENT_PRESETS[key].paperOnly) assert.equal(applyAgentPreset({ mode: "AUTONOMOUS" }, key).mode, "PAPER", key);
+  }
+});
+
 test("mode note: only when a paper-only preset changed the mode", () => {
   assert.equal(presetModeNote("house-tight", "AUTONOMOUS"), "Mode set to Paper: the House Tight exit is paper-only.");
   assert.equal(presetModeNote("house-tight", "PAPER"), null);

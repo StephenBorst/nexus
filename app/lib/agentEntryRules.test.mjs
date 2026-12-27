@@ -47,12 +47,14 @@ test("the live ranges are the ones the Agent tab offers", () => {
   assert.equal(capsRefusal({ ...cfg, slPercent: undefined, exitContract: "R_CONTRACT", maxHoldHours: 168 }), null, "the house exit sets its own stop");
 });
 
-test("Basis fade: refused on every live path, free on paper; a live agent may always step down to Assisted", () => {
+test("Basis fade: refused on every live path, free on Paper and in Dry run; a live agent may always step down to Assisted", () => {
   const live = { ...cfg, signalMode: "BASIS_FADE" };
-  assert.match(paperOnlyRefusal(live), /^Basis fade runs on paper only/); assert.equal(paperOnlyRefusal({ ...live, mode: "PAPER" }), null); assert.equal(paperOnlyRefusal(cfg), null);
+  assert.match(paperOnlyRefusal(live), /^Basis fade runs on Paper and Dry run only\. Live isn’t enabled/); for (const mode of ["PAPER", "dry_run"]) assert.equal(paperOnlyRefusal({ ...live, mode }), null, mode); assert.equal(paperOnlyRefusal(cfg), null);
   assert.equal(liveArmingRefusal(live, OPEN).code, "paper_only_strategy"); assert.equal(liveConfirmRefusal(null, live, {}, OPEN).error, "paper_only_strategy");
   assert.ok(paperOnlyStoreRefusal(null, { ...live, mode: "ASSISTED" })); assert.ok(paperOnlyStoreRefusal({ ...live, mode: "PAPER" }, { ...live, mode: "ASSISTED" }));
   assert.equal(paperOnlyStoreRefusal(live, { ...live, mode: "ASSISTED" }), null);
+  // Stepping down is a LIVE agent's way out: from a dry run, Assisted would be a step up to a mode that holds a key.
+  assert.ok(paperOnlyStoreRefusal({ ...live, mode: "dry_run" }, { ...live, mode: "ASSISTED" }));
 });
 
 // lab-api's index.js can't be imported without the worker runtime: its order of checks is read from the source.

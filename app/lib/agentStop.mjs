@@ -27,7 +27,7 @@ export function stopAsked(raw, state = null) {
 }
 
 const coin = (symbol) => String(symbol || "").replace(/^PERP_/, "").replace(/_USDC$/, "");
-const what = (p) => `${p.paper ? "paper " : ""}${coin(p.symbol)} ${p.direction === "SHORT" ? "SHORT" : "LONG"}`;
+const what = (p) => `${p.dry ? "dry run " : p.paper ? "paper " : ""}${coin(p.symbol)} ${p.direction === "SHORT" ? "SHORT" : "LONG"}`;
 
 /** The confirm() prompt before DEACTIVATE; null when no live trade is open. */
 export function deactivateWarning(position) {

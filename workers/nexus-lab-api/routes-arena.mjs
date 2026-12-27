@@ -10,6 +10,7 @@
 // ownership, so nobody can squat a roster slot for someone else's address.
 // Arena-minted webhook tokens are FREE but scoped to signalMode EXTERNAL (the
 // hook route enforces it) so they can't become a ride around the PRO webhook gate.
+import { isDryRun } from "../../app/lib/dryRun.mjs";
 import { switchOn } from "./agentSwitch.mjs";
 import { restoreReason } from "../../app/lib/tradeReason.mjs";
 import { walletLegs, tapeSummary, addSummaries } from "../../app/lib/paperTape.mjs";
@@ -425,7 +426,7 @@ export async function handleArena(parts, request, env) {
       try { profile = JSON.parse(profileRaw); } catch { return null; }
       try { config = configRaw ? JSON.parse(configRaw) : null; } catch { /* ignore */ }
       try { state = stateRaw ? JSON.parse(stateRaw) : null; } catch { /* ignore */ }
-      const pos = state?.current_position || null;
+      const pos = state?.current_position?.dry ? null : state?.current_position || null; // a dry run holds nothing
       const liveRows = liveByWallet.get(w) || [];
       // Paper fills checked against Orderly's public 1-minute tape (paperTape.mjs). No paper fills = no block.
       let tapeChecks = {};
@@ -442,7 +443,7 @@ export async function handleArena(parts, request, env) {
           builder: profile.builder || "",
           createdAt: profile.createdAt || 0,
           active: !!state?.active,
-          mode: config?.mode || "PAPER",
+          mode: isDryRun(config) ? "DRY RUN" : config?.mode || "PAPER",
           currentPosition: pos ? { symbol: pos.symbol, direction: pos.direction, paper: !!pos.paper } : null,
           paper: arenaPaperBlock(state),
           tape,
@@ -493,7 +494,7 @@ export async function handleArena(parts, request, env) {
       symbol: t.symbol, direction: t.direction, pnl: Number(t.pnl) || 0,
       reason: t.reason || null, opened_at: t.opened_at || null, closed_at: t.closed_at || null,
     });
-    const pos = state?.current_position || null;
+    const pos = state?.current_position?.dry ? null : state?.current_position || null; // a dry run holds nothing
     const lastCloseMs = (rows) => rows.length ? (new Date(rows[0].closed_at).getTime() || 0) : 0;
     const lastActivity = Math.max(
       lastCloseMs(paperRows), lastCloseMs(liveRows),
@@ -511,7 +512,7 @@ export async function handleArena(parts, request, env) {
       builder: profile.builder || "",
       createdAt: profile.createdAt || 0,
       active: !!state?.active,
-      mode: config?.mode || "PAPER",
+      mode: isDryRun(config) ? "DRY RUN" : config?.mode || "PAPER",
       signalMode: config?.signalMode || null,
       // This wallet's own record below; the board slot is the operator's (every wallet summed).
       operator: op ? { operator: op, wallets: groupWallets(groups, op) } : null,
