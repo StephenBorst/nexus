@@ -66,7 +66,7 @@ try {
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
-  barResults.push(...await Promise.all([[1024, 768], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
+  barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
   for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/perp pro", "/proof"].map((route) => checkSwitch(w, route))));
 } finally {
@@ -337,11 +337,12 @@ async function checkSimplePhone(route) {
     const first = await page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver").boundingBox(), dock = await page.locator(".nx-bottom-nav").boundingBox();
     if (first.y + first.height > dock.y) problems.push(`the order button ends ${Math.round(first.y + first.height - dock.y)}px under the bottom bar at 360x800`);
     // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
-    if (await page.locator(".nx-ticket-facts").count()) problems.push("the ticket prints margin and fee before there is a size or an account");
+    if (await page.locator(".nx-ticket-facts").isVisible()) problems.push("the ticket prints margin and fee before there is a size or an account");
     const size = page.locator(".nx-ticket").getByLabel("Size (USD)", { exact: true }), button = page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
     await size.fill("1000");
     await size.blur();
     await page.waitForTimeout(700);
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, "simple_phone_360x800.png") }); }
     if (!(await page.locator(".nx-ticket-facts").count())) problems.push("a typed size shows no margin, liquidation or fee");
     const sized = await button.boundingBox();
     if (sized.y + sized.height > dock.y) problems.push(`with a size typed the order button ends ${Math.round(sized.y + sized.height - dock.y)}px under the bottom bar at 360x800`);
@@ -432,6 +433,11 @@ async function checkSimpleDesktop(route, width, height) {
     if (chart.width < width * 0.55) problems.push(`the chart is only ${chart.width}px wide`);
     if (book.y < chart.y + chart.height || book.x + book.width > ticket.x) problems.push("positions are not under the chart");
     if (cta.y + cta.height > height) problems.push("the ticket's button is below the first screen");
+    const fold = await box(".nx-ticket-fold"), preview = await box(".nx-ticket-preview");
+    if (!preview) problems.push("no order preview before a size");
+    else if (preview.y - (fold.y + fold.height) > 12 || cta.y - (preview.y + preview.height) > 24) problems.push("there is an empty gap between Add TP / SL and the button");
+    if (height >= 800 && Math.abs(ticket.y + ticket.height - (chart.y + chart.height)) > 2) problems.push(`collapsed, the ticket ends ${Math.round(ticket.y + ticket.height - chart.y - chart.height)}px off the chart's bottom`);
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `simple_desktop_${width}_collapsed.png`) }); }
     await page.locator(".nx-ticket").getByRole("button", { name: "Limit" }).click();
     await page.locator(".nx-ticket").getByRole("button", { name: "Add TP / SL" }).click();
     await page.waitForTimeout(300);

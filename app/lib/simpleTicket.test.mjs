@@ -17,8 +17,9 @@ const base = {
   mark: 3000, infos, accountInfo, collateral: 500, positions: [], slippage: 1, waiting: null,
 };
 const tk = (o = {}) => T.simpleTicket({ ...base, ...o });
-/** The ticket's facts on one line: "Avail … · Margin … · Est. liq … · Fee …". */
-const say = (t) => t.facts.map((f) => `${f.label} ${f.value}`).join(" · ");
+/** The sized rows of the order preview on one line: "Margin … · Est. liq … · Fee …". */
+const SHORT = { "Margin required": "Margin", "Est. liq. price": "Est. liq", "Est. fee": "Fee" };
+const say = (t) => t.facts.slice(1, 4).map((f) => `${SHORT[f.label] ?? f.label} ${f.value}`).join(" · ");
 const held = (qty, o = {}) => ({ symbol: ETH, position_qty: qty, mark_price: 3000, average_open_price: 3000, mmr: 0.006, leverage: 5, margin_mode: "CROSS", pending_long_qty: 0, pending_short_qty: 0, ...o });
 
 test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", () => {
@@ -28,7 +29,7 @@ test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", (
   assert.equal(T.confirmLabel(t.plan), "Confirm Long ETH · $250");
   assert.equal(t.plan.qty, 0.0833, "snapped DOWN to the market's step, never over what was typed");
   assert.equal(t.qtyText, "0.0833 ETH");
-  assert.match(say(t), /^Avail — · Margin \$49\.98 · Est\. liq (none|\$[\d,.]+) · Fee \$0\.12$/);
+  assert.match(say(t), /^Margin \$49\.98 · Est\. liq (none|\$[\d,.]+) · Fee \$0\.12$/);
   assert.equal(t.how, "Fills now at the market price, up to 1% slippage.");
   assert.deepEqual([t.plan.setLeverage, t.plan.slippagePct], [false, 1]);
   assert.equal(T.confirmLabel(tk({ side: "SHORT", sizeText: "42.5" }).plan), "Confirm Short ETH · $42.30", "cents under $100, and always what will really be sent");
@@ -54,7 +55,7 @@ test("nothing to trade with: a deposit is the button; on a linked phone, or with
 
 test("a size too big to open has no liquidation price, and its margin is what it would need", () => {
   const t = tk({ sizeText: "99999" });
-  assert.match(say(t), / · Needs \$[\d,.]+ · Est\. liq — · Fee \$/);
+  assert.match(say(t), /^Needs \$[\d,.]+ · Est\. liq — · Fee \$/);
 });
 
 test("waitingFor: a stopped price, an unread account and a dead account socket are three different waits", () => {
@@ -252,18 +253,25 @@ test("Mid: halfway between the live bid and ask, never rounded across the spread
   assert.doesNotMatch(hook, /useOrderbookStream|useOrderEntry/, "either would write into the page's own order form");
 });
 
-test("Avail: what the account has open, only once it is read; a preview has none", () => {
-  const avail = (o) => tk(o).facts.find((f) => f.label === "Avail")?.value;
-  assert.deepEqual([1234.56, 42.5, 0, null].map((free) => avail({ free })), ["$1,235", "$42.50", "$0.00", "—"]);
-  assert.equal(say(tk({ sizeText: "", free: 500 })), "Avail $500 · Margin — · Est. liq — · Fee —", "the same four rows before a size, so the button under them stays put");
-  assert.equal(avail({ free: 500, preview: true }), undefined);
+test("the account rows: what is free, used and levered, only once read; a preview shows the contract", () => {
+  const rows = (o) => tk(o).summary.map((f) => f.value);
+  assert.deepEqual([1234.56, 42.5, 0, null].map((free) => rows({ free })[0]), ["$1,235", "$42.50", "$0.00", "—"]);
+  assert.deepEqual(rows({ free: 400, positions: [held(0.1)] }), ["$400", "$100", "0.60×"]);
+  assert.deepEqual(rows({ free: null }), ["—", "—", "—"]);
+  assert.deepEqual(rows({ preview: true }), ["USDC", "100×", "about 0.03% / 0.03%"]);
+});
+
+test("the order preview is there before a size, and its funding row carries the countdown", () => {
+  const t = tk({ sizeText: "", clock: { rate: "+0.0100%", periodH: 8, left: "3h 5m" } });
+  assert.deepEqual(t.facts.map((f) => [f.label, f.value]), [["Est. entry", "3,000.00"], ["Margin required", "$0.00"], ["Est. liq. price", "—"], ["Est. fee", "0.05%"], ["8h funding", "+0.0100% · 3h 5m"]].map(([l, v]) => [l, l === "Est. entry" ? t.facts[0].value : v]));
+  assert.equal(tk({ sizeText: "" }).facts[4].value, "—", "unread funding is a dash");
 });
 
 test("before a wallet connects: 2× and a typed size give real numbers, and there is never an order behind them", () => {
   const none = { preview: true, currentLeverage: null, collateral: null, positions: null, accountInfo: null, funding: { rate: 0.0001, periodH: 8 } };
   const pv = (o = {}) => tk({ ...none, ...o });
   const t = pv({ sizeText: "1000" });
-  assert.deepEqual([t.leverage, t.leverageBox.shown, t.facts[0]], [2, "2", { label: "Margin", value: "$499.95" }]);
+  assert.deepEqual([t.leverage, t.leverageBox.shown, t.facts[1]], [2, "2", { label: "Margin required", value: "$499.95" }]);
   const liq = (x) => Number(say(x).match(/liq \$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.ok(liq(t) > 1500 && liq(t) < 1520, "a 2× long goes about halfway down");
   assert.ok(liq(pv({ sizeText: "1000", side: "SHORT" })) > 4460);
@@ -272,12 +280,12 @@ test("before a wallet connects: 2× and a typed size give real numbers, and ther
   assert.equal(t.note, "Funding: you pay about $0.30 a day");
   assert.equal(t.how, "Preview: 0.03% fee, only this margin in the account.");
   const blank = pv({ sizeText: "" });
-  assert.deepEqual([blank.facts, blank.note], [[], null], "no size: nothing to say yet, the market's rate is under the chart");
+  assert.deepEqual([blank.idle, blank.facts[1].value, blank.facts[2].value, blank.note], [true, "$0.00", "—", null], "no size: nothing priced yet");
   assert.equal(pv({ sizeText: "5" }).how, "Minimum is $10.00");
   const ex = pv({ sizeText: "1000", tpPct: 5, slPct: 2 });
   assert.deepEqual([ex.tp.tone, ex.sl.tone, ex.slShown], ["up", "down", "2940.00"]);
   for (const x of [t, blank, ex, pv({ type: "LIMIT", priceText: "2900" }), pv({ pct: 50 })]) assert.deepEqual([x.plan, x.ready, x.deposit, x.pro, x.maxText], [null, false, false, false, null]);
-  assert.deepEqual([pv({ infos: {}, sizeText: "1000" }).facts, pv({ infos: {}, sizeText: "1000" }).how], [[], "Reading ETH’s order rules…"], "unread: no number, and why");
+  assert.deepEqual([pv({ infos: {}, sizeText: "1000" }).facts.slice(1, 3).map((x) => x.value), pv({ infos: {}, sizeText: "1000" }).how], [["—", "—"], "Reading ETH’s order rules…"], "unread: no number, and why");
   assert.equal(pv({ funding: null }).note, "Funding —");
 });
 
