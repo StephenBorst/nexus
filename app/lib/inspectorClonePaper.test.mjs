@@ -49,13 +49,13 @@ test("no live path, no start / signing / position logic, no inversion, no new st
   assert.doesNotMatch(pinned, /AUTONOMOUS|ASSISTED|mode:|invertSignal|deployToAgent|runReadOnPaper|startPaper|activateAgent|localStorage|fetch\(/);
 });
 
-test("the link it opens is the paper link, and AgentView's start path is still paper-only and never over an open position", () => {
+test("the link it opens is the paper link, and AgentView's start path still sends no order (paper or a dry run) and never over an open position", () => {
   const prefill = src("app/utils/agentPrefill.ts");
   assert.match(prefill, /export function openPaperLink\(axis: string, navigate: \(to: string\) => void\): boolean/);
   assert.match(prefill, /canRunOnPaper\(axis\) \? paperHref\(axis\) : null/);
   const link = src("app/lib/callLink.mjs");
   assert.match(link, /tab: "agent", paper: axis/);
   const agent = src("app/pages/lab/AgentView.tsx");
-  assert.match(agent, /if \(cfg\.mode !== "PAPER" \|\| cfg\.invertSignal\) return;/);
+  assert.match(agent, /if \(!placesNoOrders\(cfg\.mode\) \|\| cfg\.invertSignal\) return;/);
   assert.match(agent, /if \(openPosition\) \{/);
 });

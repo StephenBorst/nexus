@@ -8,7 +8,7 @@ const LAB = {
   intel: ["What moved after the last macro print?", "Explain the current regime", "What changed today?", "Where is funding most stretched?"],
   smart: ["Where do sharp wallets disagree with funding?", "Which coins have a 2× smart-money consensus?", "What did tracked wallets just open?"],
   thesis: ["What are my open calls doing?", "Which of my closed calls lost, and how?", "Explain the current regime"],
-  agent: ["What's my agent doing right now?", "How close is my agent to its daily caps?", "Which paper run is furthest along?"],
+  agent: ["Run Quiet reclaim on ETH, half off at 1.5R, trail the rest, dry run", "What's my agent doing right now?", "How close is my agent to its daily caps?", "Which paper run is furthest along?"],
 };
 
 /**
@@ -29,3 +29,8 @@ export function startersFor(pathname = "/", search = "") {
   if (p.startsWith("/intel")) return LAB.intel;
   return ["What changed today?", "Explain the current regime", "Why is BTC moving right now?"];
 }
+
+/** Three agents to describe, for someone with no key: code reads these itself (agentSentence.mjs), so each one works. The page's own
+ *  agent starter leads when it has one. */
+const AGENTS = ["Run Quiet reclaim on ETH, half off at 1.5R, trail the rest, dry run", "Run Range fade on SOL and AVAX with $100 at 3x", "Make me a careful BTC agent"];
+export const agentStarters = (page = []) => [...new Set([...page.filter((s) => AGENTS.includes(s)), ...AGENTS])];

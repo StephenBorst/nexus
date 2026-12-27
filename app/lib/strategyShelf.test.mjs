@@ -33,7 +33,7 @@ test("the shelf copy: Clone to Paper, on paper, stage beside it, no old gate wor
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(agent, /<StrategyShelf/, "the Shelf block left the Agent tab; Proof's Paper → is the one-tap start (#660)");
   // One tap (2026-12-04): Clone loads AND starts on paper, one signature; never over an open position, never live/inverted.
-  assert.match(agent, /if \(cfg\.mode !== "PAPER" \|\| cfg\.invertSignal\) return;/, "startPaper starts paper only, never inverted");
+  assert.match(agent, /if \(!placesNoOrders\(cfg\.mode\) \|\| cfg\.invertSignal\) return;/, "startPaper starts paper or a dry run only, never inverted");
   assert.match(agent, /if \(openPosition\) \{[^]*?wasn’t switched/, "an open trade is never switched under");
   assert.match(agent, /onClick=\{\(\) => activateAgent\(\)\}/, "the Activate button never passes its click event as a config");
 });

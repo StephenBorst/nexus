@@ -8,7 +8,7 @@
  * inference (pay in $NEXUS / USDC) is a later iteration.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { assistantLive } from "@/lib/deferredMount.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAccount, usePrivateQuery, usePositionStream } from "@orderly.network/hooks";
@@ -36,8 +36,12 @@ import { pressKey } from "@/utils/a11y";
 import { teaserAllowed, TEASER_KEY, TEASER_MS } from "@/lib/teaser.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { regimeContextLine } from "@/lib/copilotLive.mjs";
-import { startersFor } from "@/lib/copilotStarters.mjs";
+import { agentStarters, startersFor } from "@/lib/copilotStarters.mjs";
+import { asksForAgent, draftAgent, draftLine, isDraft } from "@/lib/agentDraft.mjs";
+import { AgentDraftCard, type AgentDraft } from "./AgentDraftCard";
 import { Settings as LxSettings, X as LxX } from "lucide-react";
+
+const ForkSheet = lazy(() => import("./ForkSheet")); // the same sheet as /proof, opened on the draft
 
 function pickDefaultModel(provider: ProviderId, ids: string[]): string {
   if (provider === "anthropic") return ids.find((i) => /sonnet/.test(i)) || ids.find((i) => /opus/.test(i)) || ids[0];
@@ -51,7 +55,7 @@ const GREEN = "#ededf0";
 const LAUNCHER_W = 76;
 const LAUNCHER_H = 36;
 
-type DisplayMsg = ChatMsg & { tools?: string[]; usage?: string | null };
+type DisplayMsg = ChatMsg & { tools?: string[]; usage?: string | null; draft?: AgentDraft };
 
 // Load the stored model for a provider. Reject dead "-latest" aliases (404) and
 // cross-provider ids (e.g. a Claude model stored under OpenAI) → default.
@@ -201,6 +205,9 @@ export default function NexusAssistant() {
   const bannerReach = useBannerReach();
 
   const [open, setOpen] = useState(false);
+  // A drafted agent under review: the fork sheet takes over from the panel, which stays one tap away with the chat kept.
+  const [review, setReview] = useState<{ read: string; picks: Extract<AgentDraft, { ok: true }>["picks"] } | null>(null);
+  const reviewSheet = review && <Suspense fallback={null}><ForkSheet read={review.read} initial={review.picks} onClose={() => setReview(null)} /></Suspense>;
   // Phones (borst 2026-12-06, revised 2026-12-07, 2026-12-21): the launcher is hidden outright on Trade and an open Spot token
   // (order book there), and a compact floating button inset from the edge everywhere else (launcherRules.mjs). Two things hide it
   // on a phone, and only on a phone: a focused text field (the keyboard lifts fixed controls onto the field being typed in) and a
@@ -582,7 +589,17 @@ export default function NexusAssistant() {
   async function send(explicit?: string) {
     const text = (explicit ?? input).trim();
     if (!text || loading) return;
-    if (!ready) { setView("settings"); return; }
+    // With no key and no PRO, a sentence that asks for an agent is still read, by code, in this browser (agentSentence.mjs).
+    const byCode = (): DisplayMsg => {
+      const draft = draftAgent({ said: text }) as AgentDraft;
+      return { role: "assistant", content: draftLine(draft), draft };
+    };
+    if (!ready) {
+      if (!asksForAgent(text)) { setView("settings"); return; }
+      setMessages([...messages, { role: "user", content: text }, byCode()]);
+      setInput(""); setError(null);
+      return;
+    }
 
     const next: DisplayMsg[] = [...messages, { role: "user", content: text }];
     // Add an empty assistant placeholder that streamed tokens append to.
@@ -641,6 +658,8 @@ export default function NexusAssistant() {
           performance,
           behavioral,
           riskDesk: riskDeskRead,
+          said: next.filter((m) => m.role === "user").map((m) => m.content).slice(-6),
+          onAgentDraft: (draft) => appendToLast((last) => ({ ...last, draft })),
         },
         onDelta: (chunk) => appendToLast((last) => ({ ...last, content: last.content + chunk })),
       });
@@ -649,6 +668,8 @@ export default function NexusAssistant() {
       // User-initiated stop keeps whatever streamed so far.
       if (!(e instanceof DOMException && e.name === "AbortError")) {
         setError(e instanceof Error ? e.message : "Request failed.");
+        // The model didn't answer: an agent asked for in plain words is still drafted.
+        if (asksForAgent(text)) { appendToLast((last) => (last.content || last.draft ? last : byCode())); return; }
         // Drop the empty placeholder if nothing streamed.
         setMessages((m) => {
           const last = m[m.length - 1];
@@ -669,6 +690,7 @@ export default function NexusAssistant() {
   // placement (launcherRules.mjs): "orb" = desktop, in the corner; "tab" = phone, inset from the edge; both are the Ask pill,
   // draggable. "hidden" = the pages that carry their own Ask pill or must stay clear.
   if (!open) {
+    if (review) return reviewSheet;
     if (placement === "hidden") return null;
     const asTab = placement === "tab";
     return (
@@ -758,8 +780,8 @@ export default function NexusAssistant() {
         <span style={{ fontFamily: mono, fontSize: 12, fontWeight: "bold", letterSpacing: "0.18em" }}>
           <span style={{ color: "#fff" }}>NEXUS</span>
         </span>
-        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 500, color: "#a1a1aa" }}>{hostedActive ? `Hosted · ${HOSTED_TIERS.find((t) => t.id === hostedModel)?.label ?? hostedModel}` : `${PROVIDERS[provider].label.split(" ")[0]} · ${model}`}</span>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 500, color: "#a1a1aa", minWidth: 0, flex: "0 1 auto", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{!ready ? "" : hostedActive ? `Hosted · ${HOSTED_TIERS.find((t) => t.id === hostedModel)?.label ?? hostedModel}` : `${PROVIDERS[provider].label.split(" ")[0]} · ${model}`}</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexShrink: 0 }}>
           <button onClick={() => { setMessages([]); setError(null); }} title="New chat" aria-label="New chat"
             style={{ ...btn(false), width: "auto", padding: "0 9px", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, gap: 4, flexShrink: 0 }}>+ New Chat</button>
           <button onClick={() => setView(view === "settings" ? "chat" : "settings")} title="Settings" aria-label="Settings"
@@ -786,7 +808,7 @@ export default function NexusAssistant() {
               <div style={{ fontFamily: mono, fontSize: 10, color: "#71717a", lineHeight: 1.7 }}>
                 {ready
                   ? "Ask about your theses, agent, the market, or a trade idea. I can see your live session context."
-                  : "Start with Nexus Hosted (PRO, no key needed) or bring your own API key. Tap Settings to set it up."}
+                  : "Describe an agent in one sentence and Nexus drafts it, free, no key. For anything else, turn on Nexus Hosted (PRO) or add your own key in Settings."}
                 {personalInsight && (
                   <div role="button" tabIndex={0}
                     onClick={() => ready && setInput(personalInsight.prompt)} onKeyDown={pressKey(() => ready && setInput(personalInsight.prompt))}
@@ -801,9 +823,9 @@ export default function NexusAssistant() {
                   </div>
                 )}
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-                  {pageSuggestions.map((s) => (
-                    <button key={s} onClick={() => setInput(s)} disabled={!ready}
-                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: ready ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "8px 10px", minHeight: 34, cursor: ready ? "pointer" : "default", overflowWrap: "anywhere" }}>
+                  {(ready ? pageSuggestions : agentStarters(pageSuggestions)).map((s) => (
+                    <button key={s} onClick={() => setInput(s)}
+                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "8px 10px", minHeight: 44, cursor: "pointer", overflowWrap: "anywhere" }}>
                       → {s}
                     </button>
                   ))}
@@ -811,7 +833,7 @@ export default function NexusAssistant() {
               </div>
             )}
             {messages.map((m, i) => (
-              <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "88%", display: "flex", flexDirection: "column", gap: 4 }}>
+              <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: isDraft(m.draft) ? "100%" : "88%", width: isDraft(m.draft) ? "100%" : undefined, display: "flex", flexDirection: "column", gap: 4 }}>
                 {m.tools && m.tools.length > 0 && (
                   <div style={{ fontFamily: mono, fontSize: 8, color: "#71717a", letterSpacing: "0.04em" }}>
                     ⚡ {[...new Set(m.tools)].join(" · ")}
@@ -823,7 +845,7 @@ export default function NexusAssistant() {
                     {m.usage}
                   </div>
                 )}
-                <div style={{
+                {m.role === "assistant" && isDraft(m.draft) && !m.content ? null : <div style={{
                   background: m.role === "user" ? "#141416" : "#141416",
                   border: `1px solid ${m.role === "user" ? "#33333a" : "#232327"}`,
                   borderRadius: 8, padding: "8px 11px",
@@ -831,8 +853,13 @@ export default function NexusAssistant() {
                   color: m.role === "user" ? GREEN : "#d4d4d8", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "anywhere",
                 }}>
                   {m.role === "assistant" ? renderRich(m.content) : m.content}
-                </div>
-                {m.role === "assistant" && <CopyBtn text={m.content} />}
+                </div>}
+                {m.role === "assistant" && isDraft(m.draft) && (
+                  <AgentDraftCard draft={m.draft!}
+                    onReview={() => { if (m.draft?.ok) { setReview({ read: m.draft.read, picks: m.draft.picks }); setOpen(false); } }}
+                    onPick={(id) => { const d = draftAgent({ ...m.draft!.ask, pick: id }) as AgentDraft; setMessages((all) => all.map((x, j) => (j === i ? { ...x, content: draftLine(d), draft: d } : x))); }} />
+                )}
+                {m.role === "assistant" && m.content && <CopyBtn text={m.content} />}
               </div>
             ))}
             {loading && !messages[messages.length - 1]?.content && (
@@ -847,7 +874,7 @@ export default function NexusAssistant() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder={ready ? "Ask Nexus…" : "Enable hosted (PRO) or set a key in Settings"}
+              placeholder={ready ? "Ask Nexus…" : "Describe an agent…"}
               rows={1}
               style={{
                 flex: 1, background: "#141416", border: "1px solid #33333a", borderRadius: 4,

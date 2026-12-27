@@ -26,18 +26,18 @@ test("the sheet opens filled in, with the exit numbers folded", () => {
 });
 
 test("nothing changed = the original's own paper link; a fork starts by itself only after this device's own tap", () => {
-  assert.match(link, /if \(!built\.changed\) return openPaperLink\(read, navigate\)/);
+  assert.match(link, /if \(!built\.changed && picks\.mode !== DRY_RUN && canRunOnPaper\(read\)\) return openPaperLink\(read, navigate\)/);
   assert.match(link, /sessionStorage\.getItem\(TAPPED\) === forkHref\(link\.read, link\.picks\)/);
   assert.match(link, /start: tapped/);
 });
 
 test("a tap never takes over a live agent or an open trade", () => {
   const start = agent.slice(agent.indexOf("async function startPaper("), agent.indexOf("async function startPaper(") + 1600);
-  assert.match(start, /cfg\.mode !== "PAPER" \|\| cfg\.invertSignal\) return/);
+  assert.match(start, /!placesNoOrders\(cfg\.mode\) \|\| cfg\.invertSignal\) return/);
   const saves = start.indexOf("activateAgent(cfg)");
   assert.ok(start.indexOf("if (live)") > 0 && start.indexOf("if (openPosition)") > 0 && saves > 0);
   assert.ok(start.indexOf("if (live)") < saves && start.indexOf("if (openPosition)") < saves);
-  assert.match(agent, /data\.state\?\.active === true && !!data\.config && data\.config\.mode !== "PAPER"/);
+  assert.match(agent, /data\.state\?\.active === true && !!data\.config && !placesNoOrders\(data\.config\.mode\)/);
 });
 
 test("the form can't keep the label on a different strategy, and any other strategy loaded clears it", () => {

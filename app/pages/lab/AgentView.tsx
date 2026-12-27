@@ -23,7 +23,7 @@ import { AgentExitMap } from "./AgentExitMap";
 import { TradeTaps } from "./TradeTaps";
 import { AgentSkipLog } from "./AgentSkipLog";
 import { DryRunMode } from "./DryRunMode";
-import { DRY_RUN_NOTE, isDryRunMode, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
+import { DRY_RUN_NOTE, isDryRun, isDryRunMode, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
 import { shortName, signalModeLabel } from "@/lib/strategyNames.mjs";
@@ -282,7 +282,9 @@ function AgentPanel() {
             const p: AgentPrefill = JSON.parse(raw);
             if (p?.config && typeof p.config === "object") {
               const onto = (prev: AgentConfig) => {
-                const next = { ...prev, ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
+                const merged = { ...prev, ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
+                // a daily stop in R left over from the last strategy needs a fixed risk a trade: without one the server refuses the start
+                const next = p.start && !merged.riskPerTradeUsd ? { ...merged, maxDailyLossR: undefined } : merged;
                 // A fork's record is the strategy's own trades: copying others is switched off (who you follow is kept), and so is the
                 // daily stop in R, which needs a fixed risk a trade.
                 return p.config.fork ? { ...next, maxDailyLossR: undefined, ...(next.autocopy?.enabled ? { autocopy: { ...next.autocopy, enabled: false } } : {}) } : next;
@@ -295,7 +297,7 @@ function AgentPanel() {
               if (p.notice) setPrefillNotice(p.notice);
               // A setup link's one-tap paper start (2026-12-04): the exact config is activated as it lands.
               if (p.start) {
-                const live = data.state?.active === true && !!data.config && data.config.mode !== "PAPER";
+                const live = data.state?.active === true && !!data.config && !placesNoOrders(data.config.mode);
                 void startPaper(onto(data.config || DEFAULT_CONFIG), p.source || "this read", !!data.state?.current_position, live);
               }
             }
@@ -404,23 +406,25 @@ function AgentPanel() {
   }
 
   // One tap from a read to a running paper agent (borst 2026-12-04): the config is loaded AND activated, one signature.
-  // Paper only, never inverted (the brain refuses REGISTERED_READ off paper; lab-api refuses the graded exit live). An
+  // Paper or a dry run, never inverted (the brain refuses REGISTERED_READ off paper; lab-api refuses the graded exit live). An
   // open position (paper or live) is never switched under: the config is loaded and Save stays the owner's step.
   // A live agent is never taken over by a tap elsewhere in the app either: its owner switches it off first.
   async function startPaper(cfg: AgentConfig, name: string, openPosition: boolean, live = false) {
-    if (cfg.mode !== "PAPER" || cfg.invertSignal) return;
+    if (!placesNoOrders(cfg.mode) || cfg.invertSignal) return;
+    const how = isDryRun(cfg) ? "as a dry run" : "on paper";
     if (live) {
-      setSuccess(`Loaded "${name}" on paper, not started: your agent is live. Deactivate it first, then activate this one.`);
+      setSuccess(`Loaded "${name}" ${how}, not started: your agent is live. Deactivate it first, then activate this one.`);
       setTimeout(() => setSuccess(null), 12000);
       return;
     }
     if (openPosition) {
-      setSuccess(`Loaded "${name}" on paper. Your agent holds an open trade, so it wasn’t switched: Save below once it closes.`);
+      setSuccess(`Loaded "${name}" ${how}. Your agent holds an open trade, so it wasn’t switched: Save below once it closes.`);
       setTimeout(() => setSuccess(null), 8000);
       return;
     }
     if (await activateAgent(cfg)) {
-      setSuccess(`"${name}" is running on paper. This is your own paper run: the ${cfg.fork ? "original’s" : "read’s"} public record is its own run.`);
+      setSuccess(isDryRun(cfg) ? `"${name}" is on as a dry run. It places no orders: what it would do is in the log on Status.`
+        : `"${name}" is running on paper. This is your own paper run${cfg.signalMode === "REGISTERED_READ" ? `: the ${cfg.fork ? "original’s" : "read’s"} public record is its own run` : ""}.`);
       setTimeout(() => setSuccess(null), 8000);
     }
   }

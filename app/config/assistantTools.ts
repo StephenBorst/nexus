@@ -27,6 +27,8 @@ import { myCallRows, WIRE_SEEN_KEY } from "@/lib/wire.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { fadeFamilyLine, type FadeFamilyGrade } from "@/lib/fadeGrade.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
+import { DRAFT_SCHEMA, draftAgent, draftForCopilot } from "@/lib/agentDraft.mjs";
+import type { AgentDraft } from "@/components/AgentDraftCard";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const AGENT_API = "https://og.nexustradinglabs.com";
@@ -50,6 +52,10 @@ export interface ToolCtx {
   // The Lab's risk desk (useRiskDesk → riskDesk(), app/lib/riskDesk.mjs): liquidation distance, what each stop loses,
   // funding a day, the book vs the account. Read in the browser; nothing leaves it.
   riskDesk?: unknown;
+  // The user's own messages in this chat, oldest first: draft_agent checks the model's reading against them.
+  said?: string[];
+  // Where a drafted agent goes: the card under this answer (AgentDraftCard).
+  onAgentDraft?: (draft: AgentDraft) => void;
 }
 
 // One copy, in app/lib/thesisDraft.mjs (Phase 3a): this re-export keeps every existing import working.
@@ -1250,6 +1256,18 @@ TOOLS.push(
         if (parts.length) edge_note = `Edge check — ${parts.join("; ")}. Factor this into size (analysis, not an instruction); a small sample isn't destiny.`;
       }
       return JSON.stringify({ drafted: { symbol: sym, direction: dir, entry, stop, takeProfit1: tp }, edge_note, note: "Opened the Agent DIRECTIVE panel pre-filled. The user picks PAPER/live, reviews the levels, and arms it — nothing was placed or armed." });
+    },
+  },
+  {
+    name: "draft_agent",
+    description:
+      "Build the user's own agent from a sentence: which strategy it runs, on which coins, its size, its exits, and Paper or Dry run. Use for 'run Quiet reclaim on ETH', 'make me an agent that…', 'copy Range fade but take half off at 1R', and again with the full setup when they change something ('make it 5x'). It only fills in a draft: a card with every setting appears under your answer and the user reviews and launches it. Pass only what the user said; never fill in a size, a number or a coin for them, the app's own defaults do that. Every strategy here runs on Paper or Dry run only. For ONE exact trade in a direction they chose, use draft_directive instead.",
+    input_schema: DRAFT_SCHEMA as ToolDef["input_schema"],
+    run: async (args, ctx) => {
+      const said = ctx.said ?? [];
+      const draft = draftAgent({ said: said.at(-1) ?? "", earlier: said.slice(0, -1), args }) as AgentDraft;
+      ctx.onAgentDraft?.(draft);
+      return JSON.stringify(draftForCopilot(draft));
     },
   },
   {
