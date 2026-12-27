@@ -42,7 +42,7 @@ test("zero graded calls: no caller-record banner; the board link lives in the he
   const st = src("app/pages/lab/LabStanding.tsx");
   assert.doesNotMatch(st, /No graded calls yet/);
   assert.match(st, /return null;/);
-  assert.match(src("app/pages/lab/LabHeader.tsx"), /The board ↗/);
+  assert.match(src("app/pages/lab/LabHeader.tsx"), /Feed ↗/);
 });
 
 test("the sheen: pure CSS, 4-7% white, behind content, never catches a click, fades out", () => {

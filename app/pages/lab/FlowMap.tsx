@@ -196,7 +196,7 @@ export function FlowMap() {
   const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
   return (
-    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88, borderRadius: 16 }}>
+    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, borderRadius: 16 }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>

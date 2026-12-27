@@ -35,11 +35,12 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
       </button>
     );
   }
-  const label = syncing ? "Saving" : synced ? "Synced" : "Local only";
+  if (!syncing && synced) return null;
+  const label = syncing ? "Saving" : "Local only";
   return (
-    <span title={synced ? "Your calls and notes are saved to your record." : "Saved on this device; syncs on the next save."}
+    <span title="Saved on this device; syncs on the next save."
       style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap" }}>
-      <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: syncing ? C.text.muted : synced ? C.text.fog : C.text.disabled }} />
+      <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: syncing ? C.text.muted : C.text.disabled }} />
       {label}
     </span>
   );
@@ -68,8 +69,8 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
           crowding "The board" into "Sign to sync"; every one is at least 36 px tall. Desktop keeps one row. */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: isMobile ? "wrap" : "nowrap", gap: isMobile ? "8px 12px" : 10, flex: isMobile ? "0 1 auto" : undefined, minWidth: 0, flexShrink: isMobile ? 1 : 0, alignSelf: inline ? "center" : undefined }}>
         {!isMobile && <SimCreditsBadge />}
-        {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
-        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
+        {/* The public feed & caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
+        <Link to="/feed?view=ranks" title="Public feed & caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>Feed ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
         <AskNexusButton />
         {!isMobile && (

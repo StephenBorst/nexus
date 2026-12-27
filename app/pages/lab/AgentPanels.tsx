@@ -8,7 +8,7 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Collapsible } from "./Collapsible";
 import type { AgentTrade } from "./types";
-import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, navBtnStyle } from "./styles";
+import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle } from "./styles";
 import { fmtUsdCompact, fmtUsdCompactAbs, fmtUsdExact, fmtUsdLoss } from "@/lib/fmtUsd.mjs";
 import { paperBlotter, tradeNotional, holdHours } from "@/lib/paperStats.mjs";
 import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
@@ -141,7 +141,7 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
           {since && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{lifetime ? `lifetime · since ${since}` : rolling ? `last 50 · since ${since}` : `since ${since}`}</span>}
           {startsAt && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>record starts {startsAt}</span>}
           {onReset && (tr > 0 || !resetAt) && (
-            <button onClick={onReset} style={{ ...navBtnStyle, fontSize: 9, padding: "3px 10px", color: "#d4d4d8", borderColor: "#33333a" }}>RESET</button>
+            <button type="button" className="nx-pill-dark" onClick={onReset} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: 600, minHeight: 30, padding: "0 12px", color: "#d4d4d8", letterSpacing: "0.04em" }}>RESET</button>
           )}
         </div>
       </div>
