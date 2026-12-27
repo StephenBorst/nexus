@@ -2154,3 +2154,19 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
     margin-top: 6px !important;
   }
 }
+
+/* Phone /perp matches /spot: same 44px Perps | Spot row, a framed ticket, one bordered track per segmented control.
+   CSS only, so desktop and tablet are untouched and no control is mounted twice. */
+@media (max-width: 767px) {
+  .nx-simple-head { flex-wrap: wrap; height: auto; row-gap: 0; position: static; }
+  .nx-simple-head::before { content: ""; order: 2; flex: 0 0 calc(100% + 24px); margin: 0 -12px; border-top: 1px solid var(--nx-border); }
+  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; order: 0; margin: 5px 0; }
+  .nx-simple-head .nx-desk-switch { order: 1; margin: 5px 0 5px auto; }
+  .nx-simple-head .nx-desk-switch button { padding: 0 11px; }
+  .nx-simple-coin { order: 3; }
+  .nx-simple-price { order: 4; }
+  .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
+  .nx-pro-top .nx-desk-first { display: none; }
+  .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
+  .nx-ticket-top .nx-ticket-pills { padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
+}
