@@ -227,7 +227,7 @@ export function MarketTable() {
         </div>
       )}
 
-      {picked && <Suspense fallback={null}><CoinSheet row={picked} walletsRead={walletsRead} turn={{ prev: to(side.prev), next: to(side.next) }} onClose={() => setOpen(null)} /></Suspense>}
+      {picked && <Suspense fallback={null}><CoinSheet row={picked} walletsRead={walletsRead} sourceChip={chip} turn={{ prev: to(side.prev), next: to(side.next) }} onClose={() => setOpen(null)} /></Suspense>}
     </section>
   );
 }
