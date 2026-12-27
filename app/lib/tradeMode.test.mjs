@@ -22,10 +22,12 @@ test("each view is its own chunk: Simple never pulls in Orderly's trading page, 
   assert.doesNotMatch(src("pages/perp/ProView.tsx"), /SimpleView|CandleChart/);
 });
 
-test("both views carry the switch, and Simple has no strip above its chart", () => {
+test("both views carry the switch, and Simple opens with the shared desk rows and LAB strip (borst 2026-12-27)", () => {
   for (const v of ["ProView", "SimpleView"]) assert.match(src(`pages/perp/${v}.tsx`), /<TradeModeSwitch \/>/, v);
   const s = src("pages/perp/SimpleView.tsx");
-  assert.doesNotMatch(s, /LabPulseChip|MarketStripBar|PositionRiskLine|TwapPanel/);
+  assert.match(s, /nx-desk-row nx-simple-shared"><TradeDeskFirst \/><TradeDeskSwitch desk="perps" \/>/);
+  assert.match(s, /nx-simple-shared"><LabPulseChip \/>/);
+  assert.doesNotMatch(s, /MarketStripBar|PositionRiskLine|TwapPanel/);
   assert.ok(s.indexOf("<CandleChart") < s.indexOf("<TimeStopSlot"), "a reminder never pushes the chart down");
 });
 
