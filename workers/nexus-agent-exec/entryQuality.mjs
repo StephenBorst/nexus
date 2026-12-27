@@ -11,6 +11,7 @@
 
 import { compactBook, crossBps, KEEP_USD } from "../../app/lib/orderBook.mjs";
 import { ASSUMED_TAKER_BPS } from "../../app/lib/paperCosts.mjs";
+import { slippageBps } from "../../app/lib/slippage.mjs";
 
 export const INDEX_GAP = 0.03;          // mark vs index
 export const BOOK_GAP = 0.01;           // mark vs the middle of the book
@@ -58,6 +59,18 @@ export function marketRefusal({ coin, mark, notional, dayUsd = notional, row, bo
   return null;
 }
 const pct = (x) => `${Math.round(Math.abs(x) * 10_000) / 100}%`;
+
+/**
+ * What a market order of `notional` dollars would fill at against Orderly's mark, in the bps live fills are kept in (slippage.mjs:
+ * positive = worse). `gap` = the middle of the book against the mark (positive = the book sits higher). lab-api's check before going
+ * live reads it (liveCheck.mjs): slippagePause.mjs counts these fills. null = unread.
+ */
+export function fillsAgainstMark(book, mark, notional) {
+  const m = num(mark), up = crossBps(book, true, notional), down = crossBps(book, false, notional);
+  if (!(m > 0) || !up || !down) return null;
+  const mid = (book.b[0][0] + book.a[0][0]) / 2;
+  return { gap: slippageBps("BUY", m, mid), buy: slippageBps("BUY", m, mid * (1 + up.bps / 10_000)), sell: slippageBps("SELL", m, mid * (1 - down.bps / 10_000)) };
+}
 
 /** The most leverage this market allows (1 ÷ its initial margin). null = unread. */
 export function maxLeverage(info) {
