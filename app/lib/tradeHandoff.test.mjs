@@ -58,6 +58,15 @@ test("flowTradeHref: Traps, Stretched funding, Strategies, Watchlist, Quadrants,
   assert.equal(stParsed.label, "Flow · Traps");
   assert.equal(stParsed.side, "LONG");
 
+  const ambiguousTrap = { coin: "BTC", quadrant: "NEW_LONGS", funding: { state: "past", sign: 0 } };
+  const ambParsed = parseTradeHandoff(flowTradeHref({ coin: "BTC", point: ambiguousTrap, traps: true, listedSymbols: LISTED }).split("?")[1]);
+  assert.equal(ambParsed.label, "Flow · Traps");
+  assert.equal(ambParsed.side, null, "ambiguous trap stays neutral");
+
+  const noTrapPoint = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: null, traps: true, listedSymbols: LISTED }).split("?")[1]);
+  assert.equal(noTrapPoint.label, "Flow · Traps");
+  assert.equal(noTrapPoint.side, null);
+
   const stretched = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: { coin: "ETH", funding: { state: "past", sign: 1 } }, filter: "stretched", listedSymbols: LISTED }).split("?")[1]);
   assert.equal(stretched.label, "Flow · Stretched funding");
   assert.equal(stretched.side, "SHORT");

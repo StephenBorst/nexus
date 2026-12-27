@@ -117,10 +117,11 @@ export function boardTradeHref({ symbol, chip = "all", row = null }) {
  */
 export function flowTradeHref({ coin, point = null, filter = "all", traps = false, listedSymbols = [] }) {
   const symbol = resolvePerpSymbol(coin, listedSymbols);
-  if (traps && point) {
-    const tk = trapKind(point);
+  if (traps) {
+    const tk = point ? trapKind(point) : null;
     if (tk === "LONGS_STUCK") return buildHref(symbol, { src: "flow_traps", side: "SHORT" });
     if (tk === "SHORTS_STUCK") return buildHref(symbol, { src: "flow_traps", side: "LONG" });
+    return buildHref(symbol, { src: "flow_traps", side: null });
   }
   if (filter === "stretched") {
     const f = point?.funding;
