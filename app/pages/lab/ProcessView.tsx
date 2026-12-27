@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
-import { L as C, MONO, S, RADIUS } from "@/config/theme";
+import { L as C, MONO, S } from "@/config/theme";
 import { adherenceReport, ADHERENCE_LABELS } from "@/lib/adherence.mjs";
 import { leakProfile, needsPostmortem, lossReason } from "@/lib/postmortem.mjs";
 
@@ -106,7 +106,7 @@ export function RegimeEdgeCard({ wallet, data, state }: { wallet: string | null;
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; REGIME SPLIT</div>
+        <div style={labelStyle}>REGIME SPLIT</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>closed calls, split by the market they were posted into</div>
       </div>
 
@@ -123,7 +123,7 @@ export function RegimeEdgeCard({ wallet, data, state }: { wallet: string | null;
           {/* The verdict. Withheld unless both regimes clear the sample + gap gate,
               because this is the line a trader will actually change behavior on. */}
           {edge ? (
-            <div style={{ margin: "10px 0 14px", padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm }}>
+            <div style={{ margin: "10px 0 14px", padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12 }}>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>
                 You do best in <strong style={{ color: C.pos }}>{bucketLabel(edge.best.bucket).toLowerCase()}</strong> ({edge.best.avgR > 0 ? "+" : ""}{edge.best.avgR}R over {edge.best.calls} calls).
                 {" "}You do worst in <strong style={{ color: C.neg }}>{bucketLabel(edge.worst.bucket).toLowerCase()}</strong> ({edge.worst.avgR > 0 ? "+" : ""}{edge.worst.avgR}R over {edge.worst.calls}).
@@ -131,7 +131,7 @@ export function RegimeEdgeCard({ wallet, data, state }: { wallet: string | null;
               <div style={{ ...hint, marginTop: 6 }}>a {edge.gapR}R spread between the two. Past calls, not a forecast: a filter worth testing</div>
             </div>
           ) : (
-            <div style={{ ...hint, margin: "10px 0 14px", padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm }}>
+            <div style={{ ...hint, margin: "10px 0 14px", padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12 }}>
               No result yet. A regime needs 5+ resolved calls on both sides and a real gap between them before it means anything. The breakdown below is still forming.
             </div>
           )}
@@ -169,7 +169,7 @@ export function PlanQualityCard({ discipline }: { discipline: ProcessData["disci
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; PLAN QUALITY</div>
+        <div style={labelStyle}>PLAN QUALITY</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>public · scored at the moment each call was posted</div>
       </div>
       <div style={{ marginTop: 8 }}><ScoreDial score={discipline.score} /></div>
@@ -214,7 +214,7 @@ export function ExpectancyCard({ data }: { data: ProcessData | null }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; EXPECTANCY</div>
+        <div style={labelStyle}>EXPECTANCY</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>what the board ranks on. Not hit rate</div>
       </div>
 
@@ -237,7 +237,7 @@ export function ExpectancyCard({ data }: { data: ProcessData | null }) {
 
       {/* Conviction calibration — the "when you bet bigger, were you more right?" read. */}
       {cal && (cal.calibrated || cal.inverted) && (
-        <div style={{ marginTop: 10, padding: "10px 12px", background: C.inset, border: `1px solid ${cal.inverted ? "#4a3a00" : C.borderStrong}`, borderRadius: RADIUS.sm }}>
+        <div style={{ marginTop: 10, padding: "10px 12px", background: C.inset, border: `1px solid ${cal.inverted ? "#4a3a00" : C.borderStrong}`, borderRadius: 12 }}>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>
             {cal.calibrated ? (
               <>◎ <strong>Calibrated.</strong> Your higher-conviction calls average <strong style={{ color: C.pos }}>+{cal.gap}R more</strong> than your smaller ones. You size up on the right ideas.</>
@@ -266,7 +266,7 @@ export function PlanAdherenceCard({ theses, orders }: { theses: ThesisTrade[]; o
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; PLAN ADHERENCE</div>
+        <div style={labelStyle}>PLAN ADHERENCE</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>private · computed in your browser, never uploaded</div>
       </div>
 
@@ -288,7 +288,7 @@ export function PlanAdherenceCard({ theses, orders }: { theses: ThesisTrade[]; o
               {/* The dollar figure is the point. A score is abstract; "this cost you
                   $1,240" is what changes behavior. */}
               {leak && leakInfo && (
-                <div style={{ padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm, marginBottom: 10 }}>
+                <div style={{ padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12, marginBottom: 10 }}>
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>
                     Your biggest leak is <strong>{leakInfo.label.toLowerCase()}</strong>
                     {leak.costUsd ? <>. It has cost you <strong style={{ color: C.neg }}>{money(leak.costUsd)}</strong> across {leak.count} trade{leak.count === 1 ? "" : "s"}.</> : <> — {leak.count} time{leak.count === 1 ? "" : "s"}.</>}
@@ -339,7 +339,7 @@ export function LeakProfileCard({ theses }: { theses: ThesisTrade[] }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; LEAK PROFILE</div>
+        <div style={labelStyle}>LEAK PROFILE</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>private · your own postmortems</div>
       </div>
 
@@ -350,7 +350,7 @@ export function LeakProfileCard({ theses }: { theses: ThesisTrade[] }) {
       ) : (
         <>
           {top && profile.top && (
-            <div style={{ margin: "10px 0", padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm }}>
+            <div style={{ margin: "10px 0", padding: "10px 12px", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12 }}>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>
                 Your costliest pattern is <strong>{top.label.toLowerCase()}</strong>
                 {profile.top.costUsd

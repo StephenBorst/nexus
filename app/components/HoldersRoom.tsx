@@ -80,10 +80,9 @@ function LockScreen({ address, balance }: { address: string; balance: number | n
   const minOperator = TIER_THRESHOLDS[TIER_THRESHOLDS.length - 1].min;
   const lock = lockState({ address, balance, need: minOperator });
   return (
-    <div style={{ textAlign: "center", padding: "48px 20px", maxWidth: 480, margin: "0 auto" }}>
-      <div style={{ fontSize: 28, marginBottom: 12 }}>◆</div>
-      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, color: "#ededf0", letterSpacing: "0.1em", marginBottom: 10 }}>
-        HOLDERS ROOM · LOCKED
+    <div className="nx-obsidian-card" style={{ textAlign: "center", padding: "36px 20px", maxWidth: 480, margin: "0 auto" }}>
+      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 18, fontWeight: 600, color: "#ededf0", marginBottom: 10 }}>
+        Holders Room is locked
       </div>
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa", lineHeight: 1.7, marginBottom: 12 }}>
         A private room for $NEXUS holders. Calls from holders, for holders.
@@ -94,7 +93,7 @@ function LockScreen({ address, balance }: { address: string; balance: number | n
       {/* Why it's shut, from the read itself: an unread balance is never "you're not a holder". */}
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: lock.kind === "UNREAD" ? "#fbbf24" : "#ededf0", lineHeight: 1.6, marginBottom: 16 }}>{lock.line}</div>
       {lock.kind === "BELOW" && <div style={{ marginBottom: 16 }}><BuyNexusButton size="sm" /></div>}
-      {lock.kind === "UNREAD" && <div style={{ marginBottom: 16 }}><button onClick={() => window.location.reload()} style={{ background: "#1a1a1e", border: "1px solid #33333a", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}>Try again</button></div>}
+      {lock.kind === "UNREAD" && <div style={{ marginBottom: 16 }}><button onClick={() => window.location.reload()} className="nx-pill-dark" style={{ minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}>Try again</button></div>}
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.6 }}>
         $NEXUS is a community token. It pays for Nexus data and PRO. No yield. No revenue share.
         <br />
@@ -175,7 +174,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
 
   if (tierLoading) {
     return (
-      <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+      <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>
         Checking $NEXUS balance…
       </div>
     );
@@ -188,7 +187,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
       {/* Welcome + burn counter */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Hold</div>
+          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Hold</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>The Holders Room</span>
             <NexusTierBadge tier={tier} size="md" />
@@ -198,7 +197,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
       </div>
 
       {loadingFeed && (
-        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", padding: "20px 0", textAlign: "center" }}>
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", padding: "20px 0", textAlign: "center" }}>
           verifying signature &amp; loading holder theses…
         </div>
       )}
@@ -209,7 +208,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
           <div style={{ marginTop: 12 }}>
             <button
               onClick={() => setSignNonce((n) => n + 1)}
-              style={{ background: "#1a1a1e", border: "1px solid #33333a", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}
+              className="nx-pill-dark" style={{ minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}
             >
               ◆ Sign to enter
             </button>
@@ -234,7 +233,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
         const lv = [["Entry", t.entryPrice], ["Stop", t.stopLoss], ["Target", t.takeProfit1], ["Target 2", t.takeProfit2]]
           .filter(([, v]) => Number(v) > 0) as [string, number][];
         return (
-          <div key={`${t.wallet}:${t.id}`} style={{ background: "#141416", border: "1px solid #232327", borderRadius: 4, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div key={`${t.wallet}:${t.id}`} style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0) 38%), var(--nx-canvas)", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 16, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <button
                 onClick={() => navigate(`/feed/trader/${t.wallet}`)}
@@ -248,11 +247,11 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0" }}>
                 {t.direction === "LONG" ? "↑" : "↓"} {t.direction}
               </span>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>{fmtRR(callRR(t))}</span>
-              {t.createdAt > 0 && <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>{ago(t.createdAt)}</span>}
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>{fmtRR(callRR(t))}</span>
+              {t.createdAt > 0 && <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>{ago(t.createdAt)}</span>}
             </div>
             {lv.length > 0 && (
-              <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>
                 {lv.map(([k, v]) => <span key={k}><span style={{ color: "#71717a" }}>{k}</span> {fmtPrice(v)}</span>)}
               </div>
             )}
