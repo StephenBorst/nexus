@@ -1824,6 +1824,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-chart-title { display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 44px; padding-right: 48px; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html:has(.nx-chart-full) { overflow: hidden; }
 html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to tab into */
+.nx-ticket-spacer { display: none; }
 .nx-ticket { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; margin: 12px auto 20px; }
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
@@ -1896,7 +1897,9 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
   .nx-market-sheet { left: 50%; right: auto; bottom: auto; top: 12vh; width: 420px; height: min(70vh, 560px); transform: translateX(-50%); border-radius: 14px; }
 }
 /* From 1024px: the chart and the ticket are two panels side by side, positions under the chart. The last row takes whatever height
-   the ticket has over the chart, so a tall ticket never stretches the chart's row. The chart's height follows the window only. */
+   the ticket has over the chart, so a tall ticket never stretches the chart's row. The chart's height follows the window only.
+   The ticket is never shorter than the chart card (borst 2026-12-26: their bottoms line up): candles + timeframe row 36 +
+   stats 20 + margins/padding 22 = the clamp below + 78px. Its facts/button cluster anchors to the card's bottom. */
 @media (min-width: 1024px) {
   .nx-simple { display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-content: start; max-width: 1400px; padding: 0 24px 28px; }
   .nx-simple-fold { display: contents; }
@@ -1904,7 +1907,8 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
   .nx-simple-chart, .nx-ticket { border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 38%), var(--nx-surface-alt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
   .nx-simple-chart { padding: 8px 6px 8px 14px; }
   .nx-candles { height: clamp(320px, calc(100dvh - 442px), 640px); margin-top: 6px; }
-  .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; }
+  .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; min-height: calc(clamp(320px, calc(100dvh - 442px), 640px) + 78px); }
+  .nx-ticket .nx-ticket-spacer { display: block; flex: 1 1 auto; min-height: 0; }
   .nx-simple-book { grid-column: 1; margin-top: 22px; }
 }
 /* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */

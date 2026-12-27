@@ -220,6 +220,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
         </div>
       )}
 
+      {/* desktop: the spacer that drops the facts/button cluster to the chart card's bottom edge (index.css) */}
+      <div aria-hidden className="nx-ticket-spacer" />
       {/* what happened takes this line's place, right above the button just tapped: under it a phone's bottom bar covers it */}
       {orders.line
         ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : "nx-ticket-said"}
