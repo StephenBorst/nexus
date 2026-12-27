@@ -3170,3 +3170,7 @@ has no such step until the Bankr skill moves.
   could not happen at once. At 1280px and wider the panel now docks: no scrim, no overlay lock, and the page
   makes room for its 440px (`html:has(.nx-read-docked) #nx-main`), so chart and ticket reflow beside it and stay
   live. Below 1280px nothing changes: phone bottom sheet, tablet modal panel, Escape and the close x as before.
+- Same night, borst on the desktop trade view: the ticket card ended well above the chart card's bottom edge.
+  From 1024px the ticket is now never shorter than the chart card (candles clamp + 78px of timeframe row, stats
+  and padding), with its facts/button cluster anchored to the bottom, so the two cards line up. A tall ticket
+  (TP/SL open) still extends below without stretching the chart.
