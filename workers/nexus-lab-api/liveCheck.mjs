@@ -22,6 +22,7 @@ import { readQuotes } from "../nexus-carry-engine/carryQuotes.mjs";
 import { compactBook, KEEP_USD } from "../../app/lib/orderBook.mjs";
 import { SLIP_HIGH_BPS, SLIP_HITS, SLIP_OF } from "../../app/lib/slippagePause.mjs";
 import { liveArmingRefusal, paperAndDryOnly } from "../../app/lib/liveArming.mjs";
+import { keyStanding } from "../../app/lib/agentTrouble.mjs";
 import { coinLabel } from "../../app/lib/ticker.mjs";
 import { mapLimit, orderlyGet, whyFailed } from "./orderlyGet.mjs";
 import { aesGcmDecrypt } from "./seedVault.mjs";
@@ -47,13 +48,12 @@ export function keyItem({ creds, reply, holdHours, now = Date.now() }) {
   if (!creds) return no("There is no trading key for this agent. Set one up in Settings → Trading key.");
   if (creds.unread) return no("Your trading key couldn’t be read. Try again in a minute.");
   if (!reply || typeof reply !== "object") return no("Orderly didn’t answer about your trading key. Try again in a minute.");
-  const d = reply.success === true ? reply.data : null;
-  if (!d || (d.key_status && d.key_status !== "ACTIVE")) return no(`Orderly doesn’t list your trading key as active. ${NEW_KEY}`);
-  const can = String(d.scope ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
-  if (!can.length) return no("Orderly didn’t say what your trading key may do. Try again in a minute.");
-  if (can.some((s) => s !== "read" && s !== "trading")) return no(`Your trading key can do more than trade (${can.join(", ")}). An agent’s key must not be able to withdraw. ${NEW_KEY}`);
-  if (!can.includes("trading")) return no(`Your trading key can’t place orders. ${NEW_KEY}`);
-  if (num(d.expiration) <= now) return no(`Your trading key has expired. ${NEW_KEY}`);
+  const { state, can } = keyStanding(reply, now); // the rule exec asks a key that stopped working by (agentTrouble.mjs)
+  if (state === "unread" || state === "missing") return no(`Orderly doesn’t list your trading key as active. ${NEW_KEY}`);
+  if (state === "scope_unread") return no("Orderly didn’t say what your trading key may do. Try again in a minute.");
+  if (state === "extra") return no(`Your trading key can do more than trade (${can.join(", ")}). An agent’s key must not be able to withdraw. ${NEW_KEY}`);
+  if (state === "no_trading") return no(`Your trading key can’t place orders. ${NEW_KEY}`);
+  if (state === "expired") return no(`Your trading key has expired. ${NEW_KEY}`);
   if (keyHoldRefusal({ keyData: { v: creds.v, expiresAt: creds.expiresAt }, now, maxHoldHours: holdHours })) {
     return item("key", "warn", `Your trading key runs out before a ${holdHours}h trade would have to close, so the agent opens nothing until you renew it in Settings → Trading key.`);
   }

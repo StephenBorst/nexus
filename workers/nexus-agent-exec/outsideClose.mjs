@@ -9,7 +9,8 @@
 //
 // An answer that can't be read is never "no loss": exec keeps the record, opens nothing and asks again every minute. After
 // GONE_WAIT_MS it counts the loss at the worst price it knows (never a gain) in the limits only, and says so: an estimate never
-// goes on the public record. Pure; tests: outsideClose.test.mjs, liveExecution.test.mjs 1g.
+// goes on the public record. Part of it closed the same way is booked as soon as its fills show (2026-12-27): `pos.outside_qty` =
+// how much already is, oldest first. Pure; tests: outsideClose.test.mjs, liveExecution.test.mjs 1g.
 
 export const GONE_WAIT_MS = 10 * 60_000;
 export const OUTSIDE = "OUTSIDE";       // closed on Orderly by someone other than the agent
@@ -31,7 +32,7 @@ export function ownExits(pos, liveSlip) {
 
 /**
  * The fills that closed `need` of this position.
- * @returns {null | { qty: number, price: number|null, at: number|null, orderId: number|null }} null = unreadable.
+ * @returns {null | { qty: number, price: number|null, at: number|null, orderId: number|null, orders: string[] }} null = unreadable.
  *   qty can be less than `need`: Orderly's list doesn't show the rest (yet).
  */
 export function closingFills(reply, { pos, need, ours = new Set() }) {
@@ -43,14 +44,17 @@ export function closingFills(reply, { pos, need, ours = new Set() }) {
     .filter((f) => f.symbol === pos.symbol && f.side === side && f.t >= pos.opened_at && f.px > 0 && f.q > 0 && !ours.has(String(f.order)))
     .filter((f) => f.id == null || (!seen.has(f.id) && seen.add(f.id)))
     .sort((a, b) => a.t - b.t || (num(a.id) || 0) - (num(b.id) || 0));
-  let left = need, value = 0, at = null, orderId = null;
+  let left = need, value = 0, at = null, orderId = null, orders = new Set(), booked = num(pos.outside_qty) || 0;
   for (const f of fills) {
     if (!(left > dustOf(pos))) break;
-    const q = Math.min(f.q, left); // someone who sold more than the agent held closed the rest of their own
-    value += q * f.px; left -= q; at = f.t; orderId = f.order ?? null;
+    const past = Math.min(f.q, booked); // on the record already
+    booked -= past;
+    if (!(f.q - past > dustOf(pos))) continue;
+    const q = Math.min(f.q - past, left); // someone who sold more than the agent held closed the rest of their own
+    value += q * f.px; left -= q; at = f.t; orderId = f.order ?? null; orders.add(String(f.order));
   }
   const qty = need - left;
-  return { qty, price: qty > 0 ? value / qty : null, at, orderId };
+  return { qty, price: qty > 0 ? value / qty : null, at, orderId, orders: [...orders] };
 }
 
 /** The account's closed-position row for it. null = unreadable; { found: false } = Orderly answered and doesn't show one (yet). */

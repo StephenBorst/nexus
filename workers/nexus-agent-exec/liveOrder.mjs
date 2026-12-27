@@ -42,6 +42,9 @@ export async function clientOrderId(...parts) {
   return `nx${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32)}`;
 }
 
+/** Is this an id the agent made? A hand-placed order never carries one. */
+export const isAgentOrder = (cid) => /^nx[0-9a-f]{32}$/.test(String(cid ?? ""));
+
 /** agent + strategy + market + side + signal time. null = no usable signal time, so no order. */
 export const entryOrderId = (address, config, signal) => clientOrderId(
   "entry", String(address).toLowerCase(), signal?.source || config?.read || config?.signalMode || "CONFLUENCE", signal?.symbol, signal?.direction, entryStamp(signal));

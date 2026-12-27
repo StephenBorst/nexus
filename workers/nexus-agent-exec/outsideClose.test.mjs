@@ -21,7 +21,7 @@ test("the closing fills: this market, the closing side, since it opened, oldest 
 test("exec's own exits and a fill listed twice are never read as someone else's close", () => {
   const rows = [f({ t: 1 }), f({ t: 2, executed_price: 80 }), f({ t: 2, executed_price: 80 })];
   const ours = ownExits({ ...pos, exit_orders: [1] }, []);
-  assert.deepEqual(closingFills(ok(rows), { pos, need: 2, ours }), { qty: 1, price: 80, at: T + 2, orderId: 2 });
+  assert.deepEqual(closingFills(ok(rows), { pos, need: 2, ours }), { qty: 1, price: 80, at: T + 2, orderId: 2, orders: ["2"] });
   const slip = [{ symbol: S, kind: "partial", t: T + 1, order_id: "1" }, { symbol: S, kind: "entry", t: T, order_id: "2" }, { symbol: S, kind: "close", t: T - 5, order_id: "2" }];
   assert.deepEqual([...ownExits(pos, slip)], ["1"], "a position opened before exit_orders existed: from its recorded fills");
 });

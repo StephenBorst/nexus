@@ -32,14 +32,16 @@ const TIMEOUT = Symbol("no answer"), LOST = Symbol("done, reply lost");
 function orderly(rule = () => {}) {
   const x = { pos: 0, avg: 0, orders: [], algos: [], trades: [], history: [], sent: [], stopPosts: 0, stopCancels: 0, nextId: 100, mark: MARK, fills: 0,
     // The market as PR D's checks see it. `pub` = a public price that differs from the real one; `spread` in dollars; `depth` in ETH a level.
-    pub: null, row: {}, info: {}, spread: 0.2, depth: 500, collateral: 50_000, others: [], leverage: [], reads: [] };
+    pub: null, row: {}, info: {}, spread: 0.2, depth: 500, collateral: 50_000, others: [], leverage: [], reads: [],
+    // 1m: `dead` = Orderly refuses every request this key signs; `keep` = exits outlive the position; `strict` = a reduce-only order over what is open is refused.
+    dead: false, keyInfo: {}, keep: false, strict: false, liq: null, free: 5000 };
   const ok = (data) => [200, { success: true, data }];
   const fill = (side, qty, price, order_id) => x.trades.unshift({ id: x.nextId++, symbol: ETH, side, order_id, executed_price: price, executed_quantity: qty, executed_timestamp: x.clock(), fee: 0, realized_pnl: 0 });
   // Closed by someone other than exec: Orderly's stop, its owner by hand, a liquidation. `shown: false` = no list has it yet.
   x.outside = (price, qty = Math.abs(x.pos), { fired = false, shown = true } = {}) => {
     const side = x.pos > 0 ? "SELL" : "BUY", show = () => { fill(side, qty, price, x.nextId++); };
     x.pos = r8(x.pos + (side === "BUY" ? qty : -qty));
-    if (Math.abs(x.pos) < 1e-9) { x.pos = 0; x.algos = []; }
+    if (Math.abs(x.pos) < 1e-9) { x.pos = 0; if (!x.keep) x.algos = []; }
     if (fired) x.stopFired = true;
     if (shown) show();
     return show;
@@ -51,13 +53,15 @@ function orderly(rule = () => {}) {
     if (!o.reduce_only) x.avg = x.mark;
     x.pos = r8(x.pos + signed);
     o.total_executed_quantity = r8((o.total_executed_quantity || 0) + qty); o.average_executed_price = at;
-    if (Math.abs(x.pos) < 1e-9) { x.pos = 0; x.algos = []; } // Orderly drops a position's stop with the position
+    if (Math.abs(x.pos) < 1e-9) { x.pos = 0; if (!x.keep) x.algos = []; } // Orderly drops a position's stop with the position
     x.fills++;
   };
   x.apply = apply;
   x.handle = (method, path, q, body) => {
     const fault = (kind, ctx) => rule(kind, ctx, x);
     x.reads.push(path);
+    if (path === "/v1/get_orderly_key") { const f = fault("keyinfo"); return f ?? (x.keyInfo ? ok({ orderly_key: q.get("orderly_key"), key_status: "ACTIVE", scope: "read,trading", expiration: T0 + 30 * 24 * 60 * MIN, ...x.keyInfo }) : [200, { success: false, code: -1607, message: "Account not found." }]); }
+    if (x.dead && !path.startsWith("/v1/public")) return [401, { success: false, code: -1002, message: "orderly-key is invalid or expired" }];
     if (path === `/v1/public/futures/${ETH}`) {
       const f = fault("public"); if (f) return f;
       return ok({ mark_price: x.pub ?? x.mark, index_price: x.mark, "24h_amount": 5e6, ...x.row });
@@ -72,14 +76,15 @@ function orderly(rule = () => {}) {
       const side = (s) => Array.from({ length: 5 }, (_, i) => ({ price: x.mark + s * (x.spread / 2 + i * 0.1), quantity: x.depth }));
       return ok({ asks: side(1), bids: side(-1) });
     }
-    if (path === "/v1/positions") { const f = fault("account"); return f ?? ok({ total_collateral_value: x.collateral, rows: x.others }); }
-    if (path.startsWith("/v1/position/")) { const f = fault("position"); return f ?? ok({ symbol: ETH, position_qty: x.pos, average_open_price: x.avg, mark_price: x.mark }); }
+    if (path === "/v1/positions") { const f = fault("account"); return f ?? ok({ total_collateral_value: x.collateral, free_collateral: x.free, rows: x.others }); }
+    if (path.startsWith("/v1/position/")) { const f = fault("position"); return f ?? ok({ symbol: ETH, position_qty: x.pos, average_open_price: x.avg, mark_price: x.mark, ...(x.liq === null ? {} : { est_liq_price: x.liq }) }); }
     if (path === "/v1/order" && method === "POST") {
       const exit = !!body.reduce_only;
       const f = fault(exit ? "close" : "entry", body) ?? {};
       if (Array.isArray(f) || f === TIMEOUT) return f;
       const room = body.side === "BUY" ? -x.pos : x.pos;
       if (exit && !(room > 0)) return [400, { success: false, code: -1105, message: "reduce only rejected" }];
+      if (exit && x.strict && body.order_quantity > room + 1e-9) return [400, { success: false, code: -1105, message: "reduce only quantity over the position" }];
       const o = { ...body, order_id: x.nextId++, quantity: body.order_quantity, status: "NEW", total_executed_quantity: 0, average_executed_price: null, symbol: ETH };
       x.orders.unshift(o); x.sent.push(o);
       const want = exit ? Math.min(body.order_quantity, room) : body.order_quantity;
@@ -1206,6 +1211,147 @@ test("paper and house paper runs: the same reads, writes and record with or with
   }
 });
 
+// ── 1m. The account and the agent's record drift apart (borst 2026-12-27): part closes by hand, exits left behind, a dead key, thin margin ──
+const HALVES = { takeProfits: [{ pct: 3, sizePct: 50 }, { pct: 9, sizePct: 50 }] }, sumPnl = (w) => w.ledger.reduce((n, r) => n + r.pnl, 0);
+const story = (w) => agentStory({ config: { ...CONFIG }, state: w.state(), now: T0 + w.minute * MIN }).lines.map((l) => l.text).join("\n");
+const plain = (w) => { for (const t of w.told) assert.doesNotMatch(t.text, /[a-z]_[a-z]|undefined|NaN|null|\[object/, t.text); };
+
+test("part closed by hand: on the record at Orderly's price within a minute, and every later exit is sized to what is left", async () => {
+  for (const direction of ["LONG", "SHORT"]) {
+    const s = direction === "LONG" ? 1 : -1, w = world({ signal: { direction }, config: HALVES }); w.x.strict = true; await tick(w, 4);
+    w.x.outside(MARK - 50 * s, 0.6); await tick(w);
+    const p = w.state().current_position; assert.equal(p.remaining_qty, 0.4, "the record says what is open"); assert.equal(w.ledger.length, 1);
+    assert.deepEqual([w.ledger[0].reason, w.ledger[0].qty, w.ledger[0].exit_price, w.ledger[0].exit_seq], ["OUTSIDE", 0.6, MARK - 50 * s, 1]);
+    near(w.state().daily_pnl, sumPnl(w)); assert.equal(said(w, /Part of .* was closed on Orderly/), 1);
+    await tick(w, 5); assert.equal(w.ledger.length, 1); assert.equal(said(w, /Part of/), 1);
+    w.x.mark = MARK * (1 + 0.04 * s); await tick(w, 3); // the first target: half of what is left, not half of the first size
+    assert.equal(Math.abs(w.x.pos), 0.2); assert.equal(w.state().current_position.remaining_qty, 0.2);
+    w.x.mark = MARK * (1 + 0.1 * s); await tick(w, 2);
+    assert.equal(w.x.pos, 0); assert.equal(w.state().current_position, null); near(w.ledger.reduce((n, r) => n + r.qty, 0), 1); near(w.state().daily_pnl, sumPnl(w));
+    assert.deepEqual(w.ledger.map((r) => r.exit_seq), [1, 2, 3]); assert.equal(new Set(w.ledger.map((r) => r.parent_id)).size, 1); plain(w);
+  }
+});
+
+test("its fills can't be read yet: a target is still never bigger than what is open, and the part is counted once it shows", async () => {
+  let blind = true;
+  const w = world({ config: HALVES, rule: (k) => (blind && (k === "trades" || k === "history") ? LIMITED : undefined) }); w.x.strict = true; await tick(w, 4);
+  w.x.outside(1950, 0.7); w.x.mark = 2080; await tick(w); assert.equal(w.x.pos, 0, "0.3 was left, under the 0.5 target: all of it goes"); assert.equal(w.closes().length, 1);
+  assert.equal(w.state().current_position, null); near(w.ledger[0].qty, 0.3); assert.equal(incident(w, "close_unread"), 1);
+  const c = world({ config: HALVES, rule: (k) => (blind && k === "trades" ? LIMITED : undefined) }); await tick(c, 4); c.x.outside(1950, 0.6); await tick(c, 3); assert.equal(c.ledger.length, 0);
+  blind = false; await tick(c, 2); assert.equal(c.ledger.length, 1); assert.equal(c.state().current_position.remaining_qty, 0.4);
+});
+
+test("a target of the agent's own that filled while its note was lost is never taken for a close by hand, nor sold twice", async () => {
+  for (const back of [true, false]) { // price still at the target the next minute, or gone back
+    let fail = false;
+    const w = world({ config: HALVES, kvRule: (op, k, me) => (fail && op === "put" && k === `agent:state:${ADDR}` && me.x.pos === 0.5 ? new Error("KV 500") : undefined) }); w.x.strict = true; await tick(w, 4);
+    fail = true; w.x.mark = 2080; await tick(w); fail = false; assert.equal(w.x.pos, 0.5); assert.equal(w.state().current_position.remaining_qty, 1, "the sale never reached the record");
+    if (!back) w.x.mark = 2010; await tick(w, 4);
+    assert.equal(w.x.pos, 0.5, "not sold again"); assert.equal(said(w, /not by the agent/), 0); if (back) assert.equal(w.state().current_position.remaining_qty, 0.5);
+    w.x.mark = 1900; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.state().current_position, null);
+    near(w.ledger.reduce((n, r) => n + r.qty, 0), 1); near(w.state().daily_pnl, sumPnl(w)); assert.equal(w.ledger.filter((r) => r.reason === "TP_PARTIAL").length, 1);
+  }
+});
+
+test("one order of the owner's closing it in pieces: each piece once, all of it on the record", async () => {
+  const w = world(); await tick(w, 4); const id = 9000, piece = (px, q) => { w.x.outside(px, q); w.x.trades[0].order_id = id; };
+  piece(1990, 0.3); await tick(w); piece(1980, 0.3); await tick(w, 2); piece(1970, 0.4); await tick(w, 2);
+  assert.equal(w.state().current_position, null); assert.deepEqual(w.ledger.map((r) => [r.qty, r.exit_price]), [[0.3, 1990], [0.3, 1980], [0.4, 1970]]); near(w.state().daily_pnl, sumPnl(w)); assert.equal(w.state().loss_streak, 1);
+});
+
+test("part of a DCA ladder closed by hand: counted, and the ladder carries on from what is left", async () => {
+  const dca = { maxSafetyOrders: 1, safetyOrderStepPct: 2, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1 };
+  const w = world({ config: { dcaEnabled: true, dca } }); w.x.strict = true; await tick(w, 4); const first = w.x.pos;
+  w.x.outside(1990, r8(first / 2)); await tick(w, 2); assert.equal(w.state().current_position.total_qty, r8(first / 2)); assert.equal(w.ledger.length, 1);
+  w.x.mark = 1955; await tick(w, 2); assert.equal(w.entries().length, 2); assert.equal(w.state().current_position.remaining_qty, w.x.pos);
+  w.x.mark = 2200; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.state().current_position, null); near(w.state().daily_pnl, sumPnl(w));
+  near(w.ledger.reduce((n, r) => n + r.qty, 0), w.entries().reduce((n, o) => n + o.total_executed_quantity, 0));
+});
+
+const exit = (algo_type, over = {}) => ({ algo_order_id: over.id, symbol: ETH, algo_type, margin_mode: "CROSS", root_algo_status: "NEW", reduce_only: true, child_orders: [{ algo_type: "STOP_LOSS", reduce_only: true, trigger_price: 1950, is_activated: true }], ...over });
+const OWNERS = () => [exit("TP_SL", { id: 801, quantity: 1 }), exit("TRAILING_STOP", { id: 802, child_orders: [] }), exit("BRACKET", { id: 803, reduce_only: false }), exit("STOP", { id: 804, reduce_only: false, child_orders: [] })];
+
+test("closed by hand or by the agent: the exits left behind on the empty market go, nothing else does, and the next trade can open", async () => {
+  for (const how of ["by hand", "by the agent", "KILL"]) {
+    const w = world(); w.x.keep = true; await tick(w, 4); const own = w.x.algos[0].algo_order_id; w.x.algos.push(...OWNERS());
+    if (how === "by hand") w.x.outside(1990); else if (how === "KILL") w.kv.set(`agent:kill:${ADDR}`, "1"); else w.x.mark = 1900;
+    await tick(w, 2); assert.equal(w.x.pos, 0, how); assert.equal(w.state().current_position, null, how);
+    assert.deepEqual(w.x.algos.map((a) => a.algo_order_id), [803, 804], `${how}: orders that could open a trade are the owner's`); assert.ok(own);
+    assert.equal(w.ledger.length, 1, how); assert.equal(said(w, /2 old exit orders on ETH/), 1, how); plain(w);
+    if (how === "KILL") { assert.equal(w.kv.has(`agent:key:${ADDR}`), false); continue; }
+    w.x.algos = []; w.x.mark = MARK; w.minute += 20; w.signal({ timestamp: T0 + w.minute * MIN, sourceT: T0 + w.minute * MIN }); await tick(w); assert.equal(w.entries().length, 2, how);
+  }
+});
+test("exits on a market that isn't empty are never touched, and a list or a cancel that fails is tried again", async () => {
+  const w = world(); w.x.keep = true; await tick(w, 4); w.x.algos.push(exit("TP_SL", { id: 801 }));
+  await tick(w, 5); assert.equal(w.x.algos.length, 2, "the trade is open: its owner's target stays");
+  w.x.outside(1990); w.x.pos = 0.5; w.x.avg = 1990; w.x.trades[0].executed_quantity = 1; // sold, and bought back by hand
+  await tick(w, 1); assert.ok(w.x.algos.some((a) => a.algo_order_id === 801));
+  let down = true;
+  const v = world({ rule: (k) => (down && k === "algos" ? LIMITED : undefined), state: {} }); down = false; v.x.keep = true; await tick(v, 4); v.x.algos.push(exit("TP_SL", { id: 801 }));
+  down = true; v.x.outside(1990); await tick(v, 3); assert.equal(v.state().current_position, null); assert.equal(v.x.algos.length, 1); down = false; await tick(v, 2); assert.equal(v.x.algos.length, 0);
+});
+
+const EXPIRED = { key_status: "ACTIVE", expiration: T0 };
+test("the key expires or is revoked with a trade open: said within minutes in plain words, once an hour, and nothing about the trade is lost", async () => {
+  for (const info of [EXPIRED, { key_status: "REMOVED" }, { scope: "read" }, null]) {
+    const w = world(); await tick(w, 3); const was = w.state().current_position; w.x.dead = true; w.x.keyInfo = info; w.told.length = 0;
+    await tick(w, 30); const p = w.state().current_position;
+    assert.equal(p.qty, 1); assert.equal(p.entry_price, was.entry_price); assert.deepEqual(p.backstop.id, was.backstop.id); assert.equal(w.x.algos.length, 1); assert.equal(w.ledger.length, 0); assert.equal(w.state().daily_pnl || 0, 0);
+    assert.deepEqual(w.told.map((t) => t.chat_id), ["owner", "ops"], "one message each"); assert.match(w.told[0].text, /can.t manage LONG ETH/); assert.match(w.told[0].text, /Settings/); assert.match(w.told[0].text, /\$1,880/); plain(w);
+    assert.match(story(w), /trading key/); await tick(w, 40); assert.equal(w.told.length, 4, "again after an hour");
+    w.x.dead = false; w.x.keyInfo = {}; await tick(w); assert.equal(said(w, /works again/), 1); assert.doesNotMatch(story(w), /trading key/);
+    w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1); near(w.state().daily_pnl, -103);
+  }
+});
+test("its stop is due while the key is dead: no order is wasted, its owner hears it, and the close goes out the minute a key works", async () => {
+  const w = world(); await tick(w, 3); const sent = w.x.reads.filter((r) => r === "/v1/order").length; w.x.dead = true; w.x.keyInfo = EXPIRED; w.x.mark = 1900; await tick(w, 5);
+  assert.equal(w.x.reads.filter((r) => r === "/v1/order").length, sent); assert.equal(w.state().current_position.close_progress.reason, "SL"); assert.equal(said(w, /Still trying to close LONG ETH/), 2, "owner and ops"); assert.match(w.told.at(-1).text + w.told.at(-2).text, /trading key/);
+  w.x.dead = false; w.x.keyInfo = {}; w.x.mark = 1990; await tick(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1); assert.equal(w.ledger[0].reason, "SL"); assert.equal(w.closes().length, 1);
+});
+test("Orderly's own stop fires while the key is dead: found and booked once when a key works again, however long that took", async () => {
+  for (const due of [false, true]) {
+    const w = world(); await tick(w, 3); w.x.dead = true; w.x.keyInfo = null; if (due) w.x.mark = 1900; await tick(w, 3); w.x.mark = 1880; w.x.outside(1880, 1, { fired: true }); await tick(w, 60);
+    w.x.dead = false; w.x.keyInfo = {}; await tick(w, 5);
+    assert.equal(w.state().current_position, null); assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty, r.exit_price]), [["SL", 1, 1880]]); near(w.state().daily_pnl, -121); assert.equal(w.closes().length, 0);
+  }
+});
+test("flat with a dead key: its owner is told once a day, nothing opens, and it trades again once the key works", async () => {
+  const w = world({ config: { maxHoldHours: 24 } }); w.x.dead = true; w.x.keyInfo = EXPIRED; await tick(w, 30);
+  assert.equal(w.entries().length, 0); assert.deepEqual(w.told.map((t) => t.chat_id), ["owner"]); assert.match(w.told[0].text, /can.t trade/); assert.match(story(w), /trading key/); plain(w);
+  w.x.dead = false; w.x.keyInfo = {}; w.signal({ timestamp: T0 + w.minute * MIN, sourceT: T0 + w.minute * MIN }); await tick(w); assert.equal(w.entries().length, 1); assert.equal(w.state().account_trouble, undefined);
+});
+test("Orderly won't answer about the position while the key is fine: said after ten minutes, not blamed on the key", async () => {
+  let down = false; const w = world({ rule: (k) => (down && k === "position" ? LIMITED : undefined) }); await tick(w, 3); down = true; w.told.length = 0;
+  await tick(w, 8); assert.equal(w.told.length, 0); await tick(w, 10); assert.equal(w.told.length, 2); assert.match(w.told[0].text, /hasn.t answered/); assert.doesNotMatch(w.told[0].text, /key/); plain(w);
+  down = false; await tick(w); assert.equal(said(w, /answers again/), 1); assert.equal(w.state().account_trouble, undefined);
+});
+test("a key that was just replaced, or one bad minute of Orderly's key record, raises no alarm", async () => {
+  const w = world(); await tick(w, 3); w.told.length = 0; w.x.dead = true; w.x.keyInfo = null; await tick(w, 2); w.x.dead = false; w.x.keyInfo = {}; await tick(w, 3); assert.equal(w.told.length, 0); assert.equal(w.state().account_trouble, undefined);
+  let n = 0; const v = world({ rule: (k) => (k === "keyinfo" && n++ % 2 ? LIMITED : undefined) }); await tick(v, 3); v.told.length = 0; v.x.dead = true; v.x.keyInfo = null; await tick(v, 40); assert.equal(v.told.length, 2, "its record unread every other minute: still said once");
+  const p = world({}); p.x.dead = true; p.x.keyInfo = null; await tick(p, 5); assert.ok(p.state().account_trouble); p.kv.set(`agent:config:${ADDR}`, JSON.stringify({ ...CONFIG, mode: "PAPER" })); p.cron = "*/2 * * * *"; await tick(p, 2); assert.equal(p.state().account_trouble, undefined, "on paper there is no key to worry about");
+});
+test("one agent's dead key doesn't cost the next agent its minute", async () => {
+  const w = world(), B = "0x00000000000000000000000000000000000000bb"; w.kv.set("agent:users", JSON.stringify([ADDR, B])); await tick(w, 3); w.x.dead = true; w.x.keyInfo = null;
+  w.kv.set(`agent:config:${B}`, JSON.stringify({ ...CONFIG, mode: "PAPER" })); w.kv.set(`agent:state:${B}`, JSON.stringify({ active: true, last_reset: T0, current_position: { symbol: ETH, direction: "LONG", paper: true, qty: 1, entry_price: 2000, opened_at: T0, tpPercent: 6, slPercent: 4 } }));
+  w.x.mark = 1900; await tick(w, 1); w.cron = "*/2 * * * *"; await tick(w, 1); assert.equal(JSON.parse(w.kv.get(`agent:state:${B}`)).current_position, null); assert.ok(w.state().current_position);
+});
+
+test("margin runs down with a trade open: told when Orderly would liquidate before the stop, or when none is free; the exits don't change", async () => {
+  const w = world(); w.x.liq = 1200; await tick(w, 3); w.told.length = 0; await tick(w, 10); assert.equal(w.told.length, 0);
+  w.x.liq = 1950; await tick(w, 20); assert.deepEqual(w.told.map((t) => t.chat_id), ["owner", "ops"]); assert.match(w.told[0].text, /liquidate/); assert.match(w.told[0].text, /\$1,?950/); assert.match(story(w), /liquidate/); plain(w);
+  w.x.liq = 1200; await tick(w); assert.doesNotMatch(story(w), /liquidate/); w.x.liq = 1950; await tick(w, 2); assert.equal(w.told.length, 2, "not again the same hour");
+  w.x.liq = 1200; w.x.free = -3; await tick(w, 12); assert.equal(said(w, /no free margin/), 1); assert.match(story(w), /free margin/); await tick(w, 60); assert.equal(said(w, /no free margin/), 1);
+  assert.equal(w.x.algos.length, 1); w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger.length, 1);
+  const s = world({ signal: { direction: "SHORT" } }); s.x.liq = 2060; await tick(s, 3); assert.equal(said(s, /liquidate SHORT ETH/), 2); const none = world(); for (const liq of [0, -5, "x"]) { none.x.liq = liq; await tick(none, 3); } assert.equal(said(none, /liquidate/), 0);
+});
+test("Orderly refuses a safety order for want of margin: not re-sent every minute, and the final stop still closes the trade", async () => {
+  const dca = { maxSafetyOrders: 2, safetyOrderStepPct: 2, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1 }; let poor = false, asked = 0;
+  const w = world({ config: { dcaEnabled: true, dca }, rule: (k) => (poor && k === "entry" ? (asked++, [400, { success: false, code: -1101, message: "Insufficient margin after the operation." }]) : undefined) }); await tick(w, 3); poor = true;
+  w.x.mark = 1955; await tick(w, 20); assert.ok(asked >= 1 && asked <= 3, `asked ${asked} times in 20 minutes`); assert.ok(w.x.pos > 0); assert.match(JSON.stringify(skipLogView(w.state().skip_log)), /safety order on ETH: Orderly refused the order/);
+  w.x.mark = 1880; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "SL"); assert.equal(w.state().current_position, null);
+});
+
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────
 test("300 seeded runs of mixed faults, some closed by hand: one order a signal, never flipped, all of it settles, every close counted once", async () => {
   const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -1226,6 +1372,7 @@ test("300 seeded runs of mixed faults, some closed by hand: one order a signal, 
         return f < 0.5 ? LIMITED : TIMEOUT;
       },
     });
+    w.x.strict = seed % 3 === 0; w.x.keep = seed % 5 === 0;
     const long = JSON.parse(w.kv.get(`agent:signal:${ADDR}`)).direction === "LONG";
     for (let i = 0; i < 6; i++) {
       await (i % 3 === 1 ? run(w, async () => { mock.timers.setTime(T0 + w.minute * MIN); await Promise.all([once(w), once(w)]); w.minute++; }) : tick(w));
@@ -1246,7 +1393,7 @@ test("300 seeded runs of mixed faults, some closed by hand: one order a signal, 
       if (!guessed) { assert.equal(booked, filled, `seed ${seed}: booked ${booked} of ${filled}`); near(s.daily_pnl || 0, w.ledger.reduce((n, x) => n + x.pnl, 0), `seed ${seed}: day vs record`); checked += filled > 0; }
       else assert.ok((s.daily_pnl || 0) <= w.ledger.reduce((n, x) => n + x.pnl, 0) + 1e-6, `seed ${seed}: a guess is never a gain`);
     }
-    if (!held || !part) assert.equal(held ? held.remaining_qty : 0, Math.abs(w.x.pos), `seed ${seed}: the agent's size isn't Orderly's`);
+    if (!held || !part || (s.current_position.outside_qty > 0)) assert.equal(held ? held.remaining_qty : 0, Math.abs(w.x.pos), `seed ${seed}: the agent's size isn't Orderly's`);
     if (held) assert.equal(w.x.algos.length, 1, `seed ${seed}: settled without a stop`);
     if (s.live_incidents?.length) flattened++;
   }

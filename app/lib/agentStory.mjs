@@ -11,6 +11,7 @@ import { directOrderLine } from "./agentEntryRules.mjs";
 import { stoppingLine } from "./agentStop.mjs";
 import { EXIT_WORDS } from "./exitWords.mjs";
 import { latestDecision, latestSkip } from "./skipLog.mjs";
+import { troubleLine } from "./agentTrouble.mjs";
 import { DRY_RUN_LINE, isDryRunMode, modeLabel } from "./dryRun.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
@@ -84,6 +85,10 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
     const off = stoppingLine(state) ?? slipPauseLine(state, config); // DEACTIVATE or KILL still at work, or paused on bad live fills
     lines.push(off ? { k: "status", text: off, tone: "watch" } : { k: "status", text: dry ? DRY_RUN_LINE : MODE_LINE[mode] ?? `Running (${modeLabel(mode)}).` });
   }
+
+  // A key that stopped working, Orderly not answering, or margin running down (agentTrouble.mjs).
+  const trouble = state?.active ? troubleLine(state) : null;
+  if (trouble) lines.push({ k: "trouble", text: trouble, tone: "watch" });
 
   const coins = (config.symbols || []).map(bare).filter(Boolean);
   lines.push({ k: "watching", text: coins.length ? `Watching ${coins.join(", ")}.` : "No markets picked: it evaluates nothing until you add one.", tone: coins.length ? undefined : "watch" });
