@@ -117,8 +117,7 @@ test("the Thesis Engine reads the link, outlines a suggestion in ink, and puts f
   assert.match(tv, /pendingSuggest\.current = \{ sym: l\.coin, side: l\.side \};/, "a lean is only outlined");
   assert.match(tv, /if \(pendingSuggest\.current\?\.sym === sym\) \{ setSuggestedDir\(pendingSuggest\.current\.side\);/, "shown once the form is on that coin");
   assert.match(tv, /atrOnArrival\.current = l\.coin;/, "the trader's tap builds at 1.2× H4 ATR");
-  assert.match(tv, /borderColor: on \? "#ededf0" : suggested \? "#a1a1aa" : "#232327",/, "the suggestion in ink");
-  assert.match(tv, /borderStyle: suggested \? "dashed" : "solid"/);
+  assert.match(tv, /\.\.\.\(suggested \? \{ borderStyle: "dashed", borderColor: "#a1a1aa" \} : \{\}\)/, "the suggestion in ink");
   assert.match(tv, />Add to note</);
   assert.match(tv, /startedFrom: callLink && sameCoin\(callLink, form\.symbol\) \? \(callLink\.source \|\| undefined\) : undefined,/);
   assert.match(tv, /const plain = syms\.filter\(\(x: string\) => \/\^PERP_\[A-Za-z0-9\]\+_USDC\$\/\.test\(x\)\);/, "only markets the grader reads");
