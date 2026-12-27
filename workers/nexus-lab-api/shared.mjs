@@ -20,6 +20,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import bs58 from "bs58";
 import { verifyLabAuth } from "../../app/lib/labAuth.mjs";
 import { pushNotification } from "./push.mjs";
+import { sendTelegramText } from "./telegramSend.mjs";
 
 export const ALLOWED_ORIGINS = [
   "https://trade.nexustradinglabs.com",
@@ -133,14 +134,19 @@ export { holdersRoomMessage } from "../../app/lib/holdersRoom.mjs";
  * Append to a wallet's in-app notification list (newest first, capped at 50).
  * Lives here because both the /notifications route and the resolution fan-out write
  * it — importing it from index.js would make route modules circular.
+ * Throws only when the list itself couldn't be written; nothing has been sent then. Else says what Telegram did:
+ * { telegram: "sent" | "off" | "not_linked" | "refused" | "retry" } ("retry" = down or busy: worth asking again later).
+ * Price alerts (priceWatch.mjs) use `telegramTries` (default 1) and `list: false` (a later try of the Telegram message alone).
  */
 export async function appendNotification(env, wallet, notif, opts = {}) {
   const w = String(wallet).toLowerCase();
   const key = `notif:${w}`;
-  const raw = await env.LAB_STORE.get(key);
-  const list = raw ? JSON.parse(raw) : [];
-  list.unshift(notif);
-  await env.LAB_STORE.put(key, JSON.stringify(list.slice(0, 50)));
+  if (opts.list !== false) {
+    const raw = await env.LAB_STORE.get(key);
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift(notif);
+    await env.LAB_STORE.put(key, JSON.stringify(list.slice(0, 50)));
+  }
 
   // Phone push (push.mjs): only the types a device switched on; a no-op until VAPID_PRIVATE_JWK
   // is set. Before the Telegram opt-out below, so a caller with its own Telegram DM still pushes.
@@ -154,18 +160,16 @@ export async function appendNotification(env, wallet, notif, opts = {}) {
   // Best-effort: the in-app notification is already written above, so a Telegram
   // outage can't cost it. `opts.telegram === false` lets a caller that sends its own
   // richer Telegram message (notifyResolution) opt out of this generic one.
-  if (opts.telegram === false) return;
+  if (opts.telegram === false) return { telegram: "off" };
   try {
     const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
     const chatId = await AGENT_KV.get(`tg:chat:${w}`);
-    if (chatId && env.TELEGRAM_TOKEN && notif?.message) {
-      // The call lives under its AUTHOR's wallet (thesisWallet: a followed caller's or challenger's call), else the recipient's own.
-      const link = notif?.thesisId ? `\nhttps://trade.nexustradinglabs.com/feed/thesis/${String(notif.thesisWallet || w).toLowerCase()}/${notif.thesisId}` : "";
-      await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text: `🔔 ${notif.message}${link}`, disable_web_page_preview: true }),
-      });
-    }
-  } catch (e) { console.error("[notif] telegram failed", e.message); }
+    if (!env.TELEGRAM_TOKEN || !notif?.message) return { telegram: "off" };
+    if (!chatId) return { telegram: "not_linked" };
+    // The call lives under its AUTHOR's wallet (thesisWallet: a followed caller's or challenger's call), else the recipient's own.
+    const link = notif?.thesisId ? `\nhttps://trade.nexustradinglabs.com/feed/thesis/${String(notif.thesisWallet || w).toLowerCase()}/${notif.thesisId}` : "";
+    const r = await sendTelegramText(env.TELEGRAM_TOKEN, chatId, `🔔 ${notif.message}${link}`, { tries: opts.telegramTries, sleep: opts.sleep });
+    if (!r.ok) console.error(`[notif] telegram ${w.slice(0, 10)}: ${r.why}${r.retry ? "" : " (refused)"}`);
+    return { telegram: r.ok ? "sent" : r.retry ? "retry" : "refused" };
+  } catch { console.error("[notif] telegram: the linked chat couldn't be read"); return { telegram: "retry" }; }
 }

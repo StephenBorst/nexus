@@ -46,12 +46,13 @@ export function newAlert({ coin, level, mark, channels, now = Date.now(), id }) 
   };
 }
 
-/** Armed + fired, with the fired stamps (kept apart so the runner never rewrites the list). */
+/** Armed + fired, with the fired stamps (kept apart so the runner never rewrites the list). A `gone` stamp = Orderly removed the market:
+ *  the alert ended without firing, so it carries `endedAt`, never `firedAt`. */
 export function mergeFired(alerts, fired) {
   const f = fired && typeof fired === "object" ? fired : {};
-  return (Array.isArray(alerts) ? alerts : []).map((a) => (f[a.id] ? { ...a, firedAt: f[a.id].at, firedPx: f[a.id].px } : a));
+  return (Array.isArray(alerts) ? alerts : []).map((a) => (!f[a.id] ? a : f[a.id].gone ? { ...a, endedAt: f[a.id].at } : { ...a, firedAt: f[a.id].at, firedPx: f[a.id].px }));
 }
-export const isArmed = (a) => !!a && !a.firedAt;
+export const isArmed = (a) => !!a && !a.firedAt && !a.endedAt;
 
 /**
  * Did any 1-minute bar after the alert was set trade through it? Bars: [{t (ms, bar open), h, l}], any order.
@@ -70,13 +71,14 @@ export function crossedIn(alert, bars) {
 }
 
 /** A price in an alert's words, on the phone, Telegram and the share card. Under $1 it prints as it is ("$0.02615", "$0.001234"): plain
- *  decimals, no trailing zeros, up to 8 figures. Four decimals used to round a cheap coin's level to a price nobody set. */
+ *  decimals, no trailing zeros, up to 8 figures. Four decimals used to round a cheap coin's level to a price nobody set.
+ *  $1 to $10 = two decimals, up to four when the price has them ("$2.50", "$2.2316": the finest step any market there has). */
 export function alertPrice(n) {
   const v = Number(n);
   if (!Number.isFinite(v)) return "—";
   if (v > 0 && v < 1) return `$${v.toFixed(7 - Math.floor(Math.log10(v))).replace(/\.?0+$/, "")}`;
   const dp = v >= 1000 ? 0 : 2;
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: v >= 1 && v < 10 ? 4 : dp })}`;
 }
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
 
@@ -86,6 +88,9 @@ export function alertMessage(a, hit) {
   const word = a.dir === "above" ? "above" : "below";
   return `${a.coin} moved ${word} ${alertPrice(a.level)} at ${hhmm(at)} UTC (${a.dir === "above" ? "high" : "low"} ${alertPrice(px)}).`;
 }
+
+/** What its owner is told when Orderly removes the market: the alert is off, and it never fired. */
+export const alertGoneMessage = (a) => `Orderly no longer lists ${a.coin}, so your alert at ${alertPrice(a.level)} is switched off. It didn’t fire.`;
 
 /** The share link: the server re-reads Orderly's bars for these numbers before it draws anything. */
 export function alertShareUrl(a, og = "https://og.nexustradinglabs.com") {

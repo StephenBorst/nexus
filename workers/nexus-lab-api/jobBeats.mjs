@@ -40,6 +40,9 @@ export const JOBS = Object.freeze([
   // Orderly's order books, once a minute (paperBooks.mjs): stamped on a 5th minute that read most of them.
   { id: "pbooks", label: "order-book recorder", maxMin: 60, alert: true,
     why: "Paper trades that open or close now get no slippage cost on /proof, for good. The paper records themselves are untouched." },
+  // Price alerts people set (priceWatch.mjs, */5): stamped by a run that finished, never by one that threw.
+  { id: "palerts", label: "price-alert check", maxMin: 30, alert: true,
+    why: "Alerts people set aren't being checked. The next good run looks back up to 6 hours, so an outage shorter than that only makes them late." },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,
