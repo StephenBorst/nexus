@@ -39,4 +39,17 @@ Two things to look at the first time, because they were only ever tested against
 - the line **Orderly's own words** says `read,trading`, a status and a date;
 - the balance line shows the same free collateral as your Portfolio page.
 
-If either looks wrong, stop and send the printed lines (they hold no secret, but they do show your balance).
+## 4. The last block: an order that never existed
+
+The script also has our server ask Orderly for one order nobody ever placed, and prints Orderly's answer word for word. The agent
+relies on that answer: when a reply gets lost, it asks "did my order arrive?" before it does anything else.
+
+| Word | Means |
+|---|---|
+| `OK` | The agent understands Orderly's answer. |
+| `AGAIN` | Orderly was busy or silent. Run it again in a minute. |
+| `LOOK` | Orderly words it another way than its documentation. The agent is still safe, only slower. Send the lines. |
+
+It never changes `READY` or `NOT READY`.
+
+If anything above looks wrong, stop and send the printed lines (they hold no secret, but they do show your balance).

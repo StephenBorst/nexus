@@ -87,7 +87,8 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
   }
 
   // A key that stopped working, Orderly not answering, or margin running down (agentTrouble.mjs).
-  const trouble = state?.active ? troubleLine(state, now) : null;
+  // Off, with a real trade it could no longer close: still said.
+  const trouble = state?.active || state?.current_position?.key_gone ? troubleLine(state, now) : null;
   if (trouble) lines.push({ k: "trouble", text: trouble, tone: "watch" });
 
   const coins = (config.symbols || []).map(bare).filter(Boolean);

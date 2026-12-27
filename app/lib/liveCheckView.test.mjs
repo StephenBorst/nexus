@@ -30,7 +30,7 @@ test("critical only when an open live trade is at risk", () => {
   assert.equal(troubleSeverity({ current_position: { ...pos, close_progress: { reason: "SL" } } }), "watch", "a close a moment old");
   assert.equal(troubleSeverity({ current_position: { ...pos, close_progress: { reason: "SL", alerts: 1 } } }), "critical");
   assert.equal(troubleSeverity({ current_position: { ...pos, paper: true, close_progress: { reason: "SL", alerts: 1 } } }), "watch");
-  assert.equal(troubleSeverity({ stuck: { symbol: "PERP_ETH_USDC", at: 1 } }), "watch"); assert.equal(troubleSeverity({ stuck: { symbol: "PERP_ETH_USDC", at: 1, said: 2 } }), "critical");
+  assert.equal(troubleSeverity({ stuck: { symbol: "PERP_ETH_USDC", at: 1 } }), "watch"); assert.equal(troubleSeverity({ stuck: { symbol: "PERP_ETH_USDC", at: 1 }, kill_attempts: 1 }), "critical"); assert.equal(troubleSeverity({ stuck: { symbol: "PERP_ETH_USDC", at: 1, said: 2 } }), "critical");
 });
 
 test("the box holds Go live until the check passes, and links a key problem to Settings", () => {

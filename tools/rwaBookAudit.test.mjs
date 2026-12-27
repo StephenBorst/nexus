@@ -18,6 +18,16 @@ test("spread, the gap to the mark on each side, and what $100 and $500 cost", ()
   assert.ok(a.cost[500].sell.bps > 20); assert.equal(a.entry, "depth");
 });
 
+test("the volume floor, the dollars near the middle, and a middle past the pause's line", () => {
+  const day = (v) => audit(book(99.99, 100.01), { row: { mark_price: 100, index_price: 100, "24h_amount": v } }).floor;
+  assert.deepEqual([9_999.99, 10_000, 0, null].map(day), [false, true, false, null]);
+  const thin = audit(compactBook({ bids: [[99.9, 3], [99.71, 5], [99.6, 1000]], asks: [[100.1, 1000]] })); assert.deepEqual([Math.round(thin.deep.usd), thin.deep.more], [798, false]); // 99.6 is 40 bps away
+  assert.equal(audit(book(99.99, 100.01, 1000)).deep.more, true);
+  assert.deepEqual([100.29, 100.31, 99.69, 99.71].map((m) => audit(book(m - 0.01, m + 0.01)).gap), [false, true, true, false]); assert.equal(audit(book(99.9, 100.1), { row: undefined }).gap, null);
+  const quiet = { ...audit(book(99.99, 100.01), { row: { mark_price: 100, index_price: 100, "24h_amount": 5 } }), name: "QUIET" }, out = report([audit(book(100.35, 100.45)), quiet], { at: T });
+  assert.match(out, /Traded \$10,000\+ in 24h, the least an agent enters on: 1 of 2: XAU\n/); assert.match(out, /Middle of the book 30\+ bps from the mark, the pause's own line: XAU\n/); assert.match(out, /QUIET .* under /);
+});
+
 test("flagged exactly when three such fills in a row would pause a live agent", () => {
   const pauses = (side, price) => slipBreach([0, 1, 2].map((i) => slipRecord({ t: T - i, symbol: XAU, direction: side === "BUY" ? "LONG" : "SHORT", kind: "entry", mark: 100, fill: { price, source: "exchange" } })), { now: T });
   for (let k = -150; k <= 150; k++) {
@@ -44,7 +54,7 @@ test("the printout: UTC time, busiest first, the flag, and where the pause would
   const off = { ...audit(book(100.35, 100.45)), name: "OFF" }, shut = { ...audit(book(99.99, 100.01), { hours: { status: "close", next_open: T + 3600_000 }, row: { mark_price: 100, index_price: 100, "24h_amount": 9e6 } }), name: "SHUT" };
   const out = report([off, shut], { at: T, gapMs: 600 }).split("\n");
   assert.match(out[0], /2026-12-28 06:30:00 UTC · 2 markets, 1 in trading hours · marks read 0\.6s after/);
-  assert.match(out[4], /^SHUT +shut to 12-28 07:30 +\$9,000,000 +2\.0/); assert.match(out[5], /^OFF +open .*\+35\.0 +\+40\.0 +\+45\.0 +YES buy +ok$/);
+  assert.match(out[4], /^SHUT +shut to 12-28 07:30 +\$9,000,000 +ok +2\.0 +>\$99,990 /); assert.match(out[5], /^OFF +open .*\+35\.0 +\+40\.0 +\+45\.0 +YES buy +ok$/);
   assert.ok(out.some((l) => l === "Both, so the pause would misfire: OFF")); assert.equal(nameOf("PERP_SPY_USDC_mythos"), "SPY (mythos)"); assert.equal(nameOf(XAU), "XAU");
 });
 

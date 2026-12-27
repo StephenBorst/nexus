@@ -7,13 +7,15 @@ import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
 import bs58 from "bs58";
-import { NexusLock } from "../nexus-lab-api/lock.mjs";
+import { NexusLock, LOCK_KEYS, holdLease } from "../nexus-lab-api/lock.mjs";
+import { handleAgentKill } from "../nexus-lab-api/routes-kill.mjs";
 import { handleAgentStop, switchOn } from "../nexus-lab-api/agentSwitch.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { handleAgentTap } from "../nexus-lab-api/routes-tap.mjs";
 import { breakevenPct, tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 import { agentStory } from "../../app/lib/agentStory.mjs";
 import { skipLogView } from "../../app/lib/skipLog.mjs";
+import { troubleSeverity } from "../../app/lib/liveCheckView.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
 async function loadWorker() {
@@ -819,12 +821,10 @@ test("KILL on an entry a dead tick left behind: found and closed before the key 
   assert.equal(w.x.pos, 0); assert.equal(w.kv.has(`agent:key:${ADDR}`), false); assert.equal(w.state().active, false);
 });
 
-test("KILL while another tick is placing an entry: it waits, then closes what that tick opened", async () => {
+test("KILL while another tick is placing an entry: that same minute closes what it opened, once", async () => {
   const w = world({ rule: (k, b, x) => { if (k === "entry" && !x.killed) { x.killed = true; w.kv.set(`agent:kill:${ADDR}`, "1"); w.second = once(w); } } });
   await run(w, async () => { await once(w); await w.second; });
-  assert.equal(w.x.pos, 1); assert.equal(w.kv.has(`agent:key:${ADDR}`), true, "the key stays while an order is out");
-  w.minute = 2; await tick(w);
-  assert.equal(w.x.pos, 0); assert.equal(w.kv.has(`agent:key:${ADDR}`), false); assert.equal(w.state().active, false);
+  assert.equal(w.x.pos, 0); assert.equal(w.kv.has(`agent:key:${ADDR}`), false); assert.equal(w.state().active, false); assert.equal(w.entries().length, 1); assert.equal(w.closes().length, 1); assert.equal(w.ledger[0].reason, "KILLED");
 });
 
 test("PAPER sends nothing, takes no lock and writes no note", async () => {
@@ -1483,6 +1483,134 @@ test("a slow minute still closing when the next one starts: one of them works on
 test("paper agents and house runs are asked nothing new while Orderly is away: same reads, same record", async () => {
   const seen = []; const w = world({ config: { mode: "PAPER" }, kvRule: (op, k) => void seen.push(`${op} ${k}`) }); w.cron = "*/2 * * * *"; await tick(w, 2); w.x.down = true; await tick(w, 5);
   assert.equal(w.x.signed, 0); assert.ok(!seen.some((k) => /orderly/.test(k))); assert.ok(!w.x.reads.includes("/v1/public/system_info")); assert.equal(w.state().account_trouble, undefined); assert.equal(w.state().stuck, undefined);
+});
+
+// ── 1o. KILL goes first (borst 2026-12-27): a run in the middle of something else stops for it, and closes in the same minute ────────
+const pressNow = (w) => handleAgentKill({ kv: w.KV, env: w.env, address: ADDR }), press = (w) => run(w, () => pressNow(w)); // pressNow = in the middle of a run
+/** Cloudflare KV keeps a "nothing there" for up to a minute: a KILL written since is invisible to the run that asked before, and to the next one. */
+const staleKill = () => { let seen = null; return (op, k, w) => { if (op !== "get" || !k.startsWith("agent:kill:")) return undefined; if (seen === null || w.minute > seen + 1) { if (w.kv.has(k)) return w.kv.get(k); seen = w.minute; } return null; }; };
+/** The fault that presses KILL the first time `kind` is asked for after `w.arm`, then answers `then`. */
+const pressAt = (kind, then) => (k, b, x) => { const w = x.w; if (k !== kind || !w.arm) return undefined; if (!w.pressed) { w.pressed = pressNow(w); w.waits = []; w.sentAt = x.signed; } return typeof then === "function" ? then(w) : then; };
+const killWorld = (o) => { const w = world({ kvRule: staleKill(), ...o }); w.x.w = w; return w; };
+const killed = (w, why) => { isOff(w); settled(w, why); assert.equal(w.kv.has(`agent:kill:${ADDR}`), false, why); assert.equal(w.x.algos.length, 0, why); };
+const total = (w) => { const all = w.waits ?? []; return all.filter((ms) => ms !== 10_000).reduce((n, ms) => n + ms, 0); }; // 10 s = the limit on a public read, not a wait
+
+test("KILL while a run waits out a full key: that run drops what it was doing and closes, in the same minute, without the wait", async () => {
+  const w = killWorld({ rule: pressAt("position", LIMITED) }); await tick(w); w.arm = true; await tick(w); await w.pressed;
+  killed(w); assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty]), [["KILLED", 1]]);
+  assert.equal(w.closes().length, 1); assert.ok(total(w) < 2_500, `waited ${total(w)} ms`);
+});
+test("KILL while a stop is being put on: the position is closed as KILLED, not as a stop that failed", async () => {
+  const w = killWorld({ rule: pressAt("stop", LIMITED) }); w.arm = true; await tick(w); await w.pressed;
+  killed(w); assert.deepEqual(w.ledger.map((r) => r.reason), ["KILLED"]); assert.equal(w.x.stopPosts, 1, "no second try at a stop for a trade that is closing");
+  assert.equal(w.state().forced_closes, undefined); assert.ok(!w.told.some((t) => /no stop could be set|OPEN WITH NO STOP/.test(t.text)));
+});
+test("KILL before an order that opens or adds: it is never sent", async () => {
+  const entry = killWorld({ rule: pressAt("book") }); entry.arm = true; await tick(entry); await entry.pressed;
+  isOff(entry); assert.equal(entry.x.sent.length, 0); assert.deepEqual(entry.x.leverage, []);
+  const dca = { maxSafetyOrders: 3, safetyOrderStepPct: 2, safetyOrderStepScale: 1.5, safetyOrderVolumeScale: 1.5 };
+  const add = killWorld({ config: { dcaEnabled: true, dca }, rule: pressAt("book") }); await tick(add); add.x.mark = 1955; add.arm = true; await tick(add); await add.pressed;
+  killed(add); assert.equal(add.entries().length, 1); assert.deepEqual(add.ledger.map((r) => r.reason), ["KILLED"]);
+  const slice = killWorld({ config: { takeProfits: [{ pct: 3, sizePct: 50 }, { pct: 9, sizePct: 50 }] }, rule: pressAt("position") }); await tick(slice); slice.x.mark = 2080; slice.arm = true; await tick(slice); await slice.pressed;
+  killed(slice); assert.deepEqual(slice.ledger.map((r) => [r.reason, r.qty]), [["KILLED", 1]], "the whole of it at once, not half and then the rest");
+});
+test("KILL the instant an entry goes out: found, closed and off in that same minute, reply lost or not", async () => {
+  for (const then of [undefined, { lost: true }]) {
+    const w = killWorld({ rule: pressAt("entry", then) }); w.arm = true; await tick(w); await w.pressed; killed(w, JSON.stringify(then)); assert.equal(w.entries().length, 1);
+  }
+});
+test("KILL with another run holding the trade: it waits for it, takes over the moment it lets go, and nothing closes twice", async () => {
+  const w = killWorld({}); await tick(w); w.kv.set(`agent:kill:${ADDR}`, "1"); const lease = await holdLease(w.env, LOCK_KEYS.agentLive(ADDR), 90_000); await press(w);
+  await run(w, async () => { const st = globalThis.setTimeout; let n = 0; globalThis.setTimeout = (f, ms, ...a) => st(() => (++n === 6 ? lease.release().then(() => f(...a)) : f(...a)), ms); await once(w); }); w.minute++;
+  killed(w); assert.equal(w.closes().length, 1);
+  const flat = killWorld({ signal: { symbol: "PERP_BTC_USDC" } }); const l2 = await holdLease(flat.env, LOCK_KEYS.agentLive(ADDR), 90_000); await press(flat);
+  await run(flat, async () => { const st = globalThis.setTimeout; let n = 0; globalThis.setTimeout = (f, ms, ...a) => st(() => (++n === 6 ? l2.release().then(() => f(...a)) : f(...a)), ms); await once(flat); });
+  isOff(flat);
+  const two = killWorld({ rule: pressAt("position", LIMITED) }); await tick(two); two.arm = true; await both(two); await two.pressed; killed(two); assert.equal(two.closes().length, 1); assert.equal(two.ledger.length, 1);
+});
+test("KILL pressed right after a run looked: the next run sees it, though KV still says there is none", async () => {
+  const w = killWorld({}); await tick(w); await press(w); await tick(w); killed(w);
+  const down = killWorld({ kvRule: () => undefined }); await tick(down); const ns = down.env.NEXUS_LOCK; down.env.NEXUS_LOCK = { idFromName: (k) => k, get: () => ({ fetch: async () => { throw new Error("lock down"); } }) };
+  await press(down); await tick(down); killed(down, "the lock is down: KV still carries it"); down.env.NEXUS_LOCK = ns;
+});
+test("KILL while a run is just looking, or while it fails: it is still carried out before that run ends", async () => {
+  const calm = killWorld({ rule: pressAt("public") }); await tick(calm); calm.arm = true; await tick(calm); await calm.pressed; killed(calm);
+  let broke = false; const stale = staleKill(), w = killWorld({ rule: pressAt("public"), kvRule: (op, k, me) => (op === "put" && k === `agent:state:${ADDR}` && me.pressed && !broke ? (broke = true, new Error("KV 500")) : stale(op, k, me)) });
+  await tick(w); w.arm = true; await tick(w); await w.pressed; assert.ok(broke); killed(w);
+});
+test("KILL with a safety order nobody has settled: it asks what is open before it closes, so none of it is left behind", async () => {
+  const dca = { maxSafetyOrders: 3, safetyOrderStepPct: 2, safetyOrderStepScale: 1.5, safetyOrderVolumeScale: 1.5 }; let n = 0, full = 0;
+  const w = killWorld({ config: { dcaEnabled: true, dca }, rule: (k) => (k === "entry" && ++n === 2 ? { lost: true, lag: 9 } : k === "position" && full-- > 0 ? LIMITED : undefined) });
+  await tick(w); const one = w.x.pos; w.x.mark = 1955; await tick(w); assert.ok(w.x.pos > one && w.state().current_position.order_pending?.add);
+  await press(w); full = 1; await tick(w); killed(w);
+});
+test("a KILL that is over never comes back: the agent switched on again keeps running, even if its mark couldn't be cleared", async () => {
+  const w = killWorld({ kvRule: () => undefined, signal: { symbol: "PERP_BTC_USDC" } }); await press(w); const key = w.kv.get(`agent:key:${ADDR}`), ns = w.env.NEXUS_LOCK;
+  w.env.NEXUS_LOCK = { idFromName: (k) => k, get: (k) => { const s = ns.get(k); return { fetch: (u, i) => (/unmark/.test(u) ? Promise.reject(new Error("no answer")) : s.fetch(u, i)) }; } };
+  await tick(w); isOff(w); w.kv.set(`agent:key:${ADDR}`, key); w.minute++;
+  await switchOn({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN }); nowSignal(w, { symbol: ETH }); w.minute++; await tick(w, 3);
+  assert.equal(w.state().active, true); assert.equal(w.x.pos, 1); assert.equal(w.kv.has(`agent:key:${ADDR}`), true);
+});
+test("the KILL close itself: no wait for a read it can do without, short waits first, and as long as Orderly asks for", async () => {
+  let full = false; const w = killWorld({ kvRule: () => undefined, rule: (k) => (full && k === "position" ? LIMITED : undefined) }); await tick(w); full = true; await press(w); w.waits = []; await tick(w);
+  assert.equal(w.x.pos, 0); assert.ok(total(w) < 5_000, `the close went first (${total(w)} ms)`);
+  let n = 0; const asks = killWorld({ kvRule: () => undefined, rule: (k) => (k === "close" && ++n <= 2 ? FULL(8) : undefined) }); await tick(asks); await press(asks); asks.waits = []; await tick(asks);
+  killed(asks, "8 s twice is still this minute"); assert.equal(asks.waits.filter((ms) => ms >= 8_000 && ms !== 10_000).length, 2);
+  let m = 0; const many = killWorld({ kvRule: () => undefined, rule: (k) => (k === "close" && ++m <= 5 ? LIMITED : undefined) }); await tick(many); await press(many); await tick(many); killed(many, "five refusals in a row"); assert.equal(many.closes().length, 1);
+});
+test("KILL closes before it does anything else: a trade the database hasn't taken waits", async () => {
+  const w = killWorld({ kvRule: () => undefined }); await tick(w); const s = w.state(); s.unsaved_trades = [{ row: { user_address: ADDR, symbol: ETH, reason: "SL", qty: 1, pnl: -1, close_order_id: 7 }, at: T0, tries: 1 }]; w.kv.set(`agent:state:${ADDR}`, JSON.stringify(s));
+  let first = null; const take = w.db; w.db = (...a) => { first ??= w.x.pos; return take(...a); }; await press(w); await tick(w); assert.equal(first, 0, "flat before the first word to the database"); isOff(w);
+});
+test("a close Orderly refuses is critical in the status box from the first minute, KILL or not, and says why", async () => {
+  const NO = [400, { success: false, code: -1005, message: "order rejected by risk control" }], box = (w) => { const s = w.state(), l = agentStory({ config: CONFIG, state: s, now: T0 + w.minute * MIN }).lines.find((x) => x.k === "trouble"); return [troubleSeverity(s), l?.text ?? null]; };
+  for (const kill of [true, false]) {
+    let no = true; const w = killWorld({ kvRule: () => undefined, rule: (k) => (k === "close" && no ? NO : undefined) }); await tick(w); if (kill) await press(w); else w.x.mark = 1900; await tick(w);
+    const [sev, text] = box(w); assert.equal(sev, "critical", `kill ${kill}`); assert.match(text, /Orderly refused it \(order rejected by risk control\)/); assert.ok(w.state().current_position.close_progress.alerts >= 1);
+    no = false; await tick(w); assert.equal(w.x.pos, 0); assert.deepEqual(box(w), ["watch", null]);
+  }
+  const lost = killWorld({ kvRule: () => undefined }); await tick(lost); lost.kv.delete(`agent:key:${ADDR}`); await press(lost); await tick(lost);
+  assert.equal(lost.state().active, false); assert.equal(box(lost)[0], "critical"); assert.match(box(lost)[1], /couldn’t close LONG ETH.*Close it yourself/);
+  const gone = killWorld({ kvRule: () => undefined, rule: (k) => (k === "entry" ? { lost: true, lag: 9 } : k === "position" ? TIMEOUT : undefined) }); gone.x.w = gone;
+  let hide = false; const unsure = killWorld({ kvRule: () => undefined, rule: (k) => (k === "entry" ? (hide = true, { lost: true, lag: 9 }) : undefined) }); await tick(unsure); await press(unsure); await tick(unsure); assert.ok(hide);
+  if (unsure.state().stuck) assert.equal(box(unsure)[0], "critical", "an order nobody can account for, under KILL");
+});
+test("KILL leaves no exit behind: one it couldn't see at first is looked for again before the key goes", async () => {
+  let blind = 0; const w = killWorld({ kvRule: () => undefined, rule: (k, b, x) => (k === "algos" && x.pos === 0 && x.fills && blind++ < 1 ? TIMEOUT : undefined) }); w.x.keep = true; await tick(w);
+  w.x.algos.push({ algo_order_id: 900, symbol: ETH, algo_type: "TP_SL", margin_mode: "CROSS", root_algo_status: "NEW", child_orders: [{ type: "MARKET", reduce_only: true }] }); await press(w); await tick(w);
+  killed(w); assert.ok(blind >= 2);
+  const never = killWorld({ kvRule: () => undefined, rule: (k, b, x) => (k === "algos" && x.pos === 0 && x.fills ? TIMEOUT : undefined) }); await tick(never); await press(never); await tick(never);
+  isOff(never); assert.ok(never.told.some((t) => /may still rest on ETH/.test(t.text)), "couldn't look = said");
+});
+test("paper agents and house runs never ask the lock about a KILL, and a paper KILL works as before", async () => {
+  const w = killWorld({ kvRule: () => undefined, config: { mode: "PAPER" } }); w.cron = "*/2 * * * *"; const asked = [], ns = w.env.NEXUS_LOCK; w.env.NEXUS_LOCK = { idFromName: (k) => k, get: (k) => { const s = ns.get(k); return { fetch: (u, i) => { asked.push(`${k} ${u}`); return s.fetch(u, i); } }; } };
+  await tick(w, 2); assert.ok(!asked.some((a) => /agentlive/.test(a))); w.kv.set(`agent:kill:${ADDR}`, "1"); await tick(w); assert.equal(w.state().active, false); assert.equal(w.state().paper_trades[0].reason, "KILLED"); assert.equal(w.x.signed, 0);
+});
+
+test("KILL at any moment of 300 seeded runs of mixed faults, two at once now and then: flat, off, the key gone last, every fill counted once", async (t) => {
+  const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const jitter = Math.random; t.after(() => { Math.random = jitter; });
+  const dca = { maxSafetyOrders: 3, safetyOrderStepPct: 2, safetyOrderStepScale: 1.5, safetyOrderVolumeScale: 1.5 }; let mid = 0, fast = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    Math.random = rng(-seed); const r = rng(seed * 7), p = 0.05 + r() * 0.3, when = Math.floor(r() * 45); let calm = false, n = 0, at = null;
+    const w = killWorld({ ...(seed % 2 ? {} : { kvRule: () => undefined }), config: seed % 5 === 0 ? { dcaEnabled: true, dca } : seed % 5 === 1 ? { takeProfits: [{ pct: 1, sizePct: 50 }, { pct: 9, sizePct: 50 }] } : {},
+      rule: (k) => {
+        if (++n === when && !calm) { w.pressed = pressNow(w); at = w.minute; if (w.x.pos !== 0) mid++; }
+        if (calm || r() >= p) return undefined;
+        const f = r(), late = seed > 200;
+        if (k === "entry" || k === "close") return late && f < 0.4 ? { lost: true, lag: 1 + Math.floor(r() * 2), posLag: r() < 0.5 } : f < 0.55 ? LIMITED : f < 0.7 ? TIMEOUT : f < 0.85 ? { lost: true } : { fill: r8(Math.ceil(r() * 900) / 1000) };
+        return f < 0.6 ? LIMITED : f < 0.8 ? TIMEOUT : k === "stop" ? { lost: true } : [503, "<html>unavailable</html>"];
+      } });
+    w.x.strict = seed % 3 === 0; w.x.keep = seed % 4 === 0;
+    for (let i = 0; i < 4 && w.state().active; i++) { await (r() < 0.3 ? both(w) : tick(w)); w.x.mark = r8(2000 * (1 + (r() - 0.5) * 0.06)); }
+    if (at === null) { await press(w); at = w.minute; } else await w.pressed;
+    if (w.x.pos === 0 && !w.state().active && at === w.minute - 1) fast++;
+    calm = true; await tick(w, seed > 200 ? 10 : 5);
+    assert.equal(w.x.pos, 0, `seed ${seed}: still open`); isOff(w); assert.equal(w.kv.has(`agent:kill:${ADDR}`), false, `seed ${seed}`); assert.equal(w.x.algos.length, 0, `seed ${seed}: an exit left behind`);
+    const filled = r8(w.entries().reduce((m, o) => m + o.total_executed_quantity, 0)), booked = r8(w.ledger.reduce((m, x) => m + x.qty, 0));
+    if (!(w.state().live_incidents || []).some((x) => x.kind === "close_unread")) assert.equal(booked, filled, `seed ${seed}: booked ${booked} of ${filled}`);
+  }
+  assert.ok(mid > 40 && fast > 20, `it was pressed in the thick of it (${mid} with a trade open, ${fast} over in the same minute)`);
 });
 
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────
