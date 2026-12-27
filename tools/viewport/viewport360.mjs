@@ -364,7 +364,11 @@ async function checkSimplePhone(route) {
     if (back.height !== b800.height || (await page.locator(".nx-chart-full").count())) problems.push("closing the full screen chart didn't put the page back");
     if (await page.getByRole("group", { name: "Perps or Spot" }).count() !== 1) problems.push("no Perps | Spot switch on Trade");
     await page.setViewportSize({ width: VIEWPORT.width, height: 480 });
-    if (b.y - head.y > 90) problems.push(`the chart starts ${b.y - head.y}px under the header row: something is stacked above it`);
+    // On a phone the header is two rows (the switches, then the coin and price), so measure from its bottom. Both halves are
+    // bounded: the header itself, and what sits between it and the chart (the 36px candle-size strip).
+    const headGap = b.y - (head.y + head.height);
+    if (head.height > 92) problems.push(`the header is ${head.height}px tall: something is stacked in it`);
+    if (headGap > 42) problems.push(`the chart starts ${headGap}px under the header: something is stacked above it`);
     const x = b.x + b.width * 0.4, y = b.y + b.height * 0.8;
     if (!(await page.evaluate(([a, c]) => !!document.elementFromPoint(a, c)?.closest(".nx-candles"), [x, y]))) problems.push("something covers the chart, so the drag proves nothing");
     const from = await page.evaluate(() => window.scrollY), cdp = await ctx.newCDPSession(page);
