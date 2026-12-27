@@ -51,6 +51,7 @@ import { useLabWallet } from "@/hooks/useLabAuth";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
 import { agentStory, dayWindowCaption } from "@/lib/agentStory.mjs";
+import { troubleSeverity } from "@/lib/liveCheckView.mjs";
 import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
@@ -1053,12 +1054,16 @@ function AgentPanel() {
               <span style={{ ...agentLabelStyle, marginBottom: 0 }}>WHAT YOUR AGENT IS DOING</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: isActive ? "#ededf0" : "#71717a", letterSpacing: "0.1em" }}>{story.status}{isActive ? ` · ${modeLabel(config.mode)}` : ""}</span>
             </div>
-            {story.lines.map((l) => (
-              <div key={l.k} style={{ display: "flex", gap: 10, padding: "6px 0", borderTop: l.k === "status" ? "none" : "1px solid #1a1a1e", alignItems: "baseline" }}>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#71717a", textTransform: "uppercase", width: isMobile ? 58 : 72, flexShrink: 0 }}>{l.k}</span>
-                <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: l.k === "status" || l.k === "watching" ? (l.tone === "watch" ? SIGNAL.watch : C.text.fog) : toneColor(l.tone), minWidth: 0 }}>{l.text}</span>
+            {story.lines.map((l) => {
+              // Trouble with the key or margin: red when an open trade is at risk, else the watch colour.
+              const alarm = l.k === "trouble" ? (troubleSeverity(agentState) === "critical" ? C.neg : SIGNAL.watch) : null;
+              return (
+              <div key={l.k} style={{ display: "flex", gap: 10, padding: "6px 0", borderTop: l.k === "status" ? "none" : "1px solid #1a1a1e", alignItems: "baseline", ...(alarm ? { borderLeft: `2px solid ${alarm}`, paddingLeft: 8 } : {}) }}>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: alarm ?? "#71717a", textTransform: "uppercase", width: isMobile ? 58 : 72, flexShrink: 0 }}>{l.k}</span>
+                <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: alarm ? C.text.bright : l.k === "status" || l.k === "watching" ? (l.tone === "watch" ? SIGNAL.watch : C.text.fog) : toneColor(l.tone), minWidth: 0, overflowWrap: "anywhere" }}>{l.text}</span>
               </div>
-            ))}
+              );
+            })}
           </section>
         );
       })()}
@@ -1435,6 +1440,9 @@ function AgentPanel() {
                 <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                   ⚠ Autonomous mode — Agent will execute trades using your Orderly trading key. Your wallet keys are never stored. The trading key can place orders but cannot withdraw funds. You can deactivate at any time.
                 </span>
+                <div style={{ marginTop: 6, fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.5, color: C.text.fog }}>
+                  Once a market goes flat, leftover resting exits there are cancelled automatically, yours included, so they can’t clip the next trade.
+                </div>
               </div>
             )}
             {config.mode === "PAPER" && (

@@ -173,7 +173,7 @@ test("behaviour is untouched: fetches, effects, toFixed, handlers, tap targets a
 });
 
 test("the live-arming gate is byte-for-byte the same decision: canGo, preflight, both buttons and the signature note", () => {
-  assert.match(S.arming, /const canGo = check\.state === "ready" && key\.ok && !working;/);
+  assert.match(S.arming, /const canGo = check\.state === "ready" && \(keyOnly \|\| preflightOk\) && key\.ok && !working;/);
   assert.match(S.arming, /\/preflight/);
   assert.match(S.arming, /Stay on paper/);
   assert.match(S.arming, /disabled=\{!canGo\}/);

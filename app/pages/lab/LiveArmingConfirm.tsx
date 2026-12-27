@@ -15,6 +15,7 @@ import { agentRequest } from "@/lib/agentRequest.mjs";
 import { keyStepView } from "@/lib/tradingKey.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { errText } from "./helpers";
+import LivePreflightCard from "./LivePreflightCard";
 import { readKeyRow, registerTradingKey, type KeyRow } from "./tradingKeyClient";
 import type { AgentConfig } from "./types";
 
@@ -40,6 +41,8 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyMsg, setKeyMsg] = useState<string | null>(null);
   const working = busy || keyBusy;
+  // Key, balance, markets, price gap (LivePreflightCard): owner only, on the 24h session, before the go-live confirmation.
+  const [preflightOk, setPreflightOk] = useState(false);
   useEscapeKey(() => { if (!working) onCancel(); });
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
 
   const lines = keyOnly ? [] : liveRiskSummary(config);
   const key = keyStepView(keyRow);
-  const canGo = check.state === "ready" && key.ok && !working;
+  const canGo = check.state === "ready" && (keyOnly || preflightOk) && key.ok && !working;
   const body = (
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !working) onCancel(); }}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: 16 }}>
@@ -116,12 +119,13 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
           </div>
         )}
         {keyMsg && <div role="status" style={{ marginTop: 8, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>{keyMsg}</div>}
+        {!keyOnly && <LivePreflightCard apiBase={apiBase} walletAddress={walletAddress} config={config} refresh={keyRead} busy={working} onResult={setPreflightOk} />}
         {!keyOnly && (
           <div aria-live="polite" style={{ marginTop: 14, fontFamily: UI, fontSize: 12, lineHeight: 1.5,
             color: check.state === "blocked" ? SIGNAL.watch : C.text.fog }}>
             {check.state === "reading" && "Checking that live trading is open and no stop is in progress…"}
             {check.state === "blocked" && check.line}
-            {check.state === "ready" && "Checks passed: live trading is open, no stop is in progress, and the order worker is running."}
+            {check.state === "ready" && "Live trading is open, no stop is in progress, and the order worker is running."}
           </div>
         )}
         {!keyOnly && key.ok && (
