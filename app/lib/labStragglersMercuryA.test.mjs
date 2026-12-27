@@ -119,8 +119,8 @@ test("exact .nx-pill-silver counts: only selected chips and toggles, never links
   assert.equal(count(feed, /silverCls\(/g), 7);
   assert.match(feed, /const silverCls = \(on: boolean\): string \| undefined => \(on \? "nx-pill-silver" : undefined\)/);
   for (const [name, src] of Object.entries(VIEWS)) assert.doesNotMatch(src, /<(a|Link)\b[^>]*nx-pill-silver/, `${name}: no silver on links`);
-  // A silver pill owns its fill and rim: the active inline style must not set them.
-  assert.match(agent, /background: on \? undefined : C\.canvas, border: on \? undefined : `1px solid \$\{C\.border\}`/);
+  // Active silver pill and inactive dark glass pill own their fills and rims: inline styles must not override them.
+  assert.match(agent, /className=\{on \? "nx-pill-silver" : "nx-pill-dark"\}/);
   assert.match(smart, /className=\{watchOnly \? "nx-pill-silver" : "nx-pill-dark"\}/);
   assert.match(feed, /background: active \? undefined : "none",\n    border: active \? undefined : /);
 });

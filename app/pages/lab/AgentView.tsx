@@ -1234,15 +1234,15 @@ function AgentPanel() {
               const p = AGENT_PRESETS[key as keyof typeof AGENT_PRESETS];
               const on = activePreset === key;
               return (
-                <button key={key} type="button" title={p.hint} aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => tapPreset(key)} style={{
-                  flexShrink: 0, minHeight: 36, padding: "6px 12px", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap",
+                <button key={key} type="button" title={p.hint} aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => tapPreset(key)} style={{
+                  flexShrink: 0, minHeight: 36, padding: "0 14px", borderRadius: 9999, cursor: "pointer", whiteSpace: "nowrap",
                   fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: on ? 600 : 500,
-                  background: on ? undefined : C.canvas, border: on ? undefined : `1px solid ${C.border}`, color: on ? C.text.bright : C.text.fog,
+                  color: on ? C.text.bright : C.text.fog,
                 }}>{p.label}{on ? " ✓" : ""}</button>
               );
             })}
             <span aria-current={activePreset === "custom" ? "true" : undefined} style={{
-              flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 36, padding: "6px 12px", borderRadius: 6, whiteSpace: "nowrap",
+              flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 36, padding: "0 14px", borderRadius: 9999, whiteSpace: "nowrap",
               fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: activePreset === "custom" ? 600 : 500,
               border: `1px dashed ${activePreset === "custom" ? C.text.bright : C.border}`, color: activePreset === "custom" ? C.text.bright : C.text.muted,
             }}>Custom{activePreset === "custom" ? " ✓" : ""}</span>
@@ -1276,41 +1276,55 @@ function AgentPanel() {
               starting config. Day/Swing are the agent's honest home (hourly data +
               1-min cron + funding edge); scalping/position are intentionally absent. */}
           <div style={agentCardStyle}>
-            <div style={agentLabelStyle}>TRADING STYLE <span style={{ color: "#71717a" }}>· pick a horizon</span></div>
+            <div style={agentLabelStyle}>TRADING STYLE <span style={{ color: C.text.muted }}>· pick a horizon</span></div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
               {(Object.keys(STYLE_PRESETS) as TradingStyle[]).map((k) => {
                 const p = STYLE_PRESETS[k];
                 const active = deriveStyle(config) === k;
                 return (
-                  <button key={k} onClick={() => {
+                  <button key={k} type="button" onClick={() => {
                     setConfig((prev) => ({ ...prev, ...p.config }));
                     setSuccess(`${p.label} style loaded. Review and Save below.`);
                     setTimeout(() => setSuccess(null), 5000);
-                  }} style={{
+                  }} className={active ? "nx-obsidian-card" : "nx-obsidian-card nx-obsidian-interactive"} style={{
                     flex: "1 1 200px", textAlign: "left", cursor: "pointer",
-                    background: active ? "#ededf010" : "#08090b",
-                    border: `1px solid ${active ? "#ededf0" : "#232327"}`, borderRadius: 6, padding: "10px 12px",
+                    borderColor: active ? C.text.bright : undefined, borderRadius: 10, padding: "12px 14px",
                   }}>
-                    <div style={{ color: active ? "#ededf0" : "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>{p.label}{active ? " ✓" : ""}</div>
-                    <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 3, lineHeight: 1.4 }}>{p.blurb}</div>
+                    <div style={{ color: active ? C.text.bright : C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600 }}>{p.label}{active ? " ✓" : ""}</div>
+                    <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, marginTop: 4, lineHeight: 1.45 }}>{p.blurb}</div>
                   </button>
                 );
               })}
             </div>
-            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
               The agent works day to swing. Scalping needs sub-minute data it doesn’t use. Position trading is buy-and-hold. Neither fits, so we don’t fake them.
             </div>
           </div>
 
-          {/* Quick-start preset templates. Loads into config for review; user still
-              saves explicitly. PRO presets gated by isPro. */}
+          {/* Quick-start preset templates: crisp 2-line Obsidian Mercury grid (no mobile right-edge clipping).
+              Loads into config for review; user still saves explicitly. PRO presets gated by isPro. */}
           <div style={agentCardStyle}>
-            <div style={agentLabelStyle}>QUICK-START PRESETS <span style={{ color: "#71717a" }}>· load, review, save</span></div>
-            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginTop: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ ...agentLabelStyle, marginBottom: 0 }}>QUICK-START PRESETS <span style={{ color: C.text.muted }}>· load, review, save</span></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <button type="button" className="nx-pill-dark"
+                  onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "proof" } })); } catch { /* non-browser */ } }}
+                  style={{ minHeight: 30, padding: "0 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: 600, color: C.text.fog }}>
+                  Proof <LxArrowRight size="0.95em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", marginLeft: 3, flexShrink: 0 }} />
+                </button>
+                <button type="button" className="nx-pill-dark"
+                  onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:assistant-open")); } catch { /* non-browser */ } }}
+                  style={{ minHeight: 30, padding: "0 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: 600, color: C.text.bright }}>
+                  Ask ◆
+                </button>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "repeat(auto-fill, minmax(220px, 1fr))", gap: 8, marginTop: 10 }}>
               {STRATEGY_PRESETS.map((p) => {
                 const locked = !!p.pro && !isPro;
                 return (
-                  <button key={p.id} title={locked ? "Advanced strategy — PRO" : p.blurb}
+                  <button key={p.id} type="button" title={locked ? "Advanced strategy — PRO" : p.blurb}
+                    className="nx-obsidian-card nx-obsidian-interactive"
                     onClick={() => {
                       if (locked) { setProLock({ where: "preset", name: p.name }); return; }
                       setProLock(null);
@@ -1321,15 +1335,14 @@ function AgentPanel() {
                       setTimeout(() => setSuccess(null), 5000);
                     }}
                     style={{
-                      flex: "0 0 200px", textAlign: "left", cursor: "pointer",
-                      background: "#08090b", border: `1px solid ${locked ? "#232327" : p.accent + "40"}`,
-                      borderRadius: 6, padding: "10px 12px",
+                      width: "100%", minWidth: 0, textAlign: "left", cursor: "pointer",
+                      borderRadius: 10, padding: "11px 12px",
                     }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, color: locked ? "#52525b" : "#fff", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{p.name}{locked ? " ◆" : ""}</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+                      <span style={{ fontSize: 13, color: locked ? C.text.muted : C.text.bright, fontFamily: "var(--nx-font-ui)", fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{locked ? " ◆" : ""}</span>
+                      <span style={{ fontSize: 9.5, color: p.tag.includes("EXPERIMENTAL") || p.tag.includes("LOSING") ? SIGNAL.watch : C.text.muted, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.04em", flexShrink: 0, whiteSpace: "nowrap" }}>{p.pro ? "PRO" : p.tag.includes("PAPER") ? "Paper" : p.tag.charAt(0) + p.tag.slice(1).toLowerCase()}</span>
                     </div>
-                    <div style={{ fontSize: 8, color: p.accent, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 6 }}>{p.tag}</div>
-                    <div style={{ fontSize: 9.5, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 }}>{p.blurb}</div>
+                    <div style={{ fontSize: 11.5, color: C.text.fog, fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.blurb}</div>
                   </button>
                 );
               })}

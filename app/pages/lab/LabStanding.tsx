@@ -126,7 +126,7 @@ export function LabStanding({ address }: { address?: string | null }) {
           borderRadius: 15, padding: "4px 11px", whiteSpace: "nowrap",
         }}
       >
-        The board <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+        Feed <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
       </Link>
     </div>
   );
