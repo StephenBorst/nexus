@@ -176,6 +176,14 @@ test("a paper record comes out the same from either run, trade for trade", async
   assert.equal(out[0], out[2]); assert.equal(out[1], out[3]);
 });
 
+test("an agent with a live trade open, or an order nobody has settled, never queues behind agents with nothing open", async () => {
+  const users = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [id(200 + i), LIVE_CONFIG])), HOLDS = id(240), UNSURE = id(243);
+  const w = world(users);
+  w.kv.set(`agent:state:${HOLDS}`, JSON.stringify({ active: true, last_reset: T0, current_position: { symbol: ETH, direction: "LONG", qty: 1, entry_price: 2000, opened_at: T0, slPercent: 4, tpPercent: 6 } }));
+  w.kv.set(`agent:state:${UNSURE}`, JSON.stringify({ active: true, last_reset: T0, stuck: { cid: "nx1", symbol: ETH, direction: "LONG", at: T0 } }));
+  await w.run(LIVE_CRON); for (const a of [HOLDS, UNSURE]) assert.ok(w.log.indexOf(a) >= 0 && w.log.indexOf(a) < 10, `worked on ${w.log.indexOf(a) + 1}th of 45, ten at a time`); assert.deepEqual([...w.log].sort(), Object.keys(users).sort(), "everyone, once");
+});
+
 test("one wallet that hangs holds up its own place only", async () => {
   const users = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [id(100 + i), LIVE_CONFIG]));
   let free; const stuck = new Promise((r) => { free = r; });

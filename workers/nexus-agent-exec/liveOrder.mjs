@@ -10,7 +10,9 @@
 //      is searched for the id before anything is sent.
 //   3. "Not there" is only ever a list Orderly answered successfully without our id in it. An error is never "not there"
 //      (its code for a missing record is the same -1000 it uses for a server fault).
-//   4. A POST with no clear answer is looked up, never sent again.
+//      The order's own page (by our id) is asked first: the list holds 50, and its owner's orders can bury ours.
+//   4. A POST with no clear answer is looked up, never sent again, until Orderly has said for UNSEEN_MS that it isn't there: its lists
+//      can trail an order by a minute. "Try again", "duplicate" and "unknown error" are not clear answers (UNCLEAR).
 //   5. What is booked is what Orderly says was EXECUTED. A remainder still working is cancelled first.
 // Pure orchestration: the network, the lock and the clock come in through `io`. Tests: liveOrder.test.mjs, liveExecution.test.mjs.
 
@@ -22,6 +24,8 @@ export const AFTER_CANCEL_POLLS = 4;
 export const LOOKUP_POLLS = 4;        // how often a lost reply is looked for by its id
 export const LOOKUP_WAIT_MS = 600;
 export const CLAIM_TTL_MS = 10 * 60_000; // longer than a signal lives (exec drops one older than 10 min)
+export const UNSEEN_MS = 3 * 60_000;  // an order that may have gone out is looked for this long before it is let go
+export const UNCLEAR = new Set([-1000, -1007, -1011, -1012]); // unknown error · duplicate · "network error, try again" · "rejected by an internal module, try again"
 export const CID_MAX = 36;            // Orderly's limit on a client_order_id
 
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
@@ -102,6 +106,18 @@ export function entryBlock({ positionQty, orders, algos }) {
   return null;
 }
 
+/** An order sent at `sentAt` that Orderly doesn't show: may it be taken as never placed? `sure` = its own page said so too, not just the list. */
+export const letGo = (sentAt, sure, now) => now - sentAt >= (sure ? UNSEEN_MS : CLAIM_TTL_MS);
+
+/** Look for one order by our id. null = can't tell · { found: false, sure } · { found: true, order } */
+async function lookUp(io, cid) {
+  const one = io.find ? await tryRead(() => io.find(cid)) : null; // { order: row } | { missing: true } | null
+  const order = one?.order?.client_order_id === cid ? orderView(one.order) : null;
+  if (order) return { found: true, order };
+  const l = findByCid(await tryRead(() => io.list()), cid);
+  return l && !l.found ? { found: false, sure: !!one?.missing } : l;
+}
+
 const tryRead = async (fn) => { try { return await fn(); } catch { return null; } };
 
 /** Read one order until it is finished; cancel what is still working, then read again. */
@@ -137,8 +153,10 @@ async function settle(io, first, cid) {
  * @param {string} p.cid        client_order_id
  * @param {object} p.body       the POST /v1/order body without the id
  * @param {boolean} [p.lookOnly]  never send: only say what became of an order already sent under this id ("absent" = not there)
+ * @param {number} [p.sentAt]     an earlier try with this id may have gone out then: until it can be let go (letGo) this never sends
  * @param {boolean} [p.fresh]     this id was never sent, so skip the look first (closes: a failed read must not hold an exit)
- * @param {object} p.io  { list(), get(id), cancel(id), post(body), sleep(ms),
+ * @param {object} p.io  { away?(): boolean  (Orderly isn't answering anyone: look once, not LOOKUP_POLLS times),
+ *                         find?(cid): Promise<{ order: object } | { missing: true }>  (GET /v1/client/order/{cid}), list(), get(id), cancel(id), post(body), sleep(ms),
  *                         claim?(): Promise<null | { release(): Promise<void> }>  (null = someone else holds this id),
  *                         journal?(): Promise<void>  (written after the claim, before the POST; a throw = nothing is sent) }
  * @returns {Promise<{ state: "filled"|"open"|"none"|"absent"|"refused"|"busy"|"unread"|"unknown", orderId?: number, qty?: number, price?: number|null, earlier?: boolean, why?: string }>}
@@ -146,13 +164,14 @@ async function settle(io, first, cid) {
  *   refused = Orderly said no, nothing placed · busy = another run holds it · unread = couldn't check first, nothing sent
  *   unknown = it may have been placed and couldn't be found yet: never resend, look again
  */
-export async function sendOrder({ cid, body, lookOnly = false, fresh = false, io }) {
+export async function sendOrder({ cid, body, lookOnly = false, fresh = false, sentAt = null, io }) {
   if (!cid) return { state: "refused", why: "no order id" };
   if (lookOnly || !fresh) {
-    const before = findByCid(await tryRead(() => io.list()), cid);
+    const before = lookOnly || sentAt ? await lookUp(io, cid) : findByCid(await tryRead(() => io.list()), cid);
     if (before === null) return { state: "unread" };
     if (before.found) return { ...(await settle(io, before.order, cid)), earlier: true };
-    if (lookOnly) return { state: "absent" };
+    if (lookOnly) return { state: "absent", sure: before.sure };
+    if (sentAt && !letGo(sentAt, before.sure, Date.now())) return { state: "unknown", why: "Orderly doesn’t show it yet" };
   }
   let claim = null;
   if (io.claim) {
@@ -170,11 +189,11 @@ export async function sendOrder({ cid, body, lookOnly = false, fresh = false, io
     if (Number.isSafeInteger(id) && id > 0) return settle(io, { id, status: "NEW", done: false, executed: null, price: null }, cid);
   }
   // Refused, or no clear answer. Either way the list decides: an order under our id is ours whatever the reply said.
-  const refused = reply?.success === false;
+  const refused = reply?.success === false && !UNCLEAR.has(Number(reply.code));
   let read = false;
-  for (let i = 0; i < (refused ? 1 : LOOKUP_POLLS); i++) {
+  for (let i = 0; i < (refused || io.away?.() ? 1 : LOOKUP_POLLS); i++) {
     if (!refused) await io.sleep(LOOKUP_WAIT_MS);
-    const l = findByCid(await tryRead(() => io.list()), cid);
+    const l = refused ? findByCid(await tryRead(() => io.list()), cid) : await lookUp(io, cid);
     if (l?.found) return settle(io, l.order, cid);
     if (l) read = true;
   }

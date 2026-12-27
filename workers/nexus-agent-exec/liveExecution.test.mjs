@@ -34,7 +34,11 @@ function orderly(rule = () => {}) {
     // The market as PR D's checks see it. `pub` = a public price that differs from the real one; `spread` in dollars; `depth` in ETH a level.
     pub: null, row: {}, info: {}, spread: 0.2, depth: 500, collateral: 50_000, others: [], leverage: [], reads: [],
     // 1m: `dead` = Orderly refuses every request this key signs; `keep` = exits outlive the position; `strict` = a reduce-only order over what is open is refused.
-    dead: false, keyInfo: {}, keep: false, strict: false, liq: null, free: 5000 };
+    dead: false, keyInfo: {}, keep: false, strict: false, liq: null, free: 5000,
+    // 1n: `down` = nothing on Orderly answers; `maint` = its status page says maintenance; `signed` = requests this key signed; `lagPos` = the size a trailing position read still shows.
+    down: false, maint: false, page: true, signed: 0, lagPos: null };
+  const minute = () => (x.clock() - T0) / MIN, shown = (o) => !(o.showAt > minute()); // an order Orderly took and doesn't list yet
+  const hiddenIds = () => new Set(x.orders.filter((o) => !shown(o)).map((o) => o.order_id));
   const ok = (data) => [200, { success: true, data }];
   const fill = (side, qty, price, order_id) => x.trades.unshift({ id: x.nextId++, symbol: ETH, side, order_id, executed_price: price, executed_quantity: qty, executed_timestamp: x.clock(), fee: 0, realized_pnl: 0 });
   // Closed by someone other than exec: Orderly's stop, its owner by hand, a liquidation. `shown: false` = no list has it yet.
@@ -60,6 +64,10 @@ function orderly(rule = () => {}) {
   x.handle = (method, path, q, body) => {
     const fault = (kind, ctx) => rule(kind, ctx, x);
     x.reads.push(path);
+    const open = path.startsWith("/v1/public") || path === "/v1/get_orderly_key";
+    if (!open) x.signed++;
+    if (path === "/v1/public/system_info") return !x.page ? [403, "<html>challenge</html>"] : x.maint ? ok({ status: 2, msg: "System is under maintenance." }) : x.down ? [503, "<html>unavailable</html>"] : ok({ status: 0, msg: "System is functioning properly." });
+    if (x.down) return [503, "<html>unavailable</html>"];
     if (path === "/v1/get_orderly_key") { const f = fault("keyinfo"); return f ?? (x.keyInfo ? ok({ orderly_key: q.get("orderly_key"), key_status: "ACTIVE", scope: "read,trading", expiration: T0 + 30 * 24 * 60 * MIN, ...x.keyInfo }) : [200, { success: false, code: -1607, message: "Account not found." }]); }
     if (x.dead && !path.startsWith("/v1/public")) return [401, { success: false, code: -1002, message: "orderly-key is invalid or expired" }];
     if (path === `/v1/public/futures/${ETH}`) {
@@ -77,7 +85,7 @@ function orderly(rule = () => {}) {
       return ok({ asks: side(1), bids: side(-1) });
     }
     if (path === "/v1/positions") { const f = fault("account"); return f ?? ok({ total_collateral_value: x.collateral, free_collateral: x.free, rows: x.others }); }
-    if (path.startsWith("/v1/position/")) { const f = fault("position"); return f ?? ok({ symbol: ETH, position_qty: x.pos, average_open_price: x.avg, mark_price: x.mark, ...(x.liq === null ? {} : { est_liq_price: x.liq }) }); }
+    if (path.startsWith("/v1/position/")) { const f = fault("position"); return f ?? ok({ symbol: ETH, position_qty: x.lagPos?.until > minute() ? x.lagPos.qty : x.pos, average_open_price: x.avg, mark_price: x.mark, ...(x.liq === null ? {} : { est_liq_price: x.liq }) }); }
     if (path === "/v1/order" && method === "POST") {
       const exit = !!body.reduce_only;
       const f = fault(exit ? "close" : "entry", body) ?? {};
@@ -85,13 +93,14 @@ function orderly(rule = () => {}) {
       const room = body.side === "BUY" ? -x.pos : x.pos;
       if (exit && !(room > 0)) return [400, { success: false, code: -1105, message: "reduce only rejected" }];
       if (exit && x.strict && body.order_quantity > room + 1e-9) return [400, { success: false, code: -1105, message: "reduce only quantity over the position" }];
-      const o = { ...body, order_id: x.nextId++, quantity: body.order_quantity, status: "NEW", total_executed_quantity: 0, average_executed_price: null, symbol: ETH };
+      const o = { ...body, order_id: x.nextId++, quantity: body.order_quantity, status: "NEW", total_executed_quantity: 0, average_executed_price: null, symbol: ETH, ...(f.lag ? { showAt: minute() + f.lag } : {}) };
+      if (f.lag && f.posLag) x.lagPos = { until: minute() + f.lag, qty: x.pos };
       x.orders.unshift(o); x.sent.push(o);
       const want = exit ? Math.min(body.order_quantity, room) : body.order_quantity;
       const got = f.fill === undefined ? want : Math.min(want, f.fill);
       if (got > 0) apply(o, got);
       o.status = got >= body.order_quantity ? "FILLED" : f.working ? "PARTIAL_FILLED" : "CANCELLED";
-      return f.lost ? LOST : ok({ order_id: o.order_id, client_order_id: body.client_order_id });
+      return f.reply ?? (f.lost ? LOST : ok({ order_id: o.order_id, client_order_id: body.client_order_id }));
     }
     if (path === "/v1/order" && method === "DELETE") {
       const o = x.orders.find((r) => String(r.order_id) === q.get("order_id"));
@@ -100,9 +109,14 @@ function orderly(rule = () => {}) {
     }
     if (path === "/v1/orders") {
       const f = fault("orders"); if (f) return f;
-      return ok({ rows: x.orders.filter((o) => !q.get("status") || ["NEW", "PARTIAL_FILLED"].includes(o.status)) });
+      return ok({ rows: x.orders.filter((o) => shown(o) && (!q.get("status") || ["NEW", "PARTIAL_FILLED"].includes(o.status))).slice(0, Number(q.get("size")) || 25) });
     }
-    if (path === "/v1/trades") { const f = fault("trades"); return f ?? ok({ rows: x.trades.filter((t) => t.executed_timestamp >= Number(q.get("start_t"))) }); }
+    if (path.startsWith("/v1/client/order/")) { // a missing one = Orderly's documented "The data does not exist"
+      const f = fault("byid") ?? fault("orders"); if (f) return f;
+      const o = x.orders.find((r) => shown(r) && r.client_order_id === path.split("/").pop());
+      return o ? ok(o) : [500, { success: false, code: -1000, message: "The data does not exist." }];
+    }
+    if (path === "/v1/trades") { const f = fault("trades"); return f ?? ok({ rows: x.trades.filter((t) => t.executed_timestamp >= Number(q.get("start_t")) && !hiddenIds().has(t.order_id)) }); }
     if (path === "/v1/position_history") { const f = fault("history"); return f ?? ok({ rows: x.history }); }
     if (path.startsWith("/v1/order/")) { const f = fault("order"); if (f) return f; return ok(x.orders.find((o) => String(o.order_id) === path.split("/").pop())); }
     if (path === "/v1/algo/order" && method === "POST") {
@@ -146,7 +160,8 @@ function world({ rule, config = {}, signal = {}, state = {}, lock = true, kvRule
     idFromName: (k) => k,
     get: (k) => {
       if (!locks.has(k)) { const m = new Map(); locks.set(k, new NexusLock({ storage: { get: async (a) => m.get(a), put: async (a, b) => void m.set(a, b), delete: async (a) => void m.delete(a) } })); }
-      return { fetch: async (u) => { if (lock === "down") throw new Error("lock down"); return locks.get(k).fetch(new Request(u)); } };
+      // One request at a time, as a Durable Object's input gate has it: two runs asking in the same instant can't both be first.
+      return { fetch: (u) => { if (lock === "down") return Promise.reject(new Error("lock down")); const l = locks.get(k), r = (l.gate ?? Promise.resolve()).then(() => l.fetch(new Request(u))); l.gate = r.catch(() => {}); return r; } };
     },
   };
   w.env = { NEXUS_AGENT: w.KV, TELEGRAM_TOKEN: "t", OPS_TELEGRAM_CHAT_ID: "ops", SUPABASE_URL: "https://db", SUPABASE_SERVICE_KEY: "k", ...(lock ? { NEXUS_LOCK: ns } : {}) };
@@ -162,7 +177,7 @@ function world({ rule, config = {}, signal = {}, state = {}, lock = true, kvRule
 async function run(w, fn) {
   const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
   mock.timers.enable({ apis: ["Date"], now: T0 + w.minute * MIN });
-  globalThis.setTimeout = (f, ms, ...a) => real.st(f, 0, ...a);
+  globalThis.setTimeout = (f, ms, ...a) => { (w.waits ??= []).push(ms); return real.st(f, 0, ...a); };
   console.log = console.error = console.warn = () => {};
   globalThis.fetch = async (u, init = {}) => {
     const url = new URL(String(u));
@@ -170,7 +185,7 @@ async function run(w, fn) {
     if (url.host === "db") { const [status, body] = w.db(init.method || "GET", url.searchParams, init.body ? JSON.parse(init.body) : null); return new Response(JSON.stringify(body), { status }); }
     const a = w.x.handle(init.method || "GET", url.pathname, url.searchParams, init.body ? JSON.parse(init.body) : null);
     if (a === TIMEOUT || a === LOST) throw Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
-    return new Response(JSON.stringify(a[1]), { status: a[0] });
+    return new Response(typeof a[1] === "string" ? a[1] : JSON.stringify(a[1]), { status: a[0], headers: a[2] ?? {} });
   };
   try { return await fn(); }
   finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; console.log = real.log; console.error = real.err; console.warn = real.warn; }
@@ -1075,7 +1090,7 @@ test("half whose reply is lost, refused, or whose saved record is lost: never so
   const lost = world({ config: LONG_HAUL, rule: (k) => (k === "close" && !n++ ? { lost: true } : undefined) }); await tick(lost); await tapOn(lost, "half"); await tick(lost, 4);
   assert.equal(lost.x.pos, 0.5); assert.equal(lost.closes().length, 1); assert.equal(lost.ledger.length, 1);
   n = 0;
-  const refused = world({ config: LONG_HAUL, rule: (k) => (k === "close" && n++ < 2 ? LIMITED : undefined) }); await tick(refused); await tapOn(refused, "half"); await tick(refused); assert.equal(refused.ledger.length, 0);
+  const refused = world({ config: LONG_HAUL, rule: (k) => (k === "close" && n++ < 3 ? LIMITED : undefined) }); await tick(refused); await tapOn(refused, "half"); await tick(refused); assert.equal(refused.ledger.length, 0);
   await tick(refused, 4); assert.equal(refused.x.pos, 0.5); assert.equal(refused.ledger.length, 1);
   let bad = 0;
   const kv = world({ config: LONG_HAUL, kvRule: (op, k, me) => (op === "put" && k === `agent:state:${ADDR}` && me.x.fills === 2 && !bad++ ? new Error("KV 500") : undefined) }); await tick(kv); await tapOn(kv, "half"); await tick(kv, 4);
@@ -1352,12 +1367,131 @@ test("Orderly refuses a safety order for want of margin: not re-sent every minut
   w.x.mark = 1880; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "SL"); assert.equal(w.state().current_position, null);
 });
 
+// ── 1n. Orderly slow, full or away (borst 2026-12-27): no order goes out twice, exits come first, nothing is hammered, nothing is stuck in silence ──
+const DCA2 = { dcaEnabled: true, dca: { maxSafetyOrders: 2, safetyOrderStepPct: 2, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1 } };
+const GONE = (lag, posLag = true) => ({ lost: true, lag, posLag }), nowSignal = (w, o = {}) => w.signal({ timestamp: T0 + w.minute * MIN, sourceT: T0 + w.minute * MIN, ...o });
+const settled = (w, why) => { assert.equal(w.x.pos, 0, why); assert.equal(w.state().current_position, null, why); near(w.ledger.reduce((n, r) => n + r.qty, 0), w.entries().reduce((n, o) => n + o.total_executed_quantity, 0), why); near(w.state().daily_pnl || 0, sumPnl(w), why); };
+
+test("a target or a half-off sale whose reply is lost is sold once, however long Orderly takes to show it", async () => {
+  for (const how of ["target", "half"]) for (const posLag of [true, false]) for (const back of [true, false]) {
+    let lost = false; const why = `${how} ${posLag} ${back}`;
+    const w = world({ config: how === "target" ? HALVES : LONG_HAUL, rule: (k) => (lost && k === "close" ? ((lost = false), GONE(2, posLag)) : undefined) }); await tick(w, 4);
+    lost = true; if (how === "target") w.x.mark = 2080; else await run(w, () => tapOn(w, "half")); await tick(w); assert.equal(w.x.pos, 0.5, why);
+    if (back) w.x.mark = 2010; await tick(w, 8);
+    assert.equal(w.closes().length, 1, `${why}: sold again`); assert.equal(w.x.pos, 0.5, why); assert.equal(w.state().current_position.remaining_qty, 0.5, why); assert.equal(said(w, /not by the agent/), 0, why);
+    w.x.mark = 1900; await tick(w, 2); settled(w, why); assert.equal(w.ledger.filter((r) => r.reason === (how === "half" ? "HALF" : "TP_PARTIAL")).length, 1, why); plain(w);
+  }
+});
+test("a sale that never reached Orderly is sent again once that is sure, and once only", async () => {
+  let n = 0; const w = world({ config: HALVES, rule: (k) => (k === "close" && !n++ ? TIMEOUT : undefined) }); await tick(w, 4); w.x.mark = 2080; await tick(w, 2); assert.equal(w.x.pos, 1, "not sure yet");
+  await tick(w, 4); assert.equal(w.x.pos, 0.5); assert.equal(w.closes().length, 1); assert.equal(w.state().current_position.order_pending, undefined);
+});
+test("Orderly's own \"try again\" and \"duplicate\" answers are looked up, not taken for a no: one entry", async () => {
+  for (const code of [-1011, -1012, -1007]) {
+    let n = 0; const w = world({ rule: (k) => (k === "entry" && !n++ ? { ...GONE(3), reply: [400, { success: false, code, message: "internal network error" }] } : undefined) });
+    for (let i = 0; i < 6; i++) { nowSignal(w, { sourceT: T0 - 5 * MIN }); await tick(w); }
+    assert.equal(w.entries().length, 1, `${code}: ${w.entries().length} entries`); assert.equal(w.x.pos, 1); assert.equal(w.state().current_position.qty, 1); assert.ok(w.state().current_position.tpPercent === 6);
+  }
+});
+test("an order buried under its owner's own orders is still found by its id: a trade that opened and closed unseen is counted", async () => {
+  let n = 0; const w = world({ rule: (k) => (k === "entry" && !n++ ? { lost: true } : k === "orders" && n === 1 ? LIMITED : undefined) }); await tick(w); n = 2; assert.equal(w.x.pos, 1);
+  for (let i = 0; i < 120; i++) w.x.orders.unshift({ order_id: 5000 + i, client_order_id: null, status: "FILLED", symbol: ETH, quantity: 1, total_executed_quantity: 1 });
+  w.x.outside(1880); await tick(w, 5); assert.equal(w.entries().length, 1); assert.equal(w.ledger.length, 1); near(w.state().daily_pnl, -121); assert.equal(w.state().trades_today, 1);
+});
+test("an entry whose position shows before its order does: protected at once, and what its owner closed in that gap is counted", async () => {
+  for (const hand of [false, true]) {
+    let n = 0; const w = world({ rule: (k) => (k === "entry" && !n++ ? GONE(5, false) : undefined) }); await tick(w); assert.equal(w.x.pos, 1); if (hand) w.x.outside(1990, 0.5); await tick(w); assert.equal(w.x.algos.length, 1, "a stop rests before its order shows");
+    await tick(w, 8); const p = w.state().current_position; assert.equal(p.remaining_qty, hand ? 0.5 : 1); assert.equal(p.order_id, w.entries()[0].order_id); assert.equal(p.entry_open, undefined); assert.equal(said(w, /won.t cancel/), 0);
+    w.x.mark = 1900; await tick(w, 2); settled(w, String(hand)); assert.equal(w.entries().length, 1);
+  }
+});
+test("a close whose reply is lost and shows up late: one full close on the record, as the agent's own", async () => {
+  for (const posLag of [true, false]) {
+    let n = 0; const w = world({ rule: (k) => (k === "close" && !n++ ? GONE(3, posLag) : undefined) }); w.x.strict = true; await tick(w, 4); w.x.mark = 1900; await tick(w, 8);
+    settled(w, String(posLag)); assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty]), [["SL", 1]], `position trailing: ${posLag}`); assert.equal(said(w, /not by the agent/), 0);
+  }
+});
+test("a safety order with no clear answer never holds up the ladder's final stop, and what it bought is closed too", async () => {
+  for (const landed of [false, true]) {
+    let n = 0; const w = world({ config: DCA2, rule: (k) => (k === "entry" && n++ === 1 ? (landed ? GONE(30) : TIMEOUT) : undefined) }); await tick(w, 4); const base = w.x.pos;
+    w.x.mark = 1955; await tick(w); if (landed) assert.ok(w.x.pos > base); w.x.lagPos = null; w.x.mark = 1870; await tick(w, 3);
+    assert.equal(w.x.pos, 0, `landed ${landed}`); assert.equal(w.state().current_position, null); assert.ok(w.ledger.some((r) => r.reason === "SL"));
+  }
+});
+
+test("a safety order that may have landed is on the record that same minute, even when the skip line isn't due again", async () => {
+  let n = 0; const w = world({ config: DCA2, rule: (k) => (k === "entry" && n++ === 1 ? GONE(3) : undefined) }); await tick(w, 4);
+  w.kv.set(`agent:state:${ADDR}`, JSON.stringify({ ...w.state(), last_skip: { by: `order_unsure:${ETH}`, at: T0 + w.minute * MIN } })); w.x.mark = 1955; await tick(w);
+  assert.equal(w.state().current_position.order_pending?.add, true); await tick(w, 5); assert.equal(w.entries().length, 2); assert.equal(w.state().current_position.remaining_qty, w.x.pos); assert.equal(w.state().current_position.order_pending, undefined);
+});
+
+const FULL = (after) => [429, { success: false, code: -1003, message: "Rate limit exceeded." }, after ? { "retry-after": String(after) } : {}];
+test("one 429 is waited out as long as Orderly asks, with jitter, and the minute isn't lost", async () => {
+  let n = 0; const w = world({ rule: (k) => (k === "position" && n++ === 0 ? FULL(2) : undefined) }); await tick(w); assert.equal(w.entries().length, 1, "the entry still went in"); assert.ok(w.waits.some((ms) => ms >= 2000 && ms <= 3000), `waited ${w.waits.filter((m) => m > 500)}`);
+  n = 1; await tick(w, 2); n = 0; w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0); assert.equal(w.state().account_trouble, undefined);
+});
+test("Orderly keeps saying 429: a few tries a minute, no new trade, and the exit is still sent", async () => {
+  let full = false; const w = world({ rule: (k) => (full && k !== "close" && k !== "public" ? FULL() : undefined) }); full = true; let was = w.x.signed; await tick(w, 10);
+  assert.equal(w.entries().length, 0); assert.ok(w.x.signed - was <= 40, `${w.x.signed - was} signed requests in 10 minutes`); assert.match(JSON.stringify(skipLogView(w.state().skip_log)) + story(w), /limiting|busy/);
+  full = false; nowSignal(w); await tick(w, 3); assert.equal(w.x.pos, 1); full = true; w.x.mark = 1900; await tick(w, 2); assert.equal(w.x.pos, 0, "an exit goes out while everything else is refused");
+});
+test("an edge page's 429 on the order is a no, not a maybe: nothing pending, tried again next minute", async () => {
+  let n = 0; const w = world({ rule: (k) => (k === "entry" && n++ < 1 ? [429, "<html>1015</html>"] : undefined) }); await tick(w); assert.equal(w.kv.has(`agent:entry:${ADDR}`), false); await tick(w); assert.equal(w.entries().length, 1); assert.equal(w.x.pos, 1);
+});
+test("an outage: a handful of requests a minute, not a storm; the exit goes out the minute Orderly is back", async () => {
+  const w = world(); await tick(w, 4); w.told.length = 0; w.x.mark = 1900; w.x.down = true; await tick(w); const was = w.x.signed, all = w.x.reads.length; await tick(w, 30);
+  assert.ok(w.x.signed - was <= 30 * 6, `${((w.x.signed - was) / 30).toFixed(1)} signed requests a minute`); assert.ok(w.x.reads.length - all <= 30 * 9, `${((w.x.reads.length - all) / 30).toFixed(1)} requests a minute`); assert.equal(w.ledger.length, 0);
+  assert.match(story(w), /hasn.t answered|isn.t answering/); plain(w); w.x.down = false; await tick(w); assert.equal(w.x.pos, 0); await tick(w); settled(w, "back"); assert.equal(w.closes().length, 1); assert.doesNotMatch(story(w), /answer/);
+});
+test("an outage while flat: asked less and less often, nothing opens, and it trades again within minutes of the return", async () => {
+  const w = world(); w.x.down = true; await tick(w, 5); const was = w.x.signed; await tick(w, 60); assert.ok(w.x.signed - was <= 20, `${w.x.signed - was} signed requests in an hour`); assert.equal(w.x.sent.length, 0); assert.match(story(w), /answer/); plain(w);
+  w.x.down = false; for (let i = 0; i < 7 && !w.entries().length; i++) { nowSignal(w); await tick(w); } assert.equal(w.entries().length, 1); assert.equal(w.state().account_trouble, undefined); await tick(w, 2); assert.equal([...w.kv.keys()].some((k) => k.includes("orderly")), false, "nothing left behind");
+});
+test("only its status page can't be read: the agents find out for themselves that Orderly is back", async () => {
+  const w = world(); w.x.down = true; await tick(w, 5); w.x.down = false; w.x.page = false; for (let i = 0; i < 7 && !w.entries().length; i++) { nowSignal(w); await tick(w); } assert.equal(w.entries().length, 1);
+});
+test("maintenance is called maintenance: owner and ops, once, and once more when it is over", async () => {
+  const w = world(); await tick(w, 4); w.told.length = 0; w.x.down = w.x.maint = true; await tick(w, 40); const own = w.told.filter((t) => t.chat_id === "owner");
+  assert.equal(own.length, 1, own.map((t) => t.text).join("\n")); assert.match(own[0].text, /maintenance/); assert.match(own[0].text, /\$1,880/); assert.match(story(w), /maintenance/); assert.equal(w.told.filter((t) => t.chat_id === "ops").length, 1); plain(w);
+  w.x.down = w.x.maint = false; await tick(w, 3); assert.equal(w.told.filter((t) => t.chat_id === "owner" && /answers again/.test(t.text)).length, 1); w.x.mark = 1900; await tick(w); settled(w, "after");
+});
+test("an entry nobody can say landed or not: shown, said after five minutes, once an hour; then picked up or let go, and said", async () => {
+  for (const landed of [true, false]) {
+    let dark = false, n = 0; const w = world({ rule: (k) => (k === "entry" && !n++ ? ((dark = true), landed ? { lost: true } : TIMEOUT) : dark && ["orders", "order", "position"].includes(k) ? LIMITED : undefined) }); await tick(w, 4); assert.equal(said(w, /what became of/), 0); assert.match(story(w), /what became of/);
+    await tick(w, 20); assert.deepEqual(w.told.filter((t) => /what became of/.test(t.text)).map((t) => t.chat_id), ["owner", "ops"]); assert.match(w.told.find((t) => /what became of/.test(t.text)).text, /LONG ETH/); plain(w); await tick(w, 50); assert.equal(said(w, /what became of/), 4, "again after an hour");
+    dark = false; await tick(w, 2); assert.equal(w.entries().length, landed ? 1 : 0); assert.equal(!!w.state().current_position, landed); if (landed) assert.equal(w.x.algos.length, 1); else assert.equal(said(w, /never reached Orderly/), 2, "owner and ops, who both heard it was stuck"); assert.equal(w.state().stuck, undefined); assert.doesNotMatch(story(w), /what became of/);
+  }
+});
+test("an exit Orderly won't take: the Agent tab says so with the reason, the alerts thin out, and it clears when the close goes through", async () => {
+  let no = true; const w = world({ rule: (k) => (no && k === "close" ? [400, { success: false, code: -1101, message: "The account is being liquidated." }] : undefined) }); await tick(w, 4); w.x.mark = 1900; await tick(w, 3); w.x.mark = 1990;
+  assert.match(story(w), /Closing LONG ETH/i); assert.match(story(w), /being liquidated/); await tick(w, 180); const n = said(w, /Still trying to close LONG ETH/) / 2; assert.ok(n >= 4 && n <= 7, `said ${n} times in 3 hours`); assert.match(w.told.at(-1).text, /being liquidated/); plain(w);
+  no = false; await tick(w); settled(w, "taken"); assert.doesNotMatch(story(w), /Closing/); assert.equal(w.closes().length, 1);
+});
+test("the unfilled rest of an entry won't cancel: said after five minutes", async () => {
+  const w = world({ rule: (k) => (k === "entry" ? { fill: 0.4, working: true } : undefined) }), handle = w.x.handle; w.x.handle = (m, p, q, b) => (m === "DELETE" && p === "/v1/order" ? LIMITED : handle(m, p, q, b));
+  await tick(w, 3); assert.equal(w.state().current_position.qty, 0.4); assert.equal(said(w, /won.t cancel/), 0); await tick(w, 10); assert.equal(said(w, /won.t cancel/), 2); assert.match(story(w), /won.t cancel/); plain(w); w.x.handle = handle; await tick(w, 2); assert.equal(w.state().current_position.entry_open, undefined); assert.doesNotMatch(story(w), /won.t cancel/);
+});
+const both = (w) => run(w, async () => { mock.timers.setTime(T0 + w.minute * MIN); await Promise.all([once(w), once(w)]); w.minute++; });
+test("a slow minute still closing when the next one starts: one of them works on the trade, and it is closed and counted once", async () => {
+  for (const kill of [false, true]) for (const fill of [0.3, 0.6]) {
+    let n = 0; const why = `${kill ? "KILL" : "stop"} ${fill}`, w = world({ rule: (k) => (k === "close" && n++ < 2 ? { fill } : undefined) }); await tick(w, 4); w.told.length = 0;
+    if (kill) w.kv.set(`agent:kill:${ADDR}`, "1"); else w.x.mark = 1900;
+    await both(w); await tick(w, 2); settled(w, why); assert.equal(said(w, /CLOSE LONG ETH/), 1, why); assert.equal(w.ledger.length, 1, `${why}: ${JSON.stringify(w.ledger.map((r) => [r.reason, r.qty]))}`); assert.equal(w.state().loss_streak ?? (kill ? 1 : 0), 1, why);
+  }
+  const down = world({ rule: () => undefined }); await tick(down, 4); down.env.NEXUS_LOCK = undefined; down.x.mark = 1900; await tick(down); assert.equal(down.x.pos, 0, "a lock nobody can reach never holds an exit back");
+});
+test("paper agents and house runs are asked nothing new while Orderly is away: same reads, same record", async () => {
+  const seen = []; const w = world({ config: { mode: "PAPER" }, kvRule: (op, k) => void seen.push(`${op} ${k}`) }); w.cron = "*/2 * * * *"; await tick(w, 2); w.x.down = true; await tick(w, 5);
+  assert.equal(w.x.signed, 0); assert.ok(!seen.some((k) => /orderly/.test(k))); assert.ok(!w.x.reads.includes("/v1/public/system_info")); assert.equal(w.state().account_trouble, undefined); assert.equal(w.state().stuck, undefined);
+});
+
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────
-test("300 seeded runs of mixed faults, some closed by hand: one order a signal, never flipped, all of it settles, every close counted once", async () => {
+test("450 seeded runs of mixed faults, some closed by hand, the last 150 with orders that show late and answers that aren't clear: one order a signal, never flipped, all of it settles, every close counted once", async (t) => {
   const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let flattened = 0, recovered = 0, byHand = 0, checked = 0;
-  for (let seed = 1; seed <= 300; seed++) {
-    const r = rng(seed); let calm = false, part = false;
+  const jitter = Math.random; t.after(() => { Math.random = jitter; });
+  for (let seed = 1; seed <= 450; seed++) {
+    Math.random = rng(-seed); const r = rng(seed); let calm = false, part = false;
     const p = 0.05 + r() * 0.35, noStops = seed % 4 === 0; // every fourth run: Orderly takes no stop at all
     const w = world({
       signal: { direction: r() < 0.5 ? "LONG" : "SHORT" },
@@ -1366,7 +1500,11 @@ test("300 seeded runs of mixed faults, some closed by hand: one order a signal, 
         if (seed <= 250 && ["public", "book", "account", "leverage"].includes(k)) return undefined; // the last 50 runs lose the market reads too
         if (!calm && noStops && k === "stop") return REFUSED;
         if (calm || r() >= p) return undefined;
-        const f = r();
+        const f = r(), late = seed > 300;
+        if (late && (k === "entry" || k === "close") && r() < 0.6) {
+          const lag = Math.ceil(r() * 3), posLag = r() < 0.5;
+          return f < 0.5 ? { lost: true, lag, posLag } : f < 0.8 ? { lag, posLag, reply: [400, { success: false, code: [-1007, -1011, -1012][Math.floor(r() * 3)], message: "try again" }] } : [503, "<html>unavailable</html>"];
+        }
         if (k === "entry" || k === "close") return f < 0.25 ? LIMITED : f < 0.45 ? TIMEOUT : f < 0.7 ? { lost: true, ...(r() < 0.5 ? { fill: r8(Math.ceil(r() * 900) / 1000) } : {}) } : { fill: r8(Math.ceil(r() * 900) / 1000), working: r() < 0.3 };
         if (k === "stop") return f < 0.5 ? LIMITED : f < 0.75 ? TIMEOUT : { lost: true };
         return f < 0.5 ? LIMITED : TIMEOUT;
@@ -1380,10 +1518,11 @@ test("300 seeded runs of mixed faults, some closed by hand: one order a signal, 
       assert.ok(filled.length <= 1, `seed ${seed}: ${filled.length} entries filled`);
       assert.ok(long ? w.x.pos >= 0 : w.x.pos <= 0, `seed ${seed}: flipped to ${w.x.pos}`);
       const s = w.state(), held = s.current_position;
-      if (w.x.pos !== 0 && i >= 2 && r() < 0.15) { w.x.outside(1900 + Math.round(r() * 200), r() < 0.3 ? r8(Math.ceil(Math.abs(w.x.pos) * 500) / 1000) : undefined); byHand++; part ||= w.x.pos !== 0; }
+      const listed = w.entries().every((o) => !(o.showAt > w.minute)); // closed by hand before the entry order is even listed: its own test, above
+      if (w.x.pos !== 0 && listed && i >= 2 && r() < 0.15) { w.x.outside(1900 + Math.round(r() * 200), r() < 0.3 ? r8(Math.ceil(Math.abs(w.x.pos) * 500) / 1000) : undefined); byHand++; part ||= w.x.pos !== 0; }
       if (w.x.pos !== 0) assert.ok(w.x.algos.length || held?.close_progress || w.kv.has(`agent:entry:${ADDR}`), `seed ${seed}: open, no stop, and nothing under way`);
     }
-    calm = true; await tick(w, 4);
+    calm = true; await tick(w, seed > 300 ? 14 : 4);
     if (w.state().current_position?.backstop?.recovered) recovered++;
     if (seed % 2 && w.x.pos !== 0) { w.x.mark = long ? 1900 : 2100; await tick(w, 3); }
     const s = w.state(), held = s.current_position ?? null;

@@ -113,6 +113,7 @@ const REASONS = {
   key_expiring: () => "the trading key would expire before the trade could finish",
   live_paused: () => "live trading is paused on Nexus",
   order_refused: (_, why) => `Orderly refused the order${paren(why)}`,
+  order_unsure: () => "Orderly hasn’t said what became of the order",
   not_filled: () => "the order went in and nothing filled",
   // The strategy's own filters (the brain)
   ...WORDS,

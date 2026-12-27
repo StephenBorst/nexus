@@ -22,15 +22,16 @@ export const isKeyPointer = (rec) => !!rec && rec.v === 2 && rec.ref === V2_POIN
  * @param {object} rec      the parsed agent:key / twap:key record
  * @param {object} o        { address, kv (get), decrypt(sealed) → bs58 seed }
  */
-export async function resolveKeyRecord(rec, { address, kv, decrypt }) {
+export async function resolveKeyRecord(rec, { address, kv, decrypt, line = null }) {
+  const on = line ? { line } : {}; // this key's line to Orderly (orderlyLine.mjs)
   if (isKeyPointer(rec)) {
     let key = null;
     try { key = JSON.parse((await kv.get(`v2key:${String(address).toLowerCase()}`)) || "null"); } catch { key = null; }
     if (!key || key.v !== 2 || typeof key.tradingKey !== "string") throw new Error("v2 key record missing");
-    return { tradingKey: await decrypt(key.tradingKey), accountId: key.accountId, orderlyKey: key.orderlyKey, expiresAt: Number(key.expiresAt), v: 2 };
+    return { tradingKey: await decrypt(key.tradingKey), accountId: key.accountId, orderlyKey: key.orderlyKey, expiresAt: Number(key.expiresAt), v: 2, ...on };
   }
   if (!rec || typeof rec.tradingKey !== "string") throw new Error("key record unreadable");
-  return { ...rec, tradingKey: await decrypt(rec.tradingKey), v: 1 };
+  return { ...rec, tradingKey: await decrypt(rec.tradingKey), v: 1, ...on };
 }
 
 /**
