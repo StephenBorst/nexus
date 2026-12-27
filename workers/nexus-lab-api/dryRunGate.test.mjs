@@ -5,10 +5,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dryRunRefusal, withStoredMode } from "./dryRunGate.mjs";
 import * as push from "./push.mjs";
-import { isDryRunMode, modeLabel, placesNoOrders, startDryRun, endDryRun } from "../../app/lib/dryRun.mjs";
+import { PAPER_AND_DRY_NOTE, isDryRunMode, modeLabel, placesNoOrders, startDryRun, endDryRun } from "../../app/lib/dryRun.mjs";
 import { haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
 import { activationIsLive } from "../../app/lib/agentSession.mjs";
-import { needsLiveConfirm, paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
+import { capsRefusal, liveArmingRefusal, needsLiveConfirm, paperAndDryOnly, paperOnlyStoreRefusal } from "../../app/lib/liveArming.mjs";
+import { gradedExitRefusal } from "../../app/lib/gradedExit.mjs";
+import { forkExitRefusal } from "../../app/lib/forkExit.mjs";
+import { riskSizingRefusal } from "../../app/lib/riskSizing.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { readPaperConfig } from "../../app/lib/housePaper.mjs";
+import { defaultPicks, forkAgentConfig, styleExit } from "../../app/lib/forkConfig.mjs";
 import { configChallengeNeeded } from "./agentAuth.mjs";
 import { walletLegs } from "../../app/lib/paperTape.mjs";
 import { formatAgentBlueprint } from "../../app/lib/agentBlueprint.mjs";
@@ -51,13 +57,48 @@ test("every route that stores an agent asks before it writes, and none asks a dr
   assert.match(get, /state\.skip_log = skipLogView\(state\.skip_log\); delete state\.before_dry;/, "served in words");
 });
 
+// What the config routes ask, in one: null = stored.
+const refusal = async (stored, next) => {
+  const quiet = placesNoOrders(next.mode);
+  return gradedExitRefusal(next, quiet) ?? riskSizingRefusal(next, quiet) ?? forkExitRefusal(next, quiet) ?? paperOnlyStoreRefusal(stored, next) ?? (await ask({}, next))?.body.hint ?? null;
+};
+const PAPER_ONLY = [
+  ...REGISTERED_READS.map((r) => readPaperConfig(r.axis)), { ...readPaperConfig("quiet_reclaim"), exitContract: "R_CONTRACT_WIDE" },
+  ...REGISTERED_READS.filter((r) => r.status !== "stopped").flatMap((r) => ["scale", "trail"].map((s) => forkAgentConfig(r.axis, { ...defaultPicks(r.axis), exit: styleExit(r.axis, s) }).config)),
+  { ...CFG, signalMode: "BASIS_FADE" }, { ...CFG, signalMode: "OI_DIV_4H" }, { ...CFG, exitContract: "R_CONTRACT", maxHoldHours: 168, riskPerTradeUsd: 10 },
+];
+
+test("every strategy and every fork can be stored as a dry run, wherever Paper can; none of them live", async () => {
+  assert.ok(PAPER_ONLY.length > 100);
+  const open = { killPending: false, halt: { on: false }, twapActive: false };
+  for (const c of PAPER_ONLY) {
+    const name = `${c.read ?? c.signalMode} ${c.exitContract ?? "own exits"}`, dry = { ...c, mode: "dry_run" };
+    for (const from of [null, { ...c, mode: "PAPER" }]) assert.equal(await refusal(from, dry), null, name);
+    assert.equal(await refusal(dry, { ...c, mode: "PAPER" }), null, name); assert.equal(capsRefusal(dry), null, name);
+    for (const mode of ["AUTONOMOUS", "ASSISTED"]) for (const from of [null, dry, { ...c, mode: "PAPER" }]) assert.ok(await refusal(from, { ...c, mode }), `${name}: ${from?.mode} to ${mode}`);
+    if (["REGISTERED_READ", "BASIS_FADE", "OI_DIV_4H"].includes(c.signalMode)) assert.equal(liveArmingRefusal({ ...c, mode: "AUTONOMOUS" }, open).code, "paper_only_strategy", name);
+    assert.equal(paperAndDryOnly(dry), true, `${name}: the screen says so`);
+  }
+  for (const c of [CFG, { ...CFG, signalMode: "CONFLUENCE" }, { ...CFG, signalMode: "OI_ONLY" }, { ...CFG, signalMode: "MOMENTUM" }]) assert.equal(paperAndDryOnly(c), false, c.signalMode);
+  assert.equal(paperAndDryOnly({ ...CFG, signalMode: "LEVEL_RECLAIM" }), true);
+  assert.ok(gradedExitRefusal({ ...readPaperConfig("quiet_reclaim"), trailingStopPct: 1 }, true), "an exit that can't be put together is still refused");
+});
+
+test("the routes ask by 'places no orders', and the screen only leaves a note", () => {
+  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  const asks = src.match(/(?:gradedExit|riskSizing|forkExit)Refusal\((?:cfgL|config), [^,;]*\)?/g); assert.equal(asks.length, 12);
+  for (const a of asks) assert.match(a, /, placesNoOrders\((config\.)?mode\)/, a);
+  const ui = readFileSync(new URL("../../app/pages/lab/DryRunMode.tsx", import.meta.url), "utf8");
+  assert.match(ui, /\{paperAndDryOnly\(config\) && <p [^>]*C\.text\.muted[^>]*>\{PAPER_AND_DRY_NOTE\}<\/p>\}/); assert.doesNotMatch(ui, /disabled|SIGNAL|Refusal/);
+  assert.equal(PAPER_AND_DRY_NOTE, "Paper & Dry run only. Live not enabled yet.");
+});
+
 test("nothing else takes a dry run for a live agent", async () => {
   assert.equal(placesNoOrders("dry_run"), true); assert.equal(placesNoOrders(undefined), false);
   assert.equal(haltBlocksEntry({ on: true }, "dry_run"), false); assert.equal(haltBlocksEntry({ on: true }, "AUTONOMOUS"), true); assert.equal(haltBlocksEntry({ on: true }, undefined), true);
   assert.equal(activationIsLive(CFG), false); assert.equal(activationIsLive({ mode: "ASSISTED" }), true);
   assert.equal(needsLiveConfirm(null, CFG), false); assert.equal(configChallengeNeeded(null, CFG), false);
   assert.equal(needsLiveConfirm(CFG, { ...CFG, mode: "AUTONOMOUS" }), true, "going live from a dry run is going live"); assert.equal(configChallengeNeeded(CFG, { ...CFG, mode: "AUTONOMOUS" }), true);
-  assert.match(paperOnlyRefusal({ ...CFG, signalMode: "BASIS_FADE" }), /a dry run of it would open nothing/);
   const at = Date.UTC(2026, 11, 26), position = { symbol: "PERP_ETH_USDC", direction: "LONG", entry_price: 2000, opened_at: at, paper: true, dry: true };
   assert.deepEqual(walletLegs({ current_position: position }), [], "no tape check: it is on no record");
   assert.match(formatAgentBlueprint(CFG).lines[0], /^Dry run: /);

@@ -12,6 +12,7 @@
 // brain computes it only behind worker var OI_DIV_4H_LIVE and only for PAPER configs.
 //
 // Pure: no fetch, no KV. Input: oi:hist [{t (ms), price, oi, funding}] (hourly, brain).
+import { placesNoOrders } from "./dryRun.mjs";
 import { hourBucket } from "./basisStack.mjs";
 import { LEVEL_RECLAIM_MAIN_SYMBOLS } from "./levelReclaim.mjs";
 
@@ -103,7 +104,7 @@ export const OI_DIV_4H_MODE = "OI_DIV_4H";
 export const usesOiDiv4h = (config) => config?.signalMode === OI_DIV_4H_MODE;
 export function oiDiv4hRefusal(config) {
   if (!usesOiDiv4h(config)) return null;
-  return config.mode === "PAPER" ? null : "oi_div_reversal_4h is paper only: no live trading without its own review";
+  return placesNoOrders(config.mode) ? null : "oi_div_reversal_4h is paper only: no live trading without its own review";
 }
 
 // ── The paper wallet's config, as registered (2026-11-13) ────────────────────────────────────

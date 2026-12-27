@@ -81,8 +81,8 @@ const REASONS = {
   leverage: (n) => `Orderly didn’t take ${n.lev ? `${trim(num(n.lev))}×` : "the"} leverage`,
   // The agent's own rules
   market_list: () => "it isn’t in this agent’s markets",
-  paper_only: () => "this strategy runs on paper only",
-  paper_exit: () => "these exits run on paper only",
+  paper_only: () => "this strategy isn’t enabled for live yet",
+  paper_exit: () => "these exits aren’t enabled for live yet",
   exit_setup: () => "its exit settings can’t all be on at once",
   size_setup: () => "its size setting doesn’t work with its other settings",
   live_plan: (_, why) => why || "it isn’t part of the signed live plan",

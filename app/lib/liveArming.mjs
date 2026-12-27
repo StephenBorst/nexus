@@ -15,8 +15,10 @@
 //
 // Pure: no fetch, no storage. Tests: app/lib/liveArming.test.mjs.
 
-import { usesGradedExit } from "./gradedExit.mjs";
-import { isDryRun } from "./dryRun.mjs";
+import { usesGradedExit, gradedExitRefusal } from "./gradedExit.mjs";
+import { usesForkExit } from "./forkExit.mjs";
+import { usesRiskSizing } from "./riskSizing.mjs";
+import { placesNoOrders } from "./dryRun.mjs";
 
 export const LIVE_CONFIRM = "GO LIVE";
 
@@ -52,9 +54,9 @@ export function capsRefusal(config) {
   if (lev == null || lev < CAP_LIMITS.leverage.min || lev > CAP_LIMITS.leverage.max) {
     return `The leverage is missing or out of range. Set it between ${CAP_LIMITS.leverage.min}× and ${CAP_LIMITS.leverage.max}×.`;
   }
-  // The house exit sets its own stop from the market (gradedExit.mjs), so its config carries none worth reading.
+  // The house exit and a fork's own exits set the stop from the market (gradedExit.mjs, forkExit.mjs): no stop % to read.
   const sl = num(config.slPercent);
-  if (!usesGradedExit(config) && (sl == null || sl < CAP_LIMITS.slPercent.min || sl > CAP_LIMITS.slPercent.max)) {
+  if (!usesGradedExit(config) && !usesForkExit(config) && (sl == null || sl < CAP_LIMITS.slPercent.min || sl > CAP_LIMITS.slPercent.max)) {
     return `The stop is missing or out of range. Set it between ${CAP_LIMITS.slPercent.min}% and ${CAP_LIMITS.slPercent.max}%.`;
   }
   const hold = num(config.maxHoldHours);
@@ -65,20 +67,24 @@ export function capsRefusal(config) {
 }
 
 /**
- * Strategies that run on paper only (borst 2026-12-26: the screen said so and nothing enforced it). Asked by every lab-api
- * route that stores a config, and by exec before the agent's own signal opens anything. A direct order or a webhook isn't
- * the strategy's trade, so it is never asked for those.
+ * Strategies not open for real money (borst 2026-12-26): they run on Paper and in Dry run, where nothing is ever sent (borst
+ * 2026-12-27: every strategy is open in both). Asked by every lab-api route that stores a config, and by exec before the agent's
+ * own signal opens anything. A direct order or a webhook isn't the strategy's trade, so it is never asked for those.
+ * LEVEL_RECLAIM isn't listed because one wallet can be lifted for it (liveLift.mjs, disarmed): its own rule is levelReclaimRefusal.
  */
-export const PAPER_ONLY_MODES = Object.freeze({ BASIS_FADE: "Basis fade" });
+export const PAPER_ONLY_MODES = Object.freeze({ BASIS_FADE: "Basis fade", REGISTERED_READ: "This strategy", OI_DIV_4H: "This strategy" });
 export function paperOnlyRefusal(config) {
   const name = Object.hasOwn(PAPER_ONLY_MODES, config?.signalMode ?? "") ? PAPER_ONLY_MODES[config.signalMode] : null;
-  // A dry run runs what a live agent would, and a live one would open nothing here.
-  if (name && isDryRun(config)) return `${name} runs on paper only, so a dry run of it would open nothing. Keep this agent on paper, or pick another strategy.`;
-  return name && config.mode !== "PAPER" ? `${name} runs on paper only. Keep this agent on paper, or pick another strategy to go live.` : null;
+  return name && !placesNoOrders(config.mode) ? `${name} runs on Paper and Dry run only. Live isn’t enabled for it yet.` : null;
 }
 /** The same, for a config being stored: a live agent may always step down to Assisted, the mode that only manages exits. */
 export const paperOnlyStoreRefusal = (stored, next) =>
-  (next?.mode === "ASSISTED" && stored?.mode && stored.mode !== "PAPER" ? null : paperOnlyRefusal(next));
+  (next?.mode === "ASSISTED" && stored?.mode && !placesNoOrders(stored.mode) ? null : paperOnlyRefusal(next));
+/** Would this setup be refused live: its strategy, its exits or its sizing? For the quiet note on a pick; it stops nothing. */
+export function paperAndDryOnly(config) {
+  const live = { ...config, mode: "AUTONOMOUS" };
+  return !!(paperOnlyRefusal(live) || live.signalMode === "LEVEL_RECLAIM" || gradedExitRefusal(live, false) || usesForkExit(live) || usesRiskSizing(live));
+}
 
 /** A kill still closing this agent's trade (or one that couldn't be checked) stops any activation. */
 export function killRefusal(ctx = {}) {

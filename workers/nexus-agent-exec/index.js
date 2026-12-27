@@ -31,6 +31,7 @@ import { budgetLeft, fitBudget, ladderAdds, budgetRefusal, budgetCutLine } from 
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
 import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
 import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
+import { levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { marketApproved, marketRefusal, directOrderRefusal, directOrderState, directOrderEnd, orderEndedBefore } from "../../app/lib/agentEntryRules.mjs";
 import { sendOrder, clientOrderId, entryOrderId, entryBlock, filledPosition, trimQty, CLAIM_TTL_MS } from "./liveOrder.mjs";
 import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
@@ -1110,7 +1111,8 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
       else await noteSkip(address, state, env, "market_list", off, at);
       return;
     }
-    const paperOnly = userAuthored ? null : paperOnlyRefusal(config);
+    const paperOnly = userAuthored ? null : paperOnlyRefusal(config)
+      ?? levelReclaimRefusal(config, { liveLift: liveLifted(config, address, parseLiveLift(env[LIVE_LIFT_VAR])) }); // a signal written while it ran on paper never opens anything live
     if (paperOnly) { await noteSkip(address, state, env, "paper_only", paperOnly, at); return; }
   }
 
@@ -1372,7 +1374,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // A directive is the user's exact directional trade — it overrides sizing/levels
   // for THIS entry (the user supplies the edge). null for normal signal entries.
   const directive = signal.directive || null;
-  // The graded exit (the scoreboard's R contract) is PAPER ONLY and the WHOLE contract. Refused here,
+  // The graded exit (the scoreboard's R contract) is never live and the WHOLE contract. Refused here,
   // before any price read, key read, order or state write (app/lib/gradedExit.mjs; borst 2026-10-15:
   // the uncapped stop never reaches live money without its own review).
   // The one-wallet live lift (app/lib/liveLift.mjs, build #3 of the live plan): only a listed wallet trading the plan's
@@ -1387,20 +1389,20 @@ async function enterPosition(address, state, config, signal, env, cache) {
     const why = liftedSignalRefusal(signal, config);
     if (why) { console.error(`[exec] ${address.slice(0, 10)} live-plan entry refused: ${why}`); await passed("live_plan", why); return; }
   }
-  const gradedRefusal = gradedExitRefusal(config, paper, { liveLift });
+  const gradedRefusal = gradedExitRefusal(config, !live, { liveLift }); // a dry run is simulated too: it trades any exit Paper does
   if (gradedRefusal) {
     console.error(`[exec] ${address.slice(0, 10)} graded exit refused: ${gradedRefusal}`);
-    await passed(paper ? "exit_setup" : "paper_exit");
+    await passed(live ? "paper_exit" : "exit_setup");
     return;
   }
-  // A fork's own exits (app/lib/forkExit.mjs): PAPER only, read from the coin's ATR below like the graded exit.
+  // A fork's own exits (app/lib/forkExit.mjs): never live, read from the coin's ATR below like the graded exit.
   // A direct order brings its own levels and never uses them.
-  const forkRefusal = directive ? null : forkExitRefusal(config, paper);
-  if (forkRefusal) { console.error(`[exec] ${address.slice(0, 10)} fork exits refused: ${forkRefusal}`); await passed(paper ? "exit_setup" : "paper_exit"); return; }
-  // Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER only, graded exit only, never with DCA or vol-targeted
+  const forkRefusal = directive ? null : forkExitRefusal(config, !live);
+  if (forkRefusal) { console.error(`[exec] ${address.slice(0, 10)} fork exits refused: ${forkRefusal}`); await passed(live ? "paper_exit" : "exit_setup"); return; }
+  // Fixed-risk sizing (app/lib/riskSizing.mjs): never live, graded exit only, never with DCA or vol-targeted
   // capital. Refused here, before anything is read or placed. A directive keeps its own size.
   const riskSized = !directive && usesRiskSizing(config);
-  const riskRefusal = riskSized ? riskSizingRefusal(config, paper, { liveLift }) : null;
+  const riskRefusal = riskSized ? riskSizingRefusal(config, !live, { liveLift }) : null;
   if (riskRefusal) {
     console.error(`[exec] ${address.slice(0, 10)} fixed-risk sizing refused: ${riskRefusal}`);
     await passed("size_setup");

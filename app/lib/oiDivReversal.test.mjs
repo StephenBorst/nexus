@@ -106,7 +106,7 @@ test("brain: PAPER only — a live config is refused even when the read fires", 
     assert.equal(sig.direction, "NONE", `mode ${mode}`);
     assert.match(sig.reason, /paper only/);
   }
-  assert.equal(oiDiv4hRefusal({ signalMode: "OI_DIV_4H", mode: "PAPER" }), null);
+  for (const mode of ["PAPER", "dry_run"]) assert.equal(oiDiv4hRefusal({ signalMode: "OI_DIV_4H", mode }), null);
   assert.equal(oiDiv4hRefusal({ signalMode: "BASIS_FADE", mode: "AUTONOMOUS" }), null, "other modes untouched");
 });
 

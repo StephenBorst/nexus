@@ -10,7 +10,7 @@ import { usesForkExit, exitWords } from "./forkExit.mjs";
 import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
-import { modeLabel } from "./dryRun.mjs";
+import { isDryRunMode, modeLabel, placesNoOrders } from "./dryRun.mjs";
 import { signalModeLabel } from "./strategyNames.mjs";
 
 /** The stress streak the card prints. */
@@ -154,7 +154,7 @@ export function detectAgentPreset(config) {
 
 /**
  * The config after tapping a preset: its fields written, its `off` fields switched off, nothing else moved. A flat preset
- * also drops the graded exit (it is the exit it replaces); a graded preset sets mode PAPER (the graded exit is paper-only).
+ * also drops the graded exit (it is the exit it replaces); a graded preset leaves a live mode for PAPER (the graded exit never trades live).
  * Unknown key = the config unchanged. Pure: returns a new object.
  */
 export function applyAgentPreset(config, key) {
@@ -163,7 +163,7 @@ export function applyAgentPreset(config, key) {
   const next = { ...config, ...p.set };
   delete next.fork; delete next.forkExit; // a preset is its own exit and size: no longer that fork
   for (const k of p.off) next[k] = k === "takeProfits" ? undefined : k === "dcaEnabled" || k === "volScaledStops" ? false : 0;
-  if (p.paperOnly) next.mode = "PAPER";
+  if (p.paperOnly) next.mode = isDryRunMode(next.mode) ? next.mode : "PAPER"; // a dry run may trade it too
   else next.exitContract = undefined;
   return next;
 }
@@ -171,5 +171,5 @@ export function applyAgentPreset(config, key) {
 /** One plain line when a tap changed the mode, else null. */
 export function presetModeNote(key, mode) {
   const p = Object.hasOwn(AGENT_PRESETS, key) ? AGENT_PRESETS[key] : null;
-  return p?.paperOnly && mode && mode !== "PAPER" ? `Mode set to Paper: the ${p.label} exit is paper-only.` : null;
+  return p?.paperOnly && mode && !placesNoOrders(mode) ? `Mode set to Paper: the ${p.label} exit is paper-only.` : null;
 }

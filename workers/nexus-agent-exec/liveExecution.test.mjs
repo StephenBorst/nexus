@@ -462,7 +462,7 @@ test("bug 8: a direct order bigger than the agent, or with a stop past 5%, is re
 
 test("Basis fade is paper only: its own signal opens nothing live; an open trade is still managed", async () => {
   const w = world({ config: { signalMode: "BASIS_FADE" } }); await tick(w, 2);
-  assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /Basis fade runs on paper only/);
+  assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /Basis fade runs on Paper and Dry run only/);
   const p = world({ config: { signalMode: "BASIS_FADE", mode: "PAPER" } }); await tick(p); assert.equal(p.state().current_position?.direction, "LONG");
   const open = world(); await tick(open); open.kv.set(`agent:config:${ADDR}`, JSON.stringify({ ...CONFIG, signalMode: "BASIS_FADE" }));
   open.x.mark = 1900; await tick(open); assert.equal(open.x.pos, 0, "its stop still closes it");

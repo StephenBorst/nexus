@@ -13,6 +13,9 @@ import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { skipLogView } from "../../app/lib/skipLog.mjs";
 import { needsLivePass, PAPER_CRONS, PAPER_CLAIM_MS } from "./passes.mjs";
 import { sealed, isSealed } from "./dryRun.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { readPaperConfig } from "../../app/lib/housePaper.mjs";
+import { defaultPicks, forkAgentConfig, styleExit } from "../../app/lib/forkConfig.mjs";
 
 async function loadWorker() { // index.js has no package "type": run a byte-for-byte copy, as liveExecution.test.mjs does
   const copy = fileURLToPath(new URL(`./.index.dry-test-${pid}.mjs`, import.meta.url));
@@ -39,6 +42,10 @@ function orderly(rule) {
     if (path === `/v1/public/futures/${ETH}`) return rule("price") ?? ok({ mark_price: x.mark, index_price: x.index ?? x.mark, "24h_amount": 5e6, ...x.row });
     if (path === `/v1/public/info/${ETH}`) return rule("info") ?? ok({ base_tick: 0.001, base_min: 0.001, min_notional: 10, quote_tick: 0.01, base_imr: 0.01, base_mmr: 0.006, imr_factor: 1.724e-7, status: "ACTIVE", ...x.info });
     if (path === "/v1/public/info") return ok({ rows: [{ symbol: ETH }] });
+    if (path === "/tv/history") { // the hourly bars the house exit and a fork's exits size their stop from
+      const n = 100, now = Math.floor(Date.now() / 3_600_000) * 3600, at = Array.from({ length: n }, (_, i) => now - (n - 1 - i) * 3600);
+      return [200, { s: "ok", t: at, o: at.map(() => 2000), h: at.map(() => 2015), l: at.map(() => 1985), c: at.map(() => 2000), v: at.map(() => 1) }];
+    }
     throw new Error(`unhandled ${method} ${path}`);
   };
   x.socket = () => {
@@ -156,8 +163,6 @@ test("Tier 1's checks all hold a dry run back, in words, and nothing opens", asy
     [/^Skipped ETH: Orderly would liquidate it before its stop \(near /, { config: { leverage: 20, slPercent: 4, capitalPerTrade: 100 } }],
     [/^Skipped ETH: only \$3 is left of the day’s \$50 loss cap$/, { config: { maxDailyLossUsdc: 50, capitalPerTrade: 3000 }, state: day({ daily_pnl: -47 }) }, (x) => { x.info = { min_notional: 500 }; }],
     [/^Skipped ETH: it isn’t in this agent’s markets$/, { config: { symbols: ["PERP_BTC_USDC"] } }],
-    [/^Skipped ETH: this strategy runs on paper only$/, { config: { signalMode: "BASIS_FADE" } }],
-    [/^Skipped ETH: these exits run on paper only$/, { config: { exitContract: "R_CONTRACT", maxHoldHours: 168 } }],
     [/^Skipped ETH: 15 minute wait after the last trade$/, { state: day({ last_trade_time: T0 }) }],
     [/^Skipped ETH: the trade is below Orderly’s smallest order \(\$10\)$/, { config: { capitalPerTrade: 1 } }],
     [/^Skipped ETH: it would take your total position past your \$100 limit$/, { config: { maxPortfolioDeltaUsd: 100 } }],
@@ -169,6 +174,40 @@ test("Tier 1's checks all hold a dry run back, in words, and nothing opens", asy
     const w = world(o); market?.(w.x); await tick(w, 4);
     assert.match(w.text().join("\n"), want); assert.equal(w.state().current_position ?? null, null, String(want));
     assert.equal(w.text().length, 1, `said once, not every minute: ${w.text()}`); clean(w, String(want));
+  }
+});
+
+// Every strategy on /proof as Paper runs it, the wide stop, a fork of each with its own exits, and the modes that name one.
+const R_SIZED = { exitContract: "R_CONTRACT", maxHoldHours: 168, leverage: 3, takeProfits: [] };
+const PAPER_ONLY = [
+  ...REGISTERED_READS.map((r) => [r.axis, readPaperConfig(r.axis)]),
+  ["wide stop", { ...readPaperConfig("quiet_reclaim"), exitContract: "R_CONTRACT_WIDE" }],
+  ...REGISTERED_READS.filter((r) => r.status !== "stopped").flatMap((r) => ["scale", "trail"].map((s) => [`fork of ${r.axis}, ${s}`, forkAgentConfig(r.axis, { ...defaultPicks(r.axis), exit: styleExit(r.axis, s) }).config])),
+  ["Basis fade", { ...CONFIG, signalMode: "BASIS_FADE" }], ["Level reclaim", { ...CONFIG, signalMode: "LEVEL_RECLAIM" }], ["OI reversal", { ...CONFIG, signalMode: "OI_DIV_4H" }],
+  ["$10 a trade", { ...CONFIG, ...R_SIZED, riskPerTradeUsd: 10 }],
+];
+const asRun = (config, mode) => ({ signalMode: undefined, tpPercent: undefined, slPercent: undefined, ...config, mode });
+
+test("every strategy is open in a dry run: it opens on its own exit, closes on it, and sends nothing", async () => {
+  assert.ok(REGISTERED_READS.length >= 35 && PAPER_ONLY.length > 100);
+  for (const [name, config] of PAPER_ONLY) {
+    const w = world({ config: asRun(config, "dry_run") }); await tick(w, 2);
+    const p = w.state().current_position;
+    assert.equal(w.text()[0], "Would have opened ETH long", `${name}: ${w.text()}`); assert.ok(p.dry && p.paper && p.slPercent > 0, name);
+    if (config.forkExit) assert.ok(p.exit_plan, `${name}: on the fork's exits`);
+    if (config.exitContract) assert.ok(p.slPercent > 1 && p.slPercent < 10, `${name}: a stop from the market`);
+    const to = p.entry_price * (1 - (p.slPercent + 0.3) / 100); // walked down, so no step looks like a wild price
+    for (let i = 1; i <= 3; i++) { w.x.mark = p.entry_price + (to - p.entry_price) * i / 3; await tick(w); }
+    assert.equal(w.text()[0], "Would have closed ETH long at its stop", name); clean(w, name);
+  }
+});
+
+test("the same strategies live: exec opens none of them and sends no order, key or no key", async () => {
+  for (const mode of ["AUTONOMOUS", "ASSISTED"]) for (const [name, config] of PAPER_ONLY) {
+    const w = world({ config: asRun(config, mode) }); await tick(w, 2, "* * * * *");
+    assert.equal(w.state().current_position ?? null, null, `${mode} ${name}`);
+    assert.deepEqual(w.x.private.filter((r) => !r.startsWith("GET ")), [], `${mode} ${name}`);
+    if (mode === "AUTONOMOUS") assert.match(w.text()[0], /isn’t enabled for live yet$|aren’t enabled for live yet$/, `${name}: ${w.text()}`);
   }
 });
 

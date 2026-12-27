@@ -26,6 +26,8 @@ export const modeLabel = (mode) => (isDryRunMode(mode) ? DRY_RUN_LABEL : LABELS[
 export const DRY_RUN_DESC = "Every live check on real prices. No orders. No key.";
 export const DRY_RUN_LINE = "Dry run: it makes every live check on real prices and places no orders.";
 export const DRY_RUN_NOTE = "Your settings run through the same checks a live agent does, on the real order book. Nothing is sent to Orderly and no trading key is used. What it would have opened, closed or skipped is in the log.";
+/** Under a strategy, exit or size rule that isn't open for real money (liveArming.mjs paperAndDryOnly): it runs here all the same. */
+export const PAPER_AND_DRY_NOTE = "Paper & Dry run only. Live not enabled yet.";
 export const DRY_RUN_LIMITS = "It can’t see your balance or other open positions, so each trade is checked as if the account held only its margin.";
 
 // ── The day's counts ──────────────────────────────────────────────────────────────────────────────────────────────────────
