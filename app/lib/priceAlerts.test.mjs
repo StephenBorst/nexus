@@ -1,7 +1,7 @@
 // Price alerts (priceAlerts.mjs). Run: node --test app/lib/priceAlerts.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newAlert, normChannels, crossedIn, mergeFired, isArmed, alertMessage, alertShareUrl, alertShareText, parseShare, verifyCross, MIN } from "./priceAlerts.mjs";
+import { newAlert, normChannels, crossedIn, mergeFired, isArmed, alertMessage, alertShareUrl, alertShareText, alertPrice, parseShare, verifyCross, MIN } from "./priceAlerts.mjs";
 
 const T0 = Date.parse("2026-11-21T04:30:20Z");
 
@@ -70,4 +70,27 @@ test("the coin panel: private list, no signature prompt on open, Share only on a
   assert.doesNotMatch(src, /C\.pos|C\.neg/, "a level is not money: no green/red");
   const drawer = readFileSync(new URL("../components/MarketDrawer.tsx", import.meta.url), "utf8");
   assert.match(drawer, /<PriceAlertsBox coin=\{coin\}/);
+});
+
+test("a cheap coin's price is said as it was set: no rounding, no scientific notation, no trailing zeros", () => {
+  const says = { 0.02615: "$0.02615", 0.001234: "$0.001234", 0.0037824: "$0.0037824", 0.28636: "$0.28636", 0.026: "$0.026", 0.5: "$0.5", 0.9999: "$0.9999", 0.00001: "$0.00001", 0.00000012: "$0.00000012" };
+  for (const [v, text] of Object.entries(says)) { assert.equal(alertPrice(Number(v)), text); assert.equal(alertPrice(String(v)), text); }
+  assert.equal(alertPrice(0.02 * 1.1), "$0.022", "a computed level carries no float noise");
+  assert.equal(alertPrice(0.123456789), "$0.12345679", "8 figures at most");
+  assert.equal(alertPrice(0.9999999999), "$1");
+  // From $1 up, as before.
+  assert.deepEqual([1, 2.5, 999.99, 1000, 60130.4].map(alertPrice), ["$1.00", "$2.50", "$999.99", "$1,000", "$60,130"]);
+  assert.deepEqual([null, undefined, NaN, "x"].map((v) => alertPrice(v ?? NaN)), ["—", "—", "—", "—"]);
+  // Every price at 7 figures or fewer reads back as itself, down to a billionth of a dollar.
+  for (let i = 1; i <= 4000; i++) {
+    const v = Number(((i * 7919 % 9_999_999) + 1) + "e-" + (7 + (i % 9))), text = alertPrice(v);
+    assert.equal(Number(text.slice(1)), v); assert.match(text, /^\$0\.\d*[1-9]$/);
+  }
+});
+
+test("the message, the shared words and the bar that fired it keep a cheap coin's own digits", () => {
+  const a = { coin: "S", level: 0.02615, dir: "above", firedAt: Date.parse("2026-12-27T06:42:00Z") };
+  assert.equal(alertMessage(a, { at: a.firedAt, px: 0.02617 }), "S moved above $0.02615 at 06:42 UTC (high $0.02617).");
+  assert.equal(alertShareText(a), "S moved above $0.02615 at 06:42 UTC. Checked against Orderly’s public 1-minute bars.");
+  assert.equal(alertMessage({ coin: "PUMP", level: 0.001234, dir: "below" }, { at: a.firedAt, px: 0.001229 }), "PUMP moved below $0.001234 at 06:42 UTC (low $0.001229).");
 });
