@@ -56,6 +56,13 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   const built = p && !problem ? (forkAgentConfig(read, p) as { changed: boolean }) : null;
   const style = p && !ownExits ? styleOf(read, p.exit, p.hold) : "original", dry = p?.mode === DRY_RUN;
   const start = () => { if (p && built && openForkLink(read, p, navigate)) onClose(); };
+  const tweakInAsk = () => {
+    const coins = p?.coins ?? [];
+    const coinList = coins.length > 1 ? `${coins.slice(0, -1).join(", ")} and ${coins[coins.length - 1]}` : coins[0];
+    const seed = `Run ${name}${coinList ? ` on ${coinList}` : ""}, dry run`;
+    onClose();
+    window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { seed } }));
+  };
 
   const coin = (c: string) => {
     if (!p) return null;
@@ -158,7 +165,13 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
               <button type="button" disabled={!built} onClick={start} className="nx-pill-silver" style={{ minHeight: 46, width: "100%", fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: built ? BRIGHT : MUTED, cursor: built ? "pointer" : "not-allowed" }}>
                 {dry ? "Start dry run" : built?.changed || ownExits ? "Start my paper copy" : "Copy to paper"}
               </button>
-              <p style={{ ...note, fontSize: 11.5, color: MUTED }}>{dry ? "No orders are sent, no real money." : "Simulated trades, no real money."} One agent a wallet: this replaces what yours runs now.</p>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <p style={{ ...note, fontSize: 11.5, color: MUTED, flex: 1, minWidth: 0 }}>{dry ? "No orders are sent, no real money." : "Simulated trades, no real money."} One agent a wallet: this replaces what yours runs now.</p>
+                <button type="button" onClick={tweakInAsk} className="nx-pill-dark"
+                  style={{ flexShrink: 0, minHeight: 36, padding: "0 12px", fontFamily: UI, fontSize: 12, fontWeight: 500, color: BRIGHT, cursor: "pointer", whiteSpace: "nowrap" }}>
+                  Tweak in Ask ◆
+                </button>
+              </div>
             </div>
           </>
         )}
