@@ -14,7 +14,7 @@ import { useIsMobile } from "./useIsMobile";
 import type { ThesisTrade, ThesisStatus, ProcessedTrade } from "./types";
 import { LiveRead } from "./LiveRead";
 import { SimComposer } from "./SimComposer";
-import { cardStyle as baseCard, labelStyle, navBtnStyle, inputStyle as baseInput, fieldLabelStyle, STATUS_CONFIG, CLOSED_STATUSES } from "./styles";
+import { cardStyle as baseCard, labelStyle, inputStyle as baseInput, fieldLabelStyle, STATUS_CONFIG, CLOSED_STATUSES } from "./styles";
 import { Pill } from "@/components/ui/Pill";
 import { splitRunnerStopped, callRR, fmtRR, timeExitLabel, runnerExitLabel } from "@/lib/callMath.mjs";
 import { callReady, bracketReady, EXIT_MODES, FILL_WINDOWS, exitPlanFromForm, fillWindowFromForm, exitPlanLine } from "@/lib/quickCall.mjs";
