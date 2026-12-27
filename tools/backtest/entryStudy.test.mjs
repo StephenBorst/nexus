@@ -11,7 +11,7 @@ import { FAMILIES } from "../../app/lib/engineFamilies.mjs";
 import * as X from "./exitStudyRules.mjs";
 import * as R from "./entryStudyRules.mjs";
 
-const H = 3_600_000, DAY = 24 * H, near = (a, b, d = 1e-9) => assert.ok(Math.abs(a - b) < d, `${a} is not ${b}`);
+const H = 3_600_000, near = (a, b, d = 1e-9) => assert.ok(Math.abs(a - b) < d, `${a} is not ${b}`);
 const takes = (id) => R.allSettings().find((s) => s.id === id).takes;
 const sig = (o) => ({ axis: "a", coin: "BTC", side: "LONG", t: 0, hour: 12, tape: 50, wallets: null, atr: 1, day: 1e6, ...o, base: { r: 0, bps: 0, min: 60, x2: { r: 0, bps: 0 }, ...o.base } });
 
@@ -92,7 +92,16 @@ test("a data study only: nothing the site, the server or an agent runs imports i
   assert.deepEqual(["app", "workers", "functions"].flatMap((d) => walkDir(join(root, d))).filter((f) => /entryStudy/.test(readFileSync(f, "utf8"))), []);
 });
 
-test("the page: its rules are the ones committed before any result", () => {
-  const rules = readFileSync(new URL("../../docs/research/entry-filters-2026-12-27.md", import.meta.url), "utf8").split("\n## Results")[0];
+test("the page: its rules are the ones committed before any result, and its answer is the saved numbers'", () => {
+  const at = (f) => readFileSync(new URL(`../../docs/research/entry-filters-2026-12-27.${f}`, import.meta.url), "utf8");
+  const [rules, results] = at("md").split("\n## Results"), saved = JSON.parse(at("json"));
   assert.equal(createHash("sha256").update(rules).digest("hex"), "f20053fc3c8620f1ea433357a4109deb6525bc1a946c4354cddea7573dc3ff7f");
+  assert.deepEqual(Object.keys(saved.tests), R.TESTED.map((t) => t.id));
+  for (const x of Object.values(saved.tests)) {
+    const again = R.judge(x); // the bar, asked again of the saved numbers
+    assert.deepEqual([again.pass, again.failed, again.harmful], [x.verdict.pass, x.verdict.failed, x.verdict.harmful], x.name);
+    const row = results.split("\n").find((l) => l.startsWith(`| ${x.name} |`)); assert.ok(row?.includes(`${again.failed.length} of 9 failed`) && row.includes(again.pass ? "**Keep**" : "**Cut"), x.name);
+  }
+  assert.deepEqual(Object.entries(saved.tests).filter(([, x]) => x.verdict.pass).map(([k]) => k), ["volMin"]);
+  assert.ok(!results.includes("TAPECHECK"));
 });

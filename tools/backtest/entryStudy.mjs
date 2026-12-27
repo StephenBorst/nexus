@@ -2,7 +2,8 @@
 // Rules + the bar: entryStudyRules.mjs and docs/research/entry-filters-2026-12-27.md. Reads files exitStudyFetch.mjs + entryStudyFetch.mjs
 // saved; sends nothing.
 //   node tools/backtest/entryStudy.mjs <dir> --count            how many trades each setting skips, and nothing about how they did
-//   node tools/backtest/entryStudy.mjs <dir> [--json out.json]
+//   node tools/backtest/entryStudy.mjs <dir> [--json out.json] [--checks]
+// --checks = looked at only after the answer was in, to try to break it. No setting is picked from them and no verdict moves.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AXES, buildReadEvents, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -78,19 +79,22 @@ export function side(kept, all) {
     stressR: gap(kept, all, (x) => x.base.x2.r), stressBps: gap(kept, all, (x) => x.base.x2.bps), dd: X.drawdown(kept, (x) => x.base) };
 }
 
+/** The filter's own setting per test window, and the trades it leaves there. */
+const picksOf = (f, idea, m, ids) => (f.ships ? X.TESTS.map(() => ({ id: `${idea}: ${f.ships}`, v: null, n: null })) : R.chooser(m.all, m.paths, ids));
+const windowsOf = (picks, paths) => picks.flatMap((p, i) => paths.get(p.id).filter((q) => R.inTest(q.t) === i));
+
 export function study(main, other) {
   const tests = {}, bases = {};
   for (const { id, idea, fades } of R.TESTED) {
     const only = fades ? R.FADES : null, f = R.IDEAS[idea], mine = R.allSettings().filter((s) => s.idea === idea), ids = mine.map((s) => s.id);
     const make = (sig, slot) => ({ all: path(sig, undefined, slot, only), paths: new Map(mine.map((s) => [s.id, path(sig, s.takes, slot, only)])) });
     const m = make(main, "coin"), o = make(other, "coin"), a = make(main, "agent");
-    const picks = f.ships ? R.TESTS.map(() => ({ id: `${idea}: ${f.ships}`, v: null, n: null })) : R.chooser(m.all, m.paths, ids);
-    const use = (x) => picks.flatMap((p, i) => x.paths.get(p.id).filter((q) => R.inTest(q.t) === i));
+    const picks = picksOf(f, idea, m, ids), use = (x) => windowsOf(picks, x.paths);
     const all = seen(m.all), kept = use(m), s = side(kept, all), strategies = split(kept, all, "axis"), coins = split(kept, all, "coin"), agentAll = seen(a.all), agentKept = use(a);
     const settings = mine.map((q) => { const k = seen(m.paths.get(q.id)), early = (rows) => rows.filter((x) => R.inTest(x.t) < 0); return { name: q.setting, ...side(k, all), range95: R.blockRangeOf(k, all, r), train: gap(early(m.paths.get(q.id)), early(m.all)), agentR: sum(seen(a.paths.get(q.id)), r) - sum(agentAll, r) }; });
     const total = {
       ...s, range: R.blockRangeOf(kept, all, r, R.LEVEL), range95: R.blockRangeOf(kept, all, r), ddAll: X.drawdown(all, (x) => x.base), ddLuck: R.luckyDrawdown(all, kept.length),
-      windows: R.TESTS.map((_, i) => gap(kept.filter((x) => R.inTest(x.t) === i), all.filter((x) => R.inTest(x.t) === i)) ?? 0), picks: picks.map((p) => ({ ...p, id: p.id.split(": ")[1] })),
+      windows: X.TESTS.map((_, i) => gap(kept.filter((x) => R.inTest(x.t) === i), all.filter((x) => R.inTest(x.t) === i)) ?? 0), picks: picks.map((p) => ({ ...p, id: p.id.split(": ")[1] })),
       strategies: [strategies.filter((x) => x.dR > 0).length, strategies.length], coins: [coins.filter((x) => x.dR > 0).length, coins.length], settings: settings.map((x) => x.dR),
       agent: { all: [agentAll.length, sum(agentAll, r)], kept: [agentKept.length, sum(agentKept, r)] }, agentR: sum(agentKept, r) - sum(agentAll, r), otherCoins: gap(use(o), seen(o.all)), otherN: [use(o).length, seen(o.all).length],
     };
@@ -98,6 +102,53 @@ export function study(main, other) {
     bases[fades ? "fades" : "all"] ??= { n: all.length, days: new Set(all.map((x) => Math.floor(x.t / 864e5))).size, r: avg(all, r), bps: avg(all, bps), win: 100 * avg(all, (x) => (r(x) > 0 ? 1 : 0)), dd: total.ddAll, agent: total.agent.all };
   }
   return { bases, tests };
+}
+
+/** What is left of the gain when kept trades are only compared with trades of the same coin / side / strategy / day. */
+export function within(kept, all, keyOf) {
+  const g = Map.groupBy(all, keyOf);
+  return X.mean(kept.map((x) => r(x) - avg(g.get(keyOf(x)), r)));
+}
+/** The gain with its most helpful day left out, then its three most helpful days (days dropped from both sides). */
+export function withoutDays(kept, all) {
+  const day = (x) => Math.floor(x.t / 864e5), drop = new Set(), out = [];
+  for (let k = 0; k < 3; k++) {
+    let worst = null;
+    for (const d of new Set(all.map(day))) { if (drop.has(d)) continue; const ok = (x) => day(x) !== d && !drop.has(day(x)), v = gap(kept.filter(ok), all.filter(ok)); if (!worst || v < worst.v) worst = { d, v }; }
+    drop.add(worst.d); out.push({ day: new Date(worst.d * 864e5).toISOString().slice(0, 10), dR: worst.v });
+  }
+  return out;
+}
+const INPUT = { tape: "tape", wallets: "wallets", asia: "hour", europe: "hour", us: "hour", volMin: "atr", volMax: "atr", volume: "day" };
+/** The placebo: the same signals, but each filter reads its input from another day (same coin, same hour, `days` earlier, wrapped around). */
+export function shifted(sig, key, read, days, { fromMs = Date.parse(X.FROM), toMs = Date.parse(X.TESTS.at(-1)[1]) } = {}) {
+  const span = toMs - fromMs, at = (t) => fromMs + (((t - fromMs - days * 864e5) % span) + span) % span;
+  return { byStrategy: new Map([...sig.byStrategy].map(([a, rows]) => [a, rows.map((x) => ({ ...x, [key]: read(x, at(x.t)) }))])) };
+}
+export function checks(sig, data, { tape, bars }, tests) {
+  const out = { ideas: {}, cells: null }, smOf = new Map(data.main.map((s) => [s.coin, s.smHist])), flat = { h: 1, l: 1, c: 1 };
+  const read = { tape: (x, t) => tape(t), wallets: (x, t) => R.walletsAt(smOf.get(x.coin), t), atr: (x, t) => R.atrAt(bars.get(`PERP_${x.coin}_USDC`), t, flat), day: (x, t) => R.dayAt(bars.get(`PERP_${x.coin}_USDC`), t) };
+  const allRows = path(sig), test = seen(allRows);
+  for (const [idea, f] of Object.entries(R.IDEAS)) {
+    const mine = R.allSettings().filter((q) => q.idea === idea), ids = mine.map((q) => q.id), run = (s) => { const paths = new Map(mine.map((q) => [q.id, path(s, q.takes)])); return windowsOf(picksOf(f, idea, { all: allRows, paths }, ids), paths); };
+    const kept = run(sig), first = new Map(), key = INPUT[idea], bySide = (rows, side) => rows.filter((x) => x.side === side);
+    for (const x of test) { const k = `${x.coin}${x.side}${Math.floor(x.t / H)}`; if (!first.has(k)) first.set(k, x); }
+    const once = new Set(first.values()), mean = gap(kept, test);
+    const lots = key === "hour" ? null : Array.from({ length: 58 }, (_, i) => i + 3).map((d) => gap(run(shifted(sig, key, read[key], d)), test)).sort((a, b) => a - b);
+    out.ideas[idea] = {
+      blocks: Object.fromEntries([1, 2, 3, 4, 5, 6].map((b) => [b, R.blockRangeOf(kept, test, r, R.LEVEL, { block: b })])), seeds: [1, 2, 3, 4, 5].map((k) => R.blockRangeOf(kept, test, r, R.LEVEL, { seed: k })[0]),
+      within: { coin: within(kept, test, (x) => x.coin), side: within(kept, test, (x) => x.side), strategy: within(kept, test, (x) => x.axis), day: within(kept, test, (x) => Math.floor(x.t / 864e5)) },
+      sides: Object.fromEntries(["LONG", "SHORT"].map((side) => { const a = bySide(test, side), k = bySide(kept, side); return [side, { n: a.length, r: avg(a, r), kept: k.length, keptR: avg(k, r) }]; })),
+      without: withoutDays(kept, test), once: gap(kept.filter((x) => once.has(x)), [...once]), placebo: lots && { n: lots.length, beat: lots.filter((v) => v >= mean).length, middle: lots[lots.length >> 1], best: lots.at(-1) },
+      whole: mine.map((q) => { const k = path(sig, q.takes); return { name: q.setting, dR: gap(k, allRows), range95: R.blockRangeOf(k, allRows, r) }; }),
+      families: [["fades", (a) => R.FADES.includes(a)], ["the rest", (a) => !R.FADES.includes(a)]].map(([name, is]) => { const a = test.filter((x) => is(x.axis)), k = kept.filter((x) => is(x.axis)); return { name, n: a.length, kept: k.length, r: avg(a, r), dR: gap(k, a), range95: R.blockRangeOf(k, a, r) }; }),
+    };
+  }
+  const hours = []; for (let t = Date.parse(X.TESTS[0][0]); t < Date.parse(X.TESTS.at(-1)[1]); t += H) hours.push(R.tapeLabel(tape(t)));
+  out.tape = Object.fromEntries(["RISK_ON", "NEUTRAL", "RISK_OFF"].map((l) => [l, 100 * hours.filter((x) => x === l).length / hours.length]));
+  const cells = Object.values(tests).slice(0, Object.keys(R.IDEAS).length).flatMap((x) => x.byStrategy);
+  out.cells = { n: cells.length, above: cells.filter((c) => c.range?.[0] > 0).length, below: cells.filter((c) => c.range?.[1] < 0).length };
+  return out;
 }
 
 if (process.argv[1]?.endsWith("entryStudy.mjs")) {
@@ -117,5 +168,15 @@ if (process.argv[1]?.endsWith("entryStudy.mjs")) {
     console.log(`  used: ${x.picks.map((p) => p.id).join(" | ")}\n  failed: ${x.verdict.failed.join("; ") || "nothing"}`);
     for (const b of x.bySetting) console.log(`    ${b.name.padEnd(38)} kept ${b.kept} before ${f(b.train)}R unseen ${f(b.dR)}R [${b.range95?.map((v) => f(v)).join(", ")}] ${f(b.dBps, 1)}bps win ${b.win.toFixed(0)}% agents ${f(b.agentR, 1)}R dd ${b.dd.toFixed(0)}`);
   }
-  if (j > 0) writeFileSync(process.argv[j + 1], `${JSON.stringify({ made: new Date().toISOString().slice(0, 10), slip: data.slip, left: main.left, unread: main.unread, ...s }, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v), 1)}\n`);
+  let after = null;
+  if (process.argv.includes("--checks")) {
+    after = checks(main, data, t, s.tests);
+    const rng = (v) => (v ? `[${v.map((q) => f(q)).join(", ")}]` : "—");
+    for (const [k, x] of Object.entries(after.ideas)) {
+      console.log(`\n${R.IDEAS[k].name}\n  range by block length (days) ${Object.entries(x.blocks).map(([b, v]) => `${b}: ${rng(v)}`).join("  ")}\n  lower end, 5 other seeds ${x.seeds.map((v) => f(v)).join(" ")}\n  compared only within the same: ${Object.entries(x.within).map(([n, v]) => `${n} ${f(v)}`).join("  ")}   each entry once ${f(x.once)}`);
+      console.log(`  without its best days ${x.without.map((d) => `${d.day} ${f(d.dR)}`).join(" → ")}\n  sides ${JSON.stringify(x.sides, (_, v) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v))}\n  placebo ${JSON.stringify(x.placebo)}\n  whole period ${x.whole.map((w) => `${w.name} ${f(w.dR)} ${rng(w.range95)}`).join(" | ")}\n  ${x.families.map((g) => `${g.name}: ${g.kept}/${g.n} base ${f(g.r)} gain ${f(g.dR)} ${rng(g.range95)}`).join(" | ")}`);
+    }
+    console.log("\none strategy, one filter:", JSON.stringify(after.cells), "  tape over the unseen hours, %:", JSON.stringify(after.tape));
+  }
+  if (j > 0) writeFileSync(process.argv[j + 1], `${JSON.stringify({ made: new Date().toISOString().slice(0, 10), slip: data.slip, left: main.left, unread: main.unread, ...s, after }, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v), 1)}\n`);
 }
