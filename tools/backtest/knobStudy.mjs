@@ -22,7 +22,7 @@ import * as R from "./knobStudyRules.mjs";
 
 const MIN = 60_000, H = 60 * MIN, DAY = 24 * H;
 const FROM = Date.parse(X.FROM), TO = Date.parse(X.TESTS.at(-1)[1]);
-const LONG_UNTIL = Date.parse(R.KNOBS.holdLong.until), LONGEST = Math.max(...R.allSettings().map((s) => s.x.hold || 0));
+const LONG_UNTIL = Date.parse(R.KNOBS.holdLong.until);
 const avg = (rows, f) => X.mean(rows.map(f)), sum = (rows, f) => rows.reduce((s, x) => s + f(x), 0), dayOf = (t) => Math.floor(t / DAY);
 
 /** Every signal of every running strategy, with today's exit and every knob's way of trading it. */
@@ -146,24 +146,27 @@ function corrAt(byName, t) {
 const regAt = new Map(REGISTERED_READS.map((r) => [r.axis, Date.parse(r.registeredAt)]));
 const statsAt = (byName, t) => [...byName].map(([name, rows]) => { const c = closedBy(rows, t); return { name, registeredAt: regAt.get(name), n: c.length, r: avg(c, (x) => x.base.r) }; });
 
-export function listStudy(main, other) {
-  const byName = new Map([...main.byStrategy].map(([k, v]) => [k, E.taken(v)])), all = seen(book(main)), oth = seen(book(other)), out = {};
-  const agents = new Map([...main.byStrategy].map(([k, v]) => [k, seen(R.oneAtATime(v, (x) => x.base.min))])), names = [...byName.keys()], past = X.TESTS.map(([a]) => ({ corr: corrAt(byName, Date.parse(a)), s: statsAt(byName, Date.parse(a)) }));
+/** `exist` = only strategies whose rules were already fixed when the window opened (looked at afterwards; the test itself uses them all). */
+export function listStudy(main, other, { exist = false, without = [] } = {}) {
+  const byName = new Map([...main.byStrategy].map(([k, v]) => [k, E.taken(v)])), out = {}, inPool = (x) => !without.includes(x.axis) && (!exist || regAt.get(x.axis) <= Date.parse(X.TESTS[R.inTest(x.t)][0]));
+  const all = seen(book(main)).filter(inPool), oth = seen(book(other)).filter(inPool);
+  const agents = new Map([...main.byStrategy].map(([k, v]) => [k, seen(R.oneAtATime(v, (x) => x.base.min))])), names = [...byName.keys()], past = X.TESTS.map(([a]) => ({ corr: corrAt(byName, Date.parse(a)), s: statsAt(byName, Date.parse(a)).filter((q) => !without.includes(q.name) && (!exist || q.registeredAt <= Date.parse(a))) })), pool = past.map((p) => p.s.map((q) => q.name));
   const r = (x) => x.base.r, gap = (k, a, f = r) => (k.length && a.length ? avg(k, f) - avg(a, f) : null);
   const run = (lists) => { // lists = the names kept in each window
     const has = lists.map((l) => new Set(l)), keep = (rows) => rows.filter((x) => has[R.inTest(x.t)].has(x.axis)), kept = keep(all);
     const perAgent = (l, i) => avg(l, (k) => sum(agents.get(k).filter((x) => R.inTest(x.t) === i), r));
-    return { keep, kept, dd: R.weightedDrawdown(kept, (x) => names.length / lists[R.inTest(x.t)].length), agentR: sum(lists.map((l, i) => perAgent(l, i) - perAgent(names, i)), (v) => v), perAgent: [sum(lists.map((_, i) => perAgent(names, i)), (v) => v), sum(lists.map((l, i) => perAgent(l, i)), (v) => v)] };
+    return { keep, kept, gain: gap(kept, all), dd: R.weightedDrawdown(kept, (x) => pool[R.inTest(x.t)].length / lists[R.inTest(x.t)].length), agentR: sum(lists.map((l, i) => perAgent(l, i) - perAgent(pool[i], i)), (v) => v), perAgent: [sum(lists.map((_, i) => perAgent(pool[i], i)), (v) => v), sum(lists.map((l, i) => perAgent(l, i)), (v) => v)] };
   };
-  const rnd = X.mulberry32(X.SEED), lot = (sizes) => { const v = []; for (let i = 0; i < 500; i++) v.push(run(sizes.map((n) => names.map((k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, k]) => k))).dd); return v.sort((a, b) => a - b)[250]; };
+  const rnd = X.mulberry32(X.SEED), lot = (sizes) => { const v = []; for (let i = 0; i < 500; i++) v.push(run(sizes.map((n, w) => pool[w].map((k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, k]) => k)))); return { dd: v.map((q) => q.dd).sort((a, b) => a - b)[250], gains: v.map((q) => q.gain) }; };
   for (const [id, f] of Object.entries(R.LISTS)) {
     const listsOf = (rule) => past.map((p) => R.keepBy(rule, p.s, p.corr)), one = (rule) => { const lists = listsOf(rule), q = run(lists); return { lists, ...q }; };
     const m = one(f.settings[f.middle]), coins = [...Map.groupBy(all, (x) => x.coin)].map(([name, v]) => ({ name, dR: gap(m.kept.filter((x) => x.coin === name), v) }));
     const settings = Object.entries(f.settings).map(([name, rule]) => { const q = one(rule); return { name, sizes: q.lists.map((l) => l.length), kept: q.kept.length, dR: gap(q.kept, all), dBps: gap(q.kept, all, (x) => x.base.bps), range95: E.blockRangeOf(q.kept, all, r), dd: q.dd, agentR: q.agentR }; });
+    const lots = lot(m.lists.map((l) => l.length));
     const s = {
-      n: all.length, kept: m.kept.length, sizes: m.lists.map((l) => l.length), of: names.length, r: avg(m.kept, r), was: avg(all, r), total: sum(m.kept, r), dR: gap(m.kept, all), dBps: gap(m.kept, all, (x) => x.base.bps), range: E.blockRangeOf(m.kept, all, r, R.LEVEL), range95: E.blockRangeOf(m.kept, all, r),
+      n: all.length, kept: m.kept.length, sizes: m.lists.map((l) => l.length), of: names.length, pool: pool.map((l) => l.length), lotBeat: lots.gains.filter((g) => g >= m.gain).length / lots.gains.length, blocks: Object.fromEntries([1, 2, 4, 5, 6].map((b) => [b, E.blockRangeOf(m.kept, all, r, R.LEVEL, { block: b })])), r: avg(m.kept, r), was: avg(all, r), total: sum(m.kept, r), dR: gap(m.kept, all), dBps: gap(m.kept, all, (x) => x.base.bps), range: E.blockRangeOf(m.kept, all, r, R.LEVEL), range95: E.blockRangeOf(m.kept, all, r),
       stressR: gap(m.kept, all, (x) => x.base.x2.r), stressBps: gap(m.kept, all, (x) => x.base.x2.bps), windows: X.TESTS.map((_, i) => gap(m.kept.filter((x) => R.inTest(x.t) === i), all.filter((x) => R.inTest(x.t) === i)) ?? 0),
-      coins: [coins.filter((c) => c.dR > 0).length, coins.length], settings: settings.map((q) => q.dR), agentR: m.agentR, perAgent: m.perAgent, dd: m.dd, ddLuck: lot(m.lists.map((l) => l.length)), ddAll: X.drawdown(all, (x) => x.base), otherCoins: gap(m.keep(oth), oth),
+      coins: [coins.filter((c) => c.dR > 0).length, coins.length], settings: settings.map((q) => q.dR), agentR: m.agentR, perAgent: m.perAgent, dd: m.dd, ddLuck: lots.dd, ddAll: X.drawdown(all, (x) => x.base), otherCoins: gap(m.keep(oth), oth),
     };
     out[id] = { name: f.name, middle: f.middle, says: f.says, ...s, verdict: R.judgeList(s), bySetting: settings, lists: m.lists };
   }
@@ -193,18 +196,41 @@ export function audit(data, main) {
 }
 
 /** Afterwards: is it the size of the number, the timing, or the market? */
-export function checks(data, main, knobs) {
+export function checks(data, main, other, papers) {
   const all = book(main), test = seen(all), out = {}, r = (x) => x.base.r, bps = (x) => x.base.bps;
   const rv = all.map((x) => x.rv).sort((a, b) => a - b), q = (p) => rv[Math.floor(p * (rv.length - 1))];
   const sized = (w) => { const c = R.sameMoney(test, w), unit = avg(test, (x) => x.sl) * 100, f = (k) => ({ r: avg(test, (x) => k(x) * bps(x) / unit), dd: X.drawdown(test.map((x) => ({ t: x.t, v: { r: k(x) * bps(x) / unit, min: x.base.min } })), (y) => y.v) }); return { same: f((x) => c * w(x)), plain: f(w), bigger: 1 / c, range95: X.blockRange(test, (x) => (c * w(x) - 1) * bps(x) / unit) }; };
   out.size = { rv: { p5: q(0.05), p50: q(0.5), p95: q(0.95) }, atOne: { capped: 100 * avg(test, (x) => (R.weightOf(1, x.rv) >= 2 ? 1 : 0)), ...sized((x) => R.weightOf(1, x.rv)) }, equal: sized(() => 1), fixedRisk: sized((x) => 1 / x.sl), lots: null };
-  const id = "size: target 0.35%", real = sized((x) => x.res[id].w).same.r, rnd = X.mulberry32(X.SEED), ws = test.map((x) => x.res[id].w), lots = [];
-  for (let i = 0; i < 500; i++) { const w = [...ws]; for (let j = w.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [w[j], w[k]] = [w[k], w[j]]; } const c = R.sameMoney(test, (x) => x.res[id].w), unit = avg(test, (x) => x.sl) * 100; lots.push(sum(test, (x) => 0) + test.reduce((s, x, j) => s + c * w[j] * bps(x) / unit, 0) / test.length); }
-  out.size.lots = { real, middle: lots.sort((a, b) => a - b)[250], beat: lots.filter((v) => v >= real).length };
+  const id = "size: target 0.35%", real = sized((x) => x.res[id].w).same.r, rnd = X.mulberry32(X.SEED), ws = test.map((x) => x.res[id].w), lots = [], dds = [];
+  for (let i = 0; i < 500; i++) { const w = [...ws]; for (let j = w.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [w[j], w[k]] = [w[k], w[j]]; } const c = R.sameMoney(test, (x) => x.res[id].w), unit = avg(test, (x) => x.sl) * 100, v = test.map((x, j) => ({ t: x.t, v: { r: c * w[j] * bps(x) / unit, min: x.base.min } })); lots.push(avg(v, (y) => y.v.r)); dds.push(X.drawdown(v, (y) => y.v)); }
+  out.size.lots = { dd: sized((x) => x.res[id].w).same.dd, ddMiddle: dds.sort((a, b) => a - b)[250], real, middle: lots.sort((a, b) => a - b)[250], beat: lots.filter((v) => v >= real).length };
   out.hold = { reasons: Object.fromEntries([...Map.groupBy(test, (x) => x.base.reason)].map(([k, v]) => [k, v.length])), over: Object.fromEntries([4, 12, 24, 48, 96, 167.9].map((h) => [h, 100 * avg(test, (x) => (x.base.min / 60 >= h ? 1 : 0))])) };
   const d = `dca: ${R.KNOBS.dca.ships}`, lad = test.map((x) => ({ ...x.res[d], was: r(x), t: x.t }));
   out.dca = { orders: Object.fromEntries([1, 2, 3, 4].map((n) => [n, { n: lad.filter((y) => y.orders === n).length, r: avg(lad.filter((y) => y.orders === n), (y) => y.r), was: avg(lad.filter((y) => y.orders === n), (y) => y.was) }])), used: 100 * avg(lad, (y) => y.used), win: 100 * avg(lad, (y) => (y.r > 0 ? 1 : 0)), wasWin: 100 * avg(test, (x) => (r(x) > 0 ? 1 : 0)), won: avg(lad.filter((y) => y.r > 0), (y) => y.r), lost: avg(lad.filter((y) => y.r <= 0), (y) => y.r), wasWon: avg(test.filter((x) => r(x) > 0), r), wasLost: avg(test.filter((x) => r(x) <= 0), r), reasons: Object.fromEntries([...Map.groupBy(lad, (y) => y.reason)].map(([k, v]) => [k, v.length])) };
   out.sides = Object.fromEntries(Object.entries(R.KNOBS).map(([k, f]) => { const sid = `${k}: ${f.ships || Object.keys(f.settings)[1]}`, rows = test.filter((x) => x.res[sid] && (!f.until || x.t < Date.parse(f.until))), F = footing(rows, sid, k); return [k, { setting: sid.split(": ")[1], ...Object.fromEntries(["LONG", "SHORT"].map((s) => { const l = F.filter((y) => y.x.side === s); return [s, { n: l.length, was: avg(l, (y) => y.was.r), dR: dOf(l) }]; })) }]; }));
+  // the shorter lists, two harder ways
+  const brief = (s) => Object.fromEntries(Object.entries(s).map(([k, x]) => [k, { pool: x.pool, sizes: x.sizes, was: x.was, r: x.r, dR: x.dR, range95: x.range95, windows: x.windows, dd: x.dd, ddLuck: x.ddLuck, otherCoins: x.otherCoins, lotBeat: x.lotBeat, settings: x.settings, failed: x.verdict.failed.length }]));
+  const byName = new Map([...main.byStrategy].map(([k, v]) => [k, E.taken(v)])), best = [...byName].map(([k, v]) => [k, sum(seen(v), r)]).sort((a, b) => b[1] - a[1])[0][0];
+  out.lists = { existed: brief(listStudy(main, other, { exist: true })), withoutBest: { left: best, ...brief(listStudy(main, other, { without: [best] })) } };
+  // every trade of the unseen weeks, split by whether its strategy's rules were already fixed when it opened
+  const fresh = (is) => { const l = test.filter((x) => is(x.t >= regAt.get(x.axis))); return { n: l.length, strategies: new Set(l.map((x) => x.axis)).size, r: avg(l, r), bps: avg(l, bps), total: sum(l, r), excess: avg(l, (x) => r(x) - usual(x)), range95: X.blockRange(l, r), excess95: X.blockRange(l.map((x) => ({ t: x.t, v: r(x) - usual(x) })), (y) => y.v), windows: X.TESTS.map((_, i) => { const w = l.filter((x) => R.inTest(x.t) === i); return { n: w.length, r: avg(w, r) }; }) }; };
+  const usual = randomEntries(data, main); out.fresh = { after: fresh((v) => v), before: fresh((v) => !v) };
+  // how many separate days a strategy's trades sit on
+  out.days = Object.fromEntries([...byName].map(([k, v]) => { const t = seen(v), g = [...Map.groupBy(t, (x) => dayOf(x.t)).values()]; return [k, { n: t.length, days: g.length, bestDay: Math.max(...g.map((d) => sum(d, r))) }]; }));
+  // "persistent drag" by luck: every strategy shifted to do exactly as well as a random entry, and to break even; 3-day blocks redrawn inside each stretch, the same days for all
+  const marks = [FROM, ...X.TESTS.map(([a]) => Date.parse(a)), TO].map(dayOf), counts = [];
+  const sets = [...byName.values()].map((v) => { const m = avg(v, r), e = avg(v, (x) => r(x) - usual(x)); return new Map([...Map.groupBy(v, (x) => dayOf(x.t))].map(([d, l]) => [d, [l.length, sum(l, r) - m * l.length, sum(l, (x) => r(x) - usual(x)) - e * l.length]])); });
+  for (let i = 0; i < 1000; i++) {
+    const draw = marks.slice(0, -1).map((a, p) => { const n = marks[p + 1] - a, d = []; for (let j = 0; j < n; j += 3) { const at = Math.floor(rnd() * n); for (let q = 0; q < 3 && j + q < n; q++) d.push(a + (at + q) % n); } return d; });
+    counts.push(sets.filter((s) => { const ps = draw.map((ds) => ds.reduce((o, d) => { const v = s.get(d); if (v) { o[0] += v[0]; o[1] += v[1]; o[2] += v[2]; } return o; }, [0, 0, 0])), n = sum(ps, (o) => o[0]); return n > 0 && R.dragOf({ r: sum(ps, (o) => o[1]) / n, excess: sum(ps, (o) => o[2]) / n, periods: ps.map((o) => ({ n: o[0], r: o[0] ? o[1] / o[0] : null })) }); }).length);
+  }
+  counts.sort((a, b) => a - b); out.drags = { middle: counts[500], p5: counts[50], p95: counts[950] };
+  const names = [...byName.keys()]; out.subsets = names.flatMap((a) => names.filter((b) => b !== a).map((b) => ({ a, b, shared: R.shared(byName.get(a), byName.get(b)) }))).filter((p) => p.shared >= 0.5).sort((x, y) => y.shared - x.shared);
+  // the luck line's formula on the real paper trades (after fees; no funding, no slippage), against redrawing whole days
+  if (papers) {
+    const own = [...Map.groupBy(papers.filter((p) => p.slPct > 0 && Number.isFinite(p.r)).map((p) => ({ axis: p.axis, t: Date.parse(p.openedAt), base: { r: p.r - 5 / (p.slPct * 100) } })), (x) => x.axis)], rows = own.map(([, v]) => v);
+    out.paperLuck = { trades: rows.flat().length, days: new Set(rows.flat().map((x) => dayOf(x.t))).size, formula: luckLine(own.map(([k, v]) => ({ usds: v.map((x) => 100 * r(x)), rMultiple: contractOfRead(k).rMultiple })), { riskUsd: 100, minTrades: 5, usdText: (v) => `$${Math.round(v)}` }), together: Object.fromEntries([1, 2, 3, 5].map((b) => [b, R.bestByLuck(rows, true, { block: b })])), apart: R.bestByLuck(rows, false) };
+  }
   return out;
 }
 
@@ -235,7 +261,7 @@ if (process.argv[1]?.endsWith("knobStudy.mjs")) {
   for (const s of au.rows) console.log(`  ${s.name.padEnd(30)} ${String(s.n).padStart(4)} ${f(s.r).padStart(7)} ${f(s.total, 1).padStart(7)} ex ${f(s.excess).padStart(7)} ${rng(s.excess95)} dd ${s.dd.toFixed(0)} | ${s.whole.n} ${f(s.whole.r)} ex ${f(s.whole.excess)} | ${s.periods.map((p) => `${f(p.r, 2)}(${p.n})`).join(" ")} | ${s.since.from} n ${s.since.n} ${f(s.since.r)} ${rng(s.since.range)} ex ${f(s.sinceExcess)}${s.edge ? " EDGE" : ""}${s.drag ? " DRAG" : ""}${s.cloneOf.length ? ` CLONE OF ${s.cloneOf.join(", ")}` : ""}`);
   console.log(`\npairs ${au.allPairs}, told ${au.told}, median corr ${f(au.medianCorr, 2)}`); for (const p of au.pairs) console.log(`  ${p.a} ~ ${p.b}  corr ${f(p.corr, 2)}  shares ${(100 * p.shared).toFixed(0)}% (chance ${(100 * p.chance).toFixed(0)}%)${p.clone ? "  CLONE" : ""}`);
   console.log("\ncore", au.core.length, au.core.join(", "), "\nlook-alikes dropped", au.plain.length, "\ndropped", JSON.stringify(au.dropped), "\nseparate", JSON.stringify(au.separate), "\nluck", JSON.stringify(au.luck));
-  const after = process.argv.includes("--checks") ? checks(data, main, knobs) : null;
+  const after = process.argv.includes("--checks") ? checks(data, main, other, existsSync(join(dir, "papers.json")) ? JSON.parse(readFileSync(join(dir, "papers.json"), "utf8")) : null) : null;
   if (after) console.log("\nchecks", JSON.stringify(after, (_, v) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v), 1));
   const story = existsSync(join(dir, "story.json")) ? JSON.parse(readFileSync(join(dir, "story.json"), "utf8")) : null;
   const proof = story && { at: story.builtAt, luck: story.luck, rows: story.board.rows.map((b) => ({ name: b.axis, closed: b.closed, usd: b.sort?.all ?? null })) };

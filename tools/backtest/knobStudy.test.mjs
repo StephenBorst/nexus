@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { nextSafetyOrder, blendAvg, computePnl, dcaUnitMargin } from "../../workers/nexus-agent-exec/logic.mjs";
 import * as X from "./exitStudyRules.mjs";
 import * as R from "./knobStudyRules.mjs";
@@ -104,4 +106,32 @@ test("the bar: nine lines each, all or nothing, at the entry study's own level",
 test("offline: no app, worker or Function file imports this study", () => {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? walk(join(d, e.name)) : /\.(mjs|js|ts|tsx|jsx)$/.test(e.name) ? [join(d, e.name)] : []));
   for (const root of ["app", "workers", "functions"]) for (const f of walk(new URL(`../../${root}`, import.meta.url).pathname)) assert.ok(!readFileSync(f, "utf8").includes("knobStudy"), f);
+});
+
+test("the page: its rules are the ones committed before any result, and its answers are the saved numbers'", () => {
+  const at = (f) => readFileSync(new URL(`../../docs/research/knobs-and-strategy-audit-2026-12-27.${f}`, import.meta.url), "utf8");
+  const [rules, results] = at("md").split("\n## Results"), saved = JSON.parse(at("json")), lines = (v) => v.checks.flatMap(([, ok], i) => (ok ? [] : [i + 1])).join(", ");
+  assert.equal(createHash("sha256").update(rules).digest("hex"), "296525c243cfa1a94c95f149681cd5a2c3e7ca964fd56ecd6c8f1d96997de58b");
+  const before = JSON.parse(readFileSync(new URL("../../docs/research/entry-filters-2026-12-27.json", import.meta.url), "utf8"));
+  for (const k of ["n", "r", "bps", "win", "dd"]) near(saved.today[k], before.bases.all[k], 1e-5); // the entry study's own trades
+  assert.deepEqual(Object.keys(saved.knobs), Object.keys(R.KNOBS)); assert.deepEqual(Object.keys(saved.lists), Object.keys(R.LISTS));
+  for (const [set, judge] of [[saved.knobs, R.judge], [saved.lists, R.judgeList]]) for (const x of Object.values(set)) {
+    const again = judge(x); // the bar, asked again of the saved numbers
+    assert.equal(again.pass, false, x.name); assert.deepEqual([again.failed, again.harmful], [x.verdict.failed, x.verdict.harmful], x.name);
+    const row = results.split("\n").find((l) => l.startsWith(`| ${x.name} |`)); assert.ok(row?.includes(`${again.failed.length} of 9 failed`) && row.includes(again.harmful ? "**Cut, harmful**" : "**Cut**"), x.name);
+    assert.ok(results.includes(`**${x.name}:** ${lines(again)}`) || results.includes(`${x.name} ${lines(again)}`), x.name);
+  }
+  assert.equal(saved.audit.rows.length, 34); assert.ok(results.includes("Not one strategy meets the four conditions"));
+  for (const s of saved.audit.rows) {
+    assert.equal(R.edgeOf(s), false, s.name); assert.equal(R.dragOf({ r: s.whole.r, excess: s.whole.excess, periods: s.periods }), s.drag);
+    const row = results.split("\n").find((l) => l.startsWith(`| ${s.label} | ${s.n} on `)); assert.ok(row, s.label); assert.equal(row.includes("| Drag |"), s.drag); assert.equal(row.includes("| Clone of "), s.cloneOf.length > 0); assert.equal(row.endsWith("| yes |"), saved.audit.core.includes(s.name));
+  }
+  const list = results.split("### The lean core as of today")[1].split("**This is a list to test")[0]; // the list a later check will read
+  assert.deepEqual(saved.audit.core.map((k) => saved.audit.rows.find((s) => s.name === k).label).filter((l) => !list.includes(l)), []); assert.equal(list.split(" ·").length, 16); assert.equal(saved.audit.core.length, 16);
+  const { after, before: hind } = saved.after.fresh; assert.equal(after.n + hind.n, saved.today.n); near(after.total + hind.total, saved.today.total, 1e-3); assert.ok(results.includes("| Rules already fixed | 2,130 (29 strategies) | −0.007 |") && results.includes("| Rules written later | 1,215 (22 strategies) | +0.187 |"));
+});
+
+test("the audit covers every strategy registered by then, except the one already stopped", () => {
+  const saved = JSON.parse(readFileSync(new URL("../../docs/research/knobs-and-strategy-audit-2026-12-27.json", import.meta.url), "utf8"));
+  assert.deepEqual(saved.audit.rows.map((s) => s.name).sort(), REGISTERED_READS.filter((x) => x.registeredAt < "2026-12-27" && x.axis !== "xs_regime_momo").map((x) => x.axis).sort());
 });
