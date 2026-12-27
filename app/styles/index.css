@@ -2171,4 +2171,6 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-pro-top .nx-desk-first { display: none; }
   .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
   .nx-ticket-top .nx-ticket-pills { padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
+  /* The two-row header costs ~48px; the chart pays it so the order button still clears the bottom bar at 360x800. */
+  .nx-candles { height: clamp(221px, calc(100vh - 576px), 246px); height: clamp(221px, calc(100svh - 576px), 246px); }
 }
