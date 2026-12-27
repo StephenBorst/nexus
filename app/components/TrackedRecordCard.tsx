@@ -42,7 +42,7 @@ interface CopyRec { available: boolean; trades: number; net: number; winRatePct:
 
 const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" as const, marginBottom: 3 };
 const statVal = (n: number) => ({ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: isZeroUsd(n) ? "#ededf0" : n > 0 ? "#3ecf8e" : "#f7525f" });
-const card = { border: "1px solid #232327", borderRadius: 8, padding: 12, marginBottom: 16 } as const;
+const card = { border: "1px solid #232327", borderRadius: 16, padding: 12, marginBottom: 16 } as const;
 
 // Dependency-free equity sparkline of the tracked realized-PnL window.
 function Sparkline({ data, positive }: { data: number[]; positive: boolean | null }) {

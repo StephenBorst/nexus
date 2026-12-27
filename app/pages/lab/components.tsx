@@ -1,6 +1,5 @@
 // Shared presentational primitives for The Lab.
 // Extracted from index.tsx (god-file split) — prop-driven presentational pieces.
-import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent, axisLabelsClear } from "@/lib/chartThin.mjs";
 import { L as C, SERIF } from "@/config/theme";
@@ -363,19 +362,19 @@ export function EmptyState({ message, unlock, onAction, actionLabel, framed = fa
   sans?: boolean;
 }) {
   return (
-    <div className={framed ? "nx-obsidian" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: sans ? "var(--nx-font-ui)" : "var(--nx-font-mono)", fontSize: 12 }}>
+    <div className={framed ? "nx-obsidian" : undefined} style={{ borderRadius: framed ? 16 : undefined, padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: sans ? "var(--nx-font-ui)" : "var(--nx-font-mono)", fontSize: 12 }}>
       {framed && <span aria-hidden className="nx-sheen-panel" style={EMPTY_SHEEN} />}
       {message}
       {unlock && (
         <div style={{ marginTop: 10, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>
-          <span style={{ color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginRight: 6 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>{unlock}
+          {unlock}
         </div>
       )}
       {onAction && actionLabel && (
         <button
           type="button"
           onClick={onAction}
-          style={{ marginTop: 12, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 3, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "7px 14px", cursor: "pointer" }}
+          style={{ marginTop: 12, minHeight: 36, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 999, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "0 16px", cursor: "pointer" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = C.accent; e.currentTarget.style.borderColor = C.text.faint; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
         >{actionLabel}</button>

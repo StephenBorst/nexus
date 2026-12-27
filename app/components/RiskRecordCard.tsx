@@ -14,7 +14,7 @@ export type RecordRisk = {
 const sgn = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
 
 export function RiskRecordCard({ risk }: { risk: RecordRisk | null }) {
-  const box = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: "12px 14px", marginBottom: 24 };
+  const box = { border: `1px solid ${C.border}`, borderRadius: 16, background: C.surfaceAlt, padding: "12px 14px", marginBottom: 24 };
   const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.muted };
   if (!risk) return null;
   if (!risk.ready) {

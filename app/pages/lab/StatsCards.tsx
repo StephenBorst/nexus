@@ -5,7 +5,7 @@ import type { ProcessedTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
 import { useClosedUnit } from "./closedUnit";
-import { L as C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from "@/lib/tradeStats.mjs";
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
 import type { ThesisTrade } from "./types";
@@ -56,7 +56,7 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; YOUR RECORD</div>
+        <div style={labelStyle}>YOUR RECORD</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>measured, not scored</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 14, marginTop: 10 }}>
@@ -80,7 +80,7 @@ export function YourRecordCard({ orders }: { orders: ProcessedTrade[] }) {
         />
       </div>
       {lines.length > 0 && (
-        <div style={{ marginTop: 12, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ marginTop: 12, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, display: "flex", flexDirection: "column", gap: 4 }}>
           {lines.map((l) => (
             <div key={l} style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>{l}</div>
           ))}
@@ -121,7 +121,7 @@ export function MoneyGoesCard({ orders }: { orders: ProcessedTrade[] }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; WHERE THE MONEY GOES</div>
+        <div style={labelStyle}>WHERE THE MONEY GOES</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>market · side · hold · leverage · session</div>
       </div>
       {none ? (
@@ -166,7 +166,7 @@ export function LensRecordCard({ theses }: { theses: ThesisTrade[] }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; YOUR CALLS VS THE LENSES</div>
+        <div style={labelStyle}>YOUR CALLS VS THE LENSES</div>
         <div style={{ ...hint, letterSpacing: "0.08em" }}>settled from public price</div>
       </div>
       {!rec ? (

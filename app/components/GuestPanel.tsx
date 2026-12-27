@@ -12,7 +12,7 @@ export function GuestPanel({ eyebrow, title, lede, rows, children, footnote }: {
   children?: ReactNode; footnote?: ReactNode;
 }) {
   return (
-    <div style={{ maxWidth: 720, margin: "8px auto 0", border: `1px solid ${C.border}`, borderRadius: 12, background: C.surfaceAlt, padding: "22px 22px 18px" }}>
+    <div className="nx-obsidian-card" style={{ maxWidth: 720, margin: "8px auto 0", padding: "22px 22px 18px" }}>
       <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", color: MUTED, textTransform: "uppercase" }}>{eyebrow}</div>
       <div style={{ fontFamily: UI, fontSize: 22, fontWeight: 600, color: BRIGHT, marginTop: 8, letterSpacing: "-0.01em" }}>{title}</div>
       <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, marginTop: 6, lineHeight: 1.6 }}>{lede}</div>

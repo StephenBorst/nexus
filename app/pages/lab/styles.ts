@@ -5,22 +5,20 @@ import type { ThesisStatus } from "./types";
 import { C, S, RADIUS, MONO } from "./tokens";
 
 export const cardStyle: CSSProperties = {
-  background: C.surfaceAlt,
-  border: `1px solid ${C.border}`,
-  borderRadius: RADIUS.md, // 6 — matches the Proof/Arena/feed card radius (was sm/3)
-  padding: "12px 14px",
-  // Materiality: a 1px top inner-highlight reads as a lit edge — depth without a
-  // drop shadow (the elevation law). Applies app-wide to every inline card.
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0) 38%), var(--nx-canvas)",
+  border: "1px solid rgba(255,255,255,0.10)",
+  borderRadius: 16,
+  padding: "14px 16px",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
 };
 
 export const labelStyle: CSSProperties = {
   fontSize: 9,
   letterSpacing: "0.16em",
   textTransform: "uppercase",
-  color: C.text.muted, // was faint/#52525b — muted reads as the house micro-label
+  color: C.text.muted,
   marginBottom: S.sm,
-  fontFamily: MONO,
+  fontFamily: "var(--nx-font-ui)",
 };
 
 export const navBtnStyle: CSSProperties = {
@@ -31,7 +29,7 @@ export const navBtnStyle: CSSProperties = {
   fontSize: 11,
   padding: "5px 12px",
   cursor: "pointer",
-  borderRadius: RADIUS.sm,
+  borderRadius: 999,
 };
 
 export const inputStyle: CSSProperties = {

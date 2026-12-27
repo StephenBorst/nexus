@@ -8,11 +8,11 @@
 // can never disagree with the cards below it. At cold start it says what it does NOT
 // know and the specific next action that would change that (`unlocks`), because
 // "we don't know you yet" is a real product state here, not an error.
-import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
-import { L as C, MONO, RADIUS } from "@/config/theme";
+import { L as C, MONO } from "@/config/theme";
 import { computeEdge } from "@/config/edge";
 import { adherenceReport } from "@/lib/adherence.mjs";
 import { leakProfile } from "@/lib/postmortem.mjs";
@@ -86,10 +86,10 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
   return (
     <div style={{ ...cardStyle, marginBottom: 8, padding: "16px 18px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div style={labelStyle}>&#9632; OPERATOR PROFILE</div>
+        <div style={labelStyle}>OPERATOR PROFILE</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {profile.meritRank && (
-            <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 2, padding: "1px 5px" }}>
+            <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 9px" }}>
               {profile.meritRank.glyph} {profile.meritRank.title.toUpperCase()}
             </span>
           )}
@@ -141,21 +141,20 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
         <button
           type="button"
           onClick={() => openIdentityShare(wallet, { established: profile.tier !== "UNKNOWN", archetypeLabel: profile.archetype?.label })}
-          style={{ marginTop: 12, width: "100%", background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "9px 14px", cursor: "pointer" }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = C.text.bright; e.currentTarget.style.borderColor = C.text.muted; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
+          className="nx-pill-dark"
+          style={{ marginTop: 12, width: "100%", minHeight: 40, fontFamily: "var(--nx-font-ui)", fontSize: 12.5 }}
         ><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share your trading identity</button>
       )}
 
       {/* What would earn the next claim. The cold-start product, not an error state. */}
       {profile.unlocks.length > 0 && (
-        <div style={{ marginTop: 12, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm }}>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
           <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase", marginBottom: 6 }}>
             To sharpen this
           </div>
           {profile.unlocks.map((u, i) => (
             <div key={i} style={{ display: "flex", gap: 7, alignItems: "flex-start", marginBottom: 3 }}>
-              <span style={{ flexShrink: 0, color: C.text.muted, fontFamily: MONO, fontSize: 10 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
+              <span aria-hidden style={{ flexShrink: 0, width: 4, height: 4, marginTop: 7, borderRadius: 999, background: C.text.muted }} />
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.5 }}>{u.text}</span>
             </div>
           ))}

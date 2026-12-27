@@ -100,17 +100,17 @@ export function CopiesView() {
       </div>
 
       {copiedTheses.length === 0 ? (
-        <EmptyState message="no copied calls yet" unlock="Hit COPY on any public call in the Feed and it lands here, beside the caller's whole public record." />
+        <EmptyState framed sans message="no copied calls yet" unlock="Hit COPY on any public call in the Feed and it lands here, beside the caller's whole public record." />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {leaders.map((l) => (
-            <section key={l.wallet} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: isMobile ? "12px 12px 6px" : "14px 16px 8px" }}>
+            <section key={l.wallet} className="nx-obsidian-card" style={{ padding: isMobile ? "12px 12px 6px" : "14px 16px 8px" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => navigate(`/feed/trader/${l.wallet}`)} className="nx-text-action"
                   style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
                   {l.name ?? `${l.wallet.slice(0, 6)}…${l.wallet.slice(-4)}`} <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
-                {l.ranked && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.canvas, background: C.accent, borderRadius: 3, padding: "1px 6px" }}>RANKED</span>}
+                {l.ranked && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.canvas, background: C.accent, borderRadius: 999, padding: "2px 8px" }}>RANKED</span>}
               </div>
               <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 4 }}>
                 {records ? `Whole record: ${recordLine(l.record)}` : "Reading their record…"}
@@ -136,7 +136,7 @@ export function CopiesView() {
                   <div key={t.id} style={{ padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap" }}>
                     <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
-                    <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 8px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
                     <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {px(t.entryPrice)} → {px(t.takeProfit1)} · stop {px(t.stopLoss)} · {fmtRR(rr)}
                     </span>
