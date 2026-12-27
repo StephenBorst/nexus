@@ -62,7 +62,10 @@ test("no markets, one market, many markets, other signal names", () => {
   assert.match(formatAgentBlueprint({ ...flat, symbols: ["PERP_SOL_USDC"] }).lines[0], /on 1 market \(SOL\)/);
   const many = formatAgentBlueprint({ ...flat, symbols: ["ETH", "BTC", "SOL", "ARB", "WLD", "OP"] }).lines[0];
   assert.match(many, /6 markets \(ETH, BTC, SOL, ARB \+2\)/);
-  assert.match(formatAgentBlueprint({ ...flat, signalMode: "REGISTERED_READ", read: "session_fade", mode: "ASSISTED" }).lines[0], /^Assisted: session_fade signal/);
+  assert.match(formatAgentBlueprint({ ...flat, signalMode: "REGISTERED_READ", read: "session_fade", mode: "ASSISTED" }).lines[0], /^Assisted: NY open fade signal/);
+  assert.match(formatAgentBlueprint({ ...flat, signalMode: "LEVEL_RECLAIM", mode: "PAPER" }).lines[0], /^Paper: Level reclaim signal/);
+  assert.match(formatAgentBlueprint({ ...flat, signalMode: "OI_DIV_4H", mode: "PAPER" }).lines[0], /^Paper: OI divergence 4h signal/);
+  assert.match(formatAgentBlueprint({ ...flat, signalMode: "REGISTERED_READ", read: "quiet_reclaim", mode: "PAPER" }).lines[0], /^Paper: Quiet reclaim signal/);
 });
 
 test("extras on a flat exit are named, not hidden", () => {

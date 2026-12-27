@@ -99,7 +99,8 @@ test("TableSkeleton is byte-identical to main", async () => {
 });
 
 test("exact obsidian + click-proof sheen counts on the three views", () => {
-  const want = { agent: 3, smart: 1, feed: 1 };
+  // Agent gained 1 mapped obsidian/sheen template for the 4-stage logged-out blueprint cards (3 -> 4).
+  const want = { agent: 4, smart: 1, feed: 1 };
   for (const [name, src] of Object.entries(VIEWS)) {
     assert.equal(count(src, /className="nx-obsidian"/g), want[name], `${name} obsidian panels`);
     assert.equal(count(src, /className="nx-sheen-panel"/g), want[name], `${name} sheen layers (one per obsidian panel)`);

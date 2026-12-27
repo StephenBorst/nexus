@@ -48,7 +48,7 @@ import { EXIT_WORDS } from "../../app/lib/exitWords.mjs";
 import { logSkip, logDryRun } from "../../app/lib/skipLog.mjs";
 import { isDryRun, dryRunStarted, startDryRun, endDryRun } from "../../app/lib/dryRun.mjs";
 import { sealed, isSealed, publicBook, crossCost, fillAt, dryAccount, levelsAt } from "./dryRun.mjs";
-import { PAPER_BEAT_KEY, PAPER_CLAIM_MS, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
+import { PAPER_BEAT_KEY, PAPER_OWN_BEAT_KEY, PAPER_TAKEOVER_MS, isPaperRun, needsLivePass, paperPassMine } from "./passes.mjs";
 import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
@@ -520,7 +520,10 @@ export default {
 const beat = (env, key) => env.NEXUS_AGENT.put(key, String(Date.now())).catch((e) => console.error(`[exec] ${key} not written:`, e.message));
 
 async function paperPass(env, ownSchedule) {
-  if (!(await paperPassMine(() => holdLease(env, LOCK_KEYS.agentPaperPass(), PAPER_CLAIM_MS), ownSchedule))) return;
+  if (!(await paperPassMine((ttl) => holdLease(env, LOCK_KEYS.agentPaperPass(), ttl), ownSchedule))) {
+    if (ownSchedule) console.warn("[exec] the paper schedule never got its turn: another run held the paper pass throughout");
+    return;
+  }
   if (!ownSchedule) console.warn("[exec] the paper schedule didn't start this minute: the live run does its pass");
   await beat(env, PAPER_BEAT_KEY);
   if (ownSchedule) await beat(env, PAPER_OWN_BEAT_KEY);

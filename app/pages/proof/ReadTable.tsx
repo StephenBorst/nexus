@@ -18,7 +18,7 @@ const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 // Under this width a row is a card: eight columns need a laptop.
 const CARDS_UNDER_PX = 1024;
-const GRID = "minmax(0, 1fr) 84px 84px 76px 90px 78px 60px 96px 84px";
+const GRID = "minmax(0, 1fr) 78px 80px 72px 86px 74px 56px 84px 136px";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
 type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
@@ -31,15 +31,15 @@ function Status({ r }: { r: Row }) {
   return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{pill(r.statusWord, false, r.stopped ? MUTED : FOG)}{r.live && pill("Live", true, BRIGHT)}</span>;
 }
 
-// Run this strategy on paper as your own agent, as it is or with your own coins, size and exits (ForkSheet, loaded on the tap).
+// Create a risk-free paper copy of this strategy (ForkSheet, loaded on the tap).
 // A tap here never opens the row.
 function ForkButton({ r, full, onFork }: { r: Row; full?: boolean; onFork: (r: Row) => void }) {
   if (!canRunOnPaper(r.axis)) return <span aria-hidden="true" />;
   return (
-    <button type="button" title="Run it on paper, as it is or your own version" aria-label={`Fork ${r.name}: run it on paper, as it is or your own version`} aria-haspopup="dialog"
+    <button type="button" title="Create a risk-free paper copy you can tweak (no real money)" aria-label={`Copy ${r.name} to paper: create a risk-free paper copy you can tweak`} aria-haspopup="dialog"
       onClick={(e) => { e.stopPropagation(); onFork(r); }} onKeyDown={(e) => e.stopPropagation()} className="nx-pill-silver"
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: "0 14px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, width: full ? "100%" : undefined }}>
-      <LxGitFork size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }} />Fork
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: full ? "0 14px" : "0 12px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, width: full ? "100%" : undefined }}>
+      <LxGitFork size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }} />Copy to paper
     </button>
   );
 }

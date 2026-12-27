@@ -54,16 +54,55 @@ export function liveLine(reply) {
 }
 
 /**
- * The headline under the runs: counts only.
- * @param {{ rows: Array<object>, trades: number, openNow: number, unread: boolean, missing?: string[] }} p
+ * The headline under the runs (trades-so-far dropped per /auto polish).
+ * @param {{ rows: Array<object>, openNow: number, unread: boolean, missing?: string[] }} p
  */
-export function runsSummary({ rows, trades, openNow, unread, missing = [] }) {
+export function runsSummary({ rows, openNow, unread, missing = [] }) {
   if (unread) return "The paper runs are unread right now.";
   if (!rows.length) return "No paper runs yet.";
   const who = missing.length
     ? `${rows.length} of ${rows.length + missing.length} strategies run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
     : `${rows.length} strategies, each with its own paper agent`;
-  return `${who} · ${trades} trades so far · ${openNow} open now.`;
+  return `${who} · ${openNow} open now.`;
+}
+
+/** Closed-trade floor before win rate and money rank on the /auto preview. */
+export const SHOWCASE_MIN_CLOSED = 5;
+
+const formatR = (v) => {
+  if (typeof v === "string" && v.trim()) return v.trim();
+  const n = Number(v);
+  if (v == null || v === "" || !Number.isFinite(n)) return null;
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}R`;
+};
+
+/**
+ * Join the showcase rows with the open board's finished rows (GET /signals/story `board.rows`).
+ * Fewer than 5 closed trades (or unread board row) renders "—" and sorts last. Sorted by money desc.
+ */
+export function publicShowcaseRows(rows, boardRows = []) {
+  const byAxis = new Map((Array.isArray(boardRows) ? boardRows : []).filter((b) => b?.axis).map((b) => [b.axis, b]));
+  const out = (Array.isArray(rows) ? rows : []).map((r) => {
+    const b = byAxis.get(r.id);
+    const closedRaw = b && !b.unread && b.closed != null ? Number(b.closed) : NaN;
+    const closed = Number.isFinite(closedRaw) ? closedRaw : null;
+    const enough = !!b && !b.unread && closed != null && closed >= SHOWCASE_MIN_CLOSED;
+    const winRaw = b?.sort?.winPct;
+    const winText = enough && winRaw != null && Number.isFinite(Number(winRaw)) ? `${Math.round(Number(winRaw))}%` : "—";
+    const netRaw = b?.sort?.all;
+    const net = enough && netRaw != null && Number.isFinite(Number(netRaw)) ? Number(netRaw) : null;
+    const netText = enough && b?.all?.usd ? String(b.all.usd) : "—";
+    const netTone = enough && (b?.all?.tone === "pos" || b?.all?.tone === "neg" || b?.all?.tone === "flat") ? b.all.tone : "flat";
+    const rText = enough ? formatR(b?.r ?? b?.netR ?? b?.sort?.r ?? null) : null;
+    return { ...r, closed, winText, net, netText, netTone, rText };
+  });
+  out.sort((a, b) => {
+    const aHas = a.net != null, bHas = b.net != null;
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    if (aHas && bHas && b.net !== a.net) return b.net - a.net;
+    return (b.open - a.open) || ((b.count ?? -1) - (a.count ?? -1)) || a.title.localeCompare(b.title);
+  });
+  return out;
 }
 
 /** The board's public name of every read, from a served scoreboard: { axis: label }. {} when unread. */
