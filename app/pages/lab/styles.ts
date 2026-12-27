@@ -67,14 +67,14 @@ export const STATUS_CONFIG: Record<ThesisStatus, { label: string; color: string;
 
 export const CLOSED_STATUSES: ThesisStatus[] = ["HIT_TP", "STOPPED_OUT", "INVALIDATED", "EXPIRED"];
 
-// ─── Agent (Trading Agent tab) styles — built from the design tokens ─────────
+// ─── Agent (Trading Agent tab) styles — Obsidian Mercury tokens ─────────────
 export const agentCardStyle: CSSProperties = {
-  background: C.surface,
-  border: `1px solid ${C.border}`,
-  borderRadius: RADIUS.md,
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0) 38%), var(--nx-canvas)",
+  border: "1px solid rgba(255,255,255,0.10)",
+  borderRadius: 12,
   padding: S.lg,
   marginBottom: S.md,
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)", // lit top edge — see cardStyle
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 0 rgba(0,0,0,0.4)",
 };
 
 export const agentLabelStyle: CSSProperties = {
@@ -86,10 +86,19 @@ export const agentLabelStyle: CSSProperties = {
   marginBottom: S.xs,
 };
 
+export const agentHelperStyle: CSSProperties = {
+  fontFamily: "var(--nx-font-ui, sans-serif)",
+  fontSize: 12,
+  lineHeight: 1.5,
+  color: C.text.fog,
+  textTransform: "none",
+  letterSpacing: "normal",
+};
+
 export const agentInputStyle: CSSProperties = {
-  background: C.canvas,
-  border: `1px solid ${C.border}`,
-  borderRadius: RADIUS.sm,
+  background: C.inset,
+  border: "1px solid rgba(255,255,255,0.12)",
+  borderRadius: 8,
   color: C.text.bright,
   fontFamily: MONO,
   fontSize: 13,

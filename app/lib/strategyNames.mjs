@@ -74,3 +74,33 @@ export function signalModeLabel(signalMode, read = "") {
   if (signalMode) return shortName(String(signalMode));
   return "—";
 }
+
+const STYLE_LABELS = Object.freeze({
+  DAY: "Day",
+  SWING: "Swing",
+  DCA: "DCA",
+  WEBHOOK: "Webhook",
+  DIRECTIVE: "Directive",
+  MANUAL: "Manual",
+  COPY: "Copy",
+  AUTOCOPY: "Autocopy",
+});
+
+/** Plain-English trade-row strategy tag (e.g. "SWING · BASIS_FADE" → "Swing · Basis fade"). */
+export function formatTradeStrategy(raw) {
+  if (raw == null || String(raw).trim() === "") return "—";
+  return String(raw)
+    .split(/\s*·\s*/)
+    .map((part) => {
+      const p = part.trim();
+      if (!p) return "";
+      const upper = p.toUpperCase();
+      if (Object.hasOwn(STYLE_LABELS, upper)) return STYLE_LABELS[upper];
+      if (Object.hasOwn(SIGNAL_LABELS, upper)) return SIGNAL_LABELS[upper];
+      if (Object.hasOwn(SIGNAL_LABELS, p)) return SIGNAL_LABELS[p];
+      if (Object.hasOwn(SHORT, p)) return SHORT[p];
+      return p;
+    })
+    .filter(Boolean)
+    .join(" · ") || "—";
+}

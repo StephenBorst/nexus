@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react"
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
 import { DEFAULT_CONFIG } from "./types";
-import { agentCardStyle, agentLabelStyle, agentInputStyle, agentBtnStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
+import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, agentBtnStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
 import { useSubscription } from "@/hooks/useSubscription";
 import { isProStrategy } from "@/config/subscription";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
@@ -26,7 +26,7 @@ import { DryRunMode } from "./DryRunMode";
 import { DRY_RUN_NOTE, isDryRun, isDryRunMode, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
-import { shortName, signalModeLabel } from "@/lib/strategyNames.mjs";
+import { shortName, signalModeLabel, formatTradeStrategy } from "@/lib/strategyNames.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 
 
@@ -126,8 +126,9 @@ function AgentPanel() {
   const [tgLinked, setTgLinked] = useState(false);
   // The owner's live-entry pause (GET /agent/:a liveHalt, app/lib/liveHalt.mjs).
   const [liveHalt, setLiveHalt] = useState<{ halted: boolean; since?: number | null; reason?: string } | null>(null);
-  // History: which trade row is expanded (progressive-disclosure detail panel).
+  // History: which trade row is expanded (progressive-disclosure detail panel) + 10-trade cap toggle.
   const [expandedTrade, setExpandedTrade] = useState<string | null>(null);
+  const [showAllTrades, setShowAllTrades] = useState(false);
   // Share poster (in-app branded card) — set to open the modal for a trade.
   const [posterData, setPosterData] = useState<PosterData | null>(null);
   const [tab, setTab] = useState<"config" | "status" | "history" | "leaderboard">("config");
@@ -1006,15 +1007,15 @@ function AgentPanel() {
             </span>
           </span>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="nx-seg" role="tablist" aria-label="Agent sections" style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
           {(["config", "status", "history", "leaderboard"] as const).map((t) => (
-            <button key={t} onClick={() => { setTab(t); if (t === "leaderboard" && !leaderboard) loadLeaderboard(); }} style={{
-              background: tab === t ? "#181b20" : "none",
-              border: `1px solid ${tab === t ? "#ededf0" : "transparent"}`,
-              color: tab === t ? "#ededf0" : "#71717a",
-              fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "4px 10px",
-              cursor: "pointer", borderRadius: 3,
-            }}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t}
+              className={`nx-seg-item${tab === t ? " is-active" : ""}`}
+              onClick={() => { setTab(t); if (t === "leaderboard" && !leaderboard) loadLeaderboard(); }}
+              style={{
+                fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 12px", minHeight: 34,
+                cursor: "pointer", whiteSpace: "nowrap",
+              }}>
               {t === "leaderboard" ? "Top agents" : t[0].toUpperCase() + t.slice(1)}
             </button>
           ))}
@@ -1068,23 +1069,6 @@ function AgentPanel() {
         <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={forked ? null : walletAddress}
           gap={!forked && config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title={forked ? "THE ORIGINAL" : "YOUR AGENT’S READ"} />
       </div>
-
-      {/* ── Telegram trade alerts — passive updates without opening the app ── */}
-      {walletAddress && (
-        <div style={{ ...agentCardStyle, marginBottom: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: "bold", color: tgLinked ? "#ededf0" : "#a1a1aa", flexShrink: 0 }}>
-              {tgLinked ? "✓ TELEGRAM LINKED" : "TELEGRAM ALERTS"}
-            </span>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", lineHeight: 1.4, flex: 1, minWidth: 150 }}>
-              {tgLinked
-                ? "A DM on every open and close."
-                : "A DM on every open and close."}
-            </span>
-            <TelegramLinkPanel wallet={walletAddress} linked={tgLinked} />
-          </div>
-        </div>
-      )}
 
       {/* ── DIRECTIVE: review a draft from a thesis, then arm it ─────────── */}
       {directiveDraft && (() => {
@@ -1263,26 +1247,6 @@ function AgentPanel() {
               border: `1px dashed ${activePreset === "custom" ? C.text.bright : C.border}`, color: activePreset === "custom" ? C.text.bright : C.text.muted,
             }}>Custom{activePreset === "custom" ? " ✓" : ""}</span>
           </div>
-          {/* Config at a glance — the whole setup in one strip before the controls, so the
-              tab opens as a READ, not a wall of panels. The controls below edit it live. */}
-          <div className="nx-obsidian" style={{ ...MERC_CARD, display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", rowGap: 12, borderLeft: `2px solid ${C.accent}` }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.fog, marginRight: 2 }}>Your setup</span>
-            {([
-              ["MODE", modeLabel(config.mode)],
-              ["STYLE", deriveStyle(config)],
-              ["STRATEGY", signalModeLabel(config.signalMode, config.read)],
-              ["SYMBOLS", (config.symbols || []).length ? (config.symbols || []).join(" · ") : "none yet"],
-              ["$/TRADE", config.capitalPerTrade ? `$${config.capitalPerTrade}` : "—"],
-              ["LEVERAGE", config.leverage ? `${config.leverage}×` : "—"],
-              ["MAX/DAY", config.maxTradesPerDay != null ? String(config.maxTradesPerDay) : "—"],
-              ["DAILY STOP", config.maxDailyLossUsdc ? `$${config.maxDailyLossUsdc}` : "—"],
-            ] as [string, string][]).map(([k, v]) => (
-              <span key={k} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.12em", color: "#71717a" }}>{k}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200, fontVariantNumeric: "tabular-nums" }}>{v}</span>
-              </span>
-            ))}
-          </div>
           {/* Proof lives in the Lab's Proof tab now (borst 2026-12-11, #660): its `Paper →` is the one-tap paper run the Shelf's
               Clone made (/lab?tab=agent&paper=<read> → startPaper). So the Shelf block is gone from here, one link stays. */}
           <button type="button" className="nx-text-action"
@@ -1290,6 +1254,20 @@ function AgentPanel() {
             style={{ display: "flex", alignItems: "center", minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, textAlign: "left" }}>
             Browse every strategy and run one on paper in Proof <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </button>
+          {/* ── Telegram trade alerts — Config only (moved out of History / Status) ── */}
+          {walletAddress && (
+            <div style={{ ...agentCardStyle, marginTop: 8, marginBottom: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: 600, color: tgLinked ? C.text.bright : C.text.fog, flexShrink: 0 }}>
+                  {tgLinked ? "✓ Telegram linked" : "Telegram alerts"}
+                </span>
+                <span style={{ ...agentHelperStyle, flex: 1, minWidth: 150 }}>
+                  A DM on every open and close.
+                </span>
+                <TelegramLinkPanel wallet={walletAddress} linked={tgLinked} />
+              </div>
+            </div>
+          )}
           {/* Quick-start (style + presets) is the ONBOARDING on-ramp — collapsed once the
               user has configured (has symbols), so the config opens on the essentials, not
               the onboarding. Open by default for a fresh, unconfigured agent. */}
@@ -1499,7 +1477,7 @@ function AgentPanel() {
               })}
             </div>
             {proLock?.where === "mode" && <ProLockNote name={proLock.name} loading={subLoading} onClose={() => setProLock(null)} />}
-            <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 8, color: "#71717a" }}>
+            <div style={{ ...agentHelperStyle, marginTop: 8 }}>
               {({
                 CONFLUENCE: "Strictest filter. Acts only when the crowd is offside two ways at once: paying to hold one side (funding) and piling into it (open interest). Fewest trades.",
                 FUNDING_ONLY: "Acts when traders pay an extreme rate to hold one side. The agent fades the crowded book. More trades than Confluence.",
@@ -1595,7 +1573,7 @@ function AgentPanel() {
               background: active ? "#ededf015" : "#08090b", border: `1px solid ${active ? "#ededf0" : "#232327"}`, color: active ? "#ededf0" : "#71717a",
             });
             const lbl: React.CSSProperties = { ...agentLabelStyle, fontSize: 8.5, color: "#71717a", letterSpacing: "0.1em" };
-            const hint: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#71717a", marginTop: 4, lineHeight: 1.4 };
+            const hint: React.CSSProperties = { ...agentHelperStyle, fontSize: 11, color: C.text.muted, marginTop: 4, lineHeight: 1.4 };
             const toggleSess = (s: "ASIA" | "EUROPE" | "US") => {
               const next = sess.includes(s) ? sess.filter((x) => x !== s) : [...sess, s];
               setConfig({ ...config, tradeSessions: next.length ? next : undefined });
@@ -1603,7 +1581,7 @@ function AgentPanel() {
             return (
               <div style={agentCardStyle}>
                 <div style={agentLabelStyle}>REGIME CONDITIONING <span style={{ color: "#71717a", fontSize: 8 }}>· experimental, opt-in</span></div>
-                <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 6, color: "#71717a", letterSpacing: 0 }}>
+                <div style={{ ...agentHelperStyle, marginTop: 6 }}>
                   Limit entries to certain sessions or volatility. These filters are not measured: <b style={{ color: "#ededf0" }}>test the exact setup on Test / Sweep first</b>, and read the replay as a backtest, not a record.
                 </div>
 
@@ -1679,8 +1657,8 @@ function AgentPanel() {
                 />
                 <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
-              <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
-                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. CAPITAL / TRADE caps the margin.
+              <div style={{ ...agentHelperStyle, marginTop: 6 }}>
+                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. Capital per trade caps the margin.
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, placesNoOrders(config.mode));
@@ -1728,10 +1706,10 @@ function AgentPanel() {
           <div style={agentCardStyle}>
             <div style={agentLabelStyle}>EXIT & SIZING</div>
             {paramGrid(["leverage", "capitalPerTrade", "tpPercent", "slPercent", "maxHoldHours", "volTargetPct"])}
-            <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 10, color: "#71717a", lineHeight: 1.5 }}>
-              Entry params (mode, thresholds, symbols, leverage, capital) apply to your NEXT trade.
+            <div style={{ ...agentHelperStyle, marginTop: 10 }}>
+              Entry settings (mode, thresholds, symbols, leverage, capital) apply to your next trade.
               <br />
-              ⚡ TP / SL / max-hold apply LIVE — changing them adjusts an open position immediately.
+              TP, SL, and max hold apply live — changing them adjusts an open position immediately.
             </div>
           </div>
 
@@ -1837,12 +1815,12 @@ function AgentPanel() {
                   )}
                 </div>
 
-                <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 10, color: "#71717a", lineHeight: 1.5 }}>
+                <div style={{ ...agentHelperStyle, marginTop: 10 }}>
                   {scaleOut
                     ? "Scale-out takes partial profit at TP1 and runs the rest to TP2. Each slice is booked on its own."
-                    : "Single take-profit at the TAKE PROFIT % above. SCALE-OUT banks partial profit early."}
+                    : "Single take-profit at the take-profit % above. Scale-out banks partial profit early."}
                   {(config.trailingStopPct ?? 0) > 0 && " Trailing stop arms at TP1 and locks gains as price runs."}
-                  {(config.breakevenTriggerPct ?? 0) > 0 && ` Breakeven stop arms at +${config.breakevenTriggerPct}% and moves the SL to +${config.breakevenBufferPct ?? 0}%. Once armed, the trade can't close at a real loss.`}
+                  {(config.breakevenTriggerPct ?? 0) > 0 && ` Breakeven stop arms at +${config.breakevenTriggerPct}% and moves the stop loss to +${config.breakevenBufferPct ?? 0}%. Once armed, the trade can't close at a real loss.`}
                 </div>
               </div>
             );
@@ -2262,7 +2240,7 @@ function AgentPanel() {
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>STRATEGY</div>
                 <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
-                  {deriveStyle(config)} · {config.signalMode}{config.dcaEnabled ? " · DCA" : ""}
+                  {deriveStyle(config)} · {signalModeLabel(config.signalMode, config.read)}{config.dcaEnabled ? " · DCA" : ""}
                 </div>
               </div>
             </div>
@@ -2489,8 +2467,59 @@ function AgentPanel() {
       {tab === "history" && (() => {
         const isPaperHist = config.mode === "PAPER";
         const histTrades = isPaperHist ? (agentState?.paper_trades ?? []) : trades;
+        const HIST_LIMIT = 10;
+        const shownHistTrades = showAllTrades ? histTrades : histTrades.slice(0, HIST_LIMIT);
         return (
         <div>
+          {histTrades.length > 0 && (() => {
+            const agentTotalPnl = histTrades.reduce((s, t) => s + t.pnl, 0);
+            const agentWins = histTrades.filter((t) => t.pnl > 0).length;
+            const agentWinRate = ((agentWins / histTrades.length) * 100).toFixed(1);
+            const agentAvgWin = histTrades.filter((t) => t.pnl > 0).reduce((s, t) => s + t.pnl, 0) / (agentWins || 1);
+            const agentLosses = histTrades.filter((t) => t.pnl <= 0);
+            const agentAvgLoss = agentLosses.reduce((s, t) => s + Math.abs(t.pnl), 0) / (agentLosses.length || 1);
+            // Cumulative equity curve — histTrades is newest-first, so walk it in
+            // reverse (chronological) and running-sum the P&L.
+            const equityPoints = (() => {
+              const pts: number[] = [];
+              let run = 0;
+              for (let k = histTrades.length - 1; k >= 0; k--) { run += histTrades[k].pnl; pts.push(run); }
+              return pts;
+            })();
+            const usd = (v: number) => `${v >= 0 ? "" : "-"}$${Math.abs(v).toFixed(2)}`;
+            const stats: { label: string; value: number; fmt: (v: number) => string; color: string }[] = [
+              { label: "TOTAL P&L", value: agentTotalPnl, fmt: (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`, color: agentTotalPnl >= 0 ? "#3ecf8e" : "#f7525f" },
+              { label: "WIN RATE", value: parseFloat(agentWinRate), fmt: (v) => `${v.toFixed(1)}%`, color: "#d4d4d8" },
+              { label: "TRADES", value: histTrades.length, fmt: (v) => `${Math.round(v)}`, color: "#d4d4d8" },
+              { label: "AVG WIN", value: agentAvgWin, fmt: usd, color: "#ededf0" },
+              { label: "AVG LOSS", value: agentAvgLoss, fmt: (v) => fmtUsdLoss(v, { compact: false }), color: "#f7525f" },
+            ];
+            return (
+              <div style={agentCardStyle} className="nx-fade-in">
+                <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
+                  {"// "}AGENT PERFORMANCE
+                  {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
+                </div>
+                {equityPoints.length >= 2 && (
+                  <div style={{ marginTop: 10, marginBottom: 4 }}>
+                    <div style={{ ...agentLabelStyle, fontSize: 8, marginBottom: 2 }}>CUMULATIVE P&amp;L</div>
+                    <PnlChart points={equityPoints} />
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12, marginTop: 8 }}>
+                  {stats.map(({ label, value, fmt, color }) => (
+                    <div key={label}>
+                      <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
+                      <div style={{ color, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
+                        <CountUp value={value} format={fmt} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           <div style={agentCardStyle}>
             <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
               {"// "}AGENT TRADE HISTORY
@@ -2512,10 +2541,11 @@ function AgentPanel() {
                   ))}
                 </div>
                 )}
-                {histTrades.map((trade, i) => {
+                {shownHistTrades.map((trade, i) => {
                   const rowId = trade.id || String(i);
                   const open = expandedTrade === rowId;
                   const asset = bareTicker(trade.symbol);
+                  const strategyLabel = formatTradeStrategy(trade.strategy);
                   const qty = trade.qty ?? 0;
                   const notional = qty * (trade.entry_price || 0);
                   const openedMs = trade.opened_at ? new Date(trade.opened_at).getTime() : 0;
@@ -2555,7 +2585,7 @@ function AgentPanel() {
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>
                         <span style={{ whiteSpace: "nowrap" }}>${trade.entry_price.toLocaleString()} → ${trade.exit_price.toLocaleString()}</span>
-                        <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={trade.strategy ?? undefined}>{trade.strategy ?? ""}</span>
+                        <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--nx-font-ui)" }} title={strategyLabel}>{trade.strategy ? strategyLabel : ""}</span>
                         <span className="nx-chevron" style={{ flexShrink: 0, fontSize: 10 }}>&#9656;</span>
                       </div>
                     </div>
@@ -2573,9 +2603,9 @@ function AgentPanel() {
                       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
                         {trade.reason}
                       </span>
-                      <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", minWidth: 0 }}>
-                        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={trade.strategy ?? undefined}>
-                          {trade.strategy ?? "—"}
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", minWidth: 0 }}>
+                        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={strategyLabel}>
+                          {strategyLabel}
                         </span>
                         <span className="nx-chevron" style={{ marginLeft: "auto", flexShrink: 0, fontSize: 10 }}>&#9656;</span>
                       </span>
@@ -2645,58 +2675,24 @@ function AgentPanel() {
                   </div>
                   );
                 })}
+                {histTrades.length > HIST_LIMIT && (
+                  <button
+                    type="button"
+                    aria-expanded={showAllTrades}
+                    onClick={() => setShowAllTrades((v) => !v)}
+                    className="nx-pill-dark"
+                    style={{
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      width: "100%", minHeight: 40, marginTop: 10, padding: "6px 14px",
+                      fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.bright, cursor: "pointer",
+                    }}
+                  >
+                    {showAllTrades ? `Show latest ${HIST_LIMIT}` : `Show all ${histTrades.length}`}
+                  </button>
+                )}
               </div>
             )}
           </div>
-
-          {histTrades.length > 0 && (() => {
-            const agentTotalPnl = histTrades.reduce((s, t) => s + t.pnl, 0);
-            const agentWins = histTrades.filter((t) => t.pnl > 0).length;
-            const agentWinRate = ((agentWins / histTrades.length) * 100).toFixed(1);
-            const agentAvgWin = histTrades.filter((t) => t.pnl > 0).reduce((s, t) => s + t.pnl, 0) / (agentWins || 1);
-            const agentLosses = histTrades.filter((t) => t.pnl <= 0);
-            const agentAvgLoss = agentLosses.reduce((s, t) => s + Math.abs(t.pnl), 0) / (agentLosses.length || 1);
-            // Cumulative equity curve — histTrades is newest-first, so walk it in
-            // reverse (chronological) and running-sum the P&L.
-            const equityPoints = (() => {
-              const pts: number[] = [];
-              let run = 0;
-              for (let k = histTrades.length - 1; k >= 0; k--) { run += histTrades[k].pnl; pts.push(run); }
-              return pts;
-            })();
-            const usd = (v: number) => `${v >= 0 ? "" : "-"}$${Math.abs(v).toFixed(2)}`;
-            const stats: { label: string; value: number; fmt: (v: number) => string; color: string }[] = [
-              { label: "TOTAL P&L", value: agentTotalPnl, fmt: (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`, color: agentTotalPnl >= 0 ? "#3ecf8e" : "#f7525f" },
-              { label: "WIN RATE", value: parseFloat(agentWinRate), fmt: (v) => `${v.toFixed(1)}%`, color: "#d4d4d8" },
-              { label: "TRADES", value: histTrades.length, fmt: (v) => `${Math.round(v)}`, color: "#d4d4d8" },
-              { label: "AVG WIN", value: agentAvgWin, fmt: usd, color: "#ededf0" },
-              { label: "AVG LOSS", value: agentAvgLoss, fmt: (v) => fmtUsdLoss(v, { compact: false }), color: "#f7525f" },
-            ];
-            return (
-              <div style={agentCardStyle} className="nx-fade-in">
-                <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
-                  {"// "}AGENT PERFORMANCE
-                  {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
-                </div>
-                {equityPoints.length >= 2 && (
-                  <div style={{ marginTop: 10, marginBottom: 4 }}>
-                    <div style={{ ...agentLabelStyle, fontSize: 8, marginBottom: 2 }}>CUMULATIVE P&amp;L</div>
-                    <PnlChart points={equityPoints} />
-                  </div>
-                )}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12, marginTop: 8 }}>
-                  {stats.map(({ label, value, fmt, color }) => (
-                    <div key={label}>
-                      <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
-                      <div style={{ color, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
-                        <CountUp value={value} format={fmt} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
         </div>
         );
       })()}

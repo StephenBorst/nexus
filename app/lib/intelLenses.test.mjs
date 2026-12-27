@@ -13,11 +13,11 @@ test("seven boards, unique ids (old ?lens= links still land), each with a home",
   assert.deepEqual(boardsAt("wire").map((l) => l.id), ["news", "catalysts", "calendar"]);
 });
 
-test("Market boards pills follow the trader flow, Every market first and the default; no id is lost", () => {
-  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Exchanges", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
+test("Market boards pills follow the trader flow, Every market first and the default; Exchanges removed from rail", () => {
+  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
   assert.equal(BOARD_PILL_DEFAULT, "table");
   assert.equal(BOARD_PILL_ORDER[0], BOARD_PILL_DEFAULT);
-  assert.deepEqual([...BOARD_PILL_ORDER].sort(), ["table", ...INTEL_LENSES.map((l) => l.id)].sort(), "every board id still has a pill, plus the raw table");
+  assert.deepEqual([...BOARD_PILL_ORDER].sort(), ["table", ...INTEL_LENSES.map((l) => l.id).filter((id) => id !== "venues")].sort(), "every board except Exchanges keeps a pill, plus the raw table");
   const lab = src("../pages/lab/index.tsx");
   assert.ok(lab.includes("boardPills()") && lab.includes("deepBoard || BOARD_PILL_DEFAULT"), "the pill row and its default come from the registry");
 });

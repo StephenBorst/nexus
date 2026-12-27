@@ -66,18 +66,19 @@ test("Running, Stopped, Live: the two switches; a stopped strategy is never live
   assert.deepEqual([readRows({ board: { rows: [old] } }, null)[0].statusWord, readRows({ board: { rows: [old] } }, null)[0].live], ["Running", false]);
 });
 
-test("sorting: by any column or by name, nothing-to-rank last either way; filters only drop rows", () => {
+test("sorting: by any column or by name, stopped runs last, nothing-to-rank last within group; filters only drop rows", () => {
   const rows = readRows(STORY, SC), ids = (x) => x.map((r) => r.axis);
-  assert.deepEqual(ids(sortRows(rows, "all", "desc")), ["a_long", "c_stopped", "b_loser", "d_unread"]);
-  assert.equal(ids(sortRows(rows, "all", "asc")).at(-1), "d_unread");
+  assert.deepEqual(ids(sortRows(rows, "all", "desc")), ["a_long", "b_loser", "d_unread", "c_stopped"]);
+  assert.deepEqual(ids(sortRows(rows, "all", "asc")).slice(-2), ["d_unread", "c_stopped"]);
   assert.equal(ids(sortRows(rows, "random", "desc"))[0], "a_long");
+  assert.equal(ids(sortRows(rows, "random", "desc")).at(-1), "c_stopped");
   assert.deepEqual(COLUMNS.slice(0, 2).map((c) => [c.key, c.label]), [["winPct", "Win rate"], ["exp", "Expectancy"]], "both in Sort by, first");
   const mixed = readRows({ board: { rows: [
     row("low", { rate: "35% won · needed 30%", closed: 10, sort: { all: 900 } }), row("high", { rate: "70% won · needed 68%", closed: 100, sort: { all: 500 } }), row("few", { rate: "too few to say", closed: 2, sort: { all: 999 } }),
   ] } }, null);
   assert.deepEqual(ids(sortRows(mixed, "winPct")), ["high", "low", "few"], "by the win rate printed; too few to say goes last");
   assert.deepEqual(ids(sortRows(mixed, "exp")), ["low", "high", "few"]);
-  assert.deepEqual(ids(sortRows(rows, "name", "asc")), ["a_long", "b_loser", "c_stopped", "d_unread"]);
+  assert.deepEqual(ids(sortRows(rows, "name", "asc")), ["a_long", "b_loser", "d_unread", "c_stopped"]);
   assert.deepEqual(ids(filterRows(rows, { status: "running" })), ["a_long", "b_loser", "d_unread"]);
   assert.deepEqual(ids(filterRows(rows, { status: "stopped" })), ["c_stopped"]);
   assert.deepEqual(filterRows(rows, { status: "live" }), []);

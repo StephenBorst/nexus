@@ -8,7 +8,7 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Collapsible } from "./Collapsible";
 import type { AgentTrade } from "./types";
-import { agentCardStyle, agentLabelStyle, agentInputStyle, navBtnStyle } from "./styles";
+import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, navBtnStyle } from "./styles";
 import { fmtUsdCompact, fmtUsdCompactAbs, fmtUsdExact, fmtUsdLoss } from "@/lib/fmtUsd.mjs";
 import { paperBlotter, tradeNotional, holdHours } from "@/lib/paperStats.mjs";
 import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
@@ -73,7 +73,7 @@ export function AgentToggleCard({ label, description, on, onToggle }: {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div>
           <div style={agentLabelStyle}>{label}</div>
-          <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 6, color: "#71717a", letterSpacing: 0 }}>
+          <div style={{ ...agentHelperStyle, marginTop: 6 }}>
             {description}
           </div>
         </div>
