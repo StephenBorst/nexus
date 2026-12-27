@@ -157,9 +157,10 @@ function AgentPanel() {
   const { isPro, isLoading: subLoading } = useSubscription(walletAddress);
   // A PRO-locked click says so next to what was clicked (2026-11-22: it used to render far below, so a preset looked dead).
   const [proLock, setProLock] = useState<{ where: "preset" | "mode"; name: string } | null>(null);
-  // Advanced config (scale-out exits, DCA ladder, external webhooks) is collapsed
+  // Advanced config (scale-out exits, external webhooks) is collapsed
   // by default — the agent runs on sensible defaults; this is opt-in tuning.
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  // null = not clicked yet: a saved config still running DCA opens Advanced, as legacy filters open their panel (#1066).
+  const [advancedPick, setAdvancedPick] = useState<boolean | null>(null);
   const [standing, setStanding] = useState<AgentStanding | null>(null);
   const [backtest, setBacktest] = useState<BacktestResult | null>(null);
   const [backtesting, setBacktesting] = useState(false);
@@ -929,13 +930,14 @@ function AgentPanel() {
   };
   const nSymbols = (config.symbols || []).length;
   const universeSummary = `${modeLabel(config.mode)} · ${signalModeLabel(config.signalMode, config.read)} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
+  const showAdvanced = advancedPick ?? !!config.dcaEnabled;
   const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
   // Saved on the server and not touched here: the URL and secret are never sent back (types.ts callbackSet).
   const callbackSaved = config.callbackSet === true && config.callbackUrl === undefined;
   const notifySummary = `trading key in Settings · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl || callbackSaved ? "on" : "off"}`;
-  // The 12 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
+  // The 11 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
   const PARAM_FIELDS: { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[] = [
     { key: "leverage", label: "LEVERAGE", suffix: "x", min: 1, max: 20, step: 1 },
     { key: "capitalPerTrade", label: "CAPITAL / TRADE", suffix: "USDC", min: 10, max: 10000, step: 10 },
@@ -946,14 +948,13 @@ function AgentPanel() {
     { key: "maxDailyLossUsdc", label: "MAX DAILY LOSS", suffix: "USDC", min: 1, max: 500, step: 1 },
     { key: "fundingThreshold", label: "FUNDING THRESHOLD", suffix: "%", min: 0.001, max: 0.1, step: 0.001 },
     { key: "fundingPercentileMin", label: "FUNDING %ILE MIN", suffix: "pct (0=off)", min: 0, max: 99, step: 5 },
-    { key: "volTargetPct", label: "VOL-TARGET SIZE", suffix: "% (0=off)", min: 0, max: 8, step: 0.5 },
     { key: "oiChangeThreshold", label: "OI MOVE THRESHOLD", suffix: "%", min: 0, max: 10, step: 0.05 },
     { key: "priceChangeThreshold", label: "PRICE MOVE THRESHOLD", suffix: "%", min: 0.1, max: 10, step: 0.1 },
   ];
-  const paramGrid = (keys: (keyof AgentConfig)[]) => (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginTop: 8 }}>
+  const paramGrid = (keys: (keyof AgentConfig)[], fill = false) => (
+    <div style={{ ...(fill ? { display: "flex", flexWrap: "wrap" } : { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }), gap: 12, marginTop: 8 }}>
       {PARAM_FIELDS.filter((f) => keys.includes(f.key)).map(({ key, label, suffix, min, max, step }) => (
-        <div key={key} style={{ minWidth: 0 }}>
+        <div key={key} style={{ minWidth: 0, ...(fill ? { flex: "1 1 130px" } : {}) }}>
           <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <NumberField
@@ -1675,7 +1676,7 @@ function AgentPanel() {
           <AgentAccordion id="exit" title="Exit Contract & Sizing" summary={exitSummary}>
           <div style={agentCardStyle}>
             <div style={agentLabelStyle}>EXIT & SIZING</div>
-            {paramGrid(["leverage", "capitalPerTrade", "tpPercent", "slPercent", "maxHoldHours", "volTargetPct"])}
+            {paramGrid(["leverage", "capitalPerTrade", "tpPercent", "slPercent", "maxHoldHours"], true)}
             <div style={{ ...agentHelperStyle, marginTop: 10 }}>
               Entry settings (mode, thresholds, symbols, leverage, capital) apply to your next trade.
               <br />
@@ -1683,23 +1684,44 @@ function AgentPanel() {
             </div>
           </div>
 
-          {/* Advanced config — power-user surfaces (scale-out exits, DCA ladder,
+          {/* Vol-target size and DCA were cut (#1070). Saved values stay intact on load/save until Clear. 0 / false
+              is off everywhere (exec gates on > 0), and it survives JSON where undefined would be dropped. */}
+          {(() => {
+            const legacy = [
+              (config.volTargetPct ?? 0) > 0 ? `Vol-target size (${config.volTargetPct}%)` : null,
+              config.dcaEnabled ? "DCA" : null,
+            ].filter(Boolean) as string[];
+            if (!legacy.length) return null;
+            return (
+              <div role="status" style={{ ...agentCardStyle, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "12px 14px" }}>
+                <span style={{ ...agentHelperStyle, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 180 }}>
+                  Legacy sizing active: <span style={{ color: C.text.fog }}>{legacy.join(" · ")}</span>. Saved configs keep working; click Clear, then save, to turn {legacy.length === 1 ? "it" : "them"} off.
+                </span>
+                <button type="button" className="nx-pill-dark" onClick={() => setConfig({ ...config, volTargetPct: 0, dcaEnabled: false })}
+                  style={{ minHeight: 36, padding: "0 14px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.bright, cursor: "pointer", flexShrink: 0 }}>
+                  Clear
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Advanced config — power-user surfaces (scale-out exits,
               external webhooks) collapsed by default so the core "set style → pick
               mode → activate" flow stays clean. The agent runs on the defaults;
               open this only to hand-tune. */}
           {(() => {
             const advancedActive = (Array.isArray(config.takeProfits) && config.takeProfits.length > 1)
               || (config.trailingStopPct ?? 0) > 0 || (config.breakevenTriggerPct ?? 0) > 0
-              || !!config.dcaEnabled || webhookEnabled;
+              || webhookEnabled;
             return (
               <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 8px" }}>
-                <button onClick={() => setShowAdvanced((v) => !v)} style={{
+                <button onClick={() => setAdvancedPick(!showAdvanced)} style={{
                   fontFamily: "var(--nx-font-ui)", fontSize: 11.5,
                   padding: "7px 16px", borderRadius: 6, cursor: "pointer",
                   background: showAdvanced || advancedActive ? "#ededf015" : "transparent",
                   border: `1px solid ${showAdvanced || advancedActive ? "#ededf0" : "#232327"}`,
                   color: showAdvanced || advancedActive ? "#ededf0" : "#71717a",
-                }}>{showAdvanced ? "▾ Hide advanced settings" : advancedActive ? "▸ Advanced settings · on · scale-out, DCA, webhooks" : "▸ Advanced settings · scale-out, DCA, webhooks"}</button>
+                }}>{showAdvanced ? "▾ Hide advanced settings" : advancedActive ? "▸ Advanced settings · on · scale-out, webhooks" : "▸ Advanced settings · scale-out, webhooks"}</button>
               </div>
             );
           })()}
@@ -1792,62 +1814,6 @@ function AgentPanel() {
                   {(config.trailingStopPct ?? 0) > 0 && " Trailing stop arms at TP1 and locks gains as price runs."}
                   {(config.breakevenTriggerPct ?? 0) > 0 && ` Breakeven stop arms at +${config.breakevenTriggerPct}% and moves the stop loss to +${config.breakevenBufferPct ?? 0}%. Once armed, the trade can't close at a real loss.`}
                 </div>
-              </div>
-            );
-          })()}
-
-          {/* ── DCA / SAFETY ORDERS — average-in mode (PRO) ── */}
-          {(() => {
-            const dca = config.dca || { maxSafetyOrders: 3, safetyOrderStepPct: 1.5, safetyOrderStepScale: 1.2, safetyOrderVolumeScale: 1.5 };
-            const on = !!config.dcaEnabled;
-            const setDca = (k: string, v: number) => setConfig({ ...config, dca: { ...dca, [k]: v }, dcaEnabled: true });
-            const toggle = () => setConfig({ ...config, dcaEnabled: !on, dca });
-            // Preview the worst-case averaged exposure (base + all safety orders = capitalPerTrade).
-            const units = (() => { let U = 0; for (let i = 0; i <= dca.maxSafetyOrders; i++) U += Math.pow(dca.safetyOrderVolumeScale, i); return U; })();
-            let cumDev = 0; for (let i = 0; i < dca.maxSafetyOrders; i++) cumDev += dca.safetyOrderStepPct * Math.pow(dca.safetyOrderStepScale, i);
-            return (
-              <div style={agentCardStyle}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={agentLabelStyle}>DCA / SAFETY ORDERS</div>
-                    <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>◆ PRO</span>
-                  </div>
-                  <button onClick={isPro ? toggle : undefined} disabled={!isPro} style={{
-                    fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "4px 12px", borderRadius: 3, cursor: isPro ? "pointer" : "not-allowed",
-                    background: on ? "#ededf015" : "#08090b",
-                    border: `1px solid ${on ? "#ededf0" : "#232327"}`,
-                    color: on ? "#ededf0" : "#71717a", opacity: isPro ? 1 : 0.5,
-                  }}>
-                    {on ? "On" : "Off"}
-                  </button>
-                </div>
-                {!isPro ? (
-                  <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
-                    Average into a position on adverse moves and take profit off the blended entry — a Nexus PRO feature. The whole ladder stays inside your CAPITAL / TRADE budget.
-                  </div>
-                ) : on && (
-                  <>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginTop: 10 }}>
-                      {([
-                        { key: "maxSafetyOrders", label: "MAX SAFETY ORDERS", min: 1, max: 8, step: 1, suffix: "" },
-                        { key: "safetyOrderStepPct", label: "FIRST STEP", min: 0.25, max: 10, step: 0.25, suffix: "%" },
-                        { key: "safetyOrderStepScale", label: "STEP SCALE", min: 1, max: 3, step: 0.1, suffix: "×" },
-                        { key: "safetyOrderVolumeScale", label: "VOLUME SCALE", min: 1, max: 3, step: 0.1, suffix: "×" },
-                      ] as { key: keyof typeof dca; label: string; min: number; max: number; step: number; suffix: string }[]).map(({ key, label, min, max, step, suffix }) => (
-                        <div key={key}>
-                          <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <NumberField value={dca[key]} min={min} max={max} step={step} onCommit={(n) => setDca(key, n)} />
-                            <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>{suffix}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.6 }}>
-                      Base order ≈ ${(config.capitalPerTrade / units).toFixed(0)} of your ${config.capitalPerTrade} budget; up to {dca.maxSafetyOrders} safety orders average in if price moves ~{cumDev.toFixed(1)}% against you. TP is taken at {config.tpPercent}% off the blended average; the stop only cuts once all safety orders are spent. Daily-loss cap + kill switch still override.
-                    </div>
-                  </>
-                )}
               </div>
             );
           })()}
