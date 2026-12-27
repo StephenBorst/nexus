@@ -55,6 +55,7 @@ const HANDS_ON = {
   "workers/nexus-lab-api/readFingerprint.mjs": "makes a seeded series for the fingerprints",
   "tools/explorers/powerCheck.mjs": "loads a saved series for the registered reads",
   "tools/perf/scoreboardCpu.mjs": "loads a saved series for the timing run",
+  "tools/backtest/exitStudy.mjs": "loads a saved series for the registered reads",
 };
 const USES_CLOSE = /\b(okxOiByHour|okxOiKnownAt|okxOiAsOf)\s*\(/;
 
