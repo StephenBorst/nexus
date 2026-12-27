@@ -2165,7 +2165,7 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-desk-row.nx-simple-shared { display: flex; }
   .nx-simple-fold { padding: 0 12px; box-sizing: border-box; }
   /* Coin/price row: Simple | Pro right-aligned on it; the head's own Perps | Spot hides (the shared row carries it). */
-  .nx-simple-head { height: 44px; }
+  .nx-simple-head { height: 42px; }
   .nx-simple-head .nx-desk-switch { display: none; }
   .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; margin-left: auto; }
   .nx-simple-price { flex: 0 1 auto; }
@@ -2181,7 +2181,7 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
      the bottom bar at 360x800. */
   .nx-simple .nx-candles { height: 265px; }
   .nx-simple .nx-simple-tfs { height: 24px; }
-  .nx-simple .nx-simple-stats { height: 16px; }
+  .nx-simple .nx-simple-stats { height: 14px; }
   .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; margin-bottom: 0; }
   .nx-simple .nx-ticket-field { height: 33px; }
   .nx-simple .nx-ticket-sides button { height: 30px; }
