@@ -8,7 +8,7 @@
 // can never disagree with the cards below it. At cold start it says what it does NOT
 // know and the specific next action that would change that (`unlocks`), because
 // "we don't know you yet" is a real product state here, not an error.
-import { ArrowRight as ArrowUpRight as LxArrowUpRight } from "lucide-react";
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";

@@ -1,6 +1,5 @@
 // Shared presentational primitives for The Lab.
 // Extracted from index.tsx (god-file split) — prop-driven presentational pieces.
-import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent, axisLabelsClear } from "@/lib/chartThin.mjs";
 import { L as C, SERIF } from "@/config/theme";
