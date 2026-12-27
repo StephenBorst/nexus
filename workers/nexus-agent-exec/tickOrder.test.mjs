@@ -58,7 +58,8 @@ test("every live market order goes through sendOrder and books what Orderly exec
   assert.match(fnBody("openFilled"), /const \{ qty \} = fill;/);
   assert.match(fnBody("openFilled"), /filledPosition\(note\.plan, \{ qty, \.\.\.entryFill,/);
   assert.match(fnBody("addSafetyOrder"), /addQty = r\.qty;/);
-  assert.match(fnBody("addSafetyOrder"), /blendAvg\(pos\.total_qty, pos\.avg_entry, addQty, addPrice\)/);
+  assert.match(fnBody("addSafetyOrder"), /countAdd\(pos, addQty, addPrice\);/);
+  assert.match(src, /function countAdd\(pos, qty, price\) \{\s*\n\s*const blended = blendAvg\(pos\.total_qty, pos\.avg_entry, qty, price\);/);
   assert.match(fnBody("partialClose"), /slice = r\.qty;/);
   assert.match(fnBody("partialClose"), /exit_price: slicePrice,/);
   assert.match(fnBody("closePosition"), /closeQty = r\.qty;/);

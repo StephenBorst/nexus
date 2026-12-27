@@ -30,9 +30,11 @@ export function monoParts(line) {
   return String(line).split(/([−-]?\$?\d+(?:,\d{3})*(?:\.\d+)?(?:%| ?bps\b)?)/);
 }
 
-/** "critical" = an open live trade is at risk: its key is dead, or it would be liquidated before its stop. @param {any} state @returns {"critical"|"watch"} */
+/** "critical" = a live trade is at risk: its key is dead, it would be liquidated before its stop, its close isn't going through, or an order
+ *  nobody can account for may have opened one with no stop. @param {any} state @returns {"critical"|"watch"} */
 export function troubleSeverity(state) {
+  if (state?.stuck?.said) return "critical";
   const pos = state?.current_position;
   if (!pos || pos.paper) return "watch";
-  return pos.key_gone || state?.account_trouble?.kind === "key" || pos.margin_low?.kind === "liq" ? "critical" : "watch";
+  return pos.key_gone || state?.account_trouble?.kind === "key" || pos.margin_low?.kind === "liq" || pos.close_progress?.alerts > 0 ? "critical" : "watch";
 }

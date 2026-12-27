@@ -41,3 +41,19 @@ test("the words: plain, whole, and on the Agent tab only while it is true", () =
   for (const t of texts) { assert.doesNotMatch(t, /[a-z]_[a-z]|undefined|NaN|null|\[object/, t); assert.match(t, /[.]$/); }
   for (const s of [null, {}, { active: true }, { current_position: pos() }, { current_position: { ...pos({ margin_low: { kind: "liq" } }), paper: true } }, { account_trouble: { kind: "reads", at: NOW } }]) assert.equal(troubleLine(s), null);
 });
+
+test("stuck orders and closes: when it is said, in plain words, with the reason and what to do", async () => {
+  const { STUCK_SAY_MS, stuckDue, closeSayDue, closeWhy, awayWhy, stuckEntryText, stuckGoneText, restWontCancelText, troubleLine: line, troubleText: text } = await import("./agentTrouble.mjs");
+  const M = 60_000, now = 1e9, pos = { symbol: "PERP_ETH_USDC", direction: "SHORT", backstop: { id: 1, trigger: 2120 } };
+  assert.equal(stuckDue(now - STUCK_SAY_MS + 1, 0, now), false); assert.equal(stuckDue(now - STUCK_SAY_MS, 0, now), true); assert.equal(stuckDue(0, now - 59 * M, now), false); assert.equal(stuckDue(0, now - 60 * M, now), true);
+  const p = {}; let said = 0; for (let m = 0; m < 24 * 60; m++) if (closeSayDue(p, now + m * M)) { p.alertedAt = now + m * M; p.alerts = (p.alerts || 0) + 1; said++; } assert.ok(said >= 24 && said <= 27, `${said} in a day`);
+  assert.match(closeWhy({ dead: true, away: true }), /trading key/); assert.match(closeWhy({ maint: true, refused: "x" }), /maintenance/); assert.match(closeWhy({ full: true }), /limiting/); assert.match(closeWhy({ refused: "The account is <b>being</b> liquidated." }), /refused it \(The account is bbeing\/b liquidated\)/); assert.match(closeWhy(), /hasn’t confirmed/); assert.equal(awayWhy(), null);
+  const lines = [
+    line({ current_position: { ...pos, close_progress: { reason: "SL", at: now - 7 * M, why: "Orderly is down for maintenance" } } }, now), line({ current_position: { ...pos, close_progress: { reason: "SL", at: now - 5 * 60 * M } } }, now),
+    line({ stuck: { symbol: "PERP_ETH_USDC", direction: "LONG", at: now - M } }, now), line({ current_position: { ...pos, entry_open: "nx1", entry_open_at: now - 6 * M } }, now),
+    line({ account_trouble: { kind: "reads", why: "Orderly isn’t answering", away: true, at: now - 3 * M } }, now), line({ current_position: pos, account_trouble: { kind: "reads", why: "Orderly isn’t answering", away: true, at: now - 3 * M } }, now),
+  ];
+  assert.match(lines[0], /^Closing SHORT ETH, 7 minutes so far: Orderly is down for maintenance\. It tries again every minute\.$/); assert.match(lines[1], /5 hours/); assert.match(lines[2], /open LONG ETH/); assert.match(lines[3], /won’t cancel/); assert.match(lines[4], /opens nothing/); assert.match(lines[5], /open trade/);
+  assert.equal(line({ current_position: { ...pos, entry_open: "nx1", entry_unseen: now - 9 * M, entry_open_at: now - 9 * M } }, now), null); assert.equal(line({ account_trouble: { kind: "reads", why: "x", away: true, at: now - M } }, now), null, "one bad minute is not news"); assert.equal(line({ current_position: { ...pos, paper: true, close_progress: { reason: "SL", at: now } } }, now), null);
+  for (const t of [...lines, stuckEntryText({ ...pos, at: now - 6 * M }, now), stuckGoneText(pos), restWontCancelText({ ...pos, entry_open_at: now - 6 * M }, now), text({ kind: "reads", why: "Orderly is down for maintenance", away: true }, pos)]) assert.doesNotMatch(t, /[a-z]_[a-z]|undefined|NaN|null|\[object/, t);
+});
