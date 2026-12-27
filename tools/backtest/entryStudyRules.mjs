@@ -1,7 +1,7 @@
 // The entry-filter study's rules (docs/research/entry-filters-2026-12-27.md): the same strategies and the same exit, one thing changed,
 // which signals are taken. Pure, no I/O. Offline only: no worker, screen or agent imports this file, and nothing here can place an order.
 // Costs, windows, redraws and random numbers are the exit study's own (exitStudyRules.mjs).
-import { atrPct, computeRegime } from "../../workers/nexus-agent-brain/logic.mjs";
+import { atrPct } from "../../workers/nexus-agent-brain/logic.mjs";
 import { TESTS, MIN_TRADES, BLOCK_DAYS, DRAWS, SEED, mulberry32, mean, drawdown, inTest } from "./exitStudyRules.mjs";
 
 const H = 3_600_000;
@@ -45,6 +45,27 @@ export const LEVEL = 1 - 0.05 / TESTED.length;
 export const allSettings = () => Object.entries(IDEAS).flatMap(([idea, f]) => Object.entries(f.settings).map(([setting, takes]) => ({ idea, setting, id: `${idea}: ${setting}`, takes })));
 export const tapeLabel = (score, on = 60, off = 42) => (score >= on ? "RISK_ON" : score >= off ? "NEUTRAL" : "RISK_OFF");
 
+/**
+ * The Market Tape label as the app worked it out while this study ran (2026-12-27), copied here unchanged. The app's own (computeRegime,
+ * nexus-agent-brain logic.mjs) stopped counting markets nobody traded that same day, after the results were in: the page's numbers belong to
+ * this version, and re-running the study must give them again. A study of the corrected label is a new page.
+ */
+export function studiedRegime(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const chg = (m) => {
+    const o = parseFloat(m["24h_open"]); const c = parseFloat(m["24h_close"]);
+    if (!o || !c) return 0;
+    const p = ((c - o) / o) * 100;
+    return Math.abs(p) > 50 ? 0 : p;
+  };
+  const changes = rows.map(chg), breadth = (changes.filter((c) => c > 0).length / changes.length) * 100;
+  const btc = rows.find((m) => m.symbol === "PERP_BTC_USDC"), btcChg = btc ? chg(btc) : 0;
+  const fundings = rows.map((m) => parseFloat(m.last_funding_rate)).filter((f) => !isNaN(f));
+  const fundSkew = fundings.length ? (fundings.filter((f) => f > 0).length / fundings.length) * 100 : 50;
+  const score = Math.round(breadth * 0.5 + Math.max(0, Math.min(100, 50 + btcChg * 6)) * 0.4 + (100 - Math.abs(fundSkew - 50) * 2) * 0.1);
+  return { score, label: tapeLabel(score) };
+}
+
 // ── What the app would have known at a past moment ──────────────────────────────────────────────────────────────────
 /**
  * The app's tape score at any past moment, from hourly bars. Orderly's 24h fields come from trades: the open is the first trade inside the 24
@@ -65,7 +86,7 @@ export function tapeSeries(markets) {
         // in the window's first bar the first trade is its open; in a later one the bar opens on an older quote, so its close is nearer
         rows.push(last < 0 ? { symbol, "24h_open": 1, "24h_close": 1, last_funding_rate: rate } : { symbol, "24h_open": m.t[first] === h - 24 * H ? m.o[first] : m.c[first], "24h_close": m.c[last], last_funding_rate: rate });
       }
-      memo.set(h, computeRegime(rows)?.score ?? null);
+      memo.set(h, studiedRegime(rows)?.score ?? null);
     }
     return memo.get(h);
   };

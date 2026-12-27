@@ -6,6 +6,7 @@ import { quietLine, quietAgeText } from "./quietLine.mjs";
 import { holdLine } from "./agentGuardrails.mjs";
 import { agentExitMap } from "./agentExitMap.mjs";
 import { autoPauseLine } from "./autoPause.mjs";
+import { slipPauseLine } from "./slippagePause.mjs";
 import { directOrderLine } from "./agentEntryRules.mjs";
 import { stoppingLine } from "./agentStop.mjs";
 import { EXIT_WORDS } from "./exitWords.mjs";
@@ -77,10 +78,10 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
   const lines = [];
   const mode = config.mode || "PAPER", dry = isDryRunMode(mode);
   if (!state?.active) {
-    const paused = autoPauseLine(state) ?? directOrderLine(state); // off after two forced closes in a day, or when its direct order ended
+    const paused = autoPauseLine(state) ?? slipPauseLine(state) ?? directOrderLine(state); // off after two forced closes in a day, after bad live fills, or when its direct order ended
     lines.push(paused ? { k: "status", text: paused, tone: "watch" } : { k: "status", text: "Off. Nothing runs until you activate it." });
   } else {
-    const off = stoppingLine(state); // DEACTIVATE or KILL still at work
+    const off = stoppingLine(state) ?? slipPauseLine(state, config); // DEACTIVATE or KILL still at work, or paused on bad live fills
     lines.push(off ? { k: "status", text: off, tone: "watch" } : { k: "status", text: dry ? DRY_RUN_LINE : MODE_LINE[mode] ?? `Running (${modeLabel(mode)}).` });
   }
 
@@ -116,7 +117,7 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
     // Nothing holding right now: the last thing it passed up, from the skip log (skipLog.mjs).
     const hold = holdLine(config, state, now), skip = latestSkip(state, now);
     if (hold && (hold.tone === "watch" || !skip)) lines.push(hold);
-    else if (skip) lines.push({ k: "hold", text: `${skip.text}, ${agoText(now - skip.at)}.` });
+    else if (skip && !slipPauseLine(state, config)) lines.push({ k: "hold", text: `${skip.text}, ${agoText(now - skip.at)}.` });
   }
 
   const rows = dry ? [] : mode === "PAPER" ? (state?.paper_trades ?? []) : (trades ?? []); // a dry run books no trades

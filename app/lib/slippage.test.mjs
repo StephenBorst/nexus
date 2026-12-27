@@ -48,6 +48,10 @@ test("the route serves the fills, the summary and the rule; read-only", async ()
   const body = await (await handleSlippage(["agent", W, "slippage"], new Request("https://x/"), env)).json();
   assert.deepEqual([body.summary.n, body.summary.medianBps, body.fills.length], [1, 2, 1]);
   assert.match(body.rule, /positive = paid worse than the mark/);
+  assert.equal(body.pause, null); assert.match(body.pauseRule, /1% or more worse .* 3 of the last 5 at 0\.3% or more/);
+  store.set(`agent:state:${W}`, JSON.stringify({ live_slip: [], slip_pause: { at: 5, kind: "fill", symbol: "PERP_ETH_USDC", bps: 132 } }));
+  const off = await (await handleSlippage(["agent", W, "slippage"], new Request("https://x/"), env)).json();
+  assert.deepEqual(off.pause, { at: 5, line: "ETH filled 1.32% worse than the price it was decided on (limit 1%)." });
   assert.equal((await handleSlippage(["agent", "0x" + "00".repeat(20), "slippage"], new Request("https://x/"), env)).status, 404);
   assert.equal(await handleSlippage(["agent", W, "tape"], new Request("https://x/"), env), null);
 });
@@ -58,8 +62,12 @@ test("exec records each live fill site with the mark it decided on, and only fro
   assert.equal(calls.length, 4, "entry, add, partial, close");
   for (const k of ["entry", "add", "partial", "close"]) assert.ok(calls.some((c) => c.includes(`kind: "${k}"`)), k);
   assert.ok(calls.find((c) => c.includes('kind: "entry"')).includes("fill: entryFill"));
-  // One read, for order ids only: which closing orders were exec's own (outsideClose.mjs ownExits, 2026-12-26). Never a price.
-  const own = "ours: ownExits(pos, state.live_slip)";
-  assert.equal(src.split(own).length - 1, 1);
-  assert.doesNotMatch(src.replace(own, "").replace(/\/\/.*$/gm, ""), /live_slip\b(?!\s*=\s*pushSlip|,)/, "exec never reads it to trade");
+  assert.ok(calls.find((c) => c.includes('kind: "close"')).includes("orderId: closeOrderId, late }"), "a close tried again later says so");
+  // Two reads. Which closing orders were exec's own (outsideClose.mjs ownExits, order ids only), and whether the fills call for a
+  // pause (slippagePause.mjs, 2026-12-27), asked right after each of the four and nowhere else. It can only stop entries, never open or size one.
+  const own = "ours: ownExits(pos, state.live_slip)", pause = "const p = slipBreach(state.live_slip, { since: state.activated_at, now: Date.now() });";
+  for (const read of [own, pause]) assert.equal(src.split(read).length - 1, 1, read);
+  assert.equal((src.match(/slipRecord\(\{[^\n]*\}\)\);\n\s*paused = slipCheck\(address, state, config\);/g) || []).length, 4);
+  assert.equal((src.match(/slipCheck\(/g) || []).length, 5, "defined once, asked at the four fills");
+  assert.doesNotMatch(src.replace(own, "").replace(pause, "").replace(/\/\/.*$/gm, ""), /live_slip\b(?!\s*=\s*pushSlip|,)/, "exec never reads it to trade");
 });

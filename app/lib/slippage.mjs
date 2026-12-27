@@ -11,8 +11,9 @@
 // not zero: it is left out, never booked as 0 bps.
 //
 // Pure. exec keeps the last SLIP_KEEP records in `agent:state` (`live_slip`, exec-owned like the rest of the
-// state); lab-api serves them at GET /agent/:a/slippage. Display + record: nothing trades on it. Its use: the
-// live plan judges after costs, and paper P&L carries none (no fees, funding or slippage).
+// state); lab-api serves them at GET /agent/:a/slippage. A record, with one reader that acts on it: fills that go bad
+// pause the agent's new live trades (slippagePause.mjs). Its other use: the live plan judges after costs, and paper P&L
+// carries none (no fees, funding or slippage).
 
 export const SLIP_KEEP = 100;
 export const ORDER_KINDS = ["entry", "add", "partial", "close"];
@@ -36,14 +37,15 @@ export function slippageBps(side, mark, fill) {
 
 /**
  * One record for a live order the exchange confirmed, or null (paper, a mark fallback, a bad price).
- * @param {{ t:number, symbol:string, direction:string, kind:string, mark:number, fill:{price:number, source:string}|null, orderId?:any }} o
+ * `late` = the price was already old when the order went out: kept, but not held against the fill (slippagePause.mjs).
+ * @param {{ t:number, symbol:string, direction:string, kind:string, mark:number, fill:{price:number, source:string}|null, orderId?:any, late?:boolean }} o
  */
-export function slipRecord({ t, symbol, direction, kind, mark, fill, orderId }) {
+export function slipRecord({ t, symbol, direction, kind, mark, fill, orderId, late = false }) {
   if (!fill || fill.source !== "exchange" || !ORDER_KINDS.includes(kind)) return null;
   const side = orderSide(direction, kind);
   const bps = slippageBps(side, mark, fill.price);
   if (bps == null) return null;
-  return { t: Number(t), symbol, kind, side, mark: Number(mark), fill: Number(fill.price), bps, ...(orderId != null ? { order_id: String(orderId) } : {}) };
+  return { t: Number(t), symbol, kind, side, mark: Number(mark), fill: Number(fill.price), bps, ...(orderId != null ? { order_id: String(orderId) } : {}), ...(late ? { late: true } : {}) };
 }
 
 /** Newest first, capped. Returns a new list. */

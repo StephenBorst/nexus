@@ -38,8 +38,9 @@ import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
 import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from "../../app/lib/agentGuardrails.mjs";
-// Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip, record only).
+// Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip). Fills that go bad pause new live trades.
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
+import { slipBreach, slipPauseOf, slipAlert, slipWhy, opensLive } from "../../app/lib/slippagePause.mjs";
 import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf } from "../../app/lib/forkExit.mjs";
 import { TAP_KINDS, HALF_REASON, tapKey, tapAsked, tapFailedText, breakevenNow, breakevenPct, breakevenProblem, halfOf, ladderBase } from "../../app/lib/tradeTaps.mjs";
 import { marketFees } from "../../app/lib/marketFees.mjs";
@@ -833,9 +834,11 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     if (winding) state.stopping = winding; else delete state.stopping;
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   }
-  if (state.active && (state.auto_pause || state.direct_order)) { // its owner switched it back on
+  const slipOver = !!state.slip_pause && !slipPauseOf(state);
+  if (state.active && (state.auto_pause || state.direct_order || slipOver)) { // its owner switched it back on
     delete state.auto_pause;
     delete state.direct_order;
+    if (slipOver) delete state.slip_pause;
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   }
 
@@ -986,6 +989,13 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // that can't be read is not "flat": nothing opens this tick.
   if (config.mode === "AUTONOMOUS" && await adoptOrphanPosition(address, state, config, env, cache)) return;
   if (!entriesOk) return;
+  // Paused on bad live fills (slippagePause.mjs), and flat now: off, until its owner switches it on again. They were told when it happened.
+  if (opensLive(config) && slipPauseOf(state)) {
+    state.active = false;
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    console.log(`[exec] ${address.slice(0, 10)} paused on live slippage → agent off`);
+    return;
+  }
   if (dry && !started) {
     startDryRun(state, now);
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
@@ -1174,6 +1184,19 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
 const keepSkip = (address, state, entry) => !isHousePaper(address) && logSkip(state, entry, Date.now());
 async function skipNote(address, state, env, entry) {
   if (keepSkip(address, state, entry)) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+}
+
+// Right after a live fill is noted: do the fills now call for a pause (slippagePause.mjs)? Only marks the state its caller is about to
+// save, so nothing comes between a fill and its stop. Returns the message to send once that is saved, or null.
+function slipCheck(address, state, config) {
+  if (!opensLive(config) || state.stopping || slipPauseOf(state)) return null;
+  const p = slipBreach(state.live_slip, { since: state.activated_at, now: Date.now() });
+  if (!p) return null;
+  state.slip_pause = p;
+  const { at: _at, symbol, ...n } = p;
+  keepSkip(address, state, { by: "slippage_pause", symbol, n });
+  console.warn(`[exec] ${address.slice(0, 10)} LIVE SLIPPAGE PAUSE ${symbol} ${p.bps} bps (${p.kind})`);
+  return () => slipAlert(p, state.current_position);
 }
 
 // Why an entry was held back, kept for the Agent tab (state.last_skip). The same reason is written once an hour, not every tick.
@@ -1764,11 +1787,14 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   state.trades_today = (state.trades_today || 0) + 1;
   if (note.signalKey) state.last_signal_key = note.signalKey; // this read is now traded
   if (note.copyKey) state.last_copy_key = note.copyKey;
+  let paused = null;
   if (!paper) {
     state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol, direction, kind: "entry", mark: markPrice, fill: entryFill, orderId: fill.orderId }));
+    paused = slipCheck(address, state, config);
     // Nothing comes between the fill and its stop. No stop = the position is closed here, and this entry is over.
     if (!(await protectOrClose(address, state, config, env, cache, keyData))) {
       await env.NEXUS_AGENT.delete(`agent:entry:${address}`);
+      if (paused) await liveAlert(address, env, paused());
       return;
     }
     await reportFirstLiveOrder(env, address, state);
@@ -1813,6 +1839,8 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   await notifyTelegram(address, env,
     `${dry ? "Would open: " : paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
     `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}${pos.lev_line ? `\n${pos.lev_line}` : ""}`);
+
+  if (paused) await liveAlert(address, env, paused());
 
   await fireCallback(address, config, env, "ENTRY", {
     symbol, direction: signal.direction, qty, price: markPrice, leverage: effLeverage, paper,
@@ -2379,6 +2407,10 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
     await holdEntry(address, state, env, pos.symbol, unfit, null, { direction: pos.direction, add: true });
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   };
+  // Paused on bad live fills: the ladder stops where it is. notNow still closes the trade once price is past its final stop.
+  const slip = pos.paper ? null : slipPauseOf(state);
+  if (slip) { await notNow({ by: "slippage_pause", why: slipWhy(slip), n: { kind: slip.kind, bps: slip.bps, hits: slip.hits, of: slip.of } }); return; }
+  let paused = null;
   let bps = null; // dry run: what crossing the book would have cost
   if (pos.dry) {
     const { unfit, book } = await marketCheck(null, cache, asked);
@@ -2400,6 +2432,7 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
         const addFill = fillOf(r, price);
         addPrice = addFill.price;
         state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "add", mark: price, fill: addFill, orderId: r.orderId }));
+        paused = slipCheck(address, state, config);
       } catch (e) { console.error(`[exec] ${address.slice(0, 10)} DCA SO error:`, e.message); return; }
     } else {
       // No key = no order placed: never book a safety order that didn't happen.
@@ -2416,6 +2449,7 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
   if (pos.dry) logDryRun(state, { kind: "add", symbol: pos.symbol, direction: pos.direction, n: { usd: Math.round(asked.notional * 100) / 100, entry: pos.avg_entry, ...costOf(bps, asked.notional) } });
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   console.log(`[exec] ${address.slice(0, 10)} ${pos.dry ? "DRY RUN " : paper ? "PAPER " : ""}DCA SO${so.level} +${addQty} @ ${price} → avg ${pos.avg_entry.toFixed(4)} qty ${pos.total_qty}`);
+  if (paused) await liveAlert(address, env, paused());
   await fireCallback(address, config, env, "DCA_ADD", {
     symbol: pos.symbol, direction: pos.direction, qty: addQty, price, leverage: paper ? config.leverage : pos.leverage ?? config.leverage, paper,
   });
@@ -2460,7 +2494,7 @@ async function partialClose(address, state, config, env, action, cache) {
     slicePrice = fillAt(price, pos.direction !== "LONG", bps);
   }
   // Place the reduce-only slice (real positions only).
-  let sliceOrderId = null;
+  let sliceOrderId = null, paused = null;
   if (!paper) {
     const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
     if (keyRaw) {
@@ -2477,6 +2511,7 @@ async function partialClose(address, state, config, env, action, cache) {
         const sliceFill = fillOf(r, price);
         slicePrice = sliceFill.price;
         state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "partial", mark: price, fill: sliceFill, orderId: sliceOrderId }));
+        paused = slipCheck(address, state, config);
       } catch (e) {
         console.error(`[exec] ${address.slice(0, 10)} ${label} error:`, e.message);
         return;
@@ -2526,6 +2561,7 @@ async function partialClose(address, state, config, env, action, cache) {
 
   await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}${label} slice=${slice} pnl=$${pnlUsdc.toFixed(4)} remaining=${afterRemain}`);
+  if (paused) await liveAlert(address, env, paused());
   await fireCallback(address, config, env, "PARTIAL_TP", {
     symbol: pos.symbol, direction: pos.direction, qty: slice, price, leverage: pos.leverage, reason, pnl: pnlUsdc, pnlPercent: pnlPct, paper,
   });
@@ -2647,6 +2683,9 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   const paper = !!pos.paper;
   let closeOrderId = null;
   let closeFill = null; // live: { price, source } of the reduce-only close (averaged over its orders)
+  let paused = null; // live: this fill was one too many (slippagePause.mjs)
+  // Decided on a price read this minute, or an older one (a close tried again, KILL, a webhook)? Then the gap isn't the fill's doing.
+  const late = !(decisionPrice > 0) || !!pos.close_progress;
   // Paper positions never touched the exchange, so the close is always "confirmed".
   // For real positions this only flips true once Orderly says the size was EXECUTED —
   // otherwise we must NOT mark the trade closed (see the guard below).
@@ -2677,7 +2716,8 @@ async function closePosition(address, state, config, env, reason, cache, decisio
         closeOrderId = r.orderId;
         closeFill = r.fill;
         // The mark the close was decided on: the monitor's price, else the position's last mark.
-        state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "close", mark: pos.close_progress.mark, fill: closeFill, orderId: closeOrderId }));
+        state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol: pos.symbol, direction: pos.direction, kind: "close", mark: pos.close_progress.mark, fill: closeFill, orderId: closeOrderId, late }));
+        paused = slipCheck(address, state, config);
       }
     }
   }
@@ -2828,6 +2868,8 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   if (forced && state.auto_pause) {
     await liveAlert(address, env, `⏸ <b>The agent paused itself</b>\n${state.auto_pause.count} positions in 24 hours had to be closed because no stop would rest on Orderly. It opens nothing until you activate it again in the Lab.`);
   }
+
+  if (paused) await liveAlert(address, env, paused());
 
   await fireCallback(address, config, env, "CLOSE", {
     symbol: pos.symbol, direction: pos.direction, qty: closeQty, price: exitPrice,

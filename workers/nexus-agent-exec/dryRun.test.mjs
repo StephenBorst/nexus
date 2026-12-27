@@ -332,6 +332,13 @@ test("a dry run waits behind real money: the paper pass, whatever an old live ru
   assert.ok(PAPER_CLAIM_MS > 0);
 });
 
+test("live slippage (2026-12-27) never touches a dry run: same reads, writes, trades and log with terrible live fills on its record", async () => {
+  const bad = { live_slip: [1, 2, 3].map((i) => ({ t: T0 - i, symbol: ETH, kind: "entry", bps: 900 })), slip_pause: { at: T0 - 1, kind: "fill", symbol: ETH, bps: 900 } };
+  const go = async (state) => { const w = world({ state }); await tick(w, 3); w.x.mark = 1900; await tick(w, 3); const { live_slip, slip_pause, ...s } = w.state(); return { ops: w.ops, s, text: w.text(), private: w.x.private }; };
+  const plain = await go({}); assert.deepEqual([plain.text[0], plain.text.at(-1), plain.s.active], ["Would have closed ETH long at its stop", "Would have opened ETH long", true]);
+  assert.deepEqual(await go(bad), plain);
+});
+
 test("house paper runs: no log, no extra read, no extra write, whatever holds them back", async () => {
   const address = Object.values(HOUSE_PAPER_IDS)[0].toLowerCase(), house = (o) => world({ address, key: false, ...o, config: { mode: "PAPER", ...o.config } });
   const cases = [

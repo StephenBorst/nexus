@@ -12,6 +12,7 @@
 import { coinLabel } from "./ticker.mjs";
 import { shortName } from "./strategyNames.mjs";
 import { EXIT_WORDS } from "./exitWords.mjs";
+import { slipWhy } from "./slippagePause.mjs";
 
 export const SKIP_LOG_MAX = 50;
 export const SKIP_REPEAT_MS = 3600_000;
@@ -94,6 +95,7 @@ const REASONS = {
   daily_loss_r: (n) => `daily loss cap reached${paren(n.cap && `−${trim(Math.abs(num(n.r) ?? 0), 1)}R of ${trim(num(n.cap), 1)}R`)}`,
   loss_streak: (n) => `paused after ${n.losses ? `${n.losses} losses` : "losses"} in a row`,
   limits_invalid: (_, why) => why || "its risk limits are missing or out of range",
+  slippage_pause: (n) => slipWhy(n),
   exposure: (n) => `it would take your total position past ${n.cap ? `your ${usd(n.cap)} limit` : "your limit"}`,
   size: (n) => `the trade is below Orderly’s smallest order${paren(n.min && usd(n.min))}`,
   no_range: () => "its recent price range couldn’t be read, so its stop couldn’t be set",
@@ -136,6 +138,7 @@ export function decisionText(entry) {
   if (VERB[kind]) return `${VERB[kind]} ${coin}${side ? ` ${side}` : ""}${kind === "close" ? ` at ${EXIT_WORDS[entry.by] ?? "its exit"}` : ""}`;
   if (entry?.by === "price_doubt") return `Held ${coin}: ${reasonText(entry)}`;
   if (entry?.n?.add) return `Skipped a safety order on ${coin}: ${reasonText(entry)}`;
+  if (entry?.by === "slippage_pause") return `New live trades paused${coin ? ` after ${coin}` : ""}: ${reasonText(entry)}`;
   return `${coin ? `Skipped ${coin}${entry?.n?.more > 0 ? ` and ${entry.n.more} more` : ""}` : "New trades on hold"}: ${reasonText(entry)}`;
 }
 
