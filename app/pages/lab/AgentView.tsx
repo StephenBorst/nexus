@@ -21,9 +21,12 @@ import { AgentAccordion } from "./AgentAccordion";
 import { AgentBreakers } from "./AgentBreakers";
 import { AgentExitMap } from "./AgentExitMap";
 import { TradeTaps } from "./TradeTaps";
+import { AgentSkipLog } from "./AgentSkipLog";
+import { DryRunMode } from "./DryRunMode";
+import { DRY_RUN_NOTE, isDryRunMode, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
-import { shortName, modeLabel, signalModeLabel } from "@/lib/strategyNames.mjs";
+import { shortName, signalModeLabel } from "@/lib/strategyNames.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 
 
@@ -970,7 +973,7 @@ function AgentPanel() {
             onConfirm={() => confirmGoLive(pendingLive)} />
         </Suspense>
       )}
-      {liveHalt?.halted && config.mode !== "PAPER" && (
+      {liveHalt?.halted && !placesNoOrders(config.mode) && (
         <div role="status" style={{ border: `1px solid ${SIGNAL.watch}`, borderRadius: 4, padding: "10px 12px", marginBottom: 12, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontWeight: 600, color: SIGNAL.watch, letterSpacing: "0.08em" }}>LIVE ENTRIES PAUSED</span>
           {" · "}Live agents open no new positions until this lifts. Open positions keep their exits. Paper agents keep running.
@@ -1430,6 +1433,7 @@ function AgentPanel() {
                 );
               })}
             </div>
+            <DryRunMode config={config} onPick={setConfig} />
             {config.mode === "AUTONOMOUS" && (
               <div style={{ marginTop: 8, padding: 8, background: "#2a1a00", border: "1px solid #fbbf2430", borderRadius: 3 }}>
                 <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
@@ -1451,19 +1455,19 @@ function AgentPanel() {
             {/* LEVEL_RECLAIM has no mode button: only its hidden setup link loads it (paper wallet, 2026-11-05). */}
             {config.signalMode === "LEVEL_RECLAIM" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                {shortName("level_reclaim")} · paper · as registered
+                {shortName("level_reclaim")} · as registered
               </div>
             )}
             {/* REGISTERED_READ has no mode button: the Proof tab’s “Paper →” loads it, any registered read on paper (2026-11-22). */}
             {config.signalMode === "REGISTERED_READ" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                {config.read ? shortName(config.read) : "Registered read"} · paper · as registered
+                {config.read ? shortName(config.read) : "Registered read"} · as registered
               </div>
             )}
             {/* OI_DIV_4H has no mode button either: only its hidden setup link loads it (paper wallet, 2026-11-13). */}
             {config.signalMode === "OI_DIV_4H" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
-                {shortName("oi_div_reversal_4h")} · paper · as registered
+                {shortName("oi_div_reversal_4h")} · as registered
               </div>
             )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
@@ -1473,7 +1477,7 @@ function AgentPanel() {
                 { v: "OI_ONLY", label: "OI divergence", hint: "Open-interest divergence only" },
                 { v: "MOMENTUM", label: "Momentum", hint: "Trade with the move (trend-follow)" },
                 { v: "MEAN_REVERSION", label: "Mean reversion", hint: "Fade the move (buy dip / sell rip)" },
-                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. Experimental. Paper only." },
+                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. Experimental. Paper & Dry run only." },
               ] as const).map(({ v, label, hint }) => {
                 const sel = (config.signalMode ?? "FUNDING_ONLY") === v;
                 const locked = isProStrategy(v) && !isPro;
@@ -1498,10 +1502,10 @@ function AgentPanel() {
                 OI_ONLY: "Acts on open interest alone. A fast pile-in of new positions. Funding ignored.",
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. Test on paper first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. Test on paper first.",
-                LEVEL_RECLAIM: `The registered ${shortName("level_reclaim")} read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper only. Pick another mode above to leave it.`,
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). Paper only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
-                OI_DIV_4H: `The registered ${shortName("oi_div_reversal_4h")} read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper only. Pick another mode above to leave it.`,
-                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Paper only.",
+                LEVEL_RECLAIM: `The registered ${shortName("level_reclaim")} read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper & Dry run only. Pick another mode above to leave it.`,
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). Paper & Dry run only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
+                OI_DIV_4H: `The registered ${shortName("oi_div_reversal_4h")} read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper & Dry run only. Pick another mode above to leave it.`,
+                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Paper & Dry run only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
             </div>
           </div>
@@ -1637,24 +1641,24 @@ function AgentPanel() {
           />
 
           {/* The scoreboard's graded exit (R contract), traded on PAPER. Turning it on sets the whole
-              contract at once (168h hold, no ladder/trail/breakeven/DCA/vol-scaled) and forces PAPER:
-              exec and lab-api refuse it on any other mode (app/lib/gradedExit.mjs). */}
+              contract at once (168h hold, no ladder/trail/breakeven/DCA/vol-scaled) and moves a live mode to PAPER:
+              exec and lab-api refuse it live (app/lib/gradedExit.mjs). */}
           <AgentToggleCard
-            label="HOUSE EXIT — PAPER ONLY"
-            description={<>The exit the scoreboard measures every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on switches the agent to PAPER and replaces your TP / SL / hold.</>}
+            label="HOUSE EXIT — PAPER & DRY RUN ONLY"
+            description={<>The exit the scoreboard measures every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on moves a live mode to Paper and replaces your TP / SL / hold.</>}
             on={!!config.exitContract}
             onToggle={() => setConfig(config.exitContract
               ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined, maxDailyLossR: undefined }
-              : { ...config, exitContract: "R_CONTRACT", mode: "PAPER", maxHoldHours: 168, volScaledStops: false, takeProfits: undefined, trailingStopPct: undefined, breakevenTriggerPct: undefined, dcaEnabled: false })}
+              : { ...config, exitContract: "R_CONTRACT", mode: placesNoOrders(config.mode) ? config.mode : "PAPER", maxHoldHours: 168, volScaledStops: false, takeProfits: undefined, trailingStopPct: undefined, breakevenTriggerPct: undefined, dcaEnabled: false })}
           />
           {config.exitContract === "R_CONTRACT_WIDE" ? (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the wide stop: 2.0× the 4-hour ATR, same 1.5R target and 7-day hold. A paper test, never live.</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the wide stop: 2.0× the 4-hour ATR, same 1.5R target and 7-day hold. Paper and Dry run only, never live.</div>
           ) : null}
           {config.exitContract === "R_CONTRACT_SNAP" ? (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even. Paper only, never live.</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even. Paper and Dry run only, never live.</div>
           ) : null}
           {(() => {
-            const why = gradedExitRefusal(config, config.mode === "PAPER");
+            const why = gradedExitRefusal(config, placesNoOrders(config.mode));
             return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>House exit can&apos;t run: {why}.</div> : null;
           })()}
           {/* Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER + graded exit only. Notional = this many dollars ÷
@@ -1662,7 +1666,7 @@ function AgentPanel() {
               the margin ceiling. 0 = off (size by margin, as before). */}
           {config.exitContract ? (
             <div style={{ ...agentCardStyle, marginTop: -4 }}>
-              <div style={{ ...agentLabelStyle, fontSize: 9 }}>FIXED RISK / TRADE · PAPER ONLY</div>
+              <div style={{ ...agentLabelStyle, fontSize: 9 }}>FIXED RISK / TRADE · PAPER & DRY RUN ONLY</div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
                 <NumberField
                   value={Number(config.riskPerTradeUsd ?? 0)}
@@ -1675,7 +1679,7 @@ function AgentPanel() {
                 Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. CAPITAL / TRADE caps the margin.
               </div>
               {(() => {
-                const why = riskSizingRefusal(config, config.mode === "PAPER");
+                const why = riskSizingRefusal(config, placesNoOrders(config.mode));
                 return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", marginTop: 6 }}>Fixed risk can&apos;t run: {why}.</div> : null;
               })()}
             </div>
@@ -1953,7 +1957,7 @@ function AgentPanel() {
             ) : !webhookEnabled ? (
               <div style={{ marginTop: 10 }}>
                 <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.5, marginBottom: 10 }}>
-                  Generate a private webhook URL. Point a TradingView alert (or any system) at it and your agent trades the signal in its current mode — {config.mode === "PAPER" ? "simulated on paper" : config.mode === "ASSISTED" ? "queued for review in Assisted" : "executed live in Autonomous"}.
+                  Generate a private webhook URL. Point a TradingView alert (or any system) at it and your agent trades the signal in its current mode — {config.mode === "PAPER" ? "simulated on paper" : isDryRunMode(config.mode) ? "checked in the Dry run, nothing sent" : config.mode === "ASSISTED" ? "queued for review in Assisted" : "executed live in Autonomous"}.
                 </div>
                 <button onClick={() => manageWebhook("enable")} disabled={saving} style={{ ...btnPrimary, opacity: saving ? 0.5 : 1 }}>
                   ENABLE WEBHOOK
@@ -2079,7 +2083,7 @@ function AgentPanel() {
           {!isActive && (
             <div style={{ marginTop: 16, padding: "8px 10px", borderRadius: 3, background: "#08090b", border: "1px solid #232327" }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", lineHeight: 1.6 }}>
-                {config.mode === "PAPER"
+                {isDryRunMode(config.mode) ? DRY_RUN_NOTE : config.mode === "PAPER"
                   ? <>Paper is fully simulated. <strong style={{ color: "#a1a1aa" }}>No key stored. No orders placed. No funds at risk.</strong> Activate to start a paper record against live prices.</>
                   : <>Activating stores your order-only Orderly key, encrypted, so the agent can trade for you. It <strong style={{ color: "#a1a1aa" }}>cannot withdraw or transfer funds</strong>. Trading is risky. Only deploy what you can afford to lose. Deactivate anytime.</>}
               </span>
@@ -2145,7 +2149,7 @@ function AgentPanel() {
             )}
           </div>
 
-          {config.mode !== "PAPER" && (
+          {!placesNoOrders(config.mode) && (
             <div style={{ marginTop: 12, color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5 }}>
               Live modes trade with your Nexus trading key. If you don’t have one yet, the go-live step sets it up (one signature on Arbitrum). Or run on paper: no key needed.
             </div>
@@ -2230,7 +2234,7 @@ function AgentPanel() {
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>MODE</div>
                 <div style={{ color: config.mode === "AUTONOMOUS" ? SIGNAL.watch : C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
-                  {config.mode}
+                  {modeLabel(config.mode)}
                 </div>
               </div>
               <div>
@@ -2357,7 +2361,7 @@ function AgentPanel() {
               <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
                 {"// "}CURRENT POSITION
                 {agentState.current_position.paper && (
-                  <span style={{ color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>
+                  <span style={{ color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>{agentState.current_position.dry ? "DRY RUN" : "PAPER"}</span>
                 )}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12, marginTop: 8 }}>
@@ -2426,6 +2430,9 @@ function AgentPanel() {
             </div>
           )}
 
+          {/* Why it passed on trades, and what a dry run would have done (app/lib/skipLog.mjs). */}
+          {agentState && <div style={{ marginBottom: agentCardStyle.marginBottom }}><AgentSkipLog log={agentState.skip_log} mode={config.mode} /></div>}
+
           {agentState?.last_signal && agentState.last_signal.symbol && (
             <div style={agentCardStyle}>
               <div style={agentLabelStyle}>LAST SIGNAL</div>
@@ -2489,6 +2496,7 @@ function AgentPanel() {
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 20, textAlign: "center" }}>
                 {isPaperHist
                   ? "No paper trades yet. Activate on paper to start simulating."
+                  : isDryRunMode(config.mode) ? "A dry run keeps no trade record. What it would have done is in the Dry run log on Status."
                   : "No trades recorded yet. Agent will log trades here once active."}
               </div>
             ) : (

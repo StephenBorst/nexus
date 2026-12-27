@@ -68,9 +68,9 @@ function exitLine(config) {
   const key = gradedKey(config);
   if (key) {
     const c = CONTRACTS[key];
-    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, target ${plain(c.rMultiple)}R, ${c.maxHoldH}h hold. Paper only.`;
+    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, target ${plain(c.rMultiple)}R, ${c.maxHoldH}h hold. Paper & Dry run only.`;
   }
-  if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)} Paper only.`;
+  if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)} Paper & Dry run only.`;
   const sl = num(config.slPercent), tp = num(config.tpPercent), hold = num(config.maxHoldHours);
   const parts = [];
   parts.push(config.volScaledStops ? "stop and target scaled to each coin’s ATR" : `stop ${sl > 0 ? `${plain(sl)}%` : "—"}, target ${tp > 0 ? `${plain(tp)}%` : "—"}${sl > 0 && tp > 0 ? ` (${plain(tp / sl)}R)` : ""}`);

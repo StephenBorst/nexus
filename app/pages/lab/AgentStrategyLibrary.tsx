@@ -13,6 +13,7 @@
 import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
 import { humanSignalMode } from "@/config/displayLabels";
+import { modeLabel } from "@/lib/dryRun.mjs";
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
 import { L as C } from "@/config/theme";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
@@ -67,7 +68,7 @@ export function AgentStrategyLibrary({
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
-                    <span style={{ color: "#d4d4d8" }}>{deriveStyle(s.config)}</span> · {humanSignalMode(s.config.signalMode)} · {s.config.mode} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}
+                    <span style={{ color: "#d4d4d8" }}>{deriveStyle(s.config)}</span> · {humanSignalMode(s.config.signalMode)} · {modeLabel(s.config.mode)} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}
                     {s.config.dcaEnabled ? " · DCA" : ""}
                     {s.stats ? <span style={{ color: s.stats.netUsd >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  60d ${s.stats.netUsd >= 0 ? "+" : ""}$${s.stats.netUsd}`}</span> : ""}
                   </div>

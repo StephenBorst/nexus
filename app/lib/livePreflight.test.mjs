@@ -43,6 +43,7 @@ test("each blocker is a FAIL that says what to do", () => {
     [{ killRaw: "1" }, "kill", /kill is pending/],
     [{ config: null }, "config", /No agent/],
     [{ config: { ...LIVE, mode: "PAPER" } }, "config", /on PAPER/],
+    [{ config: { ...LIVE, mode: "dry_run" } }, "config", /on Dry run\. The test needs AUTONOMOUS/],
     [{ hasKey: false }, "key", /No trading key/],
     [{ state: { backstop_cleanup: [{ id: 1, symbol: "PERP_SOL_USDC" }] } }, "cleanup", /1 backstop cancel still queued \(SOL\)/],
   ];
