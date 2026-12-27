@@ -12,6 +12,8 @@ import { handleAgentStop, switchOn } from "../nexus-lab-api/agentSwitch.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { handleAgentTap } from "../nexus-lab-api/routes-tap.mjs";
 import { breakevenPct, tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
+import { agentStory } from "../../app/lib/agentStory.mjs";
+import { skipLogView } from "../../app/lib/skipLog.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
 async function loadWorker() {
@@ -44,10 +46,11 @@ function orderly(rule = () => {}) {
   };
   const apply = (o, qty) => {
     const signed = o.side === "BUY" ? qty : -qty;
-    fill(o.side, qty, o.reduce_only ? x.mark - 2 : x.mark + 1, o.order_id);
+    const at = x.slip == null ? (o.reduce_only ? x.mark - 2 : x.mark + 1) : x.mark * (1 + (o.side === "BUY" ? x.slip : -x.slip) / 1e4); // x.slip = this fill, in bps worse than the mark
+    fill(o.side, qty, at, o.order_id);
     if (!o.reduce_only) x.avg = x.mark;
     x.pos = r8(x.pos + signed);
-    o.total_executed_quantity = r8((o.total_executed_quantity || 0) + qty); o.average_executed_price = o.reduce_only ? x.mark - 2 : x.mark + 1;
+    o.total_executed_quantity = r8((o.total_executed_quantity || 0) + qty); o.average_executed_price = at;
     if (Math.abs(x.pos) < 1e-9) { x.pos = 0; x.algos = []; } // Orderly drops a position's stop with the position
     x.fills++;
   };
@@ -1096,6 +1099,111 @@ test("taps on paper: same rules, nothing sent; a house paper run is never even a
   h.kv.set("agent:users", JSON.stringify([id])); h.kv.set(`agent:state:${id}`, JSON.stringify({ active: true, last_reset: T0, current_position: pos })); h.kv.set(`agent:config:${id}`, JSON.stringify({ ...CONFIG, ...LONG_HAUL, mode: "PAPER" }));
   for (const k of ["half", "breakeven"]) h.kv.set(tapKey(k, id), JSON.stringify({ at: T0, trade: tradeIdOf(pos) }));
   await tick(h, 2); assert.ok(!read.some((k) => k.startsWith("agent:tap:"))); assert.equal(JSON.parse(h.kv.get(`agent:state:${id}`)).current_position.remaining_qty ?? 1, 1);
+});
+
+// ── 1l. Live fills that go bad pause the agent (2026-12-27, slippagePause.mjs) ─────────────────────────────────────────
+const slips = (w) => w.state().live_slip.map((r) => [r.kind, r.bps]);
+const pauses = (w) => w.told.filter((m) => /paused itself/.test(m.text));
+const logged = (w) => skipLogView(w.state().skip_log).filter((r) => /New live trades paused/.test(r.text)).map((r) => r.text);
+/** One whole trade: in at `entry` bps worse than the mark, out at its target `exit` bps worse. */
+const roundTrip = async (w, entry, exit) => { w.x.mark = MARK; w.x.slip = entry; await tick(w); w.x.mark = 2200; w.x.slip = exit; await tick(w); w.x.mark = MARK; };
+
+test("one entry filled 1.2% worse: owner + ops told at once, its stop still set, the trade run to its own exit, then off", async () => {
+  const w = world(); w.x.slip = 120; await tick(w);
+  let s = w.state();
+  assert.deepEqual(slips(w), [["entry", 120]]); assert.equal(s.active, true); assert.equal(s.current_position.qty, 1); assert.ok(s.current_position.backstop.id, "protected like any other");
+  assert.deepEqual(s.slip_pause, { at: T0, symbol: ETH, bps: 120, kind: "fill" });
+  assert.deepEqual(logged(w), ["New live trades paused after ETH: it filled 1.2% worse than the price it was decided on (limit 1%)"]);
+  assert.deepEqual(pauses(w).map((m) => m.chat_id), ["owner", "ops"]); assert.match(pauses(w)[0].text, /ETH filled 1\.2% worse .* It still manages your long ETH to its exit, then switches off/);
+  w.x.slip = 5; await tick(w, 5); assert.equal(w.x.pos, 1, "held, not dumped"); assert.equal(w.state().active, true);
+  w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "SL", "its own stop still works");
+  nextSignal(w, 60); w.x.mark = MARK; await tick(w, 3); s = w.state();
+  assert.equal(s.active, false); assert.equal(w.entries().length, 1, "nothing new opens"); assert.equal(pauses(w).length, 2, "said once"); assert.equal(logged(w).length, 1);
+  assert.equal(w.kv.has(`agent:key:${ADDR}`), true, "paused, not killed: its key and settings stay"); assert.match(agentStory({ config: { mode: "AUTONOMOUS" }, state: s, now: Date.UTC(2026, 11, 25) }).lines[0].text, /^Paused itself 2026-12-24 at 12:00 UTC\. ETH filled 1\.2% worse/);
+});
+
+test("KILL and a webhook CLOSE work on a paused agent's open trade", async () => {
+  const k = world(); k.x.slip = 120; await tick(k); k.kv.set(`agent:kill:${ADDR}`, "1"); await tick(k);
+  assert.equal(k.x.pos, 0); assert.equal(k.state().active, false); assert.equal(k.kv.has(`agent:key:${ADDR}`), false);
+  const h = world(); h.x.slip = 120; await tick(h); h.kv.set(`agent:webhook_signal:${ADDR}`, JSON.stringify({ action: "CLOSE", symbol: ETH, timestamp: T0 + MIN })); await tick(h);
+  assert.equal(h.x.pos, 0); assert.equal(h.ledger[0].reason, "WEBHOOK_CLOSE"); await tick(h); assert.equal(h.state().active, false);
+});
+
+test("a bad exit pauses it too: the close is booked as it filled, and the agent is off a minute later", async () => {
+  const w = world(); await tick(w); w.x.mark = 1900; w.x.slip = 150; await tick(w);
+  assert.equal(w.ledger.length, 1); assert.equal(w.ledger[0].exit_price, 1871.5); assert.match(pauses(w)[0].text, /1\.5% worse .* It holds nothing now/);
+  nextSignal(w, 60); w.x.mark = MARK; await tick(w, 2); assert.equal(w.state().active, false); assert.equal(w.entries().length, 1);
+});
+
+test("three of the last five fills 0.3% or more worse pause it; two don't, and good fills never do", async () => {
+  const w = world(); await roundTrip(w, 35, 2); assert.equal(w.state().slip_pause, undefined);
+  nextSignal(w, 60); await roundTrip(w, 3, 40); assert.equal(w.state().slip_pause, undefined, "two of four");
+  nextSignal(w, 60); w.x.slip = 31; await tick(w);
+  assert.deepEqual(slips(w).map((r) => r[1]), [31, 40, 3, 2, 35]); assert.deepEqual([w.state().slip_pause.kind, w.state().slip_pause.hits, w.state().slip_pause.of], ["repeat", 3, 5]);
+  assert.deepEqual(logged(w), ["New live trades paused after ETH: 3 of the last 5 live fills were 0.3% or more worse than the price they were decided on"]);
+  const ok = world(); for (let i = 0; i < 6; i++) { if (i) nextSignal(ok, 60); await roundTrip(ok, 25, 28); }
+  assert.equal(ok.entries().length, 6); assert.equal(ok.state().slip_pause, undefined); assert.equal(ok.state().active, true); assert.equal(pauses(ok).length, 0);
+});
+
+test("switched on again by its owner: it trades, and the old fills aren't counted again; a new bad one is", async () => {
+  const w = world(); await roundTrip(w, 120, 2); await tick(w); assert.equal(w.state().active, false);
+  w.minute += 60; await switchOn({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN }); w.minute++; nextSignal(w, 1);
+  await roundTrip(w, 40, 40); assert.equal(w.entries().length, 2); assert.equal(w.state().slip_pause, undefined, "the old mark is gone"); assert.equal(w.state().active, true);
+  nextSignal(w, 60); w.x.slip = 40; await tick(w); assert.equal(w.state().slip_pause.kind, "repeat"); assert.equal(w.state().slip_pause.of, 3, "since it was switched on");
+});
+
+test("a DCA ladder stops adding while paused, and its final stop still closes it", async () => {
+  const dca = { maxSafetyOrders: 2, safetyOrderStepPct: 2, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1 };
+  const w = world({ config: { dcaEnabled: true, dca, maxHoldHours: 48 } }); w.x.slip = 120; await tick(w); w.x.slip = 0;
+  assert.ok(w.state().current_position.dca); w.x.mark = 1970; await tick(w, 3);
+  assert.equal(w.entries().length, 1, "no safety order"); assert.match(w.state().last_skip.by, /^slippage_pause/); assert.ok(w.x.pos > 0);
+  w.x.mark = 1700; await tick(w, 2); assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "SL");
+  const add = world({ config: { dcaEnabled: true, dca, maxHoldHours: 48 } }); add.x.slip = 0; await tick(add); add.x.mark = 1950; add.x.slip = 130; await tick(add);
+  assert.equal(add.entries().length, 2); assert.equal(add.state().slip_pause.bps, 130, "a safety order's own fill counts"); add.x.mark = 1905; await tick(add, 3); assert.equal(add.entries().length, 2);
+});
+
+test("a bad fill on part of a trade counts, and the rest runs on", async () => {
+  const w = world({ config: { takeProfits: [{ pct: 2, sizePct: 50 }, { pct: 9, sizePct: 50 }] } }); w.x.slip = 0; await tick(w); w.x.mark = 2050; w.x.slip = 110; await tick(w);
+  assert.deepEqual(slips(w)[0], ["partial", 110]); assert.equal(w.state().slip_pause.bps, 110); assert.equal(w.x.pos, 0.5); assert.equal(w.state().active, true); assert.equal(pauses(w).length, 2);
+});
+
+test("a close that only goes through minutes later is the market moving, not a bad fill: kept, marked late, no pause", async () => {
+  let down = false;
+  const w = world({ rule: (k) => (down && k === "close" ? LIMITED : undefined) }); w.x.slip = 0; await tick(w);
+  down = true; w.x.mark = 1900; await tick(w, 3); down = false; w.x.mark = 1800; await tick(w);
+  const [r] = w.state().live_slip; assert.equal(w.x.pos, 0); assert.ok(r.bps > 400); assert.equal(r.late, true); assert.equal(w.state().slip_pause, undefined);
+  nextSignal(w, 60); w.x.mark = MARK; await tick(w); assert.equal(w.entries().length, 2, "it carries on");
+});
+
+test("the note of a bad fill can't be saved, or its stop won't go on: still protected or closed, still paused, one order", async () => {
+  const w = world({ rule: (k) => (k === "stop" ? REFUSED : undefined) }); w.x.slip = 120; await tick(w);
+  assert.equal(w.x.pos, 0); assert.equal(w.ledger[0].reason, "NO_STOP"); assert.equal(w.state().slip_pause.bps, 120); assert.equal(pauses(w).length, 2);
+  nextSignal(w, 60); await tick(w, 2); assert.equal(w.state().active, false); assert.equal(w.entries().length, 1);
+  let fail = true;
+  const lost = world({ kvRule: (op, k, me) => (fail && op === "put" && k === `agent:state:${ADDR}` && me.x.fills > 0 ? new Error("KV 500") : undefined) }); lost.x.slip = 120; await tick(lost);
+  fail = false; lost.minute += 2; await tick(lost); assert.equal(lost.entries().length, 1); assert.equal(lost.state().slip_pause.bps, 120, "found again with the order");
+});
+
+test("assisted, a DEACTIVATE under way, and a fill with no price from Orderly never pause it", async () => {
+  const a = world(); await tick(a); a.kv.set(`agent:config:${ADDR}`, JSON.stringify({ ...CONFIG, mode: "ASSISTED" })); a.x.mark = 1900; a.x.slip = 200; await tick(a);
+  assert.equal(a.x.pos, 0); assert.equal(a.state().slip_pause, undefined); assert.equal(pauses(a).length, 0);
+  const off = world(); await tick(off); await handleAgentStop({ kv: off.KV, address: ADDR, now: T0 + MIN }); off.x.mark = 1900; off.x.slip = 200; await tick(off, 2);
+  assert.equal(off.state().active, false); assert.equal(off.state().slip_pause, undefined); assert.equal(off.kv.has(`agent:key:${ADDR}`), false);
+});
+
+test("paper and house paper runs: the same reads, writes and record with or without a list of terrible live fills in it", async () => {
+  const bad = { live_slip: Array.from({ length: 10 }, (_, i) => ({ t: T0 - i, symbol: ETH, kind: "entry", bps: 900 })), slip_pause: { at: T0 - 1, kind: "fill", symbol: ETH, bps: 900 } };
+  const go = async (address, extra) => {
+    const ops = [], w = world({ kvRule: (op, k) => void ops.push(`${op} ${k}`) }); w.kv.clear(); w.kv.set("agent:users", JSON.stringify([address]));
+    w.kv.set(`agent:config:${address}`, JSON.stringify({ ...CONFIG, mode: "PAPER" })); w.kv.set(`agent:state:${address}`, JSON.stringify({ active: true, last_reset: T0, ...extra }));
+    w.kv.set(`agent:signal:${address}`, JSON.stringify({ symbol: ETH, direction: "LONG", confidence: 80, timestamp: T0, sourceT: T0 - 5 * MIN }));
+    await tick(w, 2); w.x.mark = 1900; await tick(w, 2);
+    const { live_slip, slip_pause, ...s } = JSON.parse(w.kv.get(`agent:state:${address}`)); return { ops, s, sent: w.x.sent.length, told: w.told };
+  };
+  for (const address of [HOUSE_PAPER_IDS.oi_div_reversal, ADDR]) {
+    const plain = await go(address, {}), with_ = await go(address, bad);
+    assert.equal(plain.s.paper_trades.length, 1); assert.equal(plain.s.active, true); assert.equal(plain.sent, 0); assert.deepEqual(with_, plain, address);
+  }
 });
 
 // ── All of it at once ───────────────────────────────────────────────────────────────────────────────────────

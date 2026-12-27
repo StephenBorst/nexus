@@ -5,7 +5,7 @@
 // Cloud sessions need NODE_USE_ENV_PROXY=1. A failed read throws: a hole is never written as if it were data.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { computeRegime } from "../../workers/nexus-agent-brain/logic.mjs";
+import { studiedRegime } from "./entryStudyRules.mjs";
 
 const API = "https://api-evm.orderly.org";
 const [dir, what, day] = process.argv.slice(2);
@@ -46,7 +46,7 @@ async function tape() {
 async function live() {
   const file = join(dir, "tapeLive.json"), all = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
   const rows = (await get("/v1/public/futures")).data.rows;
-  all.push({ at: Date.now(), ...computeRegime(rows), rows: rows.map((r) => [r.symbol, r["24h_open"], r["24h_close"], r.last_funding_rate, r["24h_amount"]]) });
+  all.push({ at: Date.now(), ...studiedRegime(rows), rows: rows.map((r) => [r.symbol, r["24h_open"], r["24h_close"], r.last_funding_rate, r["24h_amount"]]) });
   writeFileSync(file, JSON.stringify(all));
   console.log(new Date(all.at(-1).at).toISOString(), all.at(-1).label, all.at(-1).score);
 }

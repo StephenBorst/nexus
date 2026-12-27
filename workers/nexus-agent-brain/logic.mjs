@@ -31,6 +31,13 @@ import { registrationFor, registeredMs } from "../../app/lib/readPipeline.mjs";
 // Mirrors the frontend MarketRegime: breadth (50%) + BTC trend (40%) + funding
 // crowding (10%) → 0-100 score → RISK_ON / NEUTRAL / RISK_OFF. Used ONLY to gate
 // new entries for users who opt into respectRegime (it never flips direction).
+//
+// Breadth = the share of markets that rose, among those that TRADED (fixed 2026-12-27). Orderly's 24h open and close are the first and
+// last trade of the day, so a market nobody traded reads open = close. 58 of 137 were like that and each counted as "not up", which pulled
+// the score toward RISK_OFF on every read. No trades, or no 24h open or close, now means left out. Nothing traded at all = no label (null),
+// and with no label the filter lets every trade through, as it does when Orderly can't be read.
+const usable = (m) => parseFloat(m?.["24h_open"]) > 0 && parseFloat(m?.["24h_close"]) > 0;
+const untraded = (m) => [m?.["24h_volume"], m?.["24h_amount"]].some((v) => v != null && v !== "" && Number(v) === 0);
 export function computeRegime(rows) {
   if (!Array.isArray(rows) || !rows.length) return null;
   const chg = (m) => {
@@ -39,7 +46,8 @@ export function computeRegime(rows) {
     const p = ((c - o) / o) * 100;
     return Math.abs(p) > 50 ? 0 : p; // guard bad ticks
   };
-  const changes = rows.map(chg);
+  const changes = rows.filter((m) => usable(m) && !untraded(m)).map(chg);
+  if (!changes.length) return null;
   const up = changes.filter((c) => c > 0).length;
   const breadth = (up / changes.length) * 100;
   const btc = rows.find((m) => m.symbol === "PERP_BTC_USDC");

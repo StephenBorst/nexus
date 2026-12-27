@@ -88,6 +88,7 @@ test("default config = CONFLUENCE behavior", () => {
 
 // ── Regime filter (opt-in) ──────────────────────────────────
 import { computeRegime } from "./logic.mjs";
+import { housePaperConfig, HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 
 const mkRows = (n, upFrac, btcChg, fundPosFrac) =>
   Array.from({ length: n }, (_, i) => ({
@@ -111,6 +112,35 @@ test("computeRegime: broad weakness → RISK_OFF", () => {
 
 test("computeRegime: empty → null", () => {
   assert.equal(computeRegime([]), null);
+});
+
+// 2026-12-27: 58 of Orderly's 137 markets hadn't traded in 24 hours, and each one counted as "not up".
+const quiet = (n, x = {}) => Array.from({ length: n }, (_, i) => ({ symbol: `PERP_Q${i}_USDC`, "24h_open": 5, "24h_close": 5, "24h_volume": 0, "24h_amount": 0, ...x }));
+const traded = (rows) => rows.map((r) => ({ ...r, "24h_volume": 10, "24h_amount": 1000 }));
+
+test("computeRegime: markets nobody traded change neither the score nor the label, however many there are", () => {
+  for (const [up, btc] of [[0.95, 5], [0.5, 0], [0.45, 0.5], [0.1, -5]]) {
+    const rows = traded(mkRows(20, up, btc, 0.5)), alone = computeRegime(rows);
+    for (const n of [1, 58, 500]) for (const x of [{}, { "24h_volume": "0", "24h_amount": "0" }, { "24h_amount": undefined }, { "24h_close": 6 }, { "24h_open": null, "24h_close": null }, { "24h_open": 0 }, { "24h_open": undefined, "24h_volume": 3, "24h_amount": 9 }])
+      assert.deepEqual(computeRegime([...rows, ...quiet(n, x)]), alone, `${up} ${btc} ${n} ${JSON.stringify(x)}`);
+  }
+});
+
+test("computeRegime: the day it was found, 79 traded and 58 not: NEUTRAL, where counting the quiet ones said RISK_OFF", () => {
+  const rows = traded(mkRows(79, 0.45, 0, 0.9)), old = (all) => all.map((r) => ({ ...r, "24h_volume": 1, "24h_amount": 1 })); // the old rule = every market counts
+  assert.equal(computeRegime([...rows, ...quiet(58)]).label, "NEUTRAL"); assert.equal(computeRegime(old([...rows, ...quiet(58)])).label, "RISK_OFF");
+});
+
+test("computeRegime: a market that traded and ended flat still counts; nothing traded at all is no label, and no label blocks nothing", () => {
+  const rows = traded(mkRows(10, 1, 0, 0.5)), flat = traded(quiet(10));
+  assert.ok(computeRegime([...rows, ...flat]).score < computeRegime(rows).score);
+  assert.equal(computeRegime(quiet(20)), null);
+  const long = raw({ fundingRate: -0.0002 }), config = { signalMode: "FUNDING_ONLY", respectRegime: true };
+  assert.equal(deriveSignal(long, config, computeRegime(quiet(20))).direction, "LONG");
+});
+
+test("no house run uses the regime filter, so no paper record moves with it", () => {
+  for (const read of Object.keys(HOUSE_PAPER_IDS)) assert.ok(!housePaperConfig(read).respectRegime, read);
 });
 
 test("respectRegime OFF: regime never gates (back-compat)", () => {
