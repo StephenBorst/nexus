@@ -48,7 +48,7 @@ export const tapeLabel = (score, on = 60, off = 42) => (score >= on ? "RISK_ON" 
 /**
  * The Market Tape label as the app worked it out while this study ran (2026-12-27), copied here unchanged. The app's own (computeRegime,
  * nexus-agent-brain logic.mjs) stopped counting markets nobody traded that same day, after the results were in: the page's numbers belong to
- * this version, and re-running the study must give them again. A study of the corrected label is a new page.
+ * this version, and re-running the study must give them again. The corrected label is judged in that page's addendum (`--corrected-tape`).
  */
 export function studiedRegime(rows) {
   if (!Array.isArray(rows) || !rows.length) return null;
@@ -71,8 +71,9 @@ export function studiedRegime(rows) {
  * The app's tape score at any past moment, from hourly bars. Orderly's 24h fields come from trades: the open is the first trade inside the 24
  * hours, the close the last one, and a market nobody traded didn't move (checked against live readings, 2026-12-27).
  * markets = { SYMBOL: { t, o, c, a, funding } }, a = dollars traded in the bar
+ * `regime` = the rule that turns the rows into a score: the one studied, or the app's corrected one. Both read the same rows.
  */
-export function tapeSeries(markets) {
+export function tapeSeries(markets, regime = studiedRegime) {
   const list = Object.entries(markets).map(([symbol, m]) => ({ symbol, m, at: new Map(m.t.map((t, i) => [t, i])) })), memo = new Map();
   return (ms) => {
     const h = Math.floor(ms / H) * H;
@@ -84,9 +85,9 @@ export function tapeSeries(markets) {
         for (let i = end; i >= 0 && m.t[i] >= h - 24 * H; i--) if (m.a[i] > 0) { first = i; if (last < 0) last = i; }
         for (const [t, r] of m.funding) { if (t > ms) break; rate = r; }
         // in the window's first bar the first trade is its open; in a later one the bar opens on an older quote, so its close is nearer
-        rows.push(last < 0 ? { symbol, "24h_open": 1, "24h_close": 1, last_funding_rate: rate } : { symbol, "24h_open": m.t[first] === h - 24 * H ? m.o[first] : m.c[first], "24h_close": m.c[last], last_funding_rate: rate });
+        rows.push(last < 0 ? { symbol, "24h_open": 1, "24h_close": 1, "24h_amount": 0, last_funding_rate: rate } : { symbol, "24h_open": m.t[first] === h - 24 * H ? m.o[first] : m.c[first], "24h_close": m.c[last], "24h_amount": m.a[last], last_funding_rate: rate });
       }
-      memo.set(h, studiedRegime(rows)?.score ?? null);
+      memo.set(h, regime(rows)?.score ?? null);
     }
     return memo.get(h);
   };

@@ -3,6 +3,7 @@
 // saved; sends nothing.
 //   node tools/backtest/entryStudy.mjs <dir> --count            how many trades each setting skips, and nothing about how they did
 //   node tools/backtest/entryStudy.mjs <dir> [--json out.json] [--checks]
+//   … --corrected-tape    the page's addendum: the Market Tape filter alone, on the app's label since #1067 (markets nobody traded left out)
 // --checks = looked at only after the answer was in, to try to break it. No setting is picked from them and no verdict moves.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,16 +14,17 @@ import { contractOfRead } from "../../app/lib/readExit.mjs";
 import { gradedExitLevels } from "../../app/lib/gradedExit.mjs";
 import { heldFundingBps } from "../../app/lib/funding.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
+import { computeRegime } from "../../workers/nexus-agent-brain/logic.mjs";
 import { loadDir, LAG_MIN, MAX_HOLES } from "./exitStudy.mjs";
 import * as X from "./exitStudyRules.mjs";
 import * as R from "./entryStudyRules.mjs";
 
 const MIN = 60_000, H = 60 * MIN;
 
-export function loadTape(dir) {
+export function loadTape(dir, regime) {
   const markets = JSON.parse(readFileSync(join(dir, "tape.json"), "utf8")), bars = new Map();
   for (const [symbol, m] of Object.entries(markets)) bars.set(symbol, { ...m, at: new Map(m.t.map((t, i) => [t, i])) });
-  return { tape: R.tapeSeries(markets), bars };
+  return { tape: R.tapeSeries(markets, regime), bars };
 }
 
 /** Every signal of every running strategy that could be traded: what the filters see at that moment, and how the trade ends on today's exit. */
@@ -154,7 +156,7 @@ export function checks(sig, data, { tape, bars }, tests) {
 if (process.argv[1]?.endsWith("entryStudy.mjs")) {
   const dir = process.argv[2], j = process.argv.indexOf("--json");
   if (!dir) { console.error("usage: entryStudy.mjs <dir> [--count] [--json out.json]"); process.exit(1); }
-  const data = loadDir(dir), t = loadTape(dir), main = signals(data, t, data.main, null);
+  const corrected = process.argv.includes("--corrected-tape"), data = loadDir(dir), t = loadTape(dir, corrected ? computeRegime : undefined), main = signals(data, t, data.main, null);
   const f = (x, d = 3) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(d)}`);
   if (process.argv.includes("--count")) {
     console.log("signals", [...main.byStrategy.values()].reduce((s, v) => s + v.length, 0), "left out", JSON.stringify(main.left), "inputs unread", JSON.stringify(main.unread));
@@ -162,6 +164,7 @@ if (process.argv[1]?.endsWith("entryStudy.mjs")) {
     process.exit(0);
   }
   const other = signals(data, t, data.other, data.main), s = study(main, other);
+  if (corrected) s.tests = { tape: s.tests.tape }; // nothing else reads the label
   console.log("bases", JSON.stringify(s.bases));
   for (const x of Object.values(s.tests)) {
     console.log(`\n${x.name}: ${x.verdict.pass ? "PASS" : "CUT"}${x.verdict.harmful ? " (harmful)" : ""}  kept ${x.kept}/${x.n}  ${f(x.dR)}R [${x.range?.map((v) => f(v)).join(", ")}] ${f(x.dBps, 1)}bps x2 ${f(x.stressR)}R  skipped avg ${f(x.skippedR)}R  agents ${f(x.agentR, 1)}R (${x.agent.all[0]}→${x.agent.kept[0]} trades)  dd ${x.dd.toFixed(0)} all ${x.ddAll.toFixed(0)} by lot ${x.ddLuck.toFixed(0)}  windows ${x.windows.map((v) => f(v)).join(" ")}  strategies ${x.strategies.join("/")} coins ${x.coins.join("/")} other coins ${f(x.otherCoins)} (${x.otherN.join("/")})`);
@@ -171,12 +174,13 @@ if (process.argv[1]?.endsWith("entryStudy.mjs")) {
   let after = null;
   if (process.argv.includes("--checks")) {
     after = checks(main, data, t, s.tests);
+    if (corrected) { after.ideas = { tape: after.ideas.tape }; delete after.cells; }
     const rng = (v) => (v ? `[${v.map((q) => f(q)).join(", ")}]` : "—");
     for (const [k, x] of Object.entries(after.ideas)) {
       console.log(`\n${R.IDEAS[k].name}\n  range by block length (days) ${Object.entries(x.blocks).map(([b, v]) => `${b}: ${rng(v)}`).join("  ")}\n  lower end, 5 other seeds ${x.seeds.map((v) => f(v)).join(" ")}\n  compared only within the same: ${Object.entries(x.within).map(([n, v]) => `${n} ${f(v)}`).join("  ")}   each entry once ${f(x.once)}`);
       console.log(`  without its best days ${x.without.map((d) => `${d.day} ${f(d.dR)}`).join(" → ")}\n  sides ${JSON.stringify(x.sides, (_, v) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v))}\n  placebo ${JSON.stringify(x.placebo)}\n  whole period ${x.whole.map((w) => `${w.name} ${f(w.dR)} ${rng(w.range95)}`).join(" | ")}\n  ${x.families.map((g) => `${g.name}: ${g.kept}/${g.n} base ${f(g.r)} gain ${f(g.dR)} ${rng(g.range95)}`).join(" | ")}`);
     }
-    console.log("\none strategy, one filter:", JSON.stringify(after.cells), "  tape over the unseen hours, %:", JSON.stringify(after.tape));
+    console.log("\none strategy, one filter:", JSON.stringify(after.cells ?? null), "  tape over the unseen hours, %:", JSON.stringify(after.tape));
   }
   if (j > 0) writeFileSync(process.argv[j + 1], `${JSON.stringify({ made: new Date().toISOString().slice(0, 10), slip: data.slip, left: main.left, unread: main.unread, ...s, after }, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v), 1)}\n`);
 }

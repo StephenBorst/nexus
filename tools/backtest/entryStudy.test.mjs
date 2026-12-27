@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { deriveSignal, atrPct } from "../../workers/nexus-agent-brain/logic.mjs";
+import { deriveSignal, atrPct, computeRegime } from "../../workers/nexus-agent-brain/logic.mjs";
 import { MIN_DAY_USD } from "../../workers/nexus-agent-exec/entryQuality.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { FAMILIES } from "../../app/lib/engineFamilies.mjs";
@@ -40,6 +40,8 @@ test("the tape score: first and last trade of the last 24 closed hours, only wha
   const up = mk(() => 5), quiet = mk(() => 0), once = mk((_, i) => (i === 20 ? 5 : 0)), late = { t: t.slice(50), o: rise.slice(50), c: rise.slice(50), a: t.slice(50).map(() => 1), funding: [] };
   assert.equal(score({ PERP_BTC_USDC: up }, 30), 90, "every market up (50) + BTC up over 8% (40) + funding all one way (0)");
   assert.equal(score({ PERP_BTC_USDC: up, PERP_X_USDC: quiet }, 30), 65, "a market nobody traded isn't up, whatever its quoted price does");
+  const app = (m) => R.tapeSeries(m, computeRegime)(30 * H + 1); // the page's addendum: the app's own code since #1067, on the same rows
+  assert.equal(app({ PERP_BTC_USDC: up }), 90); assert.equal(app({ PERP_BTC_USDC: up, PERP_X_USDC: quiet }), 90, "a market nobody traded is left out"); assert.equal(app({ PERP_BTC_USDC: up, PERP_X_USDC: once }), 65, "one that traded once and ended flat counts");
   assert.equal(score({ PERP_BTC_USDC: up, PERP_X_USDC: once }, 30), 65, "one trade in the day: first = last");
   assert.equal(score({ PERP_BTC_USDC: up, PERP_NEW_USDC: late }, 30), 90, "not listed yet: not counted");
   const future = { ...up, c: up.c.map((c, i) => (i >= 30 ? 85 : c)) }; assert.equal(score({ PERP_BTC_USDC: future }, 30), 90, "the hour still running is not read"); assert.equal(score({ PERP_BTC_USDC: future }, 31), 0);
@@ -94,7 +96,7 @@ test("a data study only: nothing the site, the server or an agent runs imports i
 
 test("the page: its rules are the ones committed before any result, and its answer is the saved numbers'", () => {
   const at = (f) => readFileSync(new URL(`../../docs/research/entry-filters-2026-12-27.${f}`, import.meta.url), "utf8");
-  const [rules, results] = at("md").split("\n## Results"), saved = JSON.parse(at("json"));
+  const [rules, results] = at("md").split("\n## Addendum")[0].split("\n## Results"), saved = JSON.parse(at("json"));
   assert.equal(createHash("sha256").update(rules).digest("hex"), "f20053fc3c8620f1ea433357a4109deb6525bc1a946c4354cddea7573dc3ff7f");
   assert.deepEqual(Object.keys(saved.tests), R.TESTED.map((t) => t.id));
   for (const x of Object.values(saved.tests)) {
@@ -104,4 +106,16 @@ test("the page: its rules are the ones committed before any result, and its answ
   }
   assert.deepEqual(Object.entries(saved.tests).filter(([, x]) => x.verdict.pass).map(([k]) => k), ["volMin"]);
   assert.ok(!results.includes("TAPECHECK"));
+});
+
+test("the addendum: the original page and numbers untouched, the corrected label judged by the same bar on the same trades, and cut", () => {
+  const at = (f) => readFileSync(new URL(`../../docs/research/entry-filters-2026-12-27${f}`, import.meta.url), "utf8"), sha = (x) => createHash("sha256").update(x).digest("hex");
+  const [original, addendum] = at(".md").split("\n## Addendum");
+  assert.equal(sha(original), "e0b3dbee060f77b58c228223a4ae7755f7456fa8e8d2694ec5bb22cdcc075c17"); assert.equal(sha(at(".json")), "3a1d750f5f99c2ce33d00908dceb3b8fcf68b649223f8cdfc690390d7ee05542");
+  const old = JSON.parse(at(".json")), now = JSON.parse(at("-tape-corrected.json")), x = now.tests.tape, was = old.tests.tape;
+  assert.deepEqual(Object.keys(now.tests), ["tape"]); assert.deepEqual(now.bases, old.bases, "the same trades"); assert.deepEqual(now.slip, old.slip); assert.deepEqual(x.bySetting.map((q) => q.name), was.bySetting.map((q) => q.name));
+  const again = R.judge(x), lines = (v) => v.checks.flatMap(([, ok], i) => (ok ? [] : [i + 1])).join(", ");
+  assert.equal(again.pass, false); assert.deepEqual(again.failed, x.verdict.failed);
+  assert.ok(addendum.includes(`| 6 of 9 failed: ${lines(R.judge(was))} | 6 of 9 failed: ${lines(again)} |`)); assert.match(addendum, /\*\*It stays cut\.\*\*/);
+  assert.ok(addendum.includes(`${was.kept.toLocaleString("en-US")} of 3,345 | ${x.kept.toLocaleString("en-US")} of 3,345`));
 });
