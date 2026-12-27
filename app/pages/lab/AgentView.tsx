@@ -1527,10 +1527,8 @@ function AgentPanel() {
             </div>
           )}
 
-          {/* The experimental FILTERS & CONDITIONING cluster (invert, tape, smart-money,
-              regime/session/vol, vol-scaled stops) — all opt-in, off by default, validate
-              on Test/Sweep. Tucked behind disclosure so the config flows mode → strategy →
-              symbols → risk; auto-opens if any filter is already active. */}
+          {/* Filters & conditioning: Invert signal + Min vol (4 dead entry filters pruned per #1064).
+              Legacy saved fields stay intact on load/save until the user clicks Clear. */}
           <Collapsible title="Filters & conditioning" subtitle="experimental · validate on Test / Sweep first"
             defaultOpen={!!(config.invertSignal || config.respectRegime || config.respectSmartMoney || config.volScaledStops || config.exitContract || (config.tradeSessions && config.tradeSessions.length) || config.minVolAtrPct || config.maxVolAtrPct)}
             storageKey="nx_agent_filters">
@@ -1543,74 +1541,33 @@ function AgentPanel() {
             onToggle={() => setConfig({ ...config, invertSignal: !config.invertSignal })}
           />
 
-          {/* Opt-in market-TAPE filter — gates entries that fight a strong tape.
-              Server-enforced in the brain; never flips direction or touches positions.
-              ⚠️ The stored config key stays `respectRegime` — it's persisted in KV, read
-              by the brain and set by the Bankr skill, so renaming it would break live
-              agents. Only the LABEL moved to "tape". */}
-          <AgentToggleCard
-            label="MARKET TAPE FILTER"
-            description={<>Skip new entries that fight a strong tape. RISK-ON gates shorts. RISK-OFF gates longs. Never flips direction or touches open positions. Test on paper first.</>}
-            on={!!config.respectRegime}
-            onToggle={() => setConfig({ ...config, respectRegime: !config.respectRegime })}
-          />
+          <div style={agentCardStyle}>
+            <div style={agentLabelStyle}>MIN VOL — ATR% / 1H</div>
+            <div style={{ marginTop: 6 }}>
+              <NumberField value={config.minVolAtrPct ?? 0} onCommit={(v) => setConfig({ ...config, minVolAtrPct: v > 0 ? v : undefined })} min={0} max={5} step={0.1} />
+            </div>
+            <div style={{ ...agentHelperStyle, marginTop: 6, fontSize: 11.5, color: C.text.muted }}>
+              0 = off. Skips calm hours; passed early tests on volatile moves, still measuring across up-markets.
+            </div>
+          </div>
 
-          <AgentToggleCard
-            label="SMART-MONEY FILTER"
-            description={<>Skip a new entry that fights a 3+ consensus of top on-chain traders on that symbol. A guardrail, not a signal. Smart money is often early and often wrong. Test on paper first.</>}
-            on={!!config.respectSmartMoney}
-            onToggle={() => setConfig({ ...config, respectSmartMoney: !config.respectSmartMoney })}
-          />
-
-          {/* Opt-in REGIME CONDITIONING — the backtest-validated finding: the edge is in
-              WHEN a signal fires, not the signal. Session (skip the hours a signal bleeds)
-              + a volatility band. Gated in the brain's deriveSignal; never flips direction
-              or touches open positions. Off by default; validate on Test / Sweep first. */}
           {(() => {
-            const sess = config.tradeSessions || [];
-            const chip = (active: boolean): React.CSSProperties => ({
-              flex: 1, cursor: "pointer", fontFamily: "var(--nx-font-mono)", fontSize: 10, borderRadius: 4, padding: "6px 0", textAlign: "center",
-              background: active ? "#ededf015" : "#08090b", border: `1px solid ${active ? "#ededf0" : "#232327"}`, color: active ? "#ededf0" : "#71717a",
-            });
-            const lbl: React.CSSProperties = { ...agentLabelStyle, fontSize: 8.5, color: "#71717a", letterSpacing: "0.1em" };
-            const hint: React.CSSProperties = { ...agentHelperStyle, fontSize: 11, color: C.text.muted, marginTop: 4, lineHeight: 1.4 };
-            const toggleSess = (s: "ASIA" | "EUROPE" | "US") => {
-              const next = sess.includes(s) ? sess.filter((x) => x !== s) : [...sess, s];
-              setConfig({ ...config, tradeSessions: next.length ? next : undefined });
-            };
+            const legacyActive = [
+              config.respectRegime ? "Market tape" : null,
+              config.respectSmartMoney ? "Smart-money" : null,
+              Array.isArray(config.tradeSessions) && config.tradeSessions.length ? `Sessions (${config.tradeSessions.join(", ")})` : null,
+              (config.maxVolAtrPct ?? 0) > 0 ? `Max vol (${config.maxVolAtrPct}%)` : null,
+            ].filter(Boolean) as string[];
+            if (!legacyActive.length) return null;
             return (
-              <div style={agentCardStyle}>
-                <div style={agentLabelStyle}>REGIME CONDITIONING <span style={{ color: "#71717a", fontSize: 8 }}>· experimental, opt-in</span></div>
-                <div style={{ ...agentHelperStyle, marginTop: 6 }}>
-                  Limit entries to certain sessions or volatility. These filters are not measured: <b style={{ color: "#ededf0" }}>test the exact setup on Test / Sweep first</b>, and read the replay as a backtest, not a record.
-                </div>
-
-                <div style={{ marginTop: 12 }}>
-                  <div style={lbl}>TRADING SESSIONS (UTC){!sess.length && <span style={{ color: C.text.disabled }}> · all allowed</span>}</div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                    {(["ASIA", "EUROPE", "US"] as const).map((s) => (
-                      <button key={s} onClick={() => toggleSess(s)} style={chip(sess.includes(s))}>{s}</button>
-                    ))}
-                  </div>
-                  <div style={hint}>No selection = trade all. Select to restrict (the finding drops ASIA).</div>
-                </div>
-
-                <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <div>
-                    <div style={lbl}>MIN VOL — ATR% /1h</div>
-                    <div style={{ marginTop: 5 }}>
-                      <NumberField value={config.minVolAtrPct ?? 0} onCommit={(v) => setConfig({ ...config, minVolAtrPct: v > 0 ? v : undefined })} min={0} max={5} step={0.1} />
-                    </div>
-                    <div style={hint}>0 = off. ~0.7 = fades only in dislocation.</div>
-                  </div>
-                  <div>
-                    <div style={lbl}>MAX VOL — ATR% /1h</div>
-                    <div style={{ marginTop: 5 }}>
-                      <NumberField value={config.maxVolAtrPct ?? 0} onCommit={(v) => setConfig({ ...config, maxVolAtrPct: v > 0 ? v : undefined })} min={0} max={5} step={0.1} />
-                    </div>
-                    <div style={hint}>0 = off. Set for mean-reversion (calm only).</div>
-                  </div>
-                </div>
+              <div role="status" style={{ ...agentCardStyle, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "12px 14px" }}>
+                <span style={{ ...agentHelperStyle, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 180 }}>
+                  Legacy filter{legacyActive.length === 1 ? "" : "s"} active: <span style={{ color: C.text.fog }}>{legacyActive.join(" · ")}</span>. Saved configs keep working; click Clear to turn {legacyActive.length === 1 ? "it" : "them"} off.
+                </span>
+                <button type="button" className="nx-pill-dark" onClick={() => setConfig({ ...config, respectRegime: false, respectSmartMoney: false, tradeSessions: undefined, maxVolAtrPct: undefined })}
+                  style={{ minHeight: 36, padding: "0 14px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.bright, cursor: "pointer", flexShrink: 0 }}>
+                  Clear
+                </button>
               </div>
             );
           })()}
