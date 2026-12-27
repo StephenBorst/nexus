@@ -9,6 +9,10 @@
 export const BEAT_PREFIX = "ops:labapi:beat:";
 export const JOBS = Object.freeze([
   { id: "m1", label: "minute call check", maxMin: 15 },          // stamped on every 5th minute's successful run
+  // Settling published calls (settlement.mjs, hourly at :17): stamped only when both passes ran to the end and most wallets were read,
+  // so one bad hour is forgiven and a second in a row alerts.
+  { id: "settle", label: "call settlement", maxMin: 150, alert: true,
+    why: "Published calls may not be settling: no results, no removed-market checks and no alerts until it runs again. Nothing is lost: the next good run settles everything it missed from the same public prices." },
   { id: "regwatch", label: "on-chain watchdog", maxMin: 20 },
   { id: "tape", label: "paper tape check", maxMin: 150 },
   { id: "scoreboard", label: "scoreboard rebuild", maxMin: 150 },

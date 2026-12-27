@@ -16,7 +16,7 @@
 import { json, normalizeAddress, recoverEthAddress } from "./shared.mjs";
 import { sessionOrV1Caller } from "./sessionCaller.mjs";
 import { orderlyAccountId, xrayTrack, dedupeDaily } from "./logic.mjs";
-import { nextIndex, WL_INDEX_KEY } from "./walletWatch.mjs";
+import { readWatchlists } from "./walletWatch.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
 import { syncHlTape, readTape } from "./routes-hltape.mjs";
 import { nextHlRow } from "../../app/lib/hlRecord.mjs";
@@ -280,13 +280,7 @@ export async function resolveSweepBoard(env, { warm = warmBoard } = {}) {
 // Exported: the 12h cron in index.js drives it.
 export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), hlSync = syncHlTape, hlNow = Date.now, readTapeFn = readTape, warm = warmBoard, ...deps0 } = {}) {
   const deps = { aggregate: (a) => xrayAggregate(a, { paced: true, sleep }), ...deps0 };
-  const listed = await env.LAB_STORE.list({ prefix: "sm:wl:" });
-  const addrs = new Set();
-  for (const k of listed.keys) {
-    const raw = await env.LAB_STORE.get(k.name);
-    if (!raw) continue;
-    try { for (const a of JSON.parse(raw)) if (/^0x[a-f0-9]{40}$/i.test(a)) addrs.add(a.toLowerCase()); } catch { /* skip */ }
-  }
+  const addrs = new Set((await readWatchlists(env.LAB_STORE)).lists.flatMap((l) => l.watch));
   // Also snapshot the current board's traders so the leaderboard itself becomes a
   // GRADED-consistency board over time, not a raw single-number one (the moat move:
   // one big realized print can be luck; an accruing record can't).
@@ -971,15 +965,10 @@ export async function handleSmart(parts, request, env, ctx) {
     const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required" } });
     if (!who.ok) return json(who.body, request, who.status);
     const caller = who.wallet;
-    const clean = Array.isArray(body.watch)
-      ? [...new Set(body.watch.filter((x) => typeof x === "string" && /^0x[a-f0-9]{40}$/i.test(x)).map((x) => x.toLowerCase()))].slice(0, 100)
-      : [];
+    // No list in the request is not an empty list: it used to clear everything the wallet had starred.
+    if (!Array.isArray(body.watch)) return json({ error: "watch_required", hint: "Send watch: an array of wallet addresses ([] to clear the list)." }, request, 400);
+    const clean = [...new Set(body.watch.filter((x) => typeof x === "string" && /^0x[a-f0-9]{40}$/i.test(x)).map((x) => x.toLowerCase()))].slice(0, 100);
     await env.LAB_STORE.put(`sm:wl:${caller}`, JSON.stringify(clean), { expirationTtl: 365 * 86400 });
-    // The index the move alerts read (walletWatch.mjs): who has starred anyone. Best-effort.
-    try {
-      const idxRaw = await env.LAB_STORE.get(WL_INDEX_KEY);
-      await env.LAB_STORE.put(WL_INDEX_KEY, JSON.stringify(nextIndex(idxRaw ? JSON.parse(idxRaw) : [], caller, clean.length > 0)));
-    } catch { /* the next save re-adds it */ }
     return json({ ok: true, watch: clean }, request);
   }
 

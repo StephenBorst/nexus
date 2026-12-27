@@ -19,6 +19,7 @@
 //   partial window. Each run has a page budget, so a backfill spreads over a few runs.
 import { orderlyJson } from "./backtest.mjs";
 import { REGIME, normalizeSymbol } from "./logic.mjs";
+import { getStrict } from "./strictRead.mjs";
 
 // The bars before a call that regime + plan quality read (moved here from grading.mjs, which re-exports it).
 export const REGIME_PAD_S = (REGIME.LOOKBACK + 2) * 3600;
@@ -168,8 +169,11 @@ export function makeGradeCandles(env, { budget = 24, fetchJson = orderlyJson, no
   function load(sym) {
     if (!loaded.has(sym)) {
       loaded.set(sym, (async () => {
-        let s = null;
-        try { const raw = kv ? await kv.get(KEY(sym)) : null; s = raw ? validStore(JSON.parse(raw)) : null; } catch { s = null; }
+        let s = null, raw = null;
+        // A store that can't be read is not an empty one: this symbol sits the run out, or the flush would write a shorter store
+        // over it (and a removed market's older hours may no longer be on offer).
+        try { raw = kv ? await getStrict(kv, KEY(sym)) : null; } catch (e) { failed.add(sym); console.error("[grade-candles]", String(e?.message || e)); }
+        try { s = raw ? validStore(JSON.parse(raw)) : null; } catch { s = null; }
         stores.set(sym, s);
       })());
     }

@@ -13,6 +13,7 @@
 // budget, and a page cap per sync.
 import { json } from "./shared.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
+import { readWatchlists } from "./walletWatch.mjs";
 import { syncTape, tapeNewest, needsSizes, HL_SERVED_MAX } from "../../app/lib/hlTape.mjs";
 
 const TAPE_PREFIX = "xray:hltape:";
@@ -138,13 +139,7 @@ export async function handleHlTape(parts, request, env, deps = {}) {
 // point is that a busy wallet's fills are captured before HL's 10k window drops them.
 // Bounded (SWEEP_MAX), sequential, best-effort per wallet.
 export async function sweepHlTapes(env, { hlInfo = hlInfoDefault, now = Date.now() } = {}) {
-  const listed = await env.LAB_STORE.list({ prefix: "sm:wl:" });
-  const addrs = new Set();
-  for (const k of listed.keys) {
-    const raw = await env.LAB_STORE.get(k.name);
-    if (!raw) continue;
-    try { for (const a of JSON.parse(raw)) if (/^0x[a-f0-9]{40}$/i.test(a)) addrs.add(a.toLowerCase()); } catch { /* skip */ }
-  }
+  const addrs = new Set((await readWatchlists(env.LAB_STORE)).lists.flatMap((l) => l.watch));
   let synced = 0, added = 0, gaps = 0, failed = 0;
   for (const a of [...addrs].slice(0, SWEEP_MAX)) {
     try {

@@ -19,10 +19,11 @@
 import { json, normalizeAddress, appendNotification, checkLabAuth } from "./shared.mjs";
 import { normalizeSymbol } from "./logic.mjs";
 import { publicLabView } from "../../app/lib/labAuth.mjs";
-import { prepareSeal, claimLegacyOwners } from "./labWrite.mjs";
+import { prepareSeal, claimLegacyOwners, readLabRecord, readCallRegistry, withLabRecord, editLabRecord, labRefusal } from "./labWrite.mjs";
+import { putAgain } from "./strictRead.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { notifyFollowersOfCalls } from "./followAlerts.mjs";
-import { REGISTRY_KEY, readRegistry, bootstrapRegistry, isPublished } from "./callLock.mjs";
+import { REGISTRY_KEY, bootstrapRegistry, isPublished } from "./callLock.mjs";
 import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 1000-key page (2026-11-27)
 import { handleLabStats } from "./labStats.mjs";
 
@@ -122,15 +123,23 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
 
     // Seal the save BEFORE any side effect: which calls it publishes (and whether it may) decides
     // the challenge fan-out and the autocopy stamp below.
-    const prevRaw = await env.LAB_STORE.get(kvKey);
-    let prevTheses = [];
-    try { prevTheses = prevRaw ? (JSON.parse(prevRaw).theses || []) : []; } catch { prevTheses = []; }
-    const prep = await prepareSeal(env, address, prevTheses, body.theses, now(), { readMark });
+    // A record or registry that can't be read refuses the save (503): it never passes for an empty one.
+    let prep;
+    try { prep = await prepareSeal(env, address, (await readLabRecord(env.LAB_STORE, address))?.theses || [], body.theses, now(), { readMark }); }
+    catch (e) { const no = labRefusal(e); if (!no) throw e; console.error("[lab] save refused", address, String(e?.message || e)); return json(no.body, request, no.status); }
     if (prep.error) return json({ error: prep.error, hint: "Publish fewer calls in one save." }, request, 400);
     const { sealed, commit } = prep;
 
+    // The save itself, before anyone is told (2026-12-27): the copy count, the alerts and the autocopy stamp used to go out first, so
+    // a save that then failed left followers' agents copying a call nobody had.
+    // Strip copy metadata + the signature before persisting (a stored signature is a replayable one)
+    const { labAuth: _la, copiedFromWallet: _cfw, copiedThesisSymbol: _cts, copiedThesisDirection: _ctd, copiedThesisId: _cti, ...dataToSave } = body;
+    try { await commit(dataToSave); }
+    catch (e) { const no = labRefusal(e); if (!no) throw e; console.error("[lab] save refused", address, String(e?.message || e)); return json(no.body, request, no.status); }
+
     // Ph27/28: notify original author and increment copyCount when a thesis is copied
-    if (body.copiedFromWallet && typeof body.copiedFromWallet === "string") {
+    // The call is saved: from here a failure is logged, never the answer to the save.
+    if (body.copiedFromWallet && typeof body.copiedFromWallet === "string") try {
       const originalWallet = normalizeAddress(body.copiedFromWallet);
       if (originalWallet !== address) {
         const symbol = typeof body.copiedThesisSymbol === "string"
@@ -140,15 +149,14 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
 
         // Ph28: increment copyCount on the original thesis
         if (body.copiedThesisId && typeof body.copiedThesisId === "string") {
-          const origRaw = await env.LAB_STORE.get(`lab:${originalWallet}`);
-          if (origRaw) {
-            const origData = JSON.parse(origRaw);
-            const origThesis = (origData.theses || []).find((t) => t.id === body.copiedThesisId);
-            if (origThesis) {
-              origThesis.copyCount = (origThesis.copyCount || 0) + 1;
-              await env.LAB_STORE.put(`lab:${originalWallet}`, JSON.stringify(origData));
-            }
-          }
+          try {
+            await editLabRecord(env, originalWallet, (theses) => {
+              const orig = theses.find((t) => t?.id === body.copiedThesisId);
+              if (!orig) return 0;
+              orig.copyCount = (orig.copyCount || 0) + 1;
+              return 1;
+            });
+          } catch (e) { console.error("[copy] count not saved", String(e?.message || e)); }
         }
 
         await appendNotification(env, originalWallet, {
@@ -159,7 +167,7 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
           createdAt: Date.now(),
         });
       }
-    }
+    } catch (e) { console.error("[copy] note failed", String(e?.message || e)); }
 
     // Challenge fan-out: when a thesis goes PUBLIC, tell active opposing callers on
     // the same symbol that a counter-view just landed — turning disagreement into a
@@ -220,9 +228,6 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
       }
     } catch (e) { console.error("[challenge] fan-out failed", e && e.message); }
 
-    // Strip copy metadata + the signature before persisting (a stored signature is a replayable one)
-    const { labAuth: _la, copiedFromWallet: _cfw, copiedThesisSymbol: _cts, copiedThesisDirection: _ctd, copiedThesisId: _cti, ...dataToSave } = body;
-    await commit(dataToSave);
     // Followers hear about the calls this save published for the first time (after the write: a failed
     // save tells nobody). Best-effort, bounded (followAlerts.mjs).
     await notifyFollowersOfCalls(env, address, sealed.newlyPublished);
@@ -238,24 +243,26 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
     const auth = checkLabAuth(address, (await bodyOrNull(request))?.labAuth, now());
     if (!auth.ok) return unsigned(request, "sign_to_save", auth);
     const thesisId = parts[3];
-    const raw = await env.LAB_STORE.get(kvKey);
-    if (!raw) return json({ ok: true }, request);
-
-    const data = JSON.parse(raw);
-    // A published call is permanent. A wallet without a registry yet gets one from what it has
-    // stored (its public calls, frozen as they are), so its first delete can't remove one either.
-    let reg = readRegistry(await env.LAB_STORE.get(REGISTRY_KEY(address)));
-    if (!reg) {
-      reg = bootstrapRegistry(data.theses);
-      await env.LAB_STORE.put(REGISTRY_KEY(address), JSON.stringify(reg));
-      await claimLegacyOwners(env.LAB_STORE, reg.order, address);
-    }
-    if (reg.calls[thesisId]) {
-      return json({ error: "published_permanent", hint: "A published call is permanent. It can't be deleted or hidden." }, request, 409);
-    }
-    data.theses = (data.theses || []).filter((t) => t.id !== thesisId);
-    await env.LAB_STORE.put(kvKey, JSON.stringify(data));
-    return json({ ok: true }, request);
+    try {
+      return await withLabRecord(env, address, async () => {
+        const data = await readLabRecord(env.LAB_STORE, address);
+        if (!data) return json({ ok: true }, request);
+        // A published call is permanent. A wallet without a registry yet gets one from what it has
+        // stored (its public calls, frozen as they are), so its first delete can't remove one either.
+        let reg = await readCallRegistry(env.LAB_STORE, address);
+        if (!reg) {
+          reg = bootstrapRegistry(data.theses);
+          await putAgain(env.LAB_STORE, REGISTRY_KEY(address), JSON.stringify(reg));
+          await claimLegacyOwners(env.LAB_STORE, reg.order, address);
+        }
+        if (reg.calls[thesisId]) {
+          return json({ error: "published_permanent", hint: "A published call is permanent. It can't be deleted or hidden." }, request, 409);
+        }
+        data.theses = (data.theses || []).filter((t) => t?.id !== thesisId);
+        await putAgain(env.LAB_STORE, kvKey, JSON.stringify(data));
+        return json({ ok: true }, request);
+      });
+    } catch (e) { const no = labRefusal(e); if (!no) throw e; return json(no.body, request, no.status); }
   }
 
   // Say which method arrived and what this path takes (2026-11-20: an engine's PUT arrived as another method and the

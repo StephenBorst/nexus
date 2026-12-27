@@ -15,9 +15,35 @@
 // put, so the next cron pass would resolve and notify it all over again.
 import { appendNotification } from "./shared.mjs";
 import { fillEventMessage } from "./callStatus.mjs";
+import { readSeriesStrict, putAgain } from "./strictRead.mjs";
+import { withLock, LOCK_KEYS, claimOnce } from "./lock.mjs";
 
 export const RESOLVED_FEED_KEY = "resolved:feed";
 const MAX_FEED = 60;
+
+const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SENT_TTL_S = 90 * 86400;
+export const sentKey = (wallet, id, kind) => `callsent:${String(wallet).toLowerCase()}:${id}:${kind}`;
+
+/**
+ * Tell one event of one call once, whichever checker gets there and whatever copy of the record it read: a lock claim stops two runs
+ * at the same moment, a stored mark stops every later one. Marked before it is sent: a crash in between loses an alert (the call itself
+ * is already saved and on its page); the other way round it would be told twice. Returns whether it was told now.
+ */
+export async function announceOnce(env, wallet, id, kind, send) {
+  if (!(await claimOnce(env, LOCK_KEYS.callSent(wallet, id, kind)))) return false;
+  const key = sentKey(wallet, id, kind);
+  try { if (await env.LAB_STORE.get(key)) return false; } catch { /* unread: the claim above is the guard */ }
+  try { await env.LAB_STORE.put(key, String(Date.now()), { expirationTtl: SENT_TTL_S }); } catch (e) { console.error("[resolve] mark not saved", e.message); }
+  await send();
+  return true;
+}
+
+/** appendNotification throws only before anything is sent, so a refused write (KV: one a second per list) is safe to ask again. */
+async function noteAgain(env, wallet, note, opts, sleep) {
+  try { return await appendNotification(env, wallet, note, opts); }
+  catch { await sleep(1100); return appendNotification(env, wallet, note, opts); }
+}
 
 const bare = (s) => String(s || "").replace("PERP_", "").replace("_USDC", "");
 
@@ -68,37 +94,42 @@ export function resolutionFeedEntry(wallet, t, outcome, r) {
  * Telegram outage must not cost the author their in-app notification, and neither may
  * break the grading cron that called us.
  */
-export async function notifyResolution(env, wallet, t, outcome, r) {
+export async function notifyResolution(env, wallet, t, outcome, r, { sleep = realSleep } = {}) {
   const m = resolutionMessage(t, outcome, r);
 
   try {
-    await appendNotification(env, String(wallet).toLowerCase(), {
+    await noteAgain(env, String(wallet).toLowerCase(), {
       id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       type: "call_resolved",
       message: m.message,
       thesisId: t?.id ?? undefined,
       createdAt: Date.now(),
       read: false,
-    }, { telegram: false }); // this fn sends its own richer Telegram DM below
+    }, { telegram: false }, sleep); // this fn sends its own richer Telegram DM below
   } catch (e) { console.error("[resolve] notif failed", e.message); }
 
   try {
     const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
     const chatId = await AGENT_KV.get(`tg:chat:${String(wallet).toLowerCase()}`);
     if (chatId && env.TELEGRAM_TOKEN) {
-      await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+      const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chat_id: chatId, text: m.telegram, parse_mode: "HTML", disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(8000), // a silent Telegram must not hold up the calls after this one
       });
+      if (!res.ok) console.error(`[resolve] telegram refused: HTTP ${res.status}`);
     }
   } catch (e) { console.error("[resolve] telegram failed", e.message); }
 
   try {
-    const raw = await env.LAB_STORE.get(RESOLVED_FEED_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    list.unshift(resolutionFeedEntry(wallet, t, outcome, r));
-    await env.LAB_STORE.put(RESOLVED_FEED_KEY, JSON.stringify(list.slice(0, MAX_FEED)));
+    // One writer at a time, one line a call. Unread = left as it is, never started again from nothing.
+    await withLock(env, LOCK_KEYS.resolvedFeed(), async () => {
+      const list = await readSeriesStrict(env.LAB_STORE, RESOLVED_FEED_KEY);
+      if (t?.id != null && list.some((x) => x?.thesisId === t.id && String(x.wallet).toLowerCase() === String(wallet).toLowerCase())) return;
+      list.unshift(resolutionFeedEntry(wallet, t, outcome, r));
+      await putAgain(env.LAB_STORE, RESOLVED_FEED_KEY, JSON.stringify(list.slice(0, MAX_FEED)), undefined, { sleep });
+    }, { ttlMs: 15_000, waitMs: 10_000 });
   } catch (e) { console.error("[resolve] feed failed", e.message); }
 }
 
@@ -107,16 +138,16 @@ export async function notifyResolution(env, wallet, t, outcome, r) {
  * the owner's in-app notification, which also goes to their phone and Telegram. Not a public feed
  * event: the card already shows it. Best-effort, after the record is written, like a resolution.
  */
-export async function notifyFillEvent(env, wallet, t, kind) {
+export async function notifyFillEvent(env, wallet, t, kind, { sleep = realSleep } = {}) {
   const m = fillEventMessage(t, kind);
   try {
-    await appendNotification(env, String(wallet).toLowerCase(), {
+    await noteAgain(env, String(wallet).toLowerCase(), {
       id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       type: m.type,
       message: m.message,
       thesisId: t?.id ?? undefined,
       createdAt: Date.now(),
       read: false,
-    });
+    }, {}, sleep);
   } catch (e) { console.error("[fill] notif failed", e.message); }
 }

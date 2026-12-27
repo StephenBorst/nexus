@@ -13,7 +13,7 @@
 //   - a split whose runner was stopped says so (splitRunnerStopped).
 //   - plain words, numbers, no adjectives (marketing/VOICE.md).
 
-import { callRR, splitRunnerStopped, callInvalidReason, timeExitLabel } from "./callMath.mjs";
+import { callRR, splitRunnerStopped, callInvalidReason, timeExitLabel, expiredLabel } from "./callMath.mjs";
 import { callLifecycle } from "./callLifecycle.mjs";
 
 export const SITE = "https://trade.nexustradinglabs.com";
@@ -76,6 +76,8 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
     const runner = splitRunnerStopped({ ...t, gradedOutcome: graded.outcome, gradedR: r });
     const timed = timeExitLabel({ ...t, gradedOutcome: graded.outcome, gradedR: r, exitReason: graded.exitReason ?? t?.exitReason });
     result = timed ? `settled: ${timed.toLowerCase()} ${fmtR(r)}` : runner ? `settled: TP1 hit, runner stopped ${fmtR(r)}` : `settled ${graded.outcome} ${fmtR(r)}`;
+  } else if (expiredLabel(t)) {
+    result = expiredLabel(t).toLowerCase().replace(" · ", ": ");   // closed with no result: expired unfilled, or its market was removed
   } else {
     // Lifecycle on the levels + fill stamps only: an unstamped grade never counts as closed here.
     const lc = callLifecycle({ ...t, gradedOutcome: undefined, gradedR: undefined, status: "ACTIVE" });
@@ -91,6 +93,7 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
   const levels = `Entry ${fmtPx(t?.entryPrice)} · stop ${fmtPx(t?.stopLoss)} · target ${fmtPx(t?.takeProfit1)}${rr != null ? ` (1:${rr.toFixed(2)})` : ""}.`;
   const how = graded
     ? "First touch of target or stop, on public Orderly price."
+    : expiredLabel(t) ? "Not a win, not a loss: it counts in no record."
     : "Settled on public Orderly price when the target or the stop is touched.";
   const description = [posted ? `Posted ${posted}.` : null, levels, `${result.charAt(0).toUpperCase()}${result.slice(1)}.`, how]
     .filter(Boolean).join(" ");

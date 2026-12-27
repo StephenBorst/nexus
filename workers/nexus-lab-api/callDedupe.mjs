@@ -20,6 +20,7 @@
 // pass writes the plan to `dedupe:report` (GET /theses/duplicates) and changes nothing.
 import { thesisRegistrant } from "./callLock.mjs";
 import { registryEvents, THESIS_REGISTRY } from "../../app/lib/registryEvent.mjs";
+import { editLabRecord } from "./labWrite.mjs";
 import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 1000-key page (2026-11-27)
 
 export { THESIS_REGISTRY };
@@ -124,16 +125,15 @@ export async function resolveDuplicates(env, { fetchReceipt = async () => null, 
     const byWallet = new Map();
     for (const p of plan) for (const w of p.mark) { if (!byWallet.has(w)) byWallet.set(w, new Map()); byWallet.get(w).set(p.id, p.owner); }
     for (const [w, ids] of byWallet) {
-      // Onto a fresh read, touching only duplicateOf on the marked calls (a save in between survives).
-      let d = null;
-      try { d = JSON.parse((await kv.get(`lab:${w}`)) || "null"); } catch { d = null; }
-      if (!d || !Array.isArray(d.theses)) continue;
-      let changed = false;
-      for (const t of d.theses) {
-        const owner = t && ids.get(t.id);
-        if (owner && t.duplicateOf !== owner) { t.duplicateOf = owner; changed = true; written++; }
-      }
-      if (changed) await kv.put(`lab:${w}`, JSON.stringify(d));
+      // Onto a fresh read as the record's only writer, touching only duplicateOf on the marked calls (a save in between survives).
+      // One wallet that can't be read or saved waits for the next hour; the others are marked.
+      try {
+        written += await editLabRecord(env, w, (theses) => {
+          let n = 0;
+          for (const t of theses) { const owner = t && ids.get(t.id); if (owner && t.duplicateOf !== owner) { t.duplicateOf = owner; n++; } }
+          return n;
+        });
+      } catch (e) { console.error("[dedupe] not marked this hour:", w, String(e?.message || e)); }
     }
     for (const p of plan) if (p.owner) await kv.put(`callowner:${p.id}`, p.owner);
   }

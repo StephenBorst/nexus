@@ -121,11 +121,14 @@ export function halfRLevel(t) {
 export const EXPIRED = "EXPIRED";
 export const EXPIRE_TIME = "TIME";
 export const EXPIRE_STOP_FIRST = "STOP_FIRST";
+/** Orderly has no such market (removed, or never had it), so nothing can settle the call: void, in no record (lab-api marketGone.mjs). */
+export const EXPIRE_NO_MARKET = "NO_MARKET";
 
-/** "EXPIRED · not filled in 12h" / "VOID · stop reached before the entry". null when not expired. */
+/** "EXPIRED · not filled in 12h" / "VOID · stop reached before the entry" / "VOID · market removed". null when not expired. */
 export function expiredLabel(t) {
   if (t?.fillState !== EXPIRED) return null;
   if (t?.expiredReason === EXPIRE_STOP_FIRST) return "VOID · stop reached before the entry";
+  if (t?.expiredReason === EXPIRE_NO_MARKET) return "VOID · market removed";
   const h = Number(t?.fillWithinH);
   return Number.isInteger(h) && h > 0 ? `EXPIRED · not filled in ${h}h` : "EXPIRED · not filled";
 }

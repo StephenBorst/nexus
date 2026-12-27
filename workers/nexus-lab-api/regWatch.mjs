@@ -12,6 +12,7 @@
 
 import { registryEvents, THESIS_REGISTRY } from "../../app/lib/registryEvent.mjs";
 import { isRangeError } from "./onchainWallets.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 
 export const REGWATCH_KEY = "onchain:regwatch:v1";
 export const GRACE_MS = 5 * 60_000;        // the publisher's own index gets this long first
@@ -218,8 +219,9 @@ export async function scanForward(rpc, state, { registry = THESIS_REGISTRY, slee
  * send(text) → boolean, now().
  */
 export async function runRegWatch(env, { logsRpc, index, send, now = Date.now, scanOpts = {} }) {
-  let state;
-  try { state = JSON.parse((await env.LAB_STORE.get(REGWATCH_KEY)) || "null"); } catch { state = null; }
+  // Unread throws and nothing is written (the next run is 5 minutes away): it used to pass for a first run, and the calls still to add,
+  // the unsent alerts and the place it had read to were all written over.
+  const state = await readJsonStrict(env.LAB_STORE, REGWATCH_KEY);
   const s = {
     scannedTo: state?.scannedTo, chunk: state?.chunk,
     open: state?.open && typeof state.open === "object" ? { ...state.open } : {},

@@ -51,6 +51,6 @@ test("index.js asks before any route or handler, and stops on a refusal", () => 
 
 test("the cron runs the three jobs itself: no HTTP call to a gated link, so the lock can't stop it", () => {
   const cron = src.slice(at("async scheduled(event, env, ctx)"), at("async fetch(request, env, ctx)"));
-  for (const call of ["await gradePublicTheses(env)", "await deliverSignals(env, { bell })", "await refreshSmartSeed(env)"]) assert.ok(cron.includes(call), call);
+  for (const call of ["await runSettlement(env)", "await deliverSignals(env, { bell })", "await refreshSmartSeed(env)"]) assert.ok(cron.includes(call), call);
   for (const t of OPS_TRIGGERS) assert.ok(!cron.includes(t), t);
 });

@@ -10,10 +10,13 @@
 // module it dispatches to.
 //
 // ⚠️ Pure move — logic byte-identical to what shipped.
-import { notifyResolution, notifyFillEvent } from "./resolutions.mjs";
+import { notifyResolution, notifyFillEvent, announceOnce } from "./resolutions.mjs";
+import { editLabRecord, readLabRecord } from "./labWrite.mjs";
+import { withLock, LOCK_KEYS, LockBusy, LockError } from "./lock.mjs";
+import { voidGrade } from "./marketGone.mjs";
 import { recordRisk } from "../../app/lib/recordRisk.mjs";
 import { excursionR } from "../../app/lib/excursion.mjs";
-import { halfRLevel } from "../../app/lib/callMath.mjs";
+import { halfRLevel, callInvalidReason } from "../../app/lib/callMath.mjs";
 import { fillEvents } from "./callStatus.mjs";
 import {
   gradeCall, entryFill, classifyRegime, callAlignment, regimeBucketsOf, regimeBuckets,
@@ -25,6 +28,7 @@ import { REGIME_PAD_S, makeGradeCandles, candlesForCall, callWindow, gradeSymbol
 import { loadMinuteWindow } from "./minuteCandles.mjs";
 import { reconcileMinuteIndex } from "./minuteIndex.mjs";
 import { isMinuteGraded } from "../../app/lib/minuteGrade.mjs";
+import { readSeriesStrict } from "./strictRead.mjs";
 import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 1000-key page (2026-11-27)
 
 // Candle pages one grading pass may fetch. The hourly cron can take a whole cold backfill (67 pages
@@ -50,9 +54,7 @@ const STANCE_HIST_CAP = 240;
 const STANCE_HIST_TTL = 400 * 86400;
 
 async function readStanceHist(env, coin) {
-  const raw = await env.LAB_STORE.get(STANCE_HIST_PREFIX + coin);
-  if (!raw) return [];
-  try { const a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch { return []; }
+  try { return await readSeriesStrict(env.LAB_STORE, STANCE_HIST_PREFIX + coin); } catch { return []; } // a reader: no lean this time
 }
 
 // Cron pass: snapshot the CURRENT merit-weighted lean per symbol. Only symbols with a
@@ -66,12 +68,15 @@ export async function snapshotStances(env) {
     const now = Date.now();
     for (const [coin, c] of Object.entries(consensus)) {
       if ((c.side !== "LONG" && c.side !== "SHORT") || (c.participants || 0) < 2) continue;
-      const hist = await readStanceHist(env, coin);
-      const last = hist[hist.length - 1];
-      if (last && Number.isFinite(last.t) && now - last.t < STANCE_SNAP_MIN_MS) continue;
-      hist.push({ t: now, side: c.side, lean: c.lean, longWeight: c.longWeight, shortWeight: c.shortWeight, participants: c.participants });
-      await env.LAB_STORE.put(STANCE_HIST_PREFIX + coin, JSON.stringify(hist.slice(-STANCE_HIST_CAP)), { expirationTtl: STANCE_HIST_TTL });
-      stored++;
+      // A history that can't be read is left alone (it used to be replaced by this one row), and only that coin misses the hour.
+      try {
+        const hist = await readSeriesStrict(env.LAB_STORE, STANCE_HIST_PREFIX + coin);
+        const last = hist[hist.length - 1];
+        if (last && Number.isFinite(last.t) && now - last.t < STANCE_SNAP_MIN_MS) continue;
+        hist.push({ t: now, side: c.side, lean: c.lean, longWeight: c.longWeight, shortWeight: c.shortWeight, participants: c.participants });
+        await env.LAB_STORE.put(STANCE_HIST_PREFIX + coin, JSON.stringify(hist.slice(-STANCE_HIST_CAP)), { expirationTtl: STANCE_HIST_TTL });
+        stored++;
+      } catch (e) { console.error("[stances]", coin, String(e?.message || e)); }
     }
   } catch (e) { console.error("[stances] snapshot", e.message); }
   return stored;
@@ -172,25 +177,36 @@ export function applyGrade(t, g, cd, nowMs = Date.now()) {
   return { changed, resolved, regraded, fills };
 }
 
+const sameResult = (a, b) => a.gradedOutcome === b.gradedOutcome && a.fillState === b.fillState;
+
 /**
  * Write a pass's results onto a FRESH read of the record, copying only `fieldsFor(call)` (null =
  * nothing) for each public call: an owner's save during the pass (a new call, a timeline note), or the
  * other grading pass's fields, must not be lost to this older copy.
+ * As the record's only writer (labWrite.mjs withLabRecord). Throws, with nothing written, when the record can't be read again: the older
+ * copy used to be written back whole. A call that is ALREADY settled keeps its result: a run that worked from a copy from before it
+ * can't change or undo it. Returns the ids that were already settled, so the caller doesn't announce them.
+ * @returns {Promise<Set<string>>}
  */
 export async function writePassFields(env, key, data, fieldsFor) {
-  let fresh = null;
-  try { const f = JSON.parse((await env.LAB_STORE.get(key)) || "null"); if (f && Array.isArray(f.theses)) fresh = f; } catch { fresh = null; }
-  if (fresh) {
+  const already = new Set(), wallet = key.replace("lab:", "");
+  await editLabRecord(env, wallet, (theses) => {
     const mine = new Map((data.theses || []).filter((x) => x && x.id).map((x) => [x.id, x]));
-    for (const ft of fresh.theses) {
+    let n = 0;
+    for (const ft of theses) {
       const m = ft && ft.isPublic ? mine.get(ft.id) : null;
-      const fields = m ? fieldsFor(m) : null;
+      let fields = m ? fieldsFor(m) : null;
       if (!fields) continue;
+      if (isSettled(ft)) {
+        already.add(ft.id);
+        if (!sameResult(ft, m)) fields = fields.filter((k) => !GRADE_FIELDS.includes(k));
+      }
       for (const k of fields) { if (m[k] === undefined) delete ft[k]; else ft[k] = m[k]; }
+      n++;
     }
-    data = fresh;
-  }
-  await env.LAB_STORE.put(key, JSON.stringify(data));
+    return n;
+  });
+  return already;
 }
 
 // Where an UNRESOLVED call's entry stands, so a card never shows a live P&L for an order that never
@@ -312,24 +328,46 @@ export async function fetchGradeHistory(symbol, createdAt, env, opts = {}) {
 // what makes "it grades itself" true on the CARD, not just the leaderboard: the badge
 // reads the stamp, never a self-report. Single writer (cron) = no race with the user's
 // own edits, and we only write a wallet back when something actually changed.
-export async function gradePublicTheses(env) {
+//
+// One pass at a time (NexusLock), and one wallet that can't be read or saved is counted and left for the next hour: it used to end
+// the pass there, so every wallet after it waited too (2026-12-27).
+export async function gradePublicTheses(env, opts) { return (await runGradePass(env, opts)).graded; }
+
+/**
+ * The pass, with what it found: { graded, voided, wallets, unread: [wallet], openSymbols: [PERP_X_USDC], noPrices: { symbol: calls } },
+ * or { skipped: "busy" }. Throws only when the list of wallets can't be read. `gone` = markets confirmed gone (marketGone.mjs): their
+ * calls close as void; omitted = none do.
+ */
+export async function runGradePass(env, opts = {}) {
+  try { return await withLock(env, LOCK_KEYS.settlePass(), () => gradePass(env, opts), { ttlMs: 600_000, waitMs: 0 }); }
+  catch (e) {
+    if (e instanceof LockBusy) return { skipped: "busy", graded: 0, voided: 0 };
+    if (!(e instanceof LockError)) throw e;
+    console.error("[grade] lock out of reach, running without it:", String(e?.message || e));
+    return gradePass(env, opts);
+  }
+}
+
+async function gradePass(env, { gone = null, now = Date.now, sleep } = {}) {
   const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
-  let graded = 0, regraded = 0, walletsWritten = 0;
+  let graded = 0, regraded = 0, voided = 0, walletsWritten = 0;
+  const unread = [], open = new Set(), noPrices = {};
   // One candle-store run for the whole pass: each symbol is loaded once and extended back to the
   // oldest call that needs it, within the run's page budget.
-  const gc = makeGradeCandles(env, { budget: CRON_PAGE_BUDGET });
+  const gc = makeGradeCandles(env, { budget: CRON_PAGE_BUDGET, nowMs: now });
   const openMinute = [];   // minute-graded calls still open: their index keys are re-checked below
   for (const key of listed.keys) {
-    const raw = await env.LAB_STORE.get(key.name);
-    if (!raw) continue;
-    let data; try { data = JSON.parse(raw); } catch { continue; }
+    const wallet = key.name.replace("lab:", "");
+    try {
+    const data = await readLabRecord(env.LAB_STORE, wallet);
+    if (!data) continue;
     let changed = false;
     // Collected, not dispatched inline: a resolution must only be announced once the
     // stamp is actually persisted (see resolutions.mjs).
     const justResolved = [];
     const justFilled = [];   // resting orders that traded, split calls whose TP1 half closed (callStatus.mjs)
     for (const t of (data.theses || [])) {
-      if (!t.isPublic || !t.symbol || !t.createdAt || t.duplicateOf) continue; // copies: graded in their owner's record
+      if (!t || !t.isPublic || !t.symbol || !t.createdAt || t.duplicateOf) continue; // copies: graded in their owner's record
       // A minute-graded call's grade + fill are the minute grader's (minuteGrader.mjs): this pass only
       // stamps its plan quality + regime (hourly bars before the post) and keeps it in the open index.
       const minute = isMinuteGraded(t);
@@ -338,12 +376,13 @@ export async function gradePublicTheses(env) {
       const derived = statusOfCall(t);
       if (!minute && t.status !== derived) { t.status = derived; changed = true; }
       const resolved = isSettled(t); // a stamp from this grader is final (graded, or expired unfilled)
-      if (minute && !resolved) openMinute.push({ wallet: key.name.replace("lab:", ""), t });
+      if (minute && !resolved) openMinute.push({ wallet, t });
+      if (!resolved && gradeSymbol(t.symbol) && !callInvalidReason(t)) open.add(gradeSymbol(t.symbol));
       // Plan quality + regime are properties of the MOMENT THE CALL WAS POSTED, so
       // they're stamped once and never revisited — including on already-resolved
       // calls that predate this feature (backfill). Skipped beyond the history
       // horizon, where the candles we'd need no longer come back.
-      const stampable = (t.planScore === undefined || t.planV !== PLAN_V) && t.createdAt > Date.now() - 60 * 86400 * 1000;
+      const stampable = (t.planScore === undefined || t.planV !== PLAN_V) && t.createdAt > now() - 60 * 86400 * 1000;
       // Exit time (2026-10-22): a call graded before the stamp existed gets it once, from the same
       // candles. undefined = never derived; null = derived and not available.
       const needsExit = !minute && resolved && t.exitedAt === undefined;
@@ -352,7 +391,13 @@ export async function gradePublicTheses(env) {
       // null = the candles don't reach back to this call yet (budget / Orderly refusal): leave it
       // for the next run rather than grade or stamp it on a partial window.
       const cd = await candlesForCall(env, t.symbol, t.createdAt, { gc });
-      if (!cd) continue;
+      if (!cd) {
+        if (resolved || minute) continue;
+        const gradeVoid = voidGrade(t, null, null, gone, now());
+        if (gradeVoid) { const r = applyGrade(t, gradeVoid, null, now()); changed = true; voided++; for (const kind of r.fills) justFilled.push({ t, kind }); }
+        else if (!callInvalidReason(t)) { const s = gradeSymbol(t.symbol) || String(t.symbol).slice(0, 24); noPrices[s] = (noPrices[s] || 0) + 1; }
+        continue;
+      }
 
       if (stampable) {
         const pq = planQuality(t, cd);
@@ -376,7 +421,9 @@ export async function gradePublicTheses(env) {
       }
 
       if (!resolved && !minute) {
-        const r = applyGrade(t, gradeCall(t, cd), cd);
+        const g = gradeCall(t, cd), gradeVoid = voidGrade(t, cd, g, gone, now());
+        const r = applyGrade(t, gradeVoid || g, cd, now());
+        if (gradeVoid) voided++;
         if (r.changed) changed = true;
         if (r.regraded) regraded++;
         if (r.resolved) { graded++; justResolved.push({ t, ...r.resolved }); } // corrections aren't announced
@@ -385,25 +432,25 @@ export async function gradePublicTheses(env) {
     }
     if (changed) {
       // A minute-graded call's grade fields are the minute grader's: only its plan fields go back.
-      await writePassFields(env, key.name, data, (m) => (isMinuteGraded(m) ? PLAN_FIELDS : PASS_FIELDS)); walletsWritten++;
+      const already = await writePassFields(env, key.name, data, (m) => (isMinuteGraded(m) ? PLAN_FIELDS : PASS_FIELDS)); walletsWritten++;
       // Only now that the grade is durable. If the put throws we skip the fan-out and
       // the next pass re-resolves cleanly — better a late notification than a phantom
       // one for a grade that was never saved.
-      const wallet = key.name.replace("lab:", "");
       for (const ev of justFilled) {
-        await notifyFillEvent(env, wallet, ev.t, ev.kind);
+        if (!already.has(ev.t.id)) await announceOnce(env, wallet, ev.t.id, ev.kind, () => notifyFillEvent(env, wallet, ev.t, ev.kind, { sleep }));
       }
       for (const rz of justResolved) {
-        await notifyResolution(env, wallet, rz.t, rz.outcome, rz.r);
+        if (!already.has(rz.t.id)) await announceOnce(env, wallet, rz.t.id, "graded", () => notifyResolution(env, wallet, rz.t, rz.outcome, rz.r, { sleep }));
       }
     }
+    } catch (e) { unread.push(wallet); console.error("[grade] left for the next pass:", wallet, String(e?.message || e)); }
   }
   await gc.flush();
   let indexed = 0;
   try { indexed = await reconcileMinuteIndex(env.LAB_STORE, openMinute); }
   catch (e) { console.error("[grade] minute index reconcile failed:", String(e?.message || e)); }
   console.log(`[grade] resolved ${graded} calls (${regraded} older stamps re-derived) across ${walletsWritten} wallets · ${gc.pagesUsed()} candle pages · ${openMinute.length} open minute-graded (${indexed} re-indexed)`);
-  return graded;
+  return { graded, voided, wallets: listed.keys.length, unread, openSymbols: [...open], noPrices };
 }
 
 // `_unusedHorizonS` is kept only so existing callers' arguments still line up: the window is no

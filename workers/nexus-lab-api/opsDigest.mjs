@@ -28,6 +28,7 @@ import { watchdogLine, REGWATCH_KEY } from "./regWatch.mjs";
 import { historyItems, slowBuildItems, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readBeats, jobsLine, alertJobs } from "./jobBeats.mjs";
 import { SWEEP_LAST_KEY, sweepItems } from "./xraySweepHealth.mjs";
+import { SETTLE_LAST_KEY, settleItems } from "./settlement.mjs";
 import { readPulse } from "./routes-pulse.mjs";
 import { engineBeats } from "../../app/lib/engineBeat.mjs";
 import { RULE_CHECKS, ruleCheckLine } from "../../app/lib/ruleCheck.mjs";
@@ -107,6 +108,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   pending.push(...historyItems(board?.history, nowMs), ...slowBuildItems(await readJson(env.LAB_STORE, BUILD_MS_KEY)));
   // Wallets the sweep keeps failing to read while the rest read fine (a sweep broken as a whole is its late heartbeat).
   pending.push(...sweepItems(await readJson(env.LAB_STORE, SWEEP_LAST_KEY)));
+  // Open calls the settling job keeps failing to check while the rest settle (the job itself stopping is its late heartbeat).
+  pending.push(...settleItems(await readJson(env.LAB_STORE, SETTLE_LAST_KEY)));
   const funnel = await funnelDigestLine(env, nowMs); // yesterday's funnel (funnelStore.mjs); null = nothing counted
   const crashes = await crashDigestLine(env, nowMs); // yesterday's crash screens; null = none
   return { asOf: nowMs, ...(funnel ? { funnel } : {}), ...(crashes ? { crashes } : {}), boardAsOf: board?.asOf || null, statuses, counts: board ? pipelineStatus(board)?.counts || null : null, paper, pending, receivers, watchdog, jobs, watchedJobs, unread, engines, ruleChecks };

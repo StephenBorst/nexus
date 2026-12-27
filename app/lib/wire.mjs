@@ -225,6 +225,11 @@ export function myCallRows(status, now = Date.now()) {
     const t = Number(c?.expiredAt);
     if (!c || !c.id || !c.symbol || !fresh(t)) continue;
     const coin = bare(c.symbol), dir = side(c.direction);
+    if (c.expiredReason === "NO_MARKET") {
+      rows.push({ id: `mine-${c.id}-expired`, kind: "MINE", t, coin, source: "Your call", graded: "Not a win, not a loss: a void call counts in no record.",
+        path: `/feed/thesis/${wallet}/${encodeURIComponent(String(c.id))}`, title: `Your ${coin} ${dir} is void`, detail: "Orderly no longer has this market, so nothing can settle it" });
+      continue;
+    }
     const why = c.expiredReason === "STOP_FIRST" ? `price reached the stop ${c.stopLoss} before the entry`
       : `price didn't reach the entry ${c.entryPrice}${Number(c.fillWithinH) > 0 ? ` within ${c.fillWithinH}h` : " in time"}`;
     rows.push({ id: `mine-${c.id}-expired`, kind: "MINE", t, coin, source: "Your call", graded: "Not a win, not a loss: an order that never filled counts in no record.",
