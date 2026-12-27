@@ -11,7 +11,7 @@ export function DryRunMode<T extends { mode: string }>({ config, onPick }: Props
   const next = { ...config, mode: DRY_RUN } as T;
   const ui = { margin: 0, fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 } as const;
   return (
-    <div style={{ marginTop: 8, border: `1px solid ${picked ? C.text.bright : C.border}`, borderRadius: 4, background: picked ? C.inset : C.surface }}>
+    <div style={{ marginTop: 8, border: `1px solid ${picked ? C.text.bright : C.border}`, borderRadius: 16, overflow: "hidden", background: picked ? C.inset : C.surface }}>
       <button type="button" aria-pressed={picked} onClick={() => onPick(next)} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, width: "100%", minHeight: 44, padding: "10px 14px", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}>
         <span style={{ ...ui, fontSize: 13, fontWeight: 600, color: picked ? C.text.bright : C.text.fog }}>{DRY_RUN_LABEL}</span>
         <span style={{ ...ui, fontSize: 12, color: picked ? C.text.fog : C.text.muted }}>{DRY_RUN_DESC}</span>

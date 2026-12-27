@@ -111,7 +111,7 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
             {(key.register || key.retry) && (
               <div style={{ marginTop: 8 }}>
                 <button type="button" onClick={() => { if (key.register) void setUpKey(); else setKeyRead((n) => n + 1); }} disabled={working} className="nx-tap"
-                  style={{ minHeight: 40, padding: "0 14px", background: "transparent", border: `1px solid ${C.accent}`, borderRadius: 4, color: C.text.bright, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer", opacity: working ? 0.5 : 1 }}>
+                  style={{ minHeight: 40, padding: "0 14px", background: "transparent", border: `1px solid ${C.accent}`, borderRadius: 9999, color: C.text.bright, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer", opacity: working ? 0.5 : 1 }}>
                   {keyBusy ? "Waiting for your wallet…" : key.register ? "Set up trading key" : "Read again"}
                 </button>
               </div>
@@ -135,11 +135,11 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
         )}
         <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
           <button type="button" onClick={onCancel} disabled={working} className="nx-tap"
-            style={{ flex: 1, minHeight: 40, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.fog, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer" }}>
+            style={{ flex: 1, minHeight: 40, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9999, color: C.text.fog, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer" }}>
             Stay on paper
           </button>
           <button type="button" onClick={onConfirm} disabled={!canGo} className="nx-tap"
-            style={{ flex: 1, minHeight: 40, background: C.accent, border: `1px solid ${C.accent}`, borderRadius: 4, color: C.canvas, fontFamily: UI, fontSize: 13, fontWeight: 600,
+            style={{ flex: 1, minHeight: 40, background: C.accent, border: `1px solid ${C.accent}`, borderRadius: 9999, color: C.canvas, fontFamily: UI, fontSize: 13, fontWeight: 600,
               opacity: canGo ? 1 : 0.5, cursor: canGo ? "pointer" : "default" }}>
             {busy ? (keyOnly ? "Switching on…" : "Going live…") : keyOnly ? "Switch on" : "Go live"}
           </button>

@@ -45,6 +45,6 @@ test("AgentView asks first, uses these words, and offers to carry on while it sw
   const fn = src.slice(src.indexOf("async function deactivateAgent({ ask = true }"), src.indexOf("async function saveConfig("));
   assert.match(fn, /deactivateWarning\(/); assert.match(fn, /window\.confirm\(/); assert.match(fn, /deactivatedMessage\(/);
   assert.doesNotMatch(fn, /current_position: null/, "the screen never drops a trade that is still open");
-  assert.match(src, /agentState\?\.stopping \? \([\s\S]{0,160}KEEP RUNNING/);
+  assert.match(src, /agentState\?\.stopping \? \([\s\S]{0,240}Keep running/);
   assert.match(src, /active: data\.state\?\.active === true && !data\.state\?\.stopping/, "carrying on goes through the go-live step again");
 });

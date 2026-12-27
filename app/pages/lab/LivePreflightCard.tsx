@@ -69,7 +69,7 @@ export default function LivePreflightCard({ apiBase, walletAddress, config, refr
             ))}
             {report !== "reading" && ("error" in report || report.blocked) && (
               <button type="button" onClick={() => setAgain((n) => n + 1)} disabled={busy} className="nx-tap"
-                style={{ marginTop: 8, minHeight: 40, padding: "0 14px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.bright, fontFamily: UI, fontSize: 13, cursor: "pointer" }}>
+                style={{ marginTop: 8, minHeight: 40, padding: "0 14px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9999, color: C.text.bright, fontFamily: UI, fontSize: 13, cursor: "pointer" }}>
                 Check again
               </button>
             )}

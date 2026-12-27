@@ -5,7 +5,6 @@ import { useState } from "react";
 import { skipLogRows } from "@/lib/skipLog.mjs";
 import { isDryRunMode } from "@/lib/dryRun.mjs";
 import { L as C } from "@/config/theme";
-import { agentCardStyle } from "./styles";
 
 type Props = {
   /** `agentState?.skip_log`, as GET /agent/:address serves it. */
@@ -26,7 +25,7 @@ export function AgentSkipLog({ log, mode, loading = false, unread = false }: Pro
   const view = skipLogRows(log, { loading, unread, dry: isDryRunMode(mode) });
   const rows = all ? view.rows : view.rows.slice(0, SHOWN);
   return (
-    <section aria-label={view.title} style={{ ...agentCardStyle, marginBottom: 0, padding: "12px 14px 4px", minWidth: 0 }}>
+    <section aria-label={view.title} className="nx-obsidian-card" style={{ padding: "12px 14px 4px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
         <h3 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{view.title}</h3>
         {view.rows.length > 0 && <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{view.rows.length}</span>}
@@ -40,7 +39,7 @@ export function AgentSkipLog({ log, mode, loading = false, unread = false }: Pro
               <time title={r.at} style={{ width: 30, flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{r.when}</time>
               <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
                 <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: r.kind === "skip" ? C.text.fog : C.text.bright }}>{r.text}</div>
-                {r.detail && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: C.text.muted }}>{r.detail}</div>}
+                {r.detail && <div style={{ marginTop: 2, fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{r.detail.split(" · ").map((part: string, i: number) => <span key={i} style={/\d/.test(part) ? { fontFamily: MONO, fontSize: 11 } : undefined}>{i > 0 ? " · " : ""}{part}</span>)}</div>}
               </div>
               {r.pnl && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, color: r.tone === "pos" ? C.pos : r.tone === "neg" ? C.neg : C.text.fog }}>{r.pnl}</span>}
             </li>
@@ -48,7 +47,7 @@ export function AgentSkipLog({ log, mode, loading = false, unread = false }: Pro
         </ol>
       )}
       {view.rows.length > SHOWN && (
-        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} style={{ display: "block", width: "100%", minHeight: 44, background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="nx-pill-dark" style={{ display: "flex", width: "100%", minHeight: 44, margin: "8px 0", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
           {all ? "Show fewer" : `Show all ${view.rows.length}`}
         </button>
       )}

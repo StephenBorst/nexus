@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react"
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
 import { DEFAULT_CONFIG } from "./types";
-import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, agentBtnStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
+import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
 import { useSubscription } from "@/hooks/useSubscription";
 import { isProStrategy } from "@/config/subscription";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
@@ -22,6 +22,7 @@ import { AgentBreakers } from "./AgentBreakers";
 import { AgentExitMap } from "./AgentExitMap";
 import { TradeTaps } from "./TradeTaps";
 import { AgentSkipLog } from "./AgentSkipLog";
+import KillConfirm from "./KillConfirm";
 import { DryRunMode } from "./DryRunMode";
 import { DRY_RUN_NOTE, isDryRun, isDryRunMode, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
@@ -84,6 +85,8 @@ type GoLiveSnapshot = Readonly<{ wallet: string; cfg: AgentConfig; kind: "activa
 
 // One panel per wallet: a switch or a disconnect remounts it, so no setting, check, box or running read of the last
 // wallet is left. The Lab re-renders this on every Orderly account change, after the stored address has moved.
+const pillBtn: React.CSSProperties = { minHeight: 44, padding: "0 18px", borderRadius: 9999, fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, color: C.text.bright, cursor: "pointer" };
+
 export function AgentView() {
   return <AgentPanel key={walletKey(getWalletAddress())} />;
 }
@@ -111,6 +114,7 @@ function AgentPanel() {
   const serverAgentRef = useRef<{ config: AgentConfig | null; active: boolean }>({ config: null, active: false });
   // KILL has its own busy flag: a slow save must never leave the kill button disabled.
   const [killing, setKilling] = useState(false);
+  const [killAsk, setKillAsk] = useState<string | null>(null); // the wallet KILL was tapped for
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   // Persistent (until dismissed) expectation banner, set when a prefill arrives from
@@ -780,7 +784,6 @@ function AgentPanel() {
 
   async function killSwitch() {
     if (!walletAddress) return;
-    if (!window.confirm("KILL SWITCH. Closes any open position at market now, then switches the agent off. Continue?")) return;
     setKilling(true);
     setError(null);
     try {
@@ -973,6 +976,9 @@ function AgentPanel() {
   return (
     <div>
       {posterData && <SharePoster data={posterData} onClose={() => setPosterData(null)} />}
+      {killAsk && killAsk === walletAddress && (
+        <KillConfirm onCancel={() => setKillAsk(null)} onConfirm={() => { setKillAsk(null); void killSwitch(); }} />
+      )}
       {pendingLive && (
         <Suspense fallback={null}>
           <LiveArmingConfirm apiBase={AGENT_API} walletAddress={pendingLive.wallet} config={pendingLive.cfg} busy={saving} keyOnly={pendingLive.keyOnly}
@@ -2027,49 +2033,36 @@ function AgentPanel() {
             ) : null;
           })()}
 
-          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
             {!isActive ? (
               <>
-                <button onClick={() => activateAgent()} disabled={saving || (config.symbols?.length ?? 0) === 0} style={{
-                  ...agentBtnStyle(true),
+                <button onClick={() => activateAgent()} disabled={saving || (config.symbols?.length ?? 0) === 0} className="nx-btn-primary" style={{
+                  ...pillBtn,
                   opacity: saving || config.symbols.length === 0 ? 0.5 : 1,
                   flex: 1,
                 }}>
-                  {saving ? "ACTIVATING..." : "▶ ACTIVATE AGENT"}
+                  {saving ? "Activating…" : "Activate agent"}
                 </button>
-                <button onClick={() => saveConfig()} disabled={saving} style={{ ...agentBtnStyle(false), flex: 0 }}>
-                  SAVE CONFIG
+                <button onClick={() => saveConfig()} disabled={saving} className="nx-pill-dark" style={{ ...pillBtn, flex: "0 0 auto" }}>
+                  Save config
                 </button>
               </>
             ) : (
               <>
-                <button onClick={() => saveConfig()} disabled={saving} style={{ ...agentBtnStyle(true), flex: 1 }}>
-                  {saving ? "SAVING..." : "UPDATE CONFIG"}
+                <button onClick={() => saveConfig()} disabled={saving} className="nx-btn-primary" style={{ ...pillBtn, flex: "1 1 150px" }}>
+                  {saving ? "Saving…" : "Update config"}
                 </button>
                 {agentState?.stopping ? (
-                  <button onClick={() => activateAgent()} disabled={saving} style={agentBtnStyle(false)}>
-                    ▶ KEEP RUNNING
+                  <button onClick={() => activateAgent()} disabled={saving} className="nx-pill-dark" style={pillBtn}>
+                    Keep running
                   </button>
                 ) : (
-                  <button onClick={() => deactivateAgent()} disabled={saving} style={{
-                    ...agentBtnStyle(false),
-                    borderColor: "#f7525f",
-                    color: "#f7525f",
-                  }}>
-                    ■ DEACTIVATE
+                  <button onClick={() => deactivateAgent()} disabled={saving} className="nx-pill-dark" style={pillBtn}>
+                    Deactivate
                   </button>
                 )}
-                <button onClick={killSwitch} disabled={killing} style={{
-                  background: "#f7525f20",
-                  border: "1px solid #f7525f",
-                  borderRadius: 4,
-                  color: "#f7525f",
-                  fontFamily: "var(--nx-font-ui)",
-                  fontSize: 11,
-                  padding: "8px 16px",
-                  cursor: "pointer",
-                }}>
-                  {killing ? "Killing…" : "⚡ Kill"}
+                <button onClick={() => setKillAsk(walletAddress ?? null)} disabled={killing} className="nx-pill-dark" style={{ ...pillBtn, color: "#f7525f", borderColor: "#f7525f" }}>
+                  {killing ? "Killing…" : "Kill"}
                 </button>
               </>
             )}
