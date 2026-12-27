@@ -56,7 +56,7 @@ test("FlowMap.tsx: the links sit in the pinned readout beside Open X and Bracket
   const readout = tsx.slice(tsx.indexOf(">Open {p.coin} →</button>"), tsx.indexOf("</span>}", tsx.indexOf(">Open {p.coin} →</button>")));
   assert.ok(readout.includes("flowBracketOffer(p)"), "the bracket handoff is in the same row");
   assert.match(readout, /\{flowPaperLinks\(p\)\.map\(\(l\) => <Link key=\{l\.key\} to=\{l\.href\} aria-label=\{l\.aria\} className="nx-pill-dark" style=\{paperLink\}>\{l\.label\}<\/Link>\)\}/);
-  assert.match(tsx, /import \{ Link \} from "react-router-dom";/);
+  assert.match(tsx, /import \{[^}]*\bLink\b[^}]*\} from "react-router-dom";/);
   assert.match(tsx, /import \{ flowPaperLinks \} from "@\/lib\/flowPaperLinks\.mjs";/);
   assert.doesNotMatch(tsx, /\/proof\/paper/, "no path is built in the component");
   assert.doesNotMatch(readout, /nx-pill-silver\}? style=\{paperLink\}|paperLink[^>]*nx-pill-silver/, "the links are not silver");

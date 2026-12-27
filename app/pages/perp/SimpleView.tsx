@@ -23,6 +23,7 @@ import { liveFunding } from "@/lib/fundingLine.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { change24h, headerMark, marketName, marketStats, markReadAt, tradingOn } from "@/lib/simpleTrade.mjs";
+import { parseTradeHandoff, stripTradeHandoffParams } from "@/lib/tradeHandoff.mjs";
 import { TIMEFRAMES, TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
 import { SimplePositions } from "./SimplePositions";
 import { SimpleTicket } from "./SimpleTicket";
@@ -59,6 +60,10 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const coin = coinLabel(symbol), tick = ticks[symbol] || null;
 
   const { lines, onPosition, onOrders, onDraft } = useChartLines();
+  const handoff = useMemo(() => parseTradeHandoff(query), [query]);
+  const clearHandoff = useCallback(() => {
+    navigate(`/perp/${symbol}${stripTradeHandoffParams(query)}`, { replace: true });
+  }, [navigate, query, symbol]);
 
   // both of Orderly's lists have to be in and neither has it: a link to a coin's plain name goes to its real market, else it says so
   const rules = infos as unknown as Record<string, object> | null, listed = !!rules?.[symbol];
@@ -70,8 +75,8 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const pick = useCallback((next: string) => {
     setPicking(false);
     if (next === symbol) return;
-    const q = query.toString();
-    navigate(`/perp/${next}${q ? `?${q}` : ""}`);
+    const q = stripTradeHandoffParams(query);
+    navigate(`/perp/${next}${q}`);
   }, [navigate, query, symbol]);
   const pickTf = (id: string) => { setTf(id); try { localStorage.setItem(TIMEFRAME_KEY, id); } catch { /* storage blocked */ } };
 
@@ -116,7 +121,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
        </div>
       </div>
 
-      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} onLines={onDraft} />
+      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} handoff={handoff} onClearHandoff={clearHandoff} onLines={onDraft} />
       </div>
 
       <div className="nx-simple-book">

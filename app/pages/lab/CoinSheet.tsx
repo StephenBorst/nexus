@@ -11,6 +11,7 @@ import { feeRow } from "@/lib/crowdBoard.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { useNow } from "@/hooks/useLabFeed";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
+import { boardTradeHref } from "@/lib/tradeHandoff.mjs";
 import { useRegime } from "./RegimeLine";
 import { useIsMobile } from "./useIsMobile";
 import CrowdSheet, { type CoinTurn, type CrowdRow } from "./CrowdSheet";
@@ -25,7 +26,7 @@ export type MarketRow = {
   symbol?: string; // only on a coin Orderly lists under a venue name; the short name is `coin`
 };
 
-export default function CoinSheet({ row: read, walletsRead, turn, onClose: close }: { row: MarketRow; walletsRead: boolean; turn: CoinTurn; onClose: () => void }) {
+export default function CoinSheet({ row: read, walletsRead, turn, onClose: close, sourceChip }: { row: MarketRow; walletsRead: boolean; turn: CoinTurn; onClose: () => void; sourceChip?: string }) {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const now = useNow(30_000);
@@ -46,7 +47,7 @@ export default function CoinSheet({ row: read, walletsRead, turn, onClose: close
   ];
   return (
     <CrowdSheet r={r} price={priceCell(row.price)} change24hPct={row.change24hPct} more={more} isMobile={isMobile} turn={turn} onClose={close}
-      onTrade={() => navigate(`/perp/${r.symbol}`)}
+      onTrade={() => navigate(sourceChip ? boardTradeHref({ symbol: r.symbol, chip: sourceChip, row }) : `/perp/${r.symbol}`)}
       onBracket={offer ? () => { close(); openBracket(offer.coin, offer.read); } : null}
       onCall={row.symbol ? null : () => { close(); handOffCall(r.symbol, fade, navigate, "crowd-smart", { chosen: false, facts }); }}
       onSide={(side) => { close(); handOffCall(r.symbol, side, navigate, "market-table", { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } }); }}

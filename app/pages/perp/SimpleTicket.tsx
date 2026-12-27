@@ -44,24 +44,40 @@ function Field({ label, value, onChange, right, unit = "$" }: { label: string; u
   );
 }
 
-export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, onLines }: {
-  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; onLines: OnLines;
+export type StagedHandoff = { key: string; src: string; label: string; side: Side | null; tpPct: number; slPct: number };
+
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, handoff = null, onClearHandoff, onLines }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; handoff?: StagedHandoff | null; onClearHandoff?: () => void; onLines: OnLines;
 }) {
-  const [side, setSide] = useState<Side>("LONG");
+  const [side, setSide] = useState<Side>(() => handoff?.side ?? "LONG");
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
   const [pct, setPct] = useState<number | null>(null);
   const [priceText, setPrice] = useState("");
   const [levText, setLev] = useState<string | null>(null); // null = the account's own
   const [levOpen, setLevOpen] = useState(false); // typing: the box keeps the typed text, or a 25 typed after a clamped 100 reads 10025 and stays at the max
-  const [exits, setExits] = useState(false);
+  const [exits, setExits] = useState(() => Boolean(handoff));
   const [tpText, setTp] = useState("");
   const [slText, setSl] = useState("");
-  const [tpPct, setTpPct] = useState<number | null>(null); // a tapped exit follows the price; typing in the box takes over from it
-  const [slPct, setSlPct] = useState<number | null>(null);
+  const [tpPct, setTpPct] = useState<number | null>(() => handoff?.tpPct ?? null); // a tapped exit follows the price; typing in the box takes over from it
+  const [slPct, setSlPct] = useState<number | null>(() => handoff?.slPct ?? null);
+  const [seenHandoff, setSeenHandoff] = useState<string | null>(() => handoff?.key ?? null);
   const [armed, setArmed] = useState<{ plan: Plan; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 2_000); return () => window.clearInterval(id); }, []);
+  useEffect(() => {
+    const k = handoff?.key ?? null;
+    if (k === seenHandoff) return;
+    setSeenHandoff(k);
+    if (!handoff) return;
+    setArmed(null);
+    if (handoff.side) setSide(handoff.side);
+    setExits(true);
+    setTp("");
+    setSl("");
+    setTpPct(handoff.tpPct);
+    setSlPct(handoff.slPct);
+  }, [handoff, seenHandoff]);
 
   const canTrade = useCanTrade();
   const isMobile = useIsMobile();
@@ -133,6 +149,17 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   );
   return (
     <section aria-label={`Trade ${t.coin}`} className="nx-ticket">
+      {handoff && (
+        <div role="status" className="nx-obsidian" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 10px 6px 12px", borderRadius: 10, fontFamily: UI, fontSize: 11.5, color: C.text.fog, minWidth: 0 }}>
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            Staged from <strong style={{ color: C.text.bright, fontWeight: 600 }}>{handoff.label}</strong>
+          </span>
+          <button type="button" onClick={() => edit(() => { setExits(false); setTpPct(null); setSlPct(null); setTp(""); setSl(""); onClearHandoff?.(); })}
+            className="nx-hit" style={{ flexShrink: 0, background: "none", border: "none", padding: "2px 4px", minHeight: 28, cursor: "pointer", fontFamily: UI, fontSize: 12, fontWeight: 600, color: C.text.fog }}>
+            Clear
+          </button>
+        </div>
+      )}
       <div className="nx-ticket-row nx-ticket-top">
         <div role="group" aria-label="Side" className="nx-ticket-sides">
           {SIDES.map((s) => (

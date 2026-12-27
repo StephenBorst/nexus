@@ -3,12 +3,14 @@
 // renderer: the server places each point on [-1, 1] and finishes every string; this file maps those units to pixels and
 // nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
+import { useLiveRows } from "@/hooks/useLivePrices";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
+import { flowTradeHref } from "@/lib/tradeHandoff.mjs";
 import { FLOW_WINDOW_IDS, flowWindowUrl, flowWindowView, flowWindowNote } from "@/lib/flowWindow.mjs";
 import type { FlowWindowId } from "@/lib/flowWindow.mjs";
 import { flowPaperLinks } from "@/lib/flowPaperLinks.mjs";
@@ -111,6 +113,8 @@ function useWidth() {
 }
 
 export function FlowMap() {
+  const navigate = useNavigate();
+  const liveRows = useLiveRows();
   const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk });
   // Timeframes: the page opens on the 4h map from the one read above, exactly as before. The 1h and 24h reads are made only while a
   // chip asks for them (altUrl is null on 4h, so nothing else is watched on load), and a payload whose own `window` is not the one
@@ -318,12 +322,17 @@ export function FlowMap() {
             {shown ? (
               <>
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
-                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
+                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, maxWidth: "100%" }}>
                   <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-pill-dark" onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
                   <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
                   {(() => {
                     const b = flowBracketOffer(p);
-                    return b ? <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button> : null;
+                    return b ? (
+                      <>
+                        <button type="button" aria-label={`Trade ${p.coin} on Simple ticket`} className="nx-pill-dark" onClick={() => navigate(flowTradeHref({ coin: p.coin, point: p, filter, traps, listedSymbols: Object.keys(liveRows || {}) }))} style={handoffBtn}>Trade</button>
+                        <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button>
+                      </>
+                    ) : null;
                   })()}
                   {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}>{l.label}</Link>)}
                 </span>}
