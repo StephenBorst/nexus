@@ -146,7 +146,7 @@ export function midPrice({ best, side, mark, tick, now }) {
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
  *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any, rwaMarkets?: Record<string, unknown>|null,
- *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
+ *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, clock?: { rate: string, periodH: number|null, left: string|null }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
   const { symbol, side, type, preview = false } = o;
