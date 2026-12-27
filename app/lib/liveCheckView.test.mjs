@@ -39,3 +39,7 @@ test("the box holds Go live until the check passes, and links a key problem to S
   assert.match(read("LivePreflightCard.tsx"), /\/live-check/);
   assert.match(read("LivePreflightCard.tsx"), /to="\/portfolio\/setting"/);
 });
+
+test("Orderly being away is a watch, not an alarm", () => {
+  assert.equal(troubleSeverity({ current_position: { symbol: "PERP_ETH_USDC" }, account_trouble: { kind: "reads", away: true } }), "watch");
+});
