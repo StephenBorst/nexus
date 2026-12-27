@@ -104,3 +104,7 @@ test("the message, the shared words and the bar that fired it keep a cheap coin'
   assert.equal(alertShareText(a), "S moved above $0.02615 at 06:42 UTC. Checked against Orderly’s public 1-minute bars.");
   assert.equal(alertMessage({ coin: "PUMP", level: 0.001234, dir: "below" }, { at: a.firedAt, px: 0.001229 }), "PUMP moved below $0.001234 at 06:42 UTC (low $0.001229).");
 });
+
+test("one-letter tickers are accepted", () => {
+  for (const coin of ["S", "M"]) assert.equal(newAlert({ coin, level: 1.1, mark: 1 }).alert?.coin, coin);
+});

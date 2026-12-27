@@ -4,7 +4,7 @@
 // 1-minute highs/lows, so a wick counts). The share card is drawn by the server from Orderly's bars, so it can't show
 // a cross the bars don't. This list IS the in-app channel: a fired alert sits here with its minute and price.
 import { useEffect, useState } from "react";
-import { C, MONO, UI, RADIUS } from "@/config/theme";
+import { C, MONO, UI } from "@/config/theme";
 import { sendSigned, cachedLabAuth, type LabWallet } from "@/hooks/useLabAuth";
 import { alertPrice, alertShareText, alertShareUrl, isArmed, PRICE_ALERTS_MAX } from "@/lib/priceAlerts.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
@@ -62,17 +62,17 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
 
   const mine = (alerts || []).filter((a) => a.coin === coin).sort((a, b) => (b.firedAt || b.setAt) - (a.firedAt || a.setAt));
   const armedAll = (alerts || []).filter(isArmed).length;
-  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, padding: "4px 8px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.fog, cursor: "pointer", minHeight: 32 };
-  const small: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, padding: "4px 9px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.bright, cursor: "pointer", minHeight: 32 };
+  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, padding: "4px 11px", color: C.text.fog, minHeight: 32 };
+  const small: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, padding: "4px 12px", color: C.text.bright, minHeight: 32 };
   const toggle = (on: boolean, set: (v: boolean) => void, label: string) => (
-    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: UI, fontSize: 12.5, color: on ? C.text.bright : C.text.muted, cursor: "pointer" }}>
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {label}
-    </label>
+    <button type="button" aria-pressed={on} className={on ? "nx-press nx-pill-silver" : "nx-press nx-pill-dark"} onClick={() => set(!on)} style={{ ...small, color: on ? C.text.bright : C.text.muted }}>
+      {label}
+    </button>
   );
 
   return (
-    <div style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>Price alerts on {coin}</div>
+    <div className="nx-obsidian-card" style={{ padding: 12, margin: "12px 0", minWidth: 0 }}>
+      <div style={{ fontFamily: UI, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>Price alerts on {coin}</div>
       {!wallet ? (
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Connect a wallet to set a price alert.</div>
       ) : (
@@ -80,13 +80,13 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <input value={level} onChange={(e) => setLevel(e.target.value)} inputMode="decimal" placeholder={price != null ? `e.g. ${alertPrice(Number((price * 1.05).toPrecision(5)))}` : "Price"}
               aria-label={`Alert price for ${coin}`}
-              style={{ flex: "1 1 120px", minWidth: 0, fontFamily: MONO, fontSize: 14, padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: C.canvas, color: C.text.bright }} />
-            <button type="button" className="nx-press nx-pill-silver" disabled={busy} onClick={add} style={{ ...small, color: C.text.bright, borderRadius: 9999, padding: "8px 14px", background: undefined, border: undefined }}>{busy ? "…" : "Set alert"}</button>
+              style={{ flex: "1 1 120px", minWidth: 0, fontFamily: MONO, fontSize: 14, padding: "8px 14px", borderRadius: 9999, border: `1px solid ${C.borderStrong}`, background: C.canvas, color: C.text.bright }} />
+            <button type="button" className="nx-press nx-pill-silver" disabled={busy} onClick={add} style={{ ...small, padding: "8px 14px" }}>{busy ? "…" : "Set alert"}</button>
           </div>
           {price != null && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
               {QUICK.map((p) => (
-                <button key={p} type="button" style={chip} onClick={() => setLevel(String(Number((price * (1 + p / 100)).toPrecision(6))))}>{p > 0 ? "+" : "−"}{Math.abs(p)}%</button>
+                <button key={p} type="button" className="nx-press nx-pill-dark" style={chip} onClick={() => setLevel(String(Number((price * (1 + p / 100)).toPrecision(6))))}>{p > 0 ? "+" : "−"}{Math.abs(p)}%</button>
               ))}
             </div>
           )}
@@ -97,7 +97,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
           </div>
           {note && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>{note}</div>}
           {alerts == null ? (
-            <button type="button" style={{ ...small, marginTop: 8, color: C.text.fog }} onClick={async () => { const j = await call(""); if (j?.alerts) setAlerts(j.alerts); }}>Show my alerts</button>
+            <button type="button" className="nx-press nx-pill-dark" style={{ ...small, marginTop: 8, color: C.text.fog }} onClick={async () => { const j = await call(""); if (j?.alerts) setAlerts(j.alerts); }}>Show my alerts</button>
           ) : (
             <div style={{ marginTop: 8 }}>
               {mine.length === 0 && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted }}>No alerts on {coin}. {armedAll} of {PRICE_ALERTS_MAX} set across your coins.</div>}
@@ -105,12 +105,12 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
                 <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "7px 0", borderTop: `1px solid ${C.border}` }}>
                   <span style={{ fontFamily: UI, fontSize: 13, color: isArmed(a) ? C.text.bright : C.text.fog, flex: "1 1 200px", minWidth: 0, lineHeight: 1.45 }}>
                     {isArmed(a)
-                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b>{alertPrice(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
-                      : <>Moved {a.dir} <b>{alertPrice(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {alertPrice(a.firedPx!)}</span></>}
+                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
+                      : <>Moved {a.dir} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {alertPrice(a.firedPx!)}</span></>}
                   </span>
-                  {!isArmed(a) && <button type="button" style={small} onClick={() => shareX(a)}>Share on 𝕏</button>}
-                  {!isArmed(a) && <button type="button" style={{ ...small, color: C.text.fog }} onClick={() => copy(a)}>{copied === a.id ? "Copied" : "Copy link"}</button>}
-                  <button type="button" style={{ ...small, color: C.text.muted, border: "none" }} onClick={() => remove(a.id)} aria-label={`Remove the ${alertPrice(a.level)} alert`}>Remove</button>
+                  {!isArmed(a) && <button type="button" className="nx-press nx-pill-dark" style={small} onClick={() => shareX(a)}>Share on 𝕏</button>}
+                  {!isArmed(a) && <button type="button" className="nx-press nx-pill-dark" style={{ ...small, color: C.text.fog }} onClick={() => copy(a)}>{copied === a.id ? "Copied" : "Copy link"}</button>}
+                  <button type="button" className="nx-press nx-pill-dark" style={{ ...small, color: C.text.muted }} onClick={() => remove(a.id)} aria-label={`Remove the ${alertPrice(a.level)} alert`}>Remove</button>
                 </div>
               ))}
             </div>

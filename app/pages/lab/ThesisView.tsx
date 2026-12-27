@@ -50,6 +50,8 @@ const textInputStyle: React.CSSProperties = { ...inputStyle, fontFamily: "var(--
 // Saved-card actions: the pill class owns the rim and fill, this only sets type and size.
 const actionStyle: React.CSSProperties = { fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, minHeight: 36, padding: "6px 12px" };
 const statLabel: React.CSSProperties = { ...labelStyle, fontFamily: "var(--nx-font-ui)" };
+// The small analytics tiles: one smoked surface, colour stays on the numbers.
+const smokedTile: React.CSSProperties = { background: "rgba(8,8,10,0.55)", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", borderRadius: 12 };
 const pill = (on = false) => (on ? "nx-pill-silver" : "nx-pill-dark");
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
@@ -579,19 +581,19 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
           ACCURACY BREAKDOWN
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
-          <div style={{ background: "#121417", border: "1px solid #33333a", borderRadius: 12, padding: "10px 12px" }}>
+          <div style={{ ...smokedTile, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>HIT TP</div>
             <div style={{ fontSize: 28, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{hits}</div>
           </div>
-          <div style={{ background: "#241012", border: "1px solid #4a1e22", borderRadius: 12, padding: "10px 12px" }}>
+          <div style={{ ...smokedTile, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>STOPPED OUT</div>
             <div style={{ fontSize: 28, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{stoppedOut}</div>
           </div>
-          <div style={{ background: "#2a1a00", border: "1px solid #4a3a00", borderRadius: 12, padding: "10px 12px" }}>
+          <div style={{ ...smokedTile, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>INVALIDATED</div>
             <div style={{ fontSize: 28, color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{invalidated}</div>
           </div>
-          <div style={{ background: "#08090b", border: "1px solid #33333a", borderRadius: 12, padding: "10px 12px" }}>
+          <div style={{ ...smokedTile, padding: "10px 12px" }}>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>WIN RATE</div>
             <div style={{ fontSize: 28, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{winRate}%</div>
             <div style={{ height: 3, background: "#232327", borderRadius: 2, marginTop: 8 }}>
@@ -601,7 +603,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
         </div>
         {/* TOTAL P&L — its own full-width row so the number matches the count tiles'
             size (congruent, easy on the eye) without ever overflowing a narrow tile. */}
-        <div style={{ background: "#08090b", border: `1px solid ${totalActualPnl >= 0 ? "#33333a" : "#4a1e22"}`, borderRadius: 12, padding: "10px 14px", marginTop: 8, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ ...smokedTile, padding: "10px 14px", marginTop: 8, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div>
             <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>TOTAL ACTUAL P&amp;L</div>
             <div style={{ fontSize: 28, color: totalActualPnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold", whiteSpace: "nowrap" }}>
@@ -622,7 +624,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
             <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>BEST THESIS</div>
             {bestThesis ? (
               <>
-                <div style={{ background: "#121417", border: "1px solid #232327", borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
+                <div style={{ ...smokedTile, padding: "10px 12px", marginBottom: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                     <span style={{ fontSize: 15, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-ui)" }}>{bestThesis.symbol}</span>
                     <span style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(bestThesis.actualPnl ?? 0)}</span>
@@ -648,7 +650,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
             <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>WORST THESIS</div>
             {worstThesis ? (
               <>
-                <div style={{ background: "#241012", border: "1px solid #4a1e22", borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
+                <div style={{ ...smokedTile, padding: "10px 12px", marginBottom: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                     <span style={{ fontSize: 15, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-ui)" }}>{worstThesis.symbol}</span>
                     <span style={{ fontSize: 16, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(worstThesis.actualPnl ?? 0)}</span>
