@@ -2160,8 +2160,8 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
 @media (max-width: 767px) {
   .nx-simple-head { flex-wrap: wrap; height: auto; row-gap: 0; position: static; }
   .nx-simple-head::before { content: ""; order: 2; flex: 0 0 calc(100% + 24px); margin: 0 -12px; border-top: 1px solid var(--nx-border); }
-  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; order: 0; margin: 5px 0; }
-  .nx-simple-head .nx-desk-switch { order: 1; margin: 5px 0 5px auto; }
+  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; order: 0; margin: 1px 0; }
+  .nx-simple-head .nx-desk-switch { order: 1; margin: 1px 0 1px auto; }
   .nx-simple-head .nx-desk-switch button { padding: 0 11px; }
   .nx-simple-coin { order: 3; }
   .nx-simple-price { order: 4; }
@@ -2171,6 +2171,14 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-pro-top .nx-desk-first { display: none; }
   .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
   .nx-ticket-top .nx-ticket-pills { padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
-  /* The two-row header costs ~48px; the chart pays it so the order button still clears the bottom bar at 360x800. */
-  .nx-candles { height: clamp(221px, calc(100vh - 576px), 246px); height: clamp(221px, calc(100svh - 576px), 246px); }
+  /* The two-row header costs ~42px and the chart must stay 265px+, so the rows around it pay:
+     tighter switch margins, timeframe/stats rows, and ticket spacing keep the order button
+     clear of the bottom bar at 360x800. */
+  .nx-simple .nx-candles { height: 269px; }
+  .nx-simple .nx-simple-tfs { height: 30px; }
+  .nx-simple .nx-simple-stats { height: 16px; }
+  .nx-simple .nx-ticket { padding: 4px 10px; gap: 3px; }
+  .nx-simple .nx-ticket-field { height: 36px; }
+  .nx-simple .nx-ticket-sides button { height: 32px; }
+  .nx-simple .nx-ticket-fold { min-height: 24px; }
 }
