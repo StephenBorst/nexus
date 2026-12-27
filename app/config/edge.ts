@@ -47,6 +47,7 @@ const MIN_SAMPLE = 3; // per-symbol / per-side trades before we'll make a claim
 const clean = (s: string) => bareTicker(s);
 const round = (n: number) => Math.round(n * 100) / 100;
 const money = (n: number) => `${n >= 0 ? "+" : "-"}$${Math.abs(round(n))}`;
+const tradeWord = (n: number) => (n === 1 ? "trade" : "trades");
 
 function emptySide(): SideEdge {
   return { trades: 0, wins: 0, winRatePct: 0, pnl: 0 };
@@ -93,7 +94,7 @@ export function computeEdge(trades: EdgeTrade[], unit = "closed trades"): EdgeRe
   });
   const by_side = { LONG: finalizeSide(side.LONG), SHORT: finalizeSide(side.SHORT) };
 
-  // Claims only on a meaningful sample; fall back to raw totals with a caveat.
+  // Claims only on a meaningful sample; keep raw fallback tiles for AnalyticsView.
   const sampled = by_symbol.filter((s) => s.trades >= MIN_SAMPLE);
   const best_symbol = (sampled[0] ?? by_symbol[0]) ?? null;
   const worst_symbol = (sampled.length ? sampled[sampled.length - 1] : by_symbol[by_symbol.length - 1]) ?? null;
@@ -113,29 +114,30 @@ export function computeEdge(trades: EdgeTrade[], unit = "closed trades"): EdgeRe
 
   const strengths: string[] = [];
   const weaknesses: string[] = [];
-  if (best_symbol && best_symbol.avgPnl > 0) {
-    strengths.push(`Strongest on ${best_symbol.symbol}: ${best_symbol.winRatePct}% win rate over ${best_symbol.trades} trades (${money(best_symbol.pnl)}).`);
+  if (best_symbol && best_symbol.trades >= MIN_SAMPLE && best_symbol.avgPnl > 0) {
+    strengths.push(`Strongest on ${best_symbol.symbol}: ${best_symbol.winRatePct}% win rate over ${best_symbol.trades} ${tradeWord(best_symbol.trades)} (${money(best_symbol.pnl)}).`);
   }
-  if (worst_symbol && worst_symbol !== best_symbol && worst_symbol.avgPnl < 0) {
-    weaknesses.push(`Bleeding on ${worst_symbol.symbol}: ${worst_symbol.winRatePct}% win rate over ${worst_symbol.trades} trades (${money(worst_symbol.pnl)}).`);
+  if (worst_symbol && worst_symbol.trades >= MIN_SAMPLE && worst_symbol.avgPnl < 0) {
+    weaknesses.push(`Bleeding on ${worst_symbol.symbol}: ${worst_symbol.winRatePct}% win rate over ${worst_symbol.trades} ${tradeWord(worst_symbol.trades)} (${money(worst_symbol.pnl)}).`);
   }
   if (better_side) {
     const w = by_side[better_side];
     const l = by_side[better_side === "LONG" ? "SHORT" : "LONG"];
     // Lead with the money, not the hit rate — that's what actually decided it.
-    strengths.push(`Stronger ${better_side.toLowerCase()}: ${money(w.pnl)} over ${w.trades} trades (${w.winRatePct}%) vs ${money(l.pnl)} the other way.`);
+    strengths.push(`Stronger ${better_side.toLowerCase()}: ${money(w.pnl)} over ${w.trades} ${tradeWord(w.trades)} (${w.winRatePct}%) vs ${money(l.pnl)} the other way.`);
   }
   // A side that bleeds despite a decent hit rate is the most actionable leak there
   // is (it's a sizing/exit problem, not a direction problem) — call it out.
   const bleedSide: "LONG" | "SHORT" = by_side.LONG.pnl <= by_side.SHORT.pnl ? "LONG" : "SHORT";
   const bleed = by_side[bleedSide];
   if (bleed.trades >= MIN_SAMPLE && bleed.pnl < 0) {
-    weaknesses.push(`Bleeding ${bleedSide.toLowerCase()}: ${money(bleed.pnl)} over ${bleed.trades} trades at a ${bleed.winRatePct}% hit rate — the losses are outsizing the wins.`);
+    weaknesses.push(`Bleeding ${bleedSide.toLowerCase()}: ${money(bleed.pnl)} over ${bleed.trades} ${tradeWord(bleed.trades)} at a ${bleed.winRatePct}% hit rate — the losses are outsizing the wins.`);
   }
 
   const closed = trades.length;
+  const sampleUnit = closed === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit;
   const sample_note = closed < 10
-    ? `Only ${closed} ${unit} — treat this as directional, not conclusive.`
+    ? `Only ${closed} ${sampleUnit} — treat this as directional, not conclusive.`
     : `${closed} ${unit} — a workable sample, still not destiny.`;
 
   return { closed_trades: closed, by_symbol, by_side, best_symbol, worst_symbol, better_side, strengths, weaknesses, sample_note };

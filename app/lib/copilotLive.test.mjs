@@ -145,6 +145,7 @@ test("starters fit the screen and the Lab tab, Mythos coins by label, questions 
   assert.deepEqual(startersFor("/lab", ""), ["What moved after the last macro print?", "Explain the current regime", "What changed today?", "Where is funding most stretched?"]);
   assert.deepEqual(startersFor("/lab", "?tab=intel"), startersFor("/lab", ""));
   assert.match(startersFor("/lab", "?tab=smart")[0], /sharp wallets disagree with funding/);
+  assert.equal(startersFor("/lab", "?tab=agent")[0], "Run Quiet reclaim on BTC and ETH, dry run");
   assert.match(startersFor("/lab", "?tab=agent").join(" "), /daily caps/);
   assert.match(startersFor("/lab", "?tab=thesis").join(" "), /closed calls/);
   assert.match(startersFor("/proof", "").join(" "), /paper run/);

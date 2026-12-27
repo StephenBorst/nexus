@@ -86,6 +86,8 @@ export function catchAssistantIntents(w) {
   w[CATCHING] = true;
   w.addEventListener(ASSISTANT_ASK, (/** @type {any} */ e) => {
     if (w[LIVE]) return;
+    const seed = e?.detail?.seed;
+    if (typeof seed === "string" && seed) { w[PARKED] = { kind: "seed", seed }; return; }
     const prompt = e?.detail?.prompt;
     if (typeof prompt === "string" && prompt) w[PARKED] = { kind: "ask", prompt };
   });
@@ -99,7 +101,7 @@ export function catchAssistantIntents(w) {
  * The copilot marks its listener live (true on mount, false on unmount) and takes what was parked before it.
  * @param {any} w
  * @param {boolean} live
- * @returns {{ kind: "ask", prompt: string } | { kind: "open" } | null} the parked intent (only when going live)
+ * @returns {{ kind: "ask", prompt: string } | { kind: "seed", seed: string } | { kind: "open" } | null} the parked intent (only when going live)
  */
 export function assistantLive(w, live) {
   if (!w) return null;
@@ -107,6 +109,7 @@ export function assistantLive(w, live) {
   if (!live) return null;
   const p = w[PARKED];
   w[PARKED] = undefined;
+  if (p && p.kind === "seed" && typeof p.seed === "string" && p.seed) return { kind: "seed", seed: p.seed };
   if (p && p.kind === "ask" && typeof p.prompt === "string" && p.prompt) return { kind: "ask", prompt: p.prompt };
   if (p && p.kind === "open") return { kind: "open" };
   return null;

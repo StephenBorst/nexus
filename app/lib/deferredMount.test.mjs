@@ -130,6 +130,9 @@ test("Ask ◆ (open, no prompt) before mount opens the panel; a later ask wins o
   w.dispatchEvent(ev(ASSISTANT_ASK, { prompt: "why?" }));
   w.dispatchEvent(ev(ASSISTANT_OPEN));
   assert.deepEqual(assistantLive(w, true), { kind: "ask", prompt: "why?" });
+  assistantLive(w, false);
+  w.dispatchEvent(ev(ASSISTANT_ASK, { seed: "Run Quiet reclaim on BTC and ETH, dry run" }));
+  assert.deepEqual(assistantLive(w, true), { kind: "seed", seed: "Run Quiet reclaim on BTC and ETH, dry run" });
 });
 
 test("while the copilot is live nothing is parked (its own listener answers), so nothing replays twice", () => {

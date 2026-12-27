@@ -244,20 +244,33 @@ export default function NexusAssistant() {
   // latest closure. (send is a hoisted function declaration below.)
   const sendRef = useRef<(t?: string) => void>(() => {});
   sendRef.current = (t?: string) => { void send(t); };
+  const seedRef = useRef<(t?: string) => void>(() => {});
+  seedRef.current = (t?: string) => { if (t) setInput(t); };
   useEffect(() => {
     const ask = (prompt: unknown) => {
       if (!prompt || typeof prompt !== "string") return;
       openPanel();
       setTimeout(() => sendRef.current(prompt), 60); // let the panel mount, then ask
     };
-    const onAsk = (e: Event) => ask((e as CustomEvent).detail?.prompt);
+    const seed = (text: unknown) => {
+      if (!text || typeof text !== "string") return;
+      openPanel();
+      setView("chat");
+      setTimeout(() => seedRef.current(text), 40);
+    };
+    const onAsk = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (typeof d?.seed === "string" && d.seed) { seed(d.seed); return; }
+      ask(d?.prompt);
+    };
     // No prompt: just open the panel (the Lab header's "Ask ◆" button, where the floating launcher is hidden).
     const onOpen = () => openPanel();
     window.addEventListener("nexus:assistant-ask", onAsk as EventListener);
     window.addEventListener("nexus:assistant-open", onOpen);
     // An ask / open that landed before this panel mounted (App mounts it after first paint; deferredMount.mjs parked it).
     const parked = assistantLive(window, true);
-    if (parked?.kind === "ask") ask(parked.prompt);
+    if (parked?.kind === "seed") seed(parked.seed);
+    else if (parked?.kind === "ask") ask(parked.prompt);
     else if (parked?.kind === "open") onOpen();
     return () => {
       assistantLive(window, false);
@@ -556,26 +569,27 @@ export default function NexusAssistant() {
   // Locally-computed (no API call) personalized hook — drives the first
   // conversation by surfacing a real leak the moment the panel opens.
   const personalInsight = (() => {
+    const cta = (s: string) => (ready ? ` ${s}` : "");
     // Edge-derived insight is the strongest signal — lead with it when present.
     const edge = performance?.edge as { strengths: string[]; weaknesses: string[] } | null | undefined;
     if (edge?.weaknesses?.length) {
-      return { text: `${edge.weaknesses[0]} Ask me how to fix it.`, prompt: "Use get_my_edge. Where am I losing money, and exactly how do I fix it?" };
+      return { text: `${edge.weaknesses[0]}${cta("Ask me how to fix it.")}`, prompt: "Use get_my_edge. Where am I losing money, and exactly how do I fix it?" };
     }
     if (edge?.strengths?.length) {
-      return { text: `${edge.strengths[0]} Ask me how to lean into it.`, prompt: "Use get_my_edge. What am I best at, and how do I trade to my strengths?" };
+      return { text: `${edge.strengths[0]}${cta("Ask me how to lean into it.")}`, prompt: "Use get_my_edge. What am I best at, and how do I trade to my strengths?" };
     }
     const wr = performance?.win_rate_pct as number | null | undefined;
     const pnl = performance?.total_pnl as number | undefined;
     const worst = performance?.worst_trade as { symbol: string; pnl: number } | null | undefined;
     if (wr != null && wr >= 50 && typeof pnl === "number" && pnl < 0) {
       return {
-        text: `You win ${wr}% of trades but you're down $${Math.abs(pnl).toFixed(0)} overall. Ask me why.`,
+        text: `You win ${wr}% of trades but you're down $${Math.abs(pnl).toFixed(0)} overall.${cta("Ask me why.")}`,
         prompt: "I win more often than I lose but I'm down overall. Analyze my closed trades and tell me exactly what to fix.",
       };
     }
     if (worst && typeof pnl === "number" && worst.pnl < 0 && Math.abs(worst.pnl) > Math.abs(pnl) && pnl < 0) {
       return {
-        text: `One ${worst.symbol} trade (-$${Math.abs(worst.pnl).toFixed(0)}) is sinking your record. Ask me how to fix it.`,
+        text: `One ${worst.symbol} trade (-$${Math.abs(worst.pnl).toFixed(0)}) is sinking your record.${cta("Ask me how to fix it.")}`,
         prompt: `My worst trade was ${worst.symbol}. Analyze my closed trades and tell me how to stop single positions from blowing up my account.`,
       };
     }
@@ -810,16 +824,24 @@ export default function NexusAssistant() {
                   ? "Ask about your theses, agent, the market, or a trade idea. I can see your live session context."
                   : "Describe an agent in one sentence and Nexus drafts it, free, no key. For anything else, turn on Nexus Hosted (PRO) or add your own key in Settings."}
                 {personalInsight && (
-                  <div role="button" tabIndex={0}
-                    onClick={() => ready && setInput(personalInsight.prompt)} onKeyDown={pressKey(() => ready && setInput(personalInsight.prompt))}
+                  <div
+                    role={ready ? "button" : undefined}
+                    tabIndex={ready ? 0 : undefined}
+                    onClick={ready ? () => setInput(personalInsight.prompt) : undefined}
+                    onKeyDown={ready ? pressKey(() => setInput(personalInsight.prompt)) : undefined}
                     style={{
-                      marginTop: 12, padding: "9px 11px", borderRadius: 5,
-                      background: "#2a1a00", border: "1px solid #4a3a00",
+                      marginTop: 12, padding: "10px 12px", borderRadius: 10,
+                      background: "linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0) 42%), var(--nx-canvas)",
+                      border: "1px solid rgba(255,255,255,0.10)",
+                      borderLeft: "2px solid rgba(251,191,36,0.55)",
+                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
                       cursor: ready ? "pointer" : "default",
                     }}
                   >
-                    <div style={{ fontFamily: mono, fontSize: 9, color: "#fbbf24", fontWeight: "bold", letterSpacing: "0.04em", marginBottom: 2 }}>⚠ TRADING INSIGHT</div>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: "#a1a1aa", lineHeight: 1.5 }}>{personalInsight.text}</div>
+                    <div style={{ fontFamily: mono, fontSize: 9.5, color: "#ededf0", fontWeight: 600, letterSpacing: "0.08em", marginBottom: 3 }}>
+                      <span aria-hidden style={{ color: "#fbbf24", marginRight: 5 }}>⚠</span>TRADING INSIGHT
+                    </div>
+                    <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5 }}>{personalInsight.text}</div>
                   </div>
                 )}
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -875,11 +897,11 @@ export default function NexusAssistant() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               placeholder={ready ? "Ask Nexus…" : "Describe an agent…"}
-              rows={1}
+              rows={input.includes("\n") || input.length > 34 ? Math.min(4, Math.max(2, input.split("\n").reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 34)), 0))) : 1}
               style={{
                 flex: 1, background: "#141416", border: "1px solid #33333a", borderRadius: 4,
-                color: GREEN, fontFamily: mono, fontSize: 11, padding: "8px 10px", outline: "none",
-                resize: "none", maxHeight: 100, minHeight: 36,
+                color: GREEN, fontFamily: mono, fontSize: 11, lineHeight: 1.45, padding: "8px 10px", outline: "none",
+                resize: "none", maxHeight: 108, minHeight: 36,
               }}
             />
             {loading ? (
