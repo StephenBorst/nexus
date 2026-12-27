@@ -69,19 +69,22 @@ export function crossedIn(alert, bars) {
   return null;
 }
 
-const money = (n) => {
+/** A price in an alert's words, on the phone, Telegram and the share card. Under $1 it prints as it is ("$0.02615", "$0.001234"): plain
+ *  decimals, no trailing zeros, up to 8 figures. Four decimals used to round a cheap coin's level to a price nobody set. */
+export function alertPrice(n) {
   const v = Number(n);
   if (!Number.isFinite(v)) return "—";
-  const dp = v >= 1000 ? 0 : v >= 1 ? 2 : 4;
+  if (v > 0 && v < 1) return `$${v.toFixed(7 - Math.floor(Math.log10(v))).replace(/\.?0+$/, "")}`;
+  const dp = v >= 1000 ? 0 : 2;
   return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
-};
+}
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
 
 /** "BTC moved above $60,000 at 06:42 UTC (high $60,130)." */
 export function alertMessage(a, hit) {
   const px = hit?.px ?? a?.firedPx, at = hit?.at ?? a?.firedAt;
   const word = a.dir === "above" ? "above" : "below";
-  return `${a.coin} moved ${word} ${money(a.level)} at ${hhmm(at)} UTC (${a.dir === "above" ? "high" : "low"} ${money(px)}).`;
+  return `${a.coin} moved ${word} ${alertPrice(a.level)} at ${hhmm(at)} UTC (${a.dir === "above" ? "high" : "low"} ${alertPrice(px)}).`;
 }
 
 /** The share link: the server re-reads Orderly's bars for these numbers before it draws anything. */
@@ -90,7 +93,7 @@ export function alertShareUrl(a, og = "https://og.nexustradinglabs.com") {
   return `${og}/share/alert?${q.toString()}`;
 }
 export function alertShareText(a) {
-  return `${a.coin} moved ${a.dir === "above" ? "above" : "below"} ${money(a.level)} at ${hhmm(a.firedAt)} UTC. Checked against Orderly’s public 1-minute bars.`;
+  return `${a.coin} moved ${a.dir === "above" ? "above" : "below"} ${alertPrice(a.level)} at ${hhmm(a.firedAt)} UTC. Checked against Orderly’s public 1-minute bars.`;
 }
 
 /** Parse a share link's query. null = malformed (the card then says so, never draws a guess). */

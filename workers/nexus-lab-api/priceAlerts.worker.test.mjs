@@ -128,3 +128,18 @@ test("a coin the alert rules take is one the readers ask Orderly about, and noth
     assert.deepEqual([mark, bars.length, asked.length], taken ? [1, 1, 2] : [null, 0, 0], JSON.stringify(coin));
   }
 });
+
+test("the share card says a cheap coin's level exactly, in the message's words, and the label stays inside the card", async () => {
+  const env = { LAB_STORE: kv() }, t = Date.parse("2026-11-21T06:42:00Z");
+  for (const [coin, level, high, text] of [["PUMP", 0.02615, 0.02617, "$0.02615"], ["1000PEPE", 0.0037824, 0.0037911, "$0.0037824"], ["BTC", 60000, 60130, "$60,000"]]) {
+    const readBars = async (_c, from, _to, res) => (res === 1 ? [{ t, o: level, h: high, l: level * 0.99, c: high }] : Array.from({ length: 96 }, (_, i) => ({ t: from + i * 15 * MIN, c: level * (0.98 + i / 4000) })));
+    const q = `c=${coin}&l=${level}&d=above&t=${t}`, deps = { readBars, cache: null, now: t + 7 * 3600_000 };
+    const page = await (await handleAlertShare(["share", "alert"], new Request(`https://og.test/share/alert?${q}`), env, deps)).text();
+    assert.ok(page.includes(`<title>${coin} moved above ${text}</title>`), coin);
+    const svg = await (await handleAlertShare(["og", "alert"], new Request(`https://og.test/og/alert?${q}`), env, deps)).text();
+    const [, x, size, label] = /<text x="(\d+)" y="[\d.]+" fill="[^"]+" font-size="(\d+)">(alert [^<]+)</.exec(svg);
+    assert.equal(label, `alert ${text}`);
+    assert.ok(Number(x) + label.length * Number(size) * 0.6 <= 1152.5, `${coin}: ${size}px`);
+    if (coin === "BTC") assert.equal(size, "20", "a label that fitted is unchanged");
+  }
+});

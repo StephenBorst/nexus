@@ -8,19 +8,13 @@
 // so it's kept in KV (`palert:share:*`) and the PNG in the edge cache. Public, read-only.
 import { BRAND } from "../../app/lib/brand.mjs";
 import { heroLight, heroBrandRow } from "./ogCards.mjs";
-import { parseShare, verifyCross } from "../../app/lib/priceAlerts.mjs";
+import { alertPrice, parseShare, verifyCross } from "../../app/lib/priceAlerts.mjs";
 import { readBars } from "./alertBars.mjs";
 
 const APP = "https://trade.nexustradinglabs.com";
 const OG = "https://og.nexustradinglabs.com";
 const H = 3600_000, MIN = 60_000;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const money = (n) => {
-  const v = Number(n);
-  if (!Number.isFinite(v)) return "—";
-  const dp = v >= 1000 ? 0 : v >= 1 ? 2 : 4;
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
-};
 const when = (t) => {
   const d = new Date(t);
   return `${d.toISOString().slice(11, 16)} UTC · ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
@@ -31,11 +25,11 @@ export function alertCard(share, check, series) {
   if (!share) return { ok: false, title: "Not a valid alert link.", sub: "Nothing to check.", series: [] };
   const word = share.dir === "above" ? "above" : "below";
   if (check?.ok) {
-    return { ok: true, title: `${share.coin} moved ${word} ${money(share.level)}`,
-      sub: `${when(share.t)} · ${share.dir === "above" ? "high" : "low"} ${money(check.px)}`, series: series || [], share };
+    return { ok: true, title: `${share.coin} moved ${word} ${alertPrice(share.level)}`,
+      sub: `${when(share.t)} · ${share.dir === "above" ? "high" : "low"} ${alertPrice(check.px)}`, series: series || [], share };
   }
   if (check?.why === "not_traded") {
-    return { ok: false, title: `${share.coin} didn’t move ${word} ${money(share.level)} then`, sub: `Orderly’s 1-minute bars at ${when(share.t)} don’t show it.`, series: series || [], share };
+    return { ok: false, title: `${share.coin} didn’t move ${word} ${alertPrice(share.level)} then`, sub: `Orderly’s 1-minute bars at ${when(share.t)} don’t show it.`, series: series || [], share };
   }
   return { ok: false, title: `Couldn’t check ${share.coin} right now`, sub: "Orderly’s bars didn’t load. Try the link again later.", series: [], share };
 }
@@ -57,11 +51,12 @@ export function buildAlertCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}
     const Y = (v) => Y1 - ((v - lo) / (hi - lo)) * (Y1 - Y0);
     const line = pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.c).toFixed(1)}`).join(" ");
     const ly = Y(lv);
+    const label = `alert ${alertPrice(lv)}`, size = Math.min(20, Math.floor(1600 / (6 * label.length))); // 160px beside the line, 0.6em a letter
     const dot = card.ok && card.share.t >= t0 && card.share.t <= t1
       ? `<circle cx="${X(card.share.t).toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${CANVAS}" stroke="${BONE}" stroke-width="3"/>` : "";
     chart = `
   <line x1="${X0}" y1="${ly.toFixed(1)}" x2="${X1 - 170}" y2="${ly.toFixed(1)}" stroke="${FOG}" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="${X1 - 160}" y="${(ly + 6).toFixed(1)}" fill="${FOG}" font-size="20">alert ${esc(money(lv))}</text>
+  <text x="${X1 - 160}" y="${(ly + 6).toFixed(1)}" fill="${FOG}" font-size="${size}">${esc(label)}</text>
   <polyline points="${line}" fill="none" stroke="${BRIGHT}" stroke-width="3" stroke-linejoin="round"/>
   ${dot}
   <text x="${X0}" y="${Y1 + 34}" fill="${FAINT}" font-size="15">15-minute closes · 18h before to 6h after · UTC</text>`;
