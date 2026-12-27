@@ -130,6 +130,7 @@ export function noteMargin(pos, { liq, mark, free, now }) {
 /** What is wrong now, in one line, or null. */
 export function troubleLine(state, now = Date.now()) {
   const pos = state?.current_position, live = pos && !pos.paper ? pos : null, t = state?.account_trouble;
+  if (live?.key_gone && state.active === false) return `It is off and couldn’t close ${nameOf(live)}: its trading key is missing. Close it yourself on the Trade page.`;
   if (live?.key_gone) return "Its trading key is missing, so it can’t manage the open trade. Set one up in Settings → Trading key.";
   if (t?.kind === "key") return `${live ? "It can’t manage the open trade" : "It can’t trade"}: ${t.why}. Set one up in Settings → Trading key.`;
   const p = live?.close_progress;

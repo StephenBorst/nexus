@@ -174,6 +174,7 @@ export async function attachStop({ pos, trigger, io, maxTries = BACKSTOP_MAX_TRI
   let id = null, why = "no answer", tries = 0, absent = 0, lastPost = -Infinity;
   const read = async (fn) => { try { return await fn(); } catch (e) { why = String(e?.message || "no answer"); return null; } };
   while (tries < maxTries && (tries === 0 || io.now() - start < deadlineMs)) {
+    if (tries && await io.killed?.()) return { ok: false, killed: true, id, trigger: num(trigger), tries, why }; // the position is closing instead
     if (tries) await io.sleep(STOP_WAITS_MS[Math.min(tries, STOP_WAITS_MS.length) - 1]);
     tries++;
     if (!id || absent >= 2) { // not placed yet, or taken and then missing from two good reads

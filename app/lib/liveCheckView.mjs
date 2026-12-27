@@ -31,9 +31,9 @@ export function monoParts(line) {
 }
 
 /** "critical" = a live trade is at risk: its key is dead, it would be liquidated before its stop, its close isn't going through, or an order
- *  nobody can account for may have opened one with no stop. @param {any} state @returns {"critical"|"watch"} */
+ *  nobody can account for may have opened one with no stop (under a KILL: from its first minute). @param {any} state @returns {"critical"|"watch"} */
 export function troubleSeverity(state) {
-  if (state?.stuck?.said) return "critical";
+  if (state?.stuck?.said || (state?.stuck && state.kill_attempts > 0)) return "critical";
   const pos = state?.current_position;
   if (!pos || pos.paper) return "watch";
   return pos.key_gone || state?.account_trouble?.kind === "key" || pos.margin_low?.kind === "liq" || pos.close_progress?.alerts > 0 ? "critical" : "watch";

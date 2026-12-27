@@ -218,6 +218,7 @@ import { publicAgentConfig, publicStrategy, publicStrategies, keepCallback } fro
 import { peekJson, BODY_TOO_LARGE } from "./requestBody.mjs";
 import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
+import { probeUnknownOrder } from "./orderProbe.mjs";
 import { restoreReason } from "../../app/lib/tradeReason.mjs";
 import { resetPaperRecord } from "./paperReset.mjs";
 import { dryRunRefusal, withStoredMode } from "./dryRunGate.mjs";
@@ -5164,7 +5165,8 @@ document.getElementById("btn").addEventListener("click",go);
         if (!saved && !asked) return json({ error: "no_agent", hint: "There are no agent settings to check yet. Send them as `config`." }, request, 400);
         const config = { ...saved, ...asked }, creds = wantsV2(lbody) ? await storedCreds(env, address, { v: 2, ref: KEY_POINTER_REF }) : (await storedCreds(env, address)) ?? (await derivedKey(lbody.walletSig));
         const r = await runLiveCheck({ config, creds, holding: await holdsLive(AGENT_KV, address), arming: await liveArmCtx(), lifted: liveLifted({ ...config, mode: "AUTONOMOUS" }, address, parseLiveLift(env[LIVE_LIFT_VAR])) });
-        return json({ ok: true, ...r, checkedAt: new Date().toISOString(), note: "Nothing was switched on. The agent checks the market again before every order." }, request);
+        const probe = lbody.probe === true ? await probeUnknownOrder(creds) : undefined; // one read for an order that never was (orderProbe.mjs)
+        return json({ ok: true, ...r, ...(probe !== undefined ? { probe } : {}), checkedAt: new Date().toISOString(), note: "Nothing was switched on. The agent checks the market again before every order." }, request);
       }
 
       // POST /agent/:address/start: a strategy by its name, on Paper or as a Dry run (routes-start.mjs). It goes on through PUT below.
@@ -5342,7 +5344,7 @@ document.getElementById("btn").addEventListener("click",go);
         // No per-request challenge on kill (borst 2026-10-31): stopping stays cheap. Owner proof only.
         // Emergency stop must be un-clobberable: a DEDICATED kill flag the exec consumes +
         // clears. The key + agent:users entry stay so exec can close first (routes-kill.mjs).
-        const k = await handleAgentKill({ kv: AGENT_KV, address });
+        const k = await handleAgentKill({ kv: AGENT_KV, env, address });
         return json(k.body, request);
       }
 

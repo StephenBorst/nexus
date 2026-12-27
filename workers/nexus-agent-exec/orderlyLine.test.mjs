@@ -1,7 +1,7 @@
 // What exec does when Orderly is full (429) or away (orderlyLine.mjs). Pure. On the deployed worker: liveExecution.test.mjs 1n.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LIMIT_BUDGET_MS, LIMIT_TRIES, LIMIT_WAIT_MAX_MS, OUT_AFTER, OUT_SAY_MS, RETRY_MIN, isOpening, limitWaitMs, newSky, outAfterPass, readStatus, saysMissing, stillAway } from "./orderlyLine.mjs";
+import { isExit, LIMIT_BUDGET_MS, LIMIT_TRIES, LIMIT_WAIT_MAX_MS, OUT_AFTER, OUT_SAY_MS, RETRY_MIN, isOpening, limitWaitMs, newSky, outAfterPass, readStatus, saysMissing, stillAway } from "./orderlyLine.mjs";
 import { UNCLEAR, UNSEEN_MS, CLAIM_TTL_MS, letGo, sendOrder } from "./liveOrder.mjs";
 
 const MIN = 60_000;
@@ -79,4 +79,15 @@ test("an order that may have gone out is not sent again until it is sure, or ten
 test("\"try again\", \"duplicate\" and \"unknown error\" are not a no; a real refusal is", async () => {
   for (const code of UNCLEAR) assert.equal((await sendOrder({ cid: "nx1", body: {}, io: ioOf({ post: async () => ({ success: false, code, message: "x" }) }) })).state, "unknown", String(code));
   for (const code of [-1101, -1105, -1003, -1002]) assert.equal((await sendOrder({ cid: "nx1", body: {}, io: ioOf({ post: async () => ({ success: false, code, message: "x" }) }) })).state, "refused", String(code));
+});
+
+test("a KILL on this key: nothing opens and no stop goes on, only the exit waits, and the KILL's own close waits longest", async () => {
+  const line = newSky().line("k"), full = (o) => line.full({ sends: 1, opening: false, exit: false, now: 0, random: () => 0, ...o }), EXIT = { exit: true }, CLOSE = ["POST", "/v1/order", { reduce_only: true }];
+  assert.equal(await line.killed(), false); let asked = 0; line.watch(async () => ++asked > 1);
+  assert.equal(await line.killed(), false); full(); full(); assert.equal(await line.killed(), true); assert.equal(await line.killed(), true); assert.equal(asked, 2, "asked no more once it is known");
+  assert.equal(line.open("POST", "/v1/algo/order", {}, 0), false); assert.equal(line.open("POST", "/v1/order", {}, 0), false); assert.equal(line.open(...CLOSE, 0), true); assert.equal(line.open("GET", "/v1/algo/orders", null, 0), true); assert.equal(line.open("DELETE", "/v1/algo/order?order_id=1", null, 0), true);
+  assert.equal(full(), null, "a read nobody needs any more"); assert.ok(full(EXIT) > 0); assert.equal(full({ ...EXIT, retryAfter: "8" }), null, "too long for an ordinary exit");
+  line.startKill(); assert.equal(line.waited, 0); assert.equal(full(EXIT), 1000, "short waits first again"); assert.equal(full({ ...EXIT, retryAfter: "8" }), 8000); assert.equal(full({ ...EXIT, retryAfter: "21" }), null); assert.equal(full({ ...EXIT, sends: 8 }), null);
+  line.watch(null); assert.equal(line.kill, null); assert.equal(line.rush, false);
+  for (const [m, p, b, is] of [[...CLOSE, true], ["POST", "/v1/order", {}, false], ["DELETE", "/v1/order?order_id=1", null, true], ["GET", "/v1/client/order/nx1", null, true], ["GET", "/v1/orders?symbol=x", null, true], ["GET", "/v1/position/x", null, false], ["GET", "/v1/orderbook/x", null, false], ["POST", "/v1/algo/order", { reduce_only: true }, false]]) assert.equal(isExit(m, p, b), is, `${m} ${p}`);
 });

@@ -6,11 +6,16 @@
 // was left open with nothing managing it. A wallet missing from the list (an earlier kill) is put
 // back on it, so a second press reaches exec too.
 //
+// The same KILL also goes to the wallet's lock (setMark, lock.mjs), which a tick already running can see at once; KV can take a
+// minute. A lock that can't be reached changes nothing: the flag in KV is the one that counts.
+//
 // Call it only after the owner check (requireOwner) passed.
 import { onUserList } from "./agentSwitch.mjs";
+import { LOCK_KEYS, setMark } from "./lock.mjs";
 
-export async function handleAgentKill({ kv, address }) {
+export async function handleAgentKill({ kv, env, address }) {
   await kv.put(`agent:kill:${address}`, "1");
+  try { await setMark(env, LOCK_KEYS.agentLive(address)); } catch (e) { console.error("[kill] lock not told:", e.message); }
   await onUserList(kv, address);
   return {
     body: {

@@ -33,11 +33,11 @@ import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from
 import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
 import { levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { marketApproved, marketRefusal, directOrderRefusal, directOrderState, directOrderEnd, orderEndedBefore } from "../../app/lib/agentEntryRules.mjs";
-import { OUT_KEY, newSky, isOpening, saysMissing, readStatus, stillAway, outAfterPass } from "./orderlyLine.mjs";
+import { OUT_KEY, newSky, isExit, isOpening, saysMissing, readStatus, stillAway, outAfterPass } from "./orderlyLine.mjs";
 import { sweepLeftovers } from "./leftovers.mjs";
 import { awayWhy, closeSayDue, closeWhy, restWontCancelText, stuckDue, stuckEntryText, stuckGoneText, keyStanding, troubleOf, nextTrouble, troubleText, troubleOverText, freeCheckDue, noteMargin } from "../../app/lib/agentTrouble.mjs";
 import { sendOrder, letGo, clientOrderId, entryOrderId, isAgentOrder, entryBlock, filledPosition, trimQty, CLAIM_TTL_MS } from "./liveOrder.mjs";
-import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
+import { clearMark, holdLease, LOCK_KEYS, markedAt } from "../nexus-lab-api/lock.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
 import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from "../../app/lib/agentGuardrails.mjs";
@@ -61,6 +61,9 @@ import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLeve
 const ORDERLY_API = "https://api-evm.orderly.org";
 const COOLDOWN_MS = 15 * 60 * 1000; // 15 min between trades
 const ORDERLY_TIMEOUT_MS = 8_000;      // a signed request with no answer by then = no answer (it may still have gone through)
+const KILL_MARK_MS = 15 * 60_000;      // a KILL's mark on the lock (killAsked) counts this long; the flag in KV has no end
+const TAKEOVER_MS = 1_000;             // how often a KILL asks for a trade another tick is holding …
+const TAKEOVER_TRIES = 40;             // … and how many times: past the lease of a tick that died holding it
 const LIVE_LEASE_MS = 90_000;          // one live tick per wallet; runs out by itself if the worker dies holding it
 const ENTRY_NOTE_TTL_S = 24 * 3600;    // agent:entry:{addr}, the note of an order about to be sent
 const PROPAGATE_MS = 120_000;          // Orderly's position read can trail a fill: "flat" means flat only after this
@@ -291,6 +294,26 @@ const keyIo = (address, env) => {
 const skies = new WeakMap();
 const skyOf = (env) => { if (!skies.has(env)) skies.set(env, newSky()); return skies.get(env); };
 
+// Was a KILL pressed since? Asked of the wallet's lock, which is never behind; KV can answer from a copy a minute old (lock.mjs).
+// One from before the agent last went on or off is over. A lock that can't be reached: KV, whatever it still knows.
+async function killAsked(address, env, state, kv = true) {
+  try {
+    const at = await markedAt(env, LOCK_KEYS.agentLive(address));
+    return at > Math.max(Number(state?.activated_at) || 0, Number(state?.off_at) || 0) && Date.now() - at < KILL_MARK_MS;
+  } catch {
+    try { return kv && !!(await env.NEXUS_AGENT.get(`agent:kill:${address}`)); } catch { return false; }
+  }
+}
+// This wallet's lock, for a KILL that finds another tick holding it: that tick sees the KILL too and mostly carries it out itself. If
+// it died, its lease runs out here instead of costing another minute. null = still held; throws = the lock can't be reached.
+async function takeOver(address, env) {
+  for (let i = 0; ; i++) {
+    const lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS);
+    if (lease || i >= TAKEOVER_TRIES) return lease;
+    await sleepMs(TAKEOVER_MS);
+  }
+}
+
 // What sendOrder (liveOrder.mjs) needs to talk to Orderly about one market's orders.
 const orderIo = (keyData, symbol, extra = {}) => ({
   away: () => !!keyData.line?.sky.out,
@@ -339,7 +362,7 @@ async function orderlyRequest(keyData, method, path, body = null) {
     : "application/json";
 
   // Full or away: orderlyLine.mjs. While this key is full, nothing that opens a trade is even sent.
-  const line = keyData.line, full = { success: false, code: -1003, message: "Orderly is limiting requests" };
+  const line = keyData.line, exit = isExit(method, path, body), full = { success: false, code: -1003, message: "Orderly is limiting requests" };
   if (line && !line.open(method, path, body, Date.now())) return full;
 
   // Retry the Cloudflare 403 bot-challenge a couple of times, RE-SIGNING each attempt
@@ -375,9 +398,10 @@ async function orderlyRequest(keyData, method, path, body = null) {
     sends++;
     // A 429 is said before the request is read: nothing happened, so the same one may go again, after a wait.
     if (res.status === 429) {
-      const wait = line?.full({ retryAfter: res.headers.get("retry-after"), sends, opening: isOpening(method, path, body), now: Date.now() }) ?? null;
+      const wait = line?.full({ retryAfter: res.headers.get("retry-after"), sends, opening: isOpening(method, path, body), exit, now: Date.now() }) ?? null;
       console.error(`[exec] orderly 429 ${method} ${path.split("?")[0]} (try ${sends})${wait === null ? "" : `: again in ${wait} ms`}`);
       if (wait === null) return full;
+      if (!exit && line.kill !== "on" && await line.killed()) return full; // it would be waiting for something nobody needs any more
       await sleepMs(wait);
       attempt--; continue;
     }
@@ -849,27 +873,40 @@ async function runUser(address, env, cache, liveHalt, pass, later = null) {
   // can still be closing when the next one starts, and both would close it and count it. A lock that can't be reached holds nothing back.
   if (pass === "live" && liveTrade(stateRaw)) {
     let lease = null, asked = true;
-    try { lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS); } catch { asked = false; }
+    try {
+      lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS);
+      if (!lease && await killPending(address, env, stateRaw)) lease = await takeOver(address, env);
+    } catch { asked = false; }
     if (asked && !lease) { console.log(`[exec] ${address.slice(0, 10)} another tick is still working on this trade`); return; }
     if (lease) held.push(lease);
   }
+  const line = pass === "live" && !isHousePaper(address) ? skyOf(env).line(address) : null;
   try {
     if (held.length) {
       stateRaw = await env.NEXUS_AGENT.get(`agent:state:${address}`); // as that run left it
       if (!liveTrade(stateRaw)) return; // closed since: the next run reads the rest
     }
-    await processUser(address, env, cache, liveHalt, held, stateRaw, configRaw);
-  } finally { for (const l of held) await l.release(); }
+    const kill = !!line && await killAsked(address, env, parsed(stateRaw), false); // processUser reads KV itself
+    if (line) line.watch(() => killAsked(address, env, parsed(stateRaw)));
+    let error = null;
+    try { await processUser(address, env, cache, liveHalt, held, stateRaw, configRaw, kill); } catch (e) { error = e; }
+    // Pressed while that was going on: it stopped where it was, saved what it knew, and the KILL is carried out now, under the same lock.
+    if (line?.ask && held.length && line.kill !== "on" && await line.killed()) {
+      console.log(`[exec] ${address.slice(0, 10)} KILL pressed during this tick${error ? ` (${error.message})` : ""}: carried out now`);
+      await processUser(address, env, cache, liveHalt, held, await env.NEXUS_AGENT.get(`agent:state:${address}`), configRaw, true);
+    } else if (error) throw error;
+  } finally { line?.watch(null); for (const l of held) await l.release(); }
 }
+const killPending = async (address, env, stateRaw) => !!(await env.NEXUS_AGENT.get(`agent:kill:${address}`)) || killAsked(address, env, parsed(stateRaw));
 
-async function processUser(address, env, cache, liveHalt, held, stateRaw, configRaw) {
+async function processUser(address, env, cache, liveHalt, held, stateRaw, configRaw, marked = false) {
   if (!stateRaw) return;
   // A house paper run is never asked to stop this way (lab-api refuses every write for one), so it costs no read.
-  const [killRaw, stopRaw] = await Promise.all([
+  const [flag, stopRaw] = await Promise.all([
     env.NEXUS_AGENT.get(`agent:kill:${address}`),
     isHousePaper(address) ? null : env.NEXUS_AGENT.get(stopKey(address)),
   ]);
-  const state = JSON.parse(stateRaw);
+  const state = JSON.parse(stateRaw), killRaw = flag || marked;
 
   // Closed trades the ledger hasn't taken yet, whether or not the agent still runs (tradeLog.mjs).
   if (state.unsaved_trades?.length) await sendUnsavedTrades(address, state, env);
@@ -879,6 +916,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     saveState: (s) => env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(s)),
     clearFlag: async () => {
       await env.NEXUS_AGENT.delete(`agent:kill:${address}`);
+      if (killRaw && !isHousePaper(address)) { try { await clearMark(env, LOCK_KEYS.agentLive(address)); } catch { /* off_at makes it an old one */ } }
       if (stopRaw) await env.NEXUS_AGENT.delete(stopKey(address));
     },
     clearDirective: () => env.NEXUS_AGENT.delete(`agent:directive:${address}`),
@@ -888,11 +926,15 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
     // stop would close the owner's next position on that market). Returns what still rests.
     sweep: async () => {
       const keyRaw = await env.NEXUS_AGENT.get(`agent:key:${address}`);
-      if (!keyRaw) return state.backstop_cleanup || [];
+      const left = () => [...(state.backstop_cleanup || []), ...(state.leftovers || [])];
+      if (!keyRaw) return left();
       const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
-      await clearLeftovers(address, state, env, keyData);
-      for (let i = 0; i < 2 && (state.backstop_cleanup || []).length; i++) await sweepBackstops(address, state, keyData, env);
-      return state.backstop_cleanup || [];
+      for (let i = 0; i < 3 && left().length; i++) { // Orderly can still show the closed position a moment later: look again before the key goes
+        if (i) await sleepMs(1000 * i);
+        await clearLeftovers(address, state, env, keyData);
+        await sweepBackstops(address, state, keyData, env);
+      }
+      return left();
     },
     notify: (text) => notifyTelegram(address, env, text),
     alert: (text) => liveAlert(address, env, text),
@@ -902,16 +944,21 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
   // state.kill_requested is still respected for backward compatibility.
   // Close first (with the key), then stop + delete the key: killSwitch.mjs.
   if (killRaw || state.kill_requested) {
+    skyOf(env).line(address).startKill();
     let killConfig = {};
     try { killConfig = JSON.parse((await env.NEXUS_AGENT.get(`agent:config:${address}`)) || "{}") || {}; } catch { killConfig = {}; }
     // Flat, but another tick may be sending an entry this instant: finishing now would delete the key over it. Wait for that
-    // tick (a minute at most), then read what it left. A lock that can't be reached never holds a kill back.
-    if (!state.current_position && killConfig.mode !== "PAPER") {
+    // tick (takeOver), then read what it left. A lock that can't be reached never holds a kill back.
+    if (held.length) { // ours already: its time starts again, a close can need most of it
+      try { if (!(await held[0].renew())) { console.log(`[exec] ${address.slice(0, 10)} KILL: another tick took this trade over`); return; } } catch { /* the lock can't be reached */ }
+    } else if (!state.current_position && killConfig.mode !== "PAPER") {
       let lease = null, asked = true;
-      try { lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS); } catch { asked = false; }
+      try { lease = await takeOver(address, env); } catch { asked = false; }
       if (asked && !lease) { console.log(`[exec] ${address.slice(0, 10)} KILL waits for a tick still placing an order`); return; }
       if (lease) held.push(lease);
+      const was = state.active;
       Object.assign(state, JSON.parse((await env.NEXUS_AGENT.get(`agent:state:${address}`)) || "{}"));
+      if (was && !state.active && !state.current_position) return; // that tick carried it out
     }
     const r = await runKill({
       state,
@@ -1390,12 +1437,20 @@ async function protectOrClose(address, state, config, env, cache, keyData) {
   if (!pos || pos.paper || (pos.backstop?.id && !pos.backstop.unconfirmed)) return true;
   const { symbol, direction } = pos;
   const tk = coinOf(symbol);
+  // A KILL is waiting: this position closes, it doesn't need a stop. Saved as it is; runUser carries on from there.
+  const leaveToKill = async (id = null, trigger = null) => {
+    if (id) pos.backstop = { id, trigger, mult: BACKSTOP_MULT, unconfirmed: true };
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    return false;
+  };
+  if (await keyData.line?.killed()) return leaveToKill();
   const trigger = backstopWanted(pos) ? backstopTrigger({ direction, entryPrice: stopEntryOf(pos), slPercent: stopPctOf(pos), quoteTick: pos.quote_tick }) : null;
   const r = await attachStop({ pos, trigger, io: {
     place: () => orderlyRequest(keyData, "POST", "/v1/algo/order", backstopOrder({ symbol, direction, triggerPrice: trigger })),
     list: () => orderlyRequest(keyData, "GET", restingListPath(symbol)),
-    sleep: sleepMs, now: () => Date.now(),
+    sleep: sleepMs, now: () => Date.now(), killed: () => keyData.line?.killed(),
   } });
+  if (r.killed) return leaveToKill(r.id, trigger);
   if (r.ok && r.foreign) {
     // The owner's own position TP/SL holds the slot: record it so exec never places a second one
     // and never cancels it (it isn't ours).
@@ -1411,7 +1466,7 @@ async function protectOrClose(address, state, config, env, cache, keyData) {
   }
   if (r.id) pos.backstop = { id: r.id, trigger, mult: BACKSTOP_MULT, unconfirmed: true }; // taken, never seen: cancelled with the close
   noteIncident(address, state, { kind: "no_stop", symbol, detail: r.why });
-  pos.close_progress = { reason: "NO_STOP", alertedAt: Date.now() }; // the monitor finishes this close if this tick can't
+  pos.close_progress = { reason: "NO_STOP", alertedAt: Date.now(), alerts: 1 }; // the monitor finishes this close if this tick can't
   await closePosition(address, state, config, env, "NO_STOP", cache, pos.current_price);
   const closed = !state.current_position;
   if (closed && !r.id && trigger) { // a stop whose reply was lost may still have landed on the now-flat market
@@ -1858,6 +1913,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     return;
   }
 
+  if (await keyData.line?.killed()) return; // KILL was pressed while the market was being looked at
   // Orderly has to take the leverage first: its refusal used to be ignored, and the order went out on whatever was set before.
   let lev = null;
   try { lev = await orderlyRequest(keyData, "POST", "/v1/client/leverage", { symbol, leverage: effLeverage }); } catch { /* no answer = not set */ }
@@ -2269,7 +2325,7 @@ async function finishClose(address, state, config, env, cache) {
   const p = state.current_position.close_progress;
   const { symbol, direction } = state.current_position;
   const again = closeSayDue(p, Date.now());
-  if (again) { p.alertedAt = Date.now(); p.alerts = (Number(p.alerts) || 0) + 1; }
+  if (again) { p.alerts = (p.alertedAt ? Number(p.alerts) || 0 : 0) + 1; p.alertedAt = Date.now(); }
   await closePosition(address, state, config, env, p.reason, cache, Number(p.mark) || null);
   if (state.current_position && again) await liveAlert(address, env, `🚨 <b>Still trying to close ${direction} ${coinOf(symbol)}</b>\n${cache.get(`dead:${address}`) ? "The agent's trading key no longer works, so the close can't be sent. It goes out as soon as you set up a new key in Settings." : `${(state.current_position.close_progress.why ?? "Orderly hasn’t confirmed it").replace(/’/g, "'")}. The agent tries again every minute.`} Close it yourself on the Trade page now.`);
 }
@@ -2655,6 +2711,7 @@ async function addSafetyOrder(address, state, config, env, so, price, cache) {
         const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
         const { unfit } = await marketCheck(keyData, cache, asked);
         if (unfit) { await notNow(unfit); return; }
+        if (await keyData.line?.killed()) return; // the ladder ends here
         const cid = await clientOrderId("add", address, pos.symbol, pos.opened_at, so.level, pos.order_try || 0);
         const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side, order_quantity: addQty, slippage: ENTRY_SLIPPAGE, broker_id: "nexus_trading" },
           io: orderIo(keyData, pos.symbol, { claim: claimOrder(env, cid) }) });
@@ -2754,6 +2811,7 @@ async function partialClose(address, state, config, env, action, cache, openQty 
       try {
         const keyData = await resolveKeyRecord(JSON.parse(keyRaw), keyIo(address, env));
         const closeSide = pos.direction === "LONG" ? "SELL" : "BUY";
+        if (!pend && await keyData.line?.killed()) return; // the whole of it is about to close
         const r = await sendOrder({ cid, body: { symbol: pos.symbol, order_type: "MARKET", side: closeSide, order_quantity: slice, reduce_only: true, broker_id: "nexus_trading" }, lookOnly: !!action.look, sentAt: pos.order_pending?.cid === cid ? pend.at : null, io: orderIo(keyData, pos.symbol) });
         if (r.state === "unknown") { // it may have gone out: nothing like it is sent again until that is settled
           pos.order_pending ??= { cid, at: Date.now(), action: { type: action.type, level: action.level, sizePct: action.sizePct, tap: action.tap, qty: action.qty } };
@@ -2886,6 +2944,8 @@ async function closeOnExchange(address, state, keyData, reason, decisionPrice) {
   }
   for (let i = 0; i < (away() ? 1 : CLOSE_TRIES) && left > 0; i++) {
     if (i) await sleepMs(400 * i);
+    // KILL's first order doesn't wait for this read when the key is full: it is reduce-only, so it can't close more than is open.
+    if (keyData.line) keyData.line.rush = (reason === "KILLED" || keyData.line.kill === "asked") && !i && !pos.order_pending?.add;
     const live = await readPositionQty(keyData, pos.symbol); // null = unreadable: close what we hold, reduce-only
     const empty = live !== null && live < 1e-9;
     // A safety order nobody has settled may have made it bigger: that part is the agent's too, and goes with it.
@@ -2914,7 +2974,11 @@ async function closeOnExchange(address, state, keyData, reason, decisionPrice) {
       count(r);
     }
   }
-  if (left > 0 && !flat) { p.why = closeWhy({ maint: keyData.line?.sky.maint, away: away(), full: keyData.line?.hits > 0, refused }); return { done: false }; }
+  if (left > 0 && !flat) {
+    if (refused || p.reason === "KILLED") p.alerts = Math.max(1, Number(p.alerts) || 0); // the status box turns critical on this (troubleSeverity)
+    p.why = closeWhy({ maint: keyData.line?.sky.maint, away: away(), full: keyData.line?.hits > 0, refused });
+    return { done: false };
+  }
   return { done: true, qty: p.qty, orderId: p.orderId ?? null, fill: p.priced ? { price: p.value / p.qty, source: "exchange" } : { price: null, source: "mark" } };
 }
 
@@ -2980,7 +3044,8 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     } else {
       closeKey = keyData;
       if (pos.order_pending?.add) await settleAdd(address, pos, keyData);
-      const r = await closeOnExchange(address, state, keyData, reason, decisionPrice);
+      let r;
+      try { r = await closeOnExchange(address, state, keyData, reason, decisionPrice); } finally { if (keyData.line) keyData.line.rush = false; }
       reason = pos.close_progress.reason;
       if (r.gone) { await clearGone(address, state, config, env, cache, keyData, { wait: reason !== "KILLED" }); return; } // someone else closed it
       if (r.done) {

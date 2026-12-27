@@ -122,6 +122,14 @@ test("live-check: a plain answer to all of it, and nothing is switched on", asyn
   assert.equal(more.body.ready, false); assert.match(more.body.items.find((i) => i.id === "funds").line, /^You have \$500 free on Orderly\. This needs \$620: \$600 margin for a trade plus the \$20 daily loss limit\. Add funds, or lower one of them\.$/);
   assert.deepEqual(w.writes, []);
 });
+test("live-check with probe: one read for an order that never was, raw, and nothing else changes", async () => {
+  const w = await world({ config: LIVE }), inner = w.x.http, asked = []; w.x.http = (url, init) => { if (!url.pathname.startsWith("/v1/client/order/")) return inner(url, init); asked.push(`${init.method || "GET"} ${url.pathname}`); return { success: false, code: -1006, message: "The data does not exist." }; };
+  const plain = await w.call("POST", `${A}/live-check`, {}); assert.equal(plain.body.probe, undefined); assert.deepEqual(asked, []);
+  const r = await w.call("POST", `${A}/live-check`, { probe: true }); assert.deepEqual(asked, ["GET /v1/client/order/nexus-probe-nonexistent-0"]);
+  assert.equal(r.body.probe.known, "missing"); assert.equal(r.body.probe.code, -1006); assert.equal(r.body.ready, true); assert.deepEqual(w.writes, []);
+  assert.equal((await w.call("POST", `${A}/live-check`, { probe: true }, {})).status, 401); assert.equal(asked.length, 1);
+  const none = await world({ v2: false, config: LIVE }); assert.equal((await none.call("POST", `${A}/live-check`, { probe: true })).body.probe, null);
+});
 test("live-check: for the owner only, and a balance never reaches a public page", async () => {
   const w = await world({ config: LIVE });
   assert.equal((await w.call("POST", `${A}/live-check`, {}, {})).status, 401);

@@ -145,7 +145,7 @@ test("exec: the flag is read once per tick and checked before any live entry, af
   const src = readFileSync(new URL("../nexus-agent-exec/index.js", import.meta.url), "utf8");
   assert.match(src, /parseLiveHalt\(await env\.NEXUS_AGENT\.get\(LIVE_HALT_KEY\)\)/);
   assert.match(src, /runUser\(address, env, priceCache, liveHalt, pass, later\)/);
-  assert.match(src, /await processUser\(address, env, cache, liveHalt, held, stateRaw, configRaw\)/);
+  assert.match(src, /await processUser\(address, env, cache, liveHalt, held, stateRaw, configRaw, kill\)/);
   const body = src.slice(src.indexOf("async function processUser("), src.indexOf("async function enterPosition("));
   const assisted = body.indexOf('config.mode === "ASSISTED"');
   const gate = body.indexOf("haltBlocksEntry(liveHalt, config.mode)");

@@ -5,7 +5,7 @@
 // runtime does.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NexusLock, leaseDecision, withLock, holdLease, lockFor, LockBusy, LockError, LOCK_KEYS } from "./lock.mjs";
+import { NexusLock, leaseDecision, withLock, holdLease, lockFor, setMark, markedAt, clearMark, LockBusy, LockError, LOCK_KEYS } from "./lock.mjs";
 import { redeemOnce, takeSimCredit, takeCapSlot, addSimCredits, refundSimCredit } from "./payGuards.mjs";
 import { handleThesisRegistration } from "./routes-thesisreg.mjs";
 import { THESIS_REGISTRY } from "./thesisRegister.mjs";
@@ -223,4 +223,14 @@ test("holdLease (a live order's lock): one holder, null while held, and it FAILS
   assert.ok(await holdLease(env, key, 60_000));
   await assert.rejects(holdLease({}, key, 60_000), LockError, "no binding = no order, unlike withLock");
   await assert.rejects(holdLease({ NEXUS_LOCK: lockNs({ broken: true }) }, key, 60_000), LockError);
+});
+
+test("a mark beside the lease: set, read and cleared by anyone, and the lease never notices; no lock = thrown, never 'none'", async () => {
+  const m = new Map(), lock = new NexusLock({ storage: { get: async (k) => m.get(k), put: async (k, v) => void m.set(k, v), delete: async (k) => void m.delete(k) } });
+  const env = { NEXUS_LOCK: { idFromName: (k) => k, get: () => ({ fetch: (u) => lock.fetch(new Request(u)) }) } };
+  const lease = await holdLease(env, "k", 5_000), before = Date.now();
+  assert.equal(await markedAt(env, "k"), null); assert.ok((await setMark(env, "k")) >= before); assert.ok((await markedAt(env, "k")) >= before);
+  assert.equal(await holdLease(env, "k", 5_000), null); assert.equal(await lease.renew(), true); await lease.release(); assert.ok(await markedAt(env, "k"), "it outlives the lease");
+  await clearMark(env, "k"); assert.equal(await markedAt(env, "k"), null);
+  await assert.rejects(markedAt({}, "k")); await assert.rejects(markedAt({ NEXUS_LOCK: { idFromName: (k) => k, get: () => ({ fetch: async () => Response.json({ ok: false }, { status: 400 }) }) } }, "k"), "an older lock that doesn't know the question");
 });

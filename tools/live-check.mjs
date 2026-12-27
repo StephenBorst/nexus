@@ -6,6 +6,8 @@
 //   1. No sign-in: the wallet's trading key as our server has it, then Orderly's own public record of that key: what it may do and until when.
 //   2. With your 24h session: our server's go-live check (POST /agent/:address/live-check, #1072), which reads your balance and the
 //      markets with the key it already holds. It switches nothing on and writes nothing.
+//      The same request has it ask Orderly for one order that never existed (GET /v1/client/order/nexus-probe-nonexistent-0): the raw
+//      answer is printed beside what the agent would make of it (orderProbe.mjs). It reads; it places nothing.
 // It asks for no private key, no seed and no trading key, places no order and saves nothing. Step by step: docs/runbooks/live-check.md.
 // Exit code 0 = nothing blocks, 1 = something does or couldn't be read. Needs Node 22+. Cloud sessions put NODE_USE_ENV_PROXY=1 in front.
 import { pathToFileURL } from "node:url";
@@ -45,6 +47,21 @@ export function readSession(pasted, wallet, now = Date.now()) {
   return { error: "That session has run out. Sign in again on the Lab’s Agent tab and copy the new one." };
 }
 
+const PROBE_SAYS = {
+  missing: "  OK     The agent reads that as “no such order”, as it should.",
+  limited: "  AGAIN  Orderly was limiting requests, so this says nothing yet. Run it again in a minute.",
+  unclear: "  LOOK   The agent does NOT read that as “no such order”. It stays safe: it checks the order list and waits a few minutes before it lets go. Send these lines so it can be fixed.",
+  found: "  LOOK   Orderly showed an order under an id nobody has used. Send these lines.",
+  no_answer: "  AGAIN  Orderly didn’t answer. Run it again in a minute.",
+};
+/** The probe's part of the printout. It never decides READY: the agent copes with every answer. */
+export function probeLines(p) {
+  if (p === undefined) return ["  Not asked: our server doesn’t have this check yet."];
+  if (!p) return ["  Not asked: there is no trading key to ask with."];
+  const said = p.status ? [`  Orderly answered: HTTP ${p.status} · code ${p.code ?? "none"} · “${p.message ?? ""}”`] : [];
+  return [`  Asked: GET ${p.path}`, ...said, PROBE_SAYS[p.known] ?? PROBE_SAYS.unclear];
+}
+
 const MARK = { pass: "PASS ", warn: "WARN ", block: "BLOCK" };
 /** The whole run. `getSession()` is asked only after the key part printed. → exit code */
 export async function run({ wallet, getSession, fetchImpl = fetch, print = console.log, now = Date.now() }) {
@@ -68,12 +85,14 @@ export async function run({ wallet, getSession, fetchImpl = fetch, print = conso
   print("\nBalance and markets");
   if (got.error) { line("block", got.error); return 1; }
   if (!got.session) { print("  Skipped: no session given."); print(bad ? "\nNOT READY.\n" : `\n${warned ? "Nothing blocks, but read the line above" : "The key is fine"}. Run it again with your session to check the balance.\n`); return bad ? 1 : 0; }
-  const check = (config) => ask(fetchImpl, "POST", `${OURS}/agent/${w}/live-check`, { session: got.session, ...(config ? { config } : {}) });
+  const check = (config) => ask(fetchImpl, "POST", `${OURS}/agent/${w}/live-check`, { session: got.session, probe: true, ...(config ? { config } : {}) });
   let r = await check(), sample = false;
   if (r.data?.error === "no_agent") { sample = true; r = await check(SAMPLE); }
   if (!Array.isArray(r.data?.items)) { line("block", r.data?.hint || (r.status ? `Our server answered ${r.status} and gave no reason.` : "Our server didn’t answer. Try again in a minute.")); print("\nNOT READY.\n"); return 1; }
   if (sample) print("  No agent is saved yet, so this checked a $10 BTC trade at 2×. Nothing was saved.");
   for (const i of r.data.items) line(i.status, i.line);
+  print("\nAn order that never existed");
+  for (const l of probeLines(r.data.probe)) print(l);
   print(bad || r.data.ready !== true ? "\nNOT READY: fix what says BLOCK.\n" : "\nREADY. Nothing was switched on and no order was sent.\n");
   return bad || r.data.ready !== true ? 1 : 0;
 }

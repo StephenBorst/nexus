@@ -110,6 +110,10 @@ export class NexusLock {
   async fetch(request) {
     const u = new URL(request.url);
     const op = u.pathname.replace(/^\//, "");
+    // A mark beside the lease (a KILL, below): one time, set, read or cleared, whoever holds the lease.
+    if (op === "mark") await this.storage.put("mark", Date.now());
+    if (op === "unmark") await this.storage.delete("mark");
+    if (op === "mark" || op === "unmark" || op === "marked") return Response.json({ ok: true, at: (await this.storage.get("mark")) ?? null });
     const owner = u.searchParams.get("owner") || "";
     if (!owner || (op !== "acquire" && op !== "release")) return Response.json({ ok: false, error: "bad lock request" }, { status: 400 });
     // Only storage awaits between the read and the write: the object's input gate keeps a second
@@ -189,7 +193,8 @@ export async function claimOnce(env, key, ttlMs = MAX_TTL_MS) {
  * Take the lease on `key` without waiting, for a live order (nexus-agent-exec): null = someone else holds it.
  * FAILS CLOSED, unlike withLock and claimOnce: no binding, or a lock that doesn't answer, throws LockError, so no order
  * is ever sent without the lock.
- * @returns {Promise<null | { release: () => Promise<void> }>}
+ * `renew` starts the lease's time again; false = it ran out and someone else has it now.
+ * @returns {Promise<null | { release: () => Promise<void>, renew: () => Promise<boolean> }>}
  */
 export async function holdLease(env, key, ttlMs) {
   const ns = env && env.NEXUS_LOCK;
@@ -204,8 +209,29 @@ export async function holdLease(env, key, ttlMs) {
     return j;
   };
   if (!(await call("acquire")).ok) return null;
-  return { release: async () => { try { await call("release"); } catch { console.error("[lock] release failed", key); } } };
+  return {
+    release: async () => { try { await call("release"); } catch { console.error("[lock] release failed", key); } },
+    renew: async () => (await call("acquire")).ok === true,
+  };
 }
+
+// ── A KILL, where the running tick can see it (borst 2026-12-27) ──
+// The flag that counts is agent:kill:{addr} in KV: it stays until the agent is flat. But KV answers "nothing there" from a copy up
+// to a minute old, so a tick already under way, and often the next one too, can't see a KILL written since. This object is never
+// behind. The mark lives beside the wallet's own lease (LOCK_KEYS.agentLive), and only says it sooner.
+const MARK_TIMEOUT_MS = 2_000; // a tick mustn't hang on the question
+async function markCall(env, key, op) {
+  const ns = env && env.NEXUS_LOCK;
+  if (!ns) throw new LockError("no lock binding");
+  const res = await ns.get(ns.idFromName(key)).fetch(`https://lock/${op}`, { signal: AbortSignal.timeout(MARK_TIMEOUT_MS) });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j) throw new LockError(`lock ${op} failed (${res.status})`);
+  return Number(j.at) || null;
+}
+/** Each throws when the lock can't be reached. markedAt: when it was set, or null. */
+export const setMark = (env, key) => markCall(env, key, "mark");
+export const markedAt = (env, key) => markCall(env, key, "marked");
+export const clearMark = (env, key) => markCall(env, key, "unmark");
 
 /** A `lock(key, fn)` for the payGuards helpers, bound to this env. */
 export const lockFor = (env, opts) => (key, fn) => withLock(env, key, fn, opts);

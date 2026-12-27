@@ -44,6 +44,7 @@ export async function runKill({ state, io }) {
       if (typeof io.hasKey === "function") { try { keyed = (await io.hasKey()) !== false; } catch { keyed = true; } }
       if (!keyed) {
         const attempts = (Number(state.kill_attempts) || 0) + 1;
+        p.key_gone = p.key_gone || { at: Date.now() }; // the Agent tab keeps saying it (agentTrouble.mjs)
         await finish(state, io); // the record stays: it is a real open position
         await safe(() => io.alert(`🚨 <b>Kill: couldn't close ${p.direction || ""} ${tk}</b>\nThe agent has no trading key any more, so it can't place the close. It is stopped.${rest} Close it yourself on the Trade page now.`));
         return { outcome: "NO_KEY", attempts };
@@ -73,11 +74,11 @@ async function again(state, io, text) {
 // A backstop whose cancel didn't go through sits in state.backstop_cleanup, normally retried before
 // the next entry. Switching off deletes the key, so there is no next entry: retry now, with the key, and tell
 // the owner about any still resting (a position stop left on a flat market closes their next
-// position there).
+// position there). The same for a market whose resting exits couldn't be read right after its trade closed (state.leftovers).
 async function sweepStale(state, io, name) {
-  if (typeof io.sweep !== "function" || !(state.backstop_cleanup || []).length) return;
+  if (typeof io.sweep !== "function" || !((state.backstop_cleanup || []).length || (state.leftovers || []).length)) return;
   let left;
-  try { left = await io.sweep(); } catch { left = state.backstop_cleanup || []; }
+  try { left = await io.sweep(); } catch { left = [...(state.backstop_cleanup || []), ...(state.leftovers || [])]; }
   if (!Array.isArray(left) || !left.length) return;
   const where = [...new Set(left.map((it) => String(it.symbol || "").replace("PERP_", "").replace("_USDC", "")))].join(", ");
   await safe(() => io.notify(`⚠️ <b>${name}: an old backstop stop may still rest on ${where}</b>\nThe agent couldn't cancel it and its key is now removed. Cancel it on the Trade page (TP/SL orders) before you trade ${where} on this account.`));
