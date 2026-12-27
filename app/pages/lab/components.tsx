@@ -374,8 +374,9 @@ export function EmptyState({ message, unlock, onAction, actionLabel, framed = fa
         <button
           type="button"
           onClick={onAction}
-          className="nx-pill-dark"
-          style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, minHeight: 36, padding: "0 16px" }}
+          style={{ marginTop: 12, minHeight: 36, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 999, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "0 16px", cursor: "pointer" }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = C.accent; e.currentTarget.style.borderColor = C.text.faint; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
         >{actionLabel}</button>
       )}
     </div>
