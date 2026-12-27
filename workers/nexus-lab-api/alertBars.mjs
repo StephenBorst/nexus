@@ -4,11 +4,13 @@
 import { orderlyGet } from "./orderlyGet.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
+// The coins an alert can be set on (marketRead.mjs marketCoin takes the same). It used to want two letters, so S and M had no alerts.
+const COIN_RE = /^[A-Z0-9]{1,15}$/;
 
 /** Bars [{t (ms, bar open), o, h, l, c}] oldest first. resolution: 1 | 15 | 60 … (minutes). */
 export async function readBars(coin, fromMs, toMs, resolution = 1, { get = orderlyGet } = {}) {
   const c = String(coin || "").toUpperCase();
-  if (!/^[A-Z0-9]{2,12}$/.test(c)) return [];
+  if (!COIN_RE.test(c)) return [];
   const url = `${ORDERLY}/tv/history?symbol=PERP_${c}_USDC&resolution=${resolution}&from=${Math.floor(fromMs / 1000)}&to=${Math.ceil(toMs / 1000)}`;
   try {
     const d = await get(url);
@@ -25,7 +27,7 @@ export async function readBars(coin, fromMs, toMs, resolution = 1, { get = order
 /** The coin's mark now (Orderly public futures row), or null. */
 export async function readMark(coin, { get = orderlyGet } = {}) {
   const c = String(coin || "").toUpperCase();
-  if (!/^[A-Z0-9]{2,12}$/.test(c)) return null;
+  if (!COIN_RE.test(c)) return null;
   try {
     const d = await get(`${ORDERLY}/v1/public/futures/PERP_${c}_USDC`);
     const m = Number(d?.data?.mark_price);
