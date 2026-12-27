@@ -19,7 +19,7 @@ const MIN = 60_000, H = 60 * MIN;
 /** Our agents open about two minutes after the signal's own time (the public paper runs: 01:00:42, 09:02:44 …). */
 export const LAG_MIN = 2;
 /** More unrecorded minutes than this inside a trade's 7 days = the trade is left out for every exit. */
-const MAX_HOLES = 30;
+export const MAX_HOLES = 30;
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 export function loadDir(dir) {
