@@ -86,11 +86,13 @@ export function readRows(story, sc) {
   });
 }
 
-/** Sort by a column, or by name. Rows with no number go last either way. */
+/** Sort by a column, or by name. Stopped runs sort last; rows with no number go last within their group. */
 export function sortRows(rows, key = "all", dir = "desc") {
-  if (key !== "name") return sortBoard(rows, key, dir);
   const s = dir === "asc" ? 1 : -1;
-  return [...rows].sort((a, b) => s * String(a.name).localeCompare(String(b.name)));
+  const base = key !== "name"
+    ? sortBoard(rows, key, dir)
+    : [...rows].sort((a, b) => s * String(a.name).localeCompare(String(b.name)));
+  return base.sort((a, b) => Number(!!a.stopped) - Number(!!b.stopped));
 }
 
 export const DIRECTION_FILTERS = Object.freeze([

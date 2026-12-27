@@ -9,7 +9,7 @@ import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
 import { canRunOnPaper } from "@/utils/agentPrefill";
-import { COLUMNS, TABLE_TITLE, TABLE_NOTE, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine } from "@/lib/readTable.mjs";
+import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, readRows, sortRows, filterRows, emptyLine } from "@/lib/readTable.mjs";
 import type { Scorecard } from "./scorecardTypes";
 
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
@@ -23,12 +23,13 @@ const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: 
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
 type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
 
-// Running is ink, Stopped is muted, Live wears the bone mark: switches, never a result, so never green or red.
+// Active runs wear no badge; Stopped is muted (and sorted last), Live wears the bone mark: never green or red.
 function Status({ r }: { r: Row }) {
+  if (!r.stopped && !r.live) return null;
   const pill = (text: string, lit: boolean, ink: string) => (
     <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", color: lit ? C.canvas : ink, background: lit ? C.accent : "transparent", border: `1px solid ${lit ? C.accent : C.border}`, borderRadius: 4, padding: "2px 6px" }}>{text}</span>
   );
-  return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{pill(r.statusWord, false, r.stopped ? MUTED : FOG)}{r.live && pill("Live", true, BRIGHT)}</span>;
+  return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{r.stopped && pill("Stopped", false, MUTED)}{r.live && pill("Live", true, BRIGHT)}</span>;
 }
 
 // Create a risk-free paper copy of this strategy (ForkSheet, loaded on the tap).
@@ -97,17 +98,15 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   const { story } = useStory();
   const cards = useIsMobile(CARDS_UNDER_PX);
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
-  const [status, setStatus] = useState("all");
   const [direction, setDirection] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const [fork, setFork] = useState<Row | null>(null);
   const base = useMemo(() => readRows(story, scorecard) as Row[] | null, [story, scorecard]);
-  const rows = useMemo(() => (base ? filterRows(sortRows(base, sort.key, sort.dir), { status, direction }) as Row[] : []), [base, sort, status, direction]);
+  const rows = useMemo(() => (base ? filterRows(sortRows(base, sort.key, sort.dir), { direction }) as Row[] : []), [base, sort, direction]);
   const commonBookFrom = useMemo(() => {
     const froms = rows.map((r) => r.book?.under).filter((u): u is string => !!u && /^from /.test(u));
     return froms.length > 0 && froms.every((u) => u === froms[0]) ? froms[0] : null;
   }, [rows]);
-  const count = useMemo(() => countByStatus(base ? filterRows(base, { direction }) : []) as Record<string, number>, [base, direction]);
   const tap = (key: string) => setSort((s) => ({ key, dir: s.key === key ? (s.dir === "desc" ? "asc" : "desc") : key === "name" ? "asc" : "desc" }));
   const mark = (key: string) => (sort.key === key ? (sort.dir === "desc" ? " ↓" : " ↑") : "");
 
@@ -119,7 +118,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   );
   const group = (label: string, pills: React.ReactNode) => (
     <div role="group" aria-label={label} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-      {!(isMobile && label === "Status") /* its four pills fill a phone's row */ && <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>}{pills}
+      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>{pills}
     </div>
   );
   const head = (key: string, label: string, tip?: string, left = false, sub?: string | null) => (
@@ -147,7 +146,6 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: "var(--nx-canvas)" }}>
-            {group("Status", STATUS_FILTERS.map((s) => pill(s.id, s.label, status === s.id, () => setStatus(s.id), count[s.id])))}
             {group("Side", DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id))))}
             {cards && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: UI, fontSize: 12, color: MUTED }}>Sort by
@@ -165,7 +163,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
           {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
-              <span>{emptyLine(status, direction)}</span>{pill("reset", "Show all", false, () => { setStatus("all"); setDirection("all"); })}
+              <span>{emptyLine("all", direction)}</span>{pill("reset", "Show all", false, () => setDirection("all"))}
             </div>
           )}
         </div>

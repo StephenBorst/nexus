@@ -99,8 +99,8 @@ test("TableSkeleton is byte-identical to main", async () => {
 });
 
 test("exact obsidian + click-proof sheen counts on the three views", () => {
-  // Agent gained 1 mapped obsidian/sheen template for the 4-stage logged-out blueprint cards (3 -> 4).
-  const want = { agent: 4, smart: 1, feed: 1 };
+  // Agent dropped the redundant Your setup obsidian strip under AGENT BLUEPRINT (4 -> 3).
+  const want = { agent: 3, smart: 1, feed: 1 };
   for (const [name, src] of Object.entries(VIEWS)) {
     assert.equal(count(src, /className="nx-obsidian"/g), want[name], `${name} obsidian panels`);
     assert.equal(count(src, /className="nx-sheen-panel"/g), want[name], `${name} sheen layers (one per obsidian panel)`);
@@ -127,10 +127,10 @@ test("exact .nx-pill-silver counts: only selected chips and toggles, never links
 
 test("fog ink on headers and sub-heads, tabular-nums on the numeric readouts", () => {
   assert.match(agent, /color: C\.text\.fog, letterSpacing: "0\.18em", textTransform: "uppercase", marginBottom: 8 \}\}>Automate/);
-  assert.match(agent, /color: C\.text\.fog, marginRight: 2 \}\}>Your setup/);
+  assert.doesNotMatch(agent, />Your setup</, "redundant Your setup strip was removed under AGENT BLUEPRINT");
   assert.match(smart, /THE WALLETS <span style=\{\{ color: C\.text\.fog \}\}>/);
   assert.match(feed, /color: C\.text\.fog, marginTop: 3 \}\}>\{s\.label\}/);
-  assert.equal(count(agent, /tabular-nums/g), ORIG.agent.tab + 2, "setup values + leaderboard readouts");
+  assert.equal(count(agent, /tabular-nums/g), ORIG.agent.tab + 1, "leaderboard readouts (Your setup removed)");
   assert.equal(count(smart, /tabular-nums/g), ORIG.smart.tab + 1, "ROI");
   assert.equal(count(feed, /tabular-nums/g), ORIG.feed.tab + 1, "calls count");
 });

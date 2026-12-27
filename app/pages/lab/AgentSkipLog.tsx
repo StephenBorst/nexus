@@ -5,6 +5,7 @@ import { useState } from "react";
 import { skipLogRows } from "@/lib/skipLog.mjs";
 import { isDryRunMode } from "@/lib/dryRun.mjs";
 import { L as C } from "@/config/theme";
+import { agentCardStyle } from "./styles";
 
 type Props = {
   /** `agentState?.skip_log`, as GET /agent/:address serves it. */
@@ -25,7 +26,7 @@ export function AgentSkipLog({ log, mode, loading = false, unread = false }: Pro
   const view = skipLogRows(log, { loading, unread, dry: isDryRunMode(mode) });
   const rows = all ? view.rows : view.rows.slice(0, SHOWN);
   return (
-    <section aria-label={view.title} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: "12px 14px 4px", minWidth: 0 }}>
+    <section aria-label={view.title} style={{ ...agentCardStyle, marginBottom: 0, padding: "12px 14px 4px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
         <h3 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{view.title}</h3>
         {view.rows.length > 0 && <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{view.rows.length}</span>}
