@@ -11,7 +11,9 @@ export default function PortfolioSetting() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <SettingModule.SettingPage />
+      <div className="nx-settings">
+        <SettingModule.SettingPage />
+      </div>
       <TradingSessionsCard />
     </>
   );

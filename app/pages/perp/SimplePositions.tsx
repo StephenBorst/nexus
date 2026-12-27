@@ -17,6 +17,7 @@ import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/li
 import { TONE } from "./tone";
 import { StopBox } from "./views";
 
+const PILL = { borderRadius: 9999, background: undefined, border: undefined } as const;
 const BOX = { sl: "stop", tp: "take profit", trail: "trailing stop" } as const;
 
 export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }: { symbol: string; ticks: Record<string, number>; live: Record<string, FuturesRow>; onPick: (symbol: string) => void; orders: SimpleOrders; onLines: OnLines }) {
@@ -73,7 +74,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                       </div>
                     ))}
                   </dl>
-                  <Button size="sm" className="nx-hit" disabled={!!orders.acting[p.key]} aria-label={`Close the whole ${p.coin} ${p.side.toLowerCase()} at market`} onClick={() => close(p.key)}>
+                  <Button size="sm" className="nx-hit nx-pill-dark" style={{ ...PILL, border: `1px solid ${C.neg}`, color: C.neg }} disabled={!!orders.acting[p.key]} aria-label={`Close the whole ${p.coin} ${p.side.toLowerCase()} at market`} onClick={() => close(p.key)}>
                     {orders.acting[p.key] ? "Closing…" : "Close"}
                   </Button>
                   </div>
@@ -93,10 +94,10 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                         if (x.pro) return <button key={exit} type="button" className="nx-hit nx-ticket-link" onClick={() => { onPick(p.symbol); setTradeMode("pro", false); }} style={{ padding: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.bright }}>{x.pro}</button>;
                         return (
                           <Fragment key={exit}>
-                            <Button size="sm" className="nx-hit" aria-expanded={open} aria-label={`${open ? `Put away the ${BOX[exit]} box` : x.say}: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]}
+                            <Button size="sm" className="nx-hit nx-pill-dark" style={PILL} aria-expanded={open} aria-label={`${open ? `Put away the ${BOX[exit]} box` : x.say}: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]}
                               onClick={() => { orders.clearNote(p.key); setStopOn(open ? null : { key: p.key, start: "", exit }); }}>{open ? "Never mind" : x.label}</Button>
                             {exit === "sl" && p.stop?.breakeven && !open && (
-                              <Button size="sm" className="nx-hit" aria-label={`Stop at breakeven: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]} onClick={() => { orders.clearNote(p.key); setStopOn({ key: p.key, start: p.stop?.breakeven ?? "", exit }); }}>Breakeven</Button>
+                              <Button size="sm" className="nx-hit nx-pill-dark" style={PILL} aria-label={`Stop at breakeven: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]} onClick={() => { orders.clearNote(p.key); setStopOn({ key: p.key, start: p.stop?.breakeven ?? "", exit }); }}>Breakeven</Button>
                             )}
                           </Fragment>
                         );
