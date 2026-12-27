@@ -46,12 +46,12 @@ test("publicShowcaseRows: win rate + PnL (+ optional R), <5 closed renders — a
   ];
   const out = publicShowcaseRows(base, board);
   assert.deepEqual(out.map((r) => r.id), ["win_hi", "win_lo", "loss", "small", "unread"]);
-  assert.equal(out[0].winText, "55%");
+  assert.equal(out[0].winText, "55% win");
   assert.equal(out[0].netText, "+$210");
   assert.equal(out[0].netTone, "pos");
   assert.equal(out[0].rText, "+2.4R");
   assert.equal(out[1].rText, null);
-  assert.equal(out[2].winText, "33%");
+  assert.equal(out[2].winText, "33% win");
   assert.equal(out[2].netText, "−$45");
   assert.equal(out[2].netTone, "neg");
   assert.equal(out[3].winText, "—");

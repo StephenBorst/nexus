@@ -834,8 +834,8 @@ function AgentPanel() {
       {
         id: "exits",
         label: "03 · RUNS & MANAGES EXITS",
-        chips: ["Paper → Assisted → Live", "Scale-out", "Trailing", "Breakeven"],
-        desc: "Paper: simulated fills, no key. Assisted: signals you place yourself. Live (Autonomous): trades inside your limits. Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice goes on the record.",
+        chips: ["Paper → Dry run → Assisted → Live", "Scale-out", "Trailing", "Breakeven"],
+        desc: "Paper: simulated fills, no key. Dry run: live checks on real book prices, zero orders sent, no key. Assisted: signals you place yourself. Live (Autonomous): trades inside your limits. Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice goes on the record.",
       },
       {
         id: "proof",

@@ -88,7 +88,7 @@ export function publicShowcaseRows(rows, boardRows = []) {
     const closed = Number.isFinite(closedRaw) ? closedRaw : null;
     const enough = !!b && !b.unread && closed != null && closed >= SHOWCASE_MIN_CLOSED;
     const winRaw = b?.sort?.winPct;
-    const winText = enough && winRaw != null && Number.isFinite(Number(winRaw)) ? `${Math.round(Number(winRaw))}%` : "—";
+    const winText = enough && winRaw != null && Number.isFinite(Number(winRaw)) ? `${Math.round(Number(winRaw))}% win` : "—";
     const netRaw = b?.sort?.all;
     const net = enough && netRaw != null && Number.isFinite(Number(netRaw)) ? Number(netRaw) : null;
     const netText = enough && b?.all?.usd ? String(b.all.usd) : "—";
