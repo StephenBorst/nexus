@@ -2160,7 +2160,7 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
    The shared rows are phone-only here; desktop keeps its own header row untouched. */
 .nx-simple-shared { display: none; }
 @media (max-width: 767px) {
-  .nx-simple { padding-left: 0; padding-right: 0; padding-bottom: calc(var(--nav-dock-h, 76px) + 16px); }
+  .nx-simple { padding-left: 0; padding-right: 0; }
   .nx-simple-shared { display: block; }
   .nx-desk-row.nx-simple-shared { display: flex; }
   .nx-simple-fold { padding: 0 12px; box-sizing: border-box; }
@@ -2180,13 +2180,13 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
      rows around it pay: timeframe/stats rows and ticket spacing keep the order button clear of
      the bottom bar at 360x800. */
   .nx-simple .nx-candles { height: 265px; }
-  .nx-simple .nx-simple-tfs { height: 26px; }
+  .nx-simple .nx-simple-tfs { height: 24px; }
   .nx-simple .nx-simple-stats { height: 16px; }
   .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; margin-bottom: 0; }
-  .nx-simple .nx-ticket-field { height: 34px; }
+  .nx-simple .nx-ticket-field { height: 33px; }
   .nx-simple .nx-ticket-sides button { height: 30px; }
-  .nx-simple .nx-ticket-pcts button { height: 26px; }
-  .nx-simple .nx-ticket-fold { min-height: 22px; }
+  .nx-simple .nx-ticket-pcts button { height: 24px; }
+  .nx-simple .nx-ticket-fold { min-height: 20px; }
   /* Real scroll room under the ticket card so its full bottom border clears the floating dock. */
-  .nx-simple-book { padding: 0 12px calc(var(--nav-dock-h, 76px) + 16px); box-sizing: border-box; }
+  .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; }
 }
