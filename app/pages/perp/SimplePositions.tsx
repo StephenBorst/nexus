@@ -74,7 +74,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                       </div>
                     ))}
                   </dl>
-                  <Button size="sm" className="nx-hit nx-pill-dark" style={{ ...PILL, border: `1px solid ${C.neg}`, color: C.neg }} disabled={!!orders.acting[p.key]} aria-label={`Close the whole ${p.coin} ${p.side.toLowerCase()} at market`} onClick={() => close(p.key)}>
+                  <Button size="sm" className="nx-hit nx-pill-dark" style={PILL} disabled={!!orders.acting[p.key]} aria-label={`Close the whole ${p.coin} ${p.side.toLowerCase()} at market`} onClick={() => close(p.key)}>
                     {orders.acting[p.key] ? "Closing…" : "Close"}
                   </Button>
                   </div>
