@@ -7,6 +7,8 @@ import { labSaveMessage } from "../../app/lib/labAuth.mjs";
 import { handlePriceAlerts } from "./routes-pricealerts.mjs";
 import { runPriceWatch, PRICE_INDEX_KEY, priceFiredKey } from "./priceWatch.mjs";
 import { handleAlertShare, buildAlertCardSvg, alertCard } from "./routes-alertshare.mjs";
+import { readBars, readMark } from "./alertBars.mjs";
+import { newAlert } from "../../app/lib/priceAlerts.mjs";
 
 const alice = privateKeyToAccount("0x" + "a1".repeat(32));
 const mallory = privateKeyToAccount("0x" + "b2".repeat(32));
@@ -87,4 +89,42 @@ test("the share card re-checks the link on Orderly's bars; an edited level isn't
   assert.match(svg, /ON THE TAPE/);
   assert.doesNotMatch(svg, /#3ecf8e|#f7525f/i, "no money colours on a level");
   assert.match(buildAlertCardSvg(alertCard(null)), /NOT VERIFIED/);
+});
+
+test("one-letter coins (S, M): an alert is set on Orderly's own mark, fires on its own bars and can be shared", async () => {
+  const t0 = Date.parse("2026-12-27T06:00:10Z"), setMinute = Math.floor(t0 / MIN) * MIN, marks = { S: 0.026, M: 0.49 };
+  // A stand-in Orderly behind the real readers: only a plain market's own address answers.
+  const asked = [], coinOf = (url) => /PERP_(\w+)_USDC/.exec(url)[1];
+  const get = async (url) => {
+    asked.push(url);
+    const mark = marks[coinOf(url)];
+    if (!url.includes("/tv/history")) return { success: true, data: { mark_price: mark } };
+    return { s: "ok", t: [(setMinute + 3 * MIN) / 1000], o: [mark], h: [mark * 1.12], l: [mark], c: [mark] };
+  };
+  const mark = (c) => readMark(c, { get }), bars = (c, from, to, res) => readBars(c, from, to, res, { get });
+  for (const coin of ["S", "M"]) {
+    const env = { LAB_STORE: kv() }, level = marks[coin] * 1.1, sent = [];
+    const r = await call(env, `/alerts/price/${A}/add`, { labAuth: await auth(alice), coin: coin.toLowerCase(), level }, { readMark: mark, now: t0 });
+    assert.equal(r.status, 200, coin);
+    const { alert } = await r.json();
+    assert.deepEqual([alert.coin, alert.dir, alert.setMark], [coin, "above", marks[coin]]);
+    const run = await runPriceWatch(env, async (_w, n) => { sent.push(n); }, { now: t0 + 10 * MIN, getBars: bars, mapOpts: { gapMs: 0 } });
+    assert.deepEqual([run.fired, run.unread], [1, []], `${coin}: an alert that can be set can fire`);
+    assert.match(sent[0].message, new RegExp(`^${coin} moved above \\$`));
+    const page = await (await handleAlertShare(["share", "alert"], new Request(`https://og.test/share/alert?c=${coin}&l=${level}&d=above&t=${sent[0].firedAt}`), env, { readBars: bars, now: t0 + 7 * 3600_000 })).text();
+    assert.match(page, new RegExp(`<title>${coin} moved above`));
+  }
+  assert.ok(asked.every((u) => /PERP_(S|M)_USDC/.test(u)));
+});
+
+test("a coin the alert rules take is one the readers ask Orderly about, and nothing else is", async () => {
+  const get = async (url) => { asked.push(url); return url.includes("/tv/history") ? { s: "ok", t: [1], o: [1], h: [1], l: [1], c: [1] } : { data: { mark_price: 1 } }; };
+  let asked = [];
+  const cases = ["S", "M", "BTC", "1000PEPE", "SPX500", "A".repeat(15), "A".repeat(16), "", " ", "S/../X", "S?x=1", "BTC-USD", "É", null, undefined, {}];
+  for (const coin of cases) {
+    asked = [];
+    const taken = newAlert({ coin, level: 1.1, mark: 1 }).error !== "bad_coin";
+    const mark = await readMark(coin, { get }), bars = await readBars(coin, 0, 1000, 1, { get });
+    assert.deepEqual([mark, bars.length, asked.length], taken ? [1, 1, 2] : [null, 0, 0], JSON.stringify(coin));
+  }
 });
