@@ -2165,6 +2165,8 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-simple-head .nx-desk-switch button { padding: 0 11px; }
   .nx-simple-coin { order: 3; }
   .nx-simple-price { order: 4; }
+  /* "5m" starts on the same 12px edge as the coin and the stats; its pill stays 5px off the screen edge. */
+  .nx-simple-tfs button:first-child { margin-left: -7px; padding: 0 6px; }
   .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
   .nx-pro-top .nx-desk-first { display: none; }
   .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
