@@ -562,6 +562,23 @@ html .nx-ask-float::after { min-height: 44px; }
    from the token vars and white / black alpha (no new hue, no raw hex, so check:palette needs no baseline); light is a 1 px
    inset edge or a soft low-alpha gradient, never a neon blur. Declared BEFORE .nx-sheen on purpose: labAboveFold pins every
    white alpha from .nx-sheen onward at 7% or less, and a 1 px specular edge needs more than that. */
+/* Orderly's Create account / Enable trading sheet (@orderly.network/ui-connector AuthGuard body). Both wallet buttons share
+   the full-pill geometry; the Ledger one (second sibling) is the smoked secondary. */
+#oui-wallet-connect-dialog-content button.oui-button { border-radius: 9999px !important; min-height: 44px; }
+#oui-wallet-connect-dialog-content button.oui-button + button.oui-button {
+  background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.01)), rgba(15,15,18,0.78) !important;
+  border: 1px solid rgba(255,255,255,0.14) !important;
+  color: var(--nx-bright) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+}
+#oui-wallet-connect-dialog-content .oui-space-y-5 {
+  background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.01)), rgba(15,15,18,0.78) !important;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.oui-sheet-content.oui-bottom-0:has(#oui-wallet-connect-dialog-content) { border-top-left-radius: 20px !important; border-top-right-radius: 20px !important; }
+
 .nx-obsidian {
   position: relative;
   background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0) 38%), linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.22)), var(--nx-surface-alt);

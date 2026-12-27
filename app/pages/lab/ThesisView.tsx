@@ -14,7 +14,7 @@ import { useIsMobile } from "./useIsMobile";
 import type { ThesisTrade, ThesisStatus, ProcessedTrade } from "./types";
 import { LiveRead } from "./LiveRead";
 import { SimComposer } from "./SimComposer";
-import { cardStyle, labelStyle, navBtnStyle, inputStyle, fieldLabelStyle, STATUS_CONFIG, CLOSED_STATUSES } from "./styles";
+import { cardStyle as baseCard, labelStyle, navBtnStyle, inputStyle as baseInput, fieldLabelStyle, STATUS_CONFIG, CLOSED_STATUSES } from "./styles";
 import { Pill } from "@/components/ui/Pill";
 import { splitRunnerStopped, callRR, fmtRR, timeExitLabel, runnerExitLabel } from "@/lib/callMath.mjs";
 import { callReady, bracketReady, EXIT_MODES, FILL_WINDOWS, exitPlanFromForm, fillWindowFromForm, exitPlanLine } from "@/lib/quickCall.mjs";
@@ -41,6 +41,13 @@ import { L as C, SIGNAL } from "@/config/theme";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
 import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
 import { openBracket } from "@/lib/marketDrawerEvent.mjs";
+
+// Obsidian Mercury geometry for this tab. Background comes from .nx-obsidian-card.
+const cardStyle: React.CSSProperties = { padding: baseCard.padding, borderRadius: 16, border: "1px solid rgba(255,255,255,0.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.12)", minWidth: 0 };
+const inputStyle: React.CSSProperties = { ...baseInput, borderRadius: 10, minWidth: 0 };
+// Prose fields read in the UI face; number fields keep inputStyle's mono.
+const textInputStyle: React.CSSProperties = { ...inputStyle, fontFamily: "var(--nx-font-ui)" };
+const pill = (on = false) => (on ? "nx-pill-silver" : "nx-pill-dark");
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -564,9 +571,9 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
   return (
     <div style={{ marginTop: 16, marginBottom: 16 }}>
       {/* Breakdown Card */}
-      <div style={{ ...cardStyle, marginBottom: 8 }}>
+      <div className="nx-obsidian-card" style={{ ...cardStyle, marginBottom: 8 }}>
         <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 16, fontFamily: "var(--nx-font-mono)" }}>
-          <span style={{ color: "#71717a" }}>&#9632;</span> ACCURACY BREAKDOWN
+          ACCURACY BREAKDOWN
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
           <div style={{ background: "#121417", border: "1px solid #33333a", borderRadius: 4, padding: "10px 12px" }}>
@@ -608,8 +615,8 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
       {withPnl.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
           {/* Best Thesis */}
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>&#9632; BEST THESIS</div>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>BEST THESIS</div>
             {bestThesis ? (
               <>
                 <div style={{ background: "#121417", border: "1px solid #232327", borderRadius: 4, padding: "10px 12px", marginBottom: 8 }}>
@@ -634,8 +641,8 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
           </div>
 
           {/* Worst Thesis */}
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>&#9632; WORST THESIS</div>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-mono)" }}>WORST THESIS</div>
             {worstThesis ? (
               <>
                 <div style={{ background: "#241012", border: "1px solid #4a1e22", borderRadius: 4, padding: "10px 12px", marginBottom: 8 }}>
@@ -663,8 +670,8 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
 
           {/* Cumulative Thesis P&L Chart — spans the full row so the curve stretches
               across the frame (mirrors the P&L accuracy breakdown), not a half tile. */}
-          <div style={{ ...cardStyle, gridColumn: "1 / -1" }}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 4, fontFamily: "var(--nx-font-mono)" }}>&#9632; THESIS P&amp;L</div>
+          <div className="nx-obsidian-card" style={{ ...cardStyle, gridColumn: "1 / -1" }}>
+            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 4, fontFamily: "var(--nx-font-mono)" }}>THESIS P&amp;L</div>
             <PnlChart points={cumulativePoints} />
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
               <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{sortedByDate.length} results plotted</div>
@@ -841,7 +848,7 @@ export function ThesisAnalyticsView() {
       </div>
 
       {/* Equity curve */}
-      <div style={cardStyle}>
+      <div className="nx-obsidian-card" style={cardStyle}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em" }}>◆ EQUITY CURVE</span>
           {equityPoints.length >= 2 && (
@@ -856,7 +863,7 @@ export function ThesisAnalyticsView() {
       {/* Streak + best/worst markets */}
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
         {/* Win streak */}
-        <div style={cardStyle}>
+        <div className="nx-obsidian-card" style={cardStyle}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 14 }}>◆ WIN STREAK</div>
           <div style={{ marginBottom: 14 }}>
             <div style={labelStyle}>CURRENT STREAK</div>
@@ -875,7 +882,7 @@ export function ThesisAnalyticsView() {
         </div>
 
         {/* Best markets */}
-        <div style={cardStyle}>
+        <div className="nx-obsidian-card" style={cardStyle}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 10 }}>◆ BEST MARKETS</div>
           {bestAssets.length === 0 ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>no closed theses yet</div>
@@ -888,7 +895,7 @@ export function ThesisAnalyticsView() {
         </div>
 
         {/* Worst markets */}
-        <div style={cardStyle}>
+        <div className="nx-obsidian-card" style={cardStyle}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 10 }}>◆ WORST MARKETS</div>
           {worstAssets.length === 0 ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>no closed theses yet</div>
@@ -1551,7 +1558,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   return (
     <div>
       {/* Header */}
-      <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #232327", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #232327", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         <div>
           <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>
             Plan
@@ -1561,7 +1568,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
           </div>
         </div>
         {thesisAccuracy !== null && (
-          <div style={{ ...cardStyle, padding: "8px 16px", display: "flex", gap: 20 }}>
+          <div className="nx-obsidian-card" style={{ ...cardStyle, padding: "8px 16px", display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
             <div>
               <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>THESIS ACCURACY</div>
               <div style={{ fontSize: 20, color: thesisAccuracy >= 50 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{thesisAccuracy}%</div>
@@ -1587,9 +1594,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
 
       {/* One column on any phone (borst 2026-12-05): by the viewport OR the physical screen, so a phone in "Desktop site"
           mode stacks the output card ("You don't need capital…") under QUICK CALL instead of squeezing the form. */}
-      <div style={{ display: "grid", gridTemplateColumns: stackCols ? "1fr" : "1fr 320px", gap: 12, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: stackCols ? "minmax(0, 1fr)" : "minmax(0, 1fr) 320px", gap: 12, alignItems: "start" }}>
         {/* Form */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
           {/* ⚡ QUICK CALL — the premium fast path: symbol → side → post, auto-built from
               live price, on-chain + graded, zero manual marking. The detailed form below
               is the "fine-tune" for power users; this is how most calls should be made. */}
@@ -1601,25 +1608,24 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             const stopPctShown = entryN > 0 ? Math.abs((entryN - stopN) / entryN) * 100 : 0;
             const px = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 4 : 2 })}`;
             const knob = (on: boolean, accent: string): React.CSSProperties => ({
-              fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, padding: "7px 11px", minHeight: 34, borderRadius: 4, cursor: "pointer",
-              border: `1px solid ${on ? accent : "#232327"}`, background: on ? `${accent}1e` : "#08090b", color: on ? accent : "#71717a",
+              fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, padding: "7px 12px", minHeight: 34, color: on ? accent : "#a1a1aa",
             });
             const canBuild = !!form.symbol && symbolListed;
             return (
-              <div style={{ ...cardStyle, borderColor: "#33333a", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)` }}>
+              <div className="nx-obsidian-card" style={cardStyle}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}>⚡ QUICK CALL</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>settled from public price</span>
+                  <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>settled from public price</span>
                 </div>
                 {published && (
-                  <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 4, border: "1px solid #3ecf8e55", background: SIGNAL.posBg, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: "#3ecf8e", lineHeight: 1.5 }}>
+                  <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 16, border: "1px solid #3ecf8e55", background: SIGNAL.posBg, fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#3ecf8e", lineHeight: 1.5 }}>
                     ◆ Call posted. It settles against public price.
                   </div>
                 )}
-                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 210px", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 210px", gap: 8 }}>
                   <div>
                     <span style={fieldLabelStyle}>SYMBOL</span>
-                    <input style={{ ...inputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }} placeholder="BTC, ETH, SOL…" value={form.symbol}
+                    <input style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }} placeholder="BTC, ETH, SOL…" value={form.symbol}
                       list="nexus-thesis-symbols" autoCapitalize="characters" autoComplete="off" onChange={(e) => set("symbol", e.target.value)} />
                   </div>
                   <div>
@@ -1629,12 +1635,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         const on = form.direction === d && dirArmed;           // committed side
                         const suggested = !dirArmed && suggestedDir === d;     // a draft's suggestion, not pre-checked
                         return (
-                        <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} style={{
-                          flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, cursor: "pointer", borderRadius: 3, border: "1px solid",
-                          background: on ? "#181b20" : "#121417",
-                          borderColor: on ? "#ededf0" : suggested ? "#a1a1aa" : "#232327",
-                          borderStyle: suggested ? "dashed" : "solid", // a suggestion in ink, never a colour (a side is not money)
-                          color: on ? "#ededf0" : suggested ? "#a1a1aa" : "#52525b",
+                        <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} className={pill(on)} style={{
+                          flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
+                          color: on ? "#ededf0" : "#a1a1aa",
+                          ...(suggested ? { borderStyle: "dashed", borderColor: "#a1a1aa" } : {}), // a suggestion in ink, never a colour (a side is not money)
                         }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
                         );
                       })}
@@ -1665,7 +1669,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 {/* WATCH gate (Grok): a weak base rate un-arms the direction so the trader
                     overrides a bad setup on purpose, not by our pre-check. Direction stays visible. */}
                 {!dirArmed && weakSetup && (
-                  <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 4, border: `1px solid ${SIGNAL.watch}55`, background: SIGNAL.watchBg, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: SIGNAL.watch, lineHeight: 1.55 }}>
+                  <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 16, border: `1px solid ${SIGNAL.watch}55`, background: SIGNAL.watchBg, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: SIGNAL.watch, lineHeight: 1.55 }}>
                     ⚠ WATCH — fading {form.symbol.toUpperCase()} has historically underperformed{weakSetup.histPct != null ? ` (reverted only ${weakSetup.histPct}% of recent stretched-funding instances)` : ""}. The {form.direction.toLowerCase()} side is shown, not pre-selected — tap it to commit.
                   </div>
                 )}
@@ -1685,8 +1689,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   if (!built) return (
                     <>
                       <button onClick={() => { const sp = atrStopPct ?? quickStopPct; setQuickStopPct(sp); quickSetup(sp, quickTpR); }} disabled={!canBuild || quickBusy || !dirArmed}
-                        style={{ marginTop: 12, width: "100%", padding: "12px 0", minHeight: 44, fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, cursor: canBuild && dirArmed && !quickBusy ? "pointer" : "not-allowed", borderRadius: 4,
-                          border: `1px solid ${canBuild && dirArmed ? "#33333a" : "#232327"}`, background: canBuild && dirArmed ? "#181b20" : "#08090b", color: canBuild && dirArmed ? "#ededf0" : "#52525b" }}>
+                        className={pill(canBuild && dirArmed)} style={{ marginTop: 12, width: "100%", padding: "12px 10px", minHeight: 44, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, cursor: canBuild && dirArmed && !quickBusy ? "pointer" : "not-allowed",
+                          color: canBuild && dirArmed ? "#ededf0" : "#71717a" }}>
                         {quickBusy ? "Building…" : !form.symbol ? "Pick a coin to build" : !dirArmed ? (weakSetup ? "⚠ Pick a side to build" : "Pick a side to build") : atrStopPct != null ? `⚡ Build it · stop 1.2× H4 ATR (${atrStopPct}%)` : "⚡ Build it from live price"}
                       </button>
                       {readEl}
@@ -1719,15 +1723,15 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                             <button onClick={() => { setQuickStopPct(atrStopPct); rebuildLevels(atrStopPct, quickTpR); }} title={`Stop at 1.2× the live H4 ATR. ATR is ${atrPct}%, so the stop is ${atrStopPct}%. Real volatility, not a flat %.`} style={knob(Math.abs(quickStopPct - atrStopPct) < 0.05, "#f7525f")}>ATR {atrStopPct}%</button>
                           )}
                           {[1, 2, 3].map((p) => (
-                            <button key={p} onClick={() => { setQuickStopPct(p); rebuildLevels(p, quickTpR); }} style={knob(Math.abs(quickStopPct - p) < 0.01, "#f7525f")}>{p}%</button>
+                            <button key={p} onClick={() => { setQuickStopPct(p); rebuildLevels(p, quickTpR); }} className={pill(Math.abs(quickStopPct - p) < 0.01)} style={knob(Math.abs(quickStopPct - p) < 0.01, "#f7525f")}>{p}%</button>
                           ))}
                         </div>
                         <span style={label}>TARGET</span>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                           {[1.5, 2, 3].map((r) => (
-                            <button key={r} onClick={() => { setQuickTpR(r); rebuildLevels(quickStopPct, r); }} style={knob(Math.abs(quickTpR - r) < 0.01, "#ededf0")}>{r}R</button>
+                            <button key={r} onClick={() => { setQuickTpR(r); rebuildLevels(quickStopPct, r); }} className={pill(Math.abs(quickTpR - r) < 0.01)} style={knob(Math.abs(quickTpR - r) < 0.01, "#ededf0")}>{r}R</button>
                           ))}
-                          <button onClick={() => quickSetup(quickStopPct, quickTpR)} title="Re-anchor entry to the current mark" style={{ ...knob(false, "#33333a"), marginLeft: "auto", color: "#a1a1aa" }}>{quickBusy ? "…" : "⟳ Re-price"}</button>
+                          <button onClick={() => quickSetup(quickStopPct, quickTpR)} title="Re-anchor entry to the current mark" className="nx-pill-dark" style={{ ...knob(false, "#a1a1aa"), fontFamily: "var(--nx-font-ui)", marginLeft: "auto" }}>{quickBusy ? "…" : "⟳ Re-price"}</button>
                         </div>
                       </div>
                       {readEl}
@@ -1741,7 +1745,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                             <input style={inputStyle} type="number" inputMode="decimal" placeholder="10000" value={form.accountSize} onChange={(e) => set("accountSize", e.target.value)} />
                           </div>
                           {Number(availableBalance) > 0 && (
-                            <button onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 10px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: "#d4d4d8", cursor: "pointer", whiteSpace: "nowrap" }}>= My collateral</button>
+                            <button onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))} className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 12px", color: "#d4d4d8" }}>= My collateral</button>
                           )}
                         </div>
                       ) : (
@@ -1772,10 +1776,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         </div>
                       )}
                       <button onClick={publishAsCall} disabled={!formValid || publishing}
-                        style={{ marginTop: 12, width: "100%", padding: "13px 0", minHeight: 46, fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, cursor: formValid && !publishing ? "pointer" : "not-allowed", borderRadius: 4,
-                          border: `1px solid ${formValid || published ? "#ededf0" : "#232327"}`,
-                          background: published ? "#181b20" : formValid ? "#ededf0" : C.canvas,
-                          color: published ? "#ededf0" : formValid ? "#08090b" : "#52525b" }}>
+                        className={formValid || published ? "nx-pill-silver" : "nx-pill-dark"} style={{ marginTop: 12, width: "100%", padding: "13px 10px", minHeight: 46, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, cursor: formValid && !publishing ? "pointer" : "not-allowed",
+                          color: formValid || published ? "#ededf0" : "#71717a" }}>
                         {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
                       </button>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
@@ -1805,10 +1807,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
           {/* Quick Call leads (2026-11-14). The second door under it ("Pick a play on the board", a one-tap draft of the board's
               ungraded fade, side included) and the recipe card left 2026-12-23: Quick Call's own starting points do that job. */}
           {/* Paste-to-fill: import a TradingView analysis (or any thesis text) */}
-          <div style={cardStyle}>
+          <div className="nx-obsidian-card" style={cardStyle}>
             <button
               onClick={() => setPasteOpen((o) => !o)}
-              style={{ ...navBtnStyle, width: "100%", textAlign: "left", fontSize: 10, letterSpacing: "0.08em", color: pasteOpen ? "#ededf0" : "#a1a1aa", borderColor: pasteOpen ? "#33333a" : "#232327", padding: "8px 10px" }}
+              className={pill(pasteOpen)} style={{ width: "100%", justifyContent: "flex-start", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 11, letterSpacing: "0.08em", color: pasteOpen ? "#ededf0" : "#a1a1aa", padding: "9px 14px", minHeight: 36, whiteSpace: "normal" }}
               title="Paste a thesis from TradingView or anywhere. Nexus fills the fields it can read."
             >
               {pasteOpen ? <LxChevronDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} /> : <LxChevronRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} />} PASTE THESIS TO AUTOFILL
@@ -1820,22 +1822,22 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   onChange={(e) => { setPasteText(e.target.value); setPasteResult(null); }}
                   placeholder="Paste your TradingView analysis here — e.g. &quot;ZECUSD… net bullish… stop below $415… supply zone $624–$685…&quot;"
                   rows={5}
-                  style={{ ...inputStyle, width: "100%", resize: "vertical", fontSize: 11, lineHeight: 1.5, minHeight: 90 }}
+                  style={{ ...textInputStyle, resize: "vertical", fontSize: 12, lineHeight: 1.5, minHeight: 90 }}
                 />
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
                   <button onClick={applyPaste} disabled={!pasteText.trim()}
-                    style={{ ...navBtnStyle, fontSize: 10, color: pasteText.trim() ? "#ededf0" : "#3f3f46", borderColor: pasteText.trim() ? "#33333a" : "#232327", cursor: pasteText.trim() ? "pointer" : "not-allowed", padding: "6px 12px" }}>
+                    className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: pasteText.trim() ? "#ededf0" : "#71717a", cursor: pasteText.trim() ? "pointer" : "not-allowed", padding: "7px 14px", minHeight: 34 }}>
                     ✧ AUTOFILL FIELDS
                   </button>
                   {pasteResult && (
-                    <span style={{ fontSize: 9, color: pasteResult.length ? "#a1a1aa" : "#71717a", fontFamily: "var(--nx-font-mono)" }}>
+                    <span style={{ fontSize: 11, color: pasteResult.length ? "#a1a1aa" : "#71717a", fontFamily: "var(--nx-font-ui)" }}>
                       {pasteResult.length
                         ? `filled ${pasteResult.join(" · ")}. Review below.`
                         : "Couldn't read fields. Fill them in manually."}
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 6, letterSpacing: "0.04em" }}>
+                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: 6, letterSpacing: "0.04em" }}>
                   Best-effort read of symbol / direction / entry / stop / targets. Always confirm the numbers before saving. Full text is kept in NOTES.
                 </div>
               </div>
@@ -1848,13 +1850,13 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               notes prefilled) is in play, so the "draft this fade → thesis" flow shows its
               levels; collapsed for a fresh quick call. */}
           <Collapsible title="Fine-tune the call" subtitle="levels, sizing, catalyst, charts" defaultOpen={!!(form.catalyst || form.notes)} storageKey="nx_thesis_finetune">
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>&#9632; INSTRUMENT</div>
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 160px", gap: 8 }}>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>INSTRUMENT</div>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 160px", gap: 8 }}>
               <div>
                 <span style={fieldLabelStyle}>SYMBOL</span>
                 <input
-                  style={{ ...inputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }}
+                  style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }}
                   placeholder="BTC, ETH, SOL..." value={form.symbol}
                   list="nexus-thesis-symbols" autoCapitalize="characters" autoComplete="off"
                   onChange={(e) => set("symbol", e.target.value)}
@@ -1870,12 +1872,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 <span style={fieldLabelStyle}>DIRECTION</span>
                 <div style={{ display: "flex", gap: 4 }}>
                   {(["LONG", "SHORT"] as const).map((d) => (
-                    <button key={d} aria-pressed={dirArmed && form.direction === d} onClick={() => pickSide(d)} style={{
-                      flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                      cursor: "pointer", borderRadius: 3, border: "1px solid",
-                      background: dirArmed && form.direction === d ? "#181b20" : "#121417",
-                      borderColor: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a45866" : "#232327",
-                      color: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a458" : "#52525b",
+                    <button key={d} aria-pressed={dirArmed && form.direction === d} onClick={() => pickSide(d)} className={pill(dirArmed && form.direction === d)} style={{
+                      flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
+                      color: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a458" : "#a1a1aa",
                     }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
                   ))}
                 </div>
@@ -1883,16 +1882,16 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             </div>
           </div>
 
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>&#9632; PRICE LEVELS</div>
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1fr 1fr 1fr 1fr", gap: 8 }}>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>PRICE LEVELS</div>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 8 }}>
               {[
                 { key: "entryPrice", label: "ENTRY", placeholder: "95000" },
                 { key: "stopLoss", label: "STOP LOSS", placeholder: "93000" },
                 { key: "takeProfit1", label: "TP1", placeholder: "98000" },
                 { key: "takeProfit2", label: "TP2 (OPT)", placeholder: "102000" },
               ].map(({ key, label, placeholder }) => (
-                <div key={key}>
+                <div key={key} style={{ minWidth: 0 }}>
                   <span style={fieldLabelStyle}>{label}</span>
                   <input
                     style={{ ...inputStyle, borderColor: key === "stopLoss" ? "#4a1e22" : key.startsWith("take") ? "#232327" : "#232327" }}
@@ -1931,8 +1930,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 10 }}>
               {(() => {
                 const chip = (extra?: React.CSSProperties): React.CSSProperties => ({
-                  fontFamily: "var(--nx-font-mono)", fontSize: 9, padding: "5px 9px", borderRadius: 3,
-                  border: "1px solid #232327", background: "#08090b", color: "#71717a", cursor: "pointer", ...extra,
+                  fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "6px 10px", minHeight: 32, ...extra,
                 });
                 const hasEntry = parseFloat(form.entryPrice) > 0;
                 const hasStop = parseFloat(form.stopLoss) > 0;
@@ -1940,14 +1938,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   <>
                     <button onClick={fillEntryFromMark} disabled={!form.symbol || markBusy}
                       title="Fill entry with the current mark price"
-                      style={chip({ color: form.symbol ? "#d4d4d8" : "#33333a", borderColor: "#33333a", cursor: form.symbol ? "pointer" : "not-allowed" })}>
+                      className="nx-pill-dark" style={chip({ fontFamily: "var(--nx-font-ui)", color: form.symbol ? "#d4d4d8" : "#71717a", cursor: form.symbol ? "pointer" : "not-allowed" })}>
                       {markBusy ? "…" : "⟳ ENTRY = MARK"}
                     </button>
                     <span style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginLeft: 4 }}>STOP</span>
                     {[1, 2, 5].map((p) => (
                       <button key={p} onClick={() => applyStopPct(p)} disabled={!hasEntry}
                         title={`Stop ${p}% ${form.direction === "LONG" ? "below" : "above"} entry`}
-                        style={chip({ color: hasEntry ? "#f7525f" : "#52525b", borderColor: "#4a1e22", cursor: hasEntry ? "pointer" : "not-allowed" })}>
+                        className="nx-pill-dark" style={chip({ color: hasEntry ? "#f7525f" : "#71717a", cursor: hasEntry ? "pointer" : "not-allowed" })}>
                         −{p}%
                       </button>
                     ))}
@@ -1955,7 +1953,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     {[1, 2, 3].map((r) => (
                       <button key={r} onClick={() => applyTpR(r)} disabled={!hasEntry || !hasStop}
                         title={`Target at ${r}× the entry→stop risk`}
-                        style={chip({ color: hasEntry && hasStop ? "#ededf0" : "#33333a", borderColor: "#232327", cursor: hasEntry && hasStop ? "pointer" : "not-allowed" })}>
+                        className="nx-pill-dark" style={chip({ color: hasEntry && hasStop ? "#ededf0" : "#71717a", cursor: hasEntry && hasStop ? "pointer" : "not-allowed" })}>
                         {r}R
                       </button>
                     ))}
@@ -1972,9 +1970,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             )}
           </div>
 
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>&#9632; RISK + FUNDING</div>
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1fr 1fr 1fr", gap: 8 }}>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>RISK + FUNDING</div>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               <div>
                 <span style={fieldLabelStyle}>ACCOUNT SIZE (USDC)</span>
                 <input style={inputStyle} type="number" placeholder="10000" value={form.accountSize} onChange={(e) => set("accountSize", e.target.value)} />
@@ -1982,7 +1980,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   <button
                     onClick={() => set("accountSize", String(Math.floor(Number(availableBalance))))}
                     title="Use your connected Orderly free collateral"
-                    style={{ marginTop: 5, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "4px 8px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: "#d4d4d8", cursor: "pointer" }}
+                    className="nx-pill-dark" style={{ marginTop: 5, maxWidth: "100%", whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px" }}
                   >
                     = My collateral (${Math.floor(Number(availableBalance)).toLocaleString()})
                   </button>
@@ -1999,14 +1997,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   type="number" placeholder="0.01" step="0.001"
                   value={form.fundingRate} onChange={(e) => set("fundingRate", e.target.value)}
                 />
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 4 }}>
-                  <span style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+                  <span style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", minWidth: 0 }}>
                     {formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"}
                     {formFunding.youPay === true ? " · you pay" : formFunding.youPay === false ? " · you collect" : ""}
                   </span>
                   <button onClick={fillFundingFromLive} disabled={!form.symbol || fundingBusy}
                     title="Fill with the current live 8h funding rate"
-                    style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 7px", borderRadius: 3, border: "1px solid #33333a", background: "#08090b", color: form.symbol ? "#d4d4d8" : "#33333a", cursor: form.symbol ? "pointer" : "not-allowed" }}>
+                    className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "4px 10px", marginLeft: "auto", color: form.symbol ? "#d4d4d8" : "#71717a", cursor: form.symbol ? "pointer" : "not-allowed" }}>
                     {fundingBusy ? "…" : "⟳ LIVE"}
                   </button>
                 </div>
@@ -2014,10 +2012,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             </div>
           </div>
 
-          <div style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 8 }}>&#9632; THESIS / REASONING</div>
+          <div className="nx-obsidian-card" style={cardStyle}>
+            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 8 }}>THESIS / REASONING</div>
             <textarea
-              style={{ ...inputStyle, height: 80, resize: "none" }}
+              style={{ ...textInputStyle, height: 80, resize: "none" }}
               placeholder="Why are you taking this trade? What needs to be true for it to work? What invalidates it?"
               value={form.notes} onChange={(e) => set("notes", e.target.value)}
             />
@@ -2025,11 +2023,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             {/* Signal framing — a thesis becomes a "Signal" when it names the near-term
                 CATALYST (why now) and a defined EXIT WINDOW (when you'll know). Both
                 optional; they sharpen the call and surface on Proof of Edge. */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 8, marginTop: 10, alignItems: "end" }}>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr) 140px", gap: 8, marginTop: 10, alignItems: "end" }}>
               <div>
                 <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>⚡ CATALYST <span style={{ color: "#71717a" }}>(why now · optional)</span></div>
                 <input
-                  style={inputStyle} type="text"
+                  style={textInputStyle} type="text"
                   placeholder="the near-term trigger — e.g. CPI Thu, funding reset, range breakout"
                   value={form.catalyst} onChange={(e) => set("catalyst", e.target.value)}
                 />
@@ -2037,7 +2035,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div>
                 <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>⌛ EXIT BY <span style={{ color: "#71717a" }}>(optional)</span></div>
                 <input
-                  style={inputStyle} type="text"
+                  style={textInputStyle} type="text"
                   placeholder="7D · 48h · FOMC"
                   value={form.targetWindow} onChange={(e) => set("targetWindow", e.target.value)}
                 />
@@ -2048,7 +2046,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 usually show more than one timeframe, so this takes up to MAX_CHARTS.
                 Inputs grow as you fill them rather than showing four empty boxes. */}
             <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", margin: "14px 0 8px" }}>
-              ■ CHARTS <span>(optional · up to {MAX_CHARTS})</span>
+              CHARTS <span>(optional · up to {MAX_CHARTS})</span>
             </div>
             {(() => {
               const urls = form.chartUrls;
@@ -2088,7 +2086,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     return (
                       <div key={i} style={{ marginBottom: 8 }}>
                         <input
-                          style={inputStyle}
+                          style={textInputStyle}
                           placeholder={i === 0 ? "paste a screenshot, or https://…snapshot" : `chart ${i + 1} (optional)`}
                           value={chartBusy === i ? "uploading…" : val}
                           onPaste={(e) => onPasteImage(e, i)}
@@ -2130,9 +2128,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         </div>
 
         {/* Output Panel */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, position: stackCols ? "static" : "sticky", top: 16 }}>
-          <div style={calc ? { ...cardStyle, border: "1px solid #232327" } : undefined}>
-            {calc && <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>&#9632; CALCULATED OUTPUT</div>}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, position: stackCols ? "static" : "sticky", top: 16 }}>
+          <div className={calc ? "nx-obsidian-card" : undefined} style={calc ? cardStyle : { minWidth: 0 }}>
+            {calc && <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>CALCULATED OUTPUT</div>}
             {!calc ? (
               <>
                 {/* No placeholder card before there are levels (it took half a phone screen to say
@@ -2140,9 +2138,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 {/* Shown BEFORE the form is valid on purpose — the "I need capital to
                     post a call" belief stops people before they type anything, so the
                     correction has to land in the empty state, not just at deploy time. */}
-                <div style={{
+                <div className="nx-obsidian-card" style={{
                   fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa", lineHeight: 1.55,
-                  padding: "8px 10px", background: "#121417", border: "1px solid #232327", borderRadius: 3,
+                  padding: "10px 12px", borderRadius: 16,
                 }}>
                   <strong style={{ color: "#ededf0" }}>You don&apos;t need capital to build a record here.</strong>{" "}
                   A public thesis is settled from public price — first touch of your target vs your
@@ -2199,10 +2197,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     So a track record costs nothing to build. Stated here because even
                     the person who built this assumed calls required capital. */}
                 {(
-                  <div style={{
+                  <div className="nx-obsidian-card" style={{
                     fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa",
-                    lineHeight: 1.55, marginBottom: 8, padding: "8px 10px",
-                    background: "#121417", border: "1px solid #232327", borderRadius: 3,
+                    lineHeight: 1.55, marginBottom: 8, padding: "10px 12px", borderRadius: 16,
                   }}>
                     <strong style={{ color: "#ededf0" }}>Publishing makes this a public call.</strong>{" "}
                     It&apos;s scored from public price: once a 1-minute bar reaches your entry, the first touch
@@ -2259,12 +2256,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       </div>
                     )}
                     {/* PRIMARY action — this is the one that builds a track record. */}
-                    <button onClick={publishAsCall} disabled={!formValid || publishing} style={{
-                      width: "100%", padding: "10px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                      cursor: formValid && !publishing ? "pointer" : "not-allowed", borderRadius: 3,
-                      border: `1px solid ${formValid ? "#ededf0" : "#33333a"}`,
-                      background: published ? "#181b20" : formValid ? "#ededf0" : "#121417",
-                      color: published ? "#ededf0" : formValid ? "#08090b" : "#33333a",
+                    <button onClick={publishAsCall} disabled={!formValid || publishing} className={formValid || published ? "nx-pill-silver" : "nx-pill-dark"} style={{
+                      width: "100%", padding: "10px", minHeight: 44, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
+                      cursor: formValid && !publishing ? "pointer" : "not-allowed", color: formValid || published ? "#ededf0" : "#71717a",
                       fontWeight: 600, marginBottom: 6,
                     }}>
                       {published ? "◆ Published · on the record" : publishing ? "Publishing…" : "◆ Publish as call"}
@@ -2273,16 +2267,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       Publishing registers the call on-chain (one wallet signature, no funds moved) and
                       starts settling it from public price. Reject the signature and it stays private.
                     </div>
-                    <button onClick={saveThesis} disabled={!formValid} style={{
-                      width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                      cursor: formValid ? "pointer" : "not-allowed", borderRadius: 3,
-                      border: `1px solid ${deployed ? "#ededf0" : "#33333a"}`,
-                      background: deployed ? "#181b20" : "#121417",
-                      color: deployed ? "#ededf0" : formValid ? "#d4d4d8" : "#33333a", marginBottom: 6,
+                    <button onClick={saveThesis} disabled={!formValid} className={pill(false)} style={{
+                      width: "100%", padding: "9px 10px", minHeight: 40, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
+                      cursor: formValid ? "pointer" : "not-allowed", color: deployed ? "#ededf0" : formValid ? "#d4d4d8" : "#71717a", marginBottom: 6,
                     }}>
-                      {/* NB: "&#9632;" as a JS string is NOT decoded by JSX — it rendered
-                          literally on the old DEPLOY (PAPER) button. Use the character. */}
-                      {deployed ? "■ Saved (private)" : "■ Save private · not on your record"}
+                      {deployed ? "Saved (private)" : "Save private · not on your record"}
                     </button>
                     {/* ONE order path (borst 2026-12-11, PR C): a real trade opens the Bracket Ticket on this coin with the side
                         committed here (openBracket, marketDrawerEvent.mjs). Its own steps: the Lab signature, the market's
@@ -2291,12 +2280,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       type="button"
                       onClick={() => { if (bracketOk.ok) openBracket(symbolUpper, null, window, form.direction === "SHORT" ? "SHORT" : "LONG"); }}
                       disabled={!bracketOk.ok}
+                      className="nx-pill-dark"
                       style={{
-                        width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                        cursor: bracketOk.ok ? "pointer" : "not-allowed", borderRadius: 3,
-                        border: `1px solid ${bracketOk.ok ? "#52525b" : "#232327"}`,
-                        background: "#08090b",
-                        color: bracketOk.ok ? "#ededf0" : "#71717a",
+                        width: "100%", padding: "9px 10px", minHeight: 40, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+                        cursor: bracketOk.ok ? "pointer" : "not-allowed", color: bracketOk.ok ? "#ededf0" : "#71717a",
                       }}>
                       Trade it · Bracket {symbolUpper || "ticket"}
                     </button>
@@ -2315,21 +2302,18 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
       {/* Thesis List */}
       {trades.length > 0 && (
         <div style={{ marginTop: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
             <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em" }}>
-              &#9632; THESIS_LOG ({filteredTrades.length}/{trades.length})
+              THESIS_LOG ({filteredTrades.length}/{trades.length})
             </div>
-            <div style={{ display: "flex", gap: 4 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
               {(["ACTIVE", "ALL", ...Object.keys(STATUS_CONFIG).filter((k) => k !== "ACTIVE")] as (ThesisStatus | "ALL")[]).map((f) => {
                 const active = filter === f;
                 const c = f !== "ALL" ? STATUS_CONFIG[f as ThesisStatus] : null;
                 return (
-                  <button key={f} onClick={() => setFilter(f)} style={{
-                    fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 9px",
-                    cursor: "pointer", borderRadius: 3,
-                    border: `1px solid ${active ? (c?.border ?? "#33333a") : "#232327"}`,
-                    background: active ? (c?.bg ?? "#181b20") : "transparent",
-                    color: active ? (c?.color ?? "#ededf0") : "#33333a",
+                  <button key={f} onClick={() => setFilter(f)} aria-pressed={active} className={pill(active)} style={{
+                    fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "4px 11px", minHeight: 30,
+                    color: active ? (c?.color ?? "#ededf0") : "#a1a1aa",
                   }}>{f === "ALL" ? "All" : STATUS_CONFIG[f as ThesisStatus].label}</button>
                 );
               })}
@@ -2344,7 +2328,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               {gradedReady > 0 && (
                 <button onClick={syncGraded}
                   title="Sync every closed call and fill in its P&L."
-                  style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 12px", borderRadius: 3, border: "1px solid #3ecf8e", background: "transparent", color: "#3ecf8e", cursor: "pointer", whiteSpace: "nowrap" }}>
+                  className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 12px", color: "#3ecf8e" }}>
                   Sync {gradedReady} Settled <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
               )}
@@ -2365,7 +2349,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
 
       {trades.length === 0 && (
         <div style={{ marginTop: 24 }}>
-          <EmptyState message="no theses deployed yet" unlock="Write one above. Post it public and it is settled against public price. Only closed calls rank." />
+          <EmptyState sans message="no theses deployed yet" unlock="Write one above. Post it public and it is settled against public price. Only closed calls rank." />
         </div>
       )}
     </div>

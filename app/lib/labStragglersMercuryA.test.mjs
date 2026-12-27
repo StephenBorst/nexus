@@ -80,7 +80,7 @@ test("EmptyState: zero hex literals, fog ink, and the frame is opt-in (framed de
   assert.match(es, /framed\?: boolean/);
   assert.match(es, /className=\{framed \? "nx-obsidian" : undefined\}/);
   assert.match(es, /\{framed && <span aria-hidden className="nx-sheen-panel" style=\{EMPTY_SHEEN\} \/>\}/);
-  assert.match(es, /color: C\.text\.fog, fontFamily: "var\(--nx-font-mono\)"/);
+  assert.match(es, /color: C\.text\.fog, fontFamily: sans \? "var\(--nx-font-ui\)" : "var\(--nx-font-mono\)"/);
   for (const t of ["C.borderStrong", "C.accent", "C.text.faint"]) assert.ok(es.includes(t), `${t} replaces a literal`);
   assert.equal(count(comp, /nx-obsidian/g), 1, "one obsidian literal in components.tsx");
   assert.equal(count(comp, /nx-sheen-panel/g), 1);

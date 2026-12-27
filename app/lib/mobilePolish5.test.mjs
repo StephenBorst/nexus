@@ -60,7 +60,7 @@ test("✦ Meet Nexus: never on a phone (viewport or physical screen), once per d
 test("Thesis Engine: the output card stacks under QUICK CALL on any phone", () => {
   const tv = code("../pages/lab/ThesisView.tsx");
   assert.match(tv, /const stackCols = isMobile \|\| \(typeof window !== "undefined" && isPhoneScreen\(window\.screen\?\.width, window\.screen\?\.height\)\);/);
-  assert.match(tv, /gridTemplateColumns: stackCols \? "1fr" : "1fr 320px"/);
+  assert.match(tv, /gridTemplateColumns: stackCols \? "minmax\(0, 1fr\)" : "minmax\(0, 1fr\) 320px"/);
   assert.match(tv, /position: stackCols \? "static" : "sticky"/);
 });
 

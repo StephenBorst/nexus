@@ -351,7 +351,7 @@ export function PnlBars({ values: rawValues, labels: rawLabels }: { values: numb
 // hedge, never dead-end.
 const EMPTY_SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 
-export function EmptyState({ message, unlock, onAction, actionLabel, framed = false }: {
+export function EmptyState({ message, unlock, onAction, actionLabel, framed = false, sans = false }: {
   message: string;
   /** The single next action that fills this surface. Keep it concrete and small. */
   unlock?: string;
@@ -359,9 +359,11 @@ export function EmptyState({ message, unlock, onAction, actionLabel, framed = fa
   actionLabel?: string;
   /** Opt-in Obsidian frame (default false). Callers already inside a framed panel leave it off so the sheen never stacks. */
   framed?: boolean;
+  /** Read the message in the UI face instead of mono. */
+  sans?: boolean;
 }) {
   return (
-    <div className={framed ? "nx-obsidian" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+    <div className={framed ? "nx-obsidian" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: sans ? "var(--nx-font-ui)" : "var(--nx-font-mono)", fontSize: 12 }}>
       {framed && <span aria-hidden className="nx-sheen-panel" style={EMPTY_SHEEN} />}
       {message}
       {unlock && (
