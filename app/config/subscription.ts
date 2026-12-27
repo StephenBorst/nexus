@@ -56,7 +56,7 @@ export type ProFeatureKey =
 
 /** What PRO unlocks — the public benefits list (additive value, not paywalling core). */
 export const PRO_FEATURES: { key: ProFeatureKey; label: string; desc: string }[] = [
-  { key: "agentStrategies",   label: "Full agent arsenal",   desc: "Momentum and mean-reversion modes. DCA. TradingView webhooks. Backtest and sweep." },
+  { key: "agentStrategies",   label: "Full agent arsenal",   desc: "Momentum and mean-reversion modes. TradingView webhooks. Backtest and sweep." },
   { key: "qSignals",          label: "Q Signals",            desc: "Quotient fair value vs the live prediction market. $0.01 USDC per pull. Your wallet. No markup." },
   { key: "advancedAnalytics", label: "Advanced analytics",   desc: "Deeper breakdowns, exports and longer history on your record." },
   { key: "priorityCopy",      label: "Priority copy",        desc: "Early access to copy top traders and agents." },

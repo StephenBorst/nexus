@@ -30,7 +30,7 @@ const ORIG = {
     "tab": 0,
     "fetch": 6,
     "effect": 2,
-    "toFixed": 27,
+    "toFixed": 25,
     "risk": 2,
     "bracket": 0
   },
