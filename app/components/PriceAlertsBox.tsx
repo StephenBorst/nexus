@@ -6,14 +6,13 @@
 import { useEffect, useState } from "react";
 import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { sendSigned, cachedLabAuth, type LabWallet } from "@/hooks/useLabAuth";
-import { alertShareText, alertShareUrl, isArmed, PRICE_ALERTS_MAX } from "@/lib/priceAlerts.mjs";
+import { alertPrice, alertShareText, alertShareUrl, isArmed, PRICE_ALERTS_MAX } from "@/lib/priceAlerts.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { errText } from "@/pages/lab/helpers";
 
 const API = "https://og.nexustradinglabs.com";
 type Alert = { id: string; coin: string; level: number; dir: "above" | "below"; setAt: number; channels: { phone: boolean; telegram: boolean }; firedAt?: number; firedPx?: number };
 
-const money = (n: number) => (n >= 1000 ? `$${Math.round(n).toLocaleString("en-US")}` : n >= 1 ? `$${n.toFixed(2)}` : `$${n.toPrecision(4)}`);
 const hhmm = (ms: number) => new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const QUICK = [-5, -2, 2, 5];
 
@@ -54,7 +53,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
     setBusy(true); setNote("");
     try {
       const j = await call("/add", { coin, level: lv, channels: { phone, telegram } });
-      if (j?.alerts) { setAlerts(j.alerts); setLevel(""); setNote(`Set. You’ll hear when ${coin} reaches ${money(lv)}.`); }
+      if (j?.alerts) { setAlerts(j.alerts); setLevel(""); setNote(`Set. You’ll hear when ${coin} reaches ${alertPrice(lv)}.`); }
     } catch (e) { setNote(errText(e)); } finally { setBusy(false); }
   };
   const remove = async (id: string) => { const j = await call("/remove", { id }); if (j?.alerts) setAlerts(j.alerts); };
@@ -79,7 +78,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
       ) : (
         <>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-            <input value={level} onChange={(e) => setLevel(e.target.value)} inputMode="decimal" placeholder={price != null ? `e.g. ${money(price * 1.05)}` : "Price"}
+            <input value={level} onChange={(e) => setLevel(e.target.value)} inputMode="decimal" placeholder={price != null ? `e.g. ${alertPrice(Number((price * 1.05).toPrecision(5)))}` : "Price"}
               aria-label={`Alert price for ${coin}`}
               style={{ flex: "1 1 120px", minWidth: 0, fontFamily: MONO, fontSize: 14, padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: C.canvas, color: C.text.bright }} />
             <button type="button" className="nx-press nx-pill-silver" disabled={busy} onClick={add} style={{ ...small, color: C.text.bright, borderRadius: 9999, padding: "8px 14px", background: undefined, border: undefined }}>{busy ? "…" : "Set alert"}</button>
@@ -106,12 +105,12 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
                 <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "7px 0", borderTop: `1px solid ${C.border}` }}>
                   <span style={{ fontFamily: UI, fontSize: 13, color: isArmed(a) ? C.text.bright : C.text.fog, flex: "1 1 200px", minWidth: 0, lineHeight: 1.45 }}>
                     {isArmed(a)
-                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b>{money(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
-                      : <>Moved {a.dir} <b>{money(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {money(a.firedPx!)}</span></>}
+                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b>{alertPrice(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
+                      : <>Moved {a.dir} <b>{alertPrice(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {alertPrice(a.firedPx!)}</span></>}
                   </span>
                   {!isArmed(a) && <button type="button" style={small} onClick={() => shareX(a)}>Share on 𝕏</button>}
                   {!isArmed(a) && <button type="button" style={{ ...small, color: C.text.fog }} onClick={() => copy(a)}>{copied === a.id ? "Copied" : "Copy link"}</button>}
-                  <button type="button" style={{ ...small, color: C.text.muted, border: "none" }} onClick={() => remove(a.id)} aria-label={`Remove the ${money(a.level)} alert`}>Remove</button>
+                  <button type="button" style={{ ...small, color: C.text.muted, border: "none" }} onClick={() => remove(a.id)} aria-label={`Remove the ${alertPrice(a.level)} alert`}>Remove</button>
                 </div>
               ))}
             </div>
