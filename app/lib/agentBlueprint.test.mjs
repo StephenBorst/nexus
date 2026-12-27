@@ -51,10 +51,10 @@ test("stress, graded exit without fixed risk: dollars are not invented", () => {
 
 test("graded blueprint reads the contract numbers from the frozen objects", () => {
   const h = formatAgentBlueprint({ ...flat, ...AGENT_PRESETS["house-tight"].set });
-  assert.equal(h.lines[1], "Exit: house contract, stop 1.2× H4 ATR-14, target 1.5R, 168h hold. Paper only.");
+  assert.equal(h.lines[1], "Exit: house contract, stop 1.2× H4 ATR-14, target 1.5R, 168h hold. Paper & Dry run only.");
   assert.equal(h.lines[2], "Size: risks up to $10 a trade, 3× leverage, margin ceiling $300, up to 4 trades a day, daily stop $30.");
   const w = formatAgentBlueprint({ ...flat, ...AGENT_PRESETS["wide-stop"].set });
-  assert.equal(w.lines[1], "Exit: wide contract, stop 2× H4 ATR-14, target 1.5R, 168h hold. Paper only.");
+  assert.equal(w.lines[1], "Exit: wide contract, stop 2× H4 ATR-14, target 1.5R, 168h hold. Paper & Dry run only.");
 });
 
 test("no markets, one market, many markets, other signal names", () => {

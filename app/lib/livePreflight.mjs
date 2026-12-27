@@ -19,6 +19,7 @@
 import { parseLiveHalt } from "./liveHalt.mjs";
 import { parseLiveLift, livePlanRefusal, LIVE_LIFT_VAR } from "./liveLift.mjs";
 import { usesGradedExit } from "./gradedExit.mjs";
+import { isDryRunMode, modeLabel, placesNoOrders } from "./dryRun.mjs";
 import { slippageSummary, slippageLine } from "./slippage.mjs";
 import { liveLegs, liveTapeLine, tapeSummary } from "./paperTape.mjs";
 
@@ -55,7 +56,7 @@ export function preflight({ wallet, config, state, haltRaw, liftVar, killRaw, ha
   const checks = [];
   const add = (id, status, line, extra = {}) => checks.push({ id, status, line, ...extra });
   const cfg = config || null;
-  const live = !!cfg && cfg.mode && cfg.mode !== "PAPER";
+  const live = !!cfg && cfg.mode && !placesNoOrders(cfg.mode); // a dry run places nothing: never ready
 
   // 1. exec is running (it opens, manages and closes)
   const age = Number.isFinite(heartbeatMs) ? nowMs - heartbeatMs : null;
@@ -74,7 +75,7 @@ export function preflight({ wallet, config, state, haltRaw, liftVar, killRaw, ha
 
   // 4. the agent itself
   if (!cfg) add("config", "FAIL", "No agent on this wallet. Activate it in the Lab first.");
-  else if (!live) add("config", "FAIL", `The agent is on ${cfg.mode || "PAPER"}. The test needs AUTONOMOUS (real orders) on the dedicated wallet.`, { mode: cfg.mode || "PAPER" });
+  else if (!live) add("config", "FAIL", `The agent is on ${isDryRunMode(cfg.mode) ? modeLabel(cfg.mode) : cfg.mode || "PAPER"}. The test needs AUTONOMOUS (real orders) on the dedicated wallet.`, { mode: cfg.mode || "PAPER" });
   else add("config", "PASS", `The agent is ${cfg.mode}${cfg.signalMode ? ` · ${cfg.signalMode}` : ""}${Array.isArray(cfg.symbols) ? ` · ${cfg.symbols.length} market${cfg.symbols.length === 1 ? "" : "s"}` : ""}.`, { mode: cfg.mode });
   if (cfg && live) {
     if (hasKey) add("key", "PASS", "A trading key is stored for this wallet (encrypted; it can trade, not withdraw).");

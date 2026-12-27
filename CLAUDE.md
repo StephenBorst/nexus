@@ -570,6 +570,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **Every strategy is open in it** (borst 2026-12-27), as on Paper: every read, Basis fade, the house / wide / snap exits, forks, fixed-risk sizing. One question decides, `placesNoOrders(mode)`, asked by
     lab-api, the brain and exec alike; a new paper-only rule asks it too, never `mode === "PAPER"`. Live stays refused in all three (exec now names every one, not only Basis fade). A stopped strategy opens nothing in either.
     The screen leaves a quiet line on such a pick (`paperAndDryOnly`, "Paper & Dry run only. Live not enabled yet."), never a block. Dry run to Assisted is a step up, so it is refused too.
+  - On screen (borst 2026-12-27, `dryRunMount.test.mjs`): `DryRunMode` right under Paper / Assisted / Autonomous, `AgentSkipLog` right above LAST SIGNAL. A screen prints the mode with `modeLabel` from dryRun.mjs, never the one in
+    strategyNames.mjs (it says "Paper" for a dry run) and never `config.mode`. /ops/preflight reads a dry run as not ready.
   - lab-api refuses one while a live trade or order is still under way (`dryRunGate.mjs`). Any reader that takes "not PAPER" for live asks `placesNoOrders`.
 - **Kill order** (`nexus-agent-exec/killSwitch.mjs`, lab-api `routes-kill.mjs`): the route only sets
   `agent:kill:{addr}` (and puts the wallet back on `agent:users`); it never deletes the key or the list entry. Exec closes
