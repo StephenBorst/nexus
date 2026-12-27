@@ -1807,6 +1807,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-chart-title { display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 44px; padding-right: 48px; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html:has(.nx-chart-full) { overflow: hidden; }
 html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to tab into */
+.nx-ticket-spacer { display: none; }
 .nx-ticket { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; margin: 12px auto 20px; }
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
@@ -1890,7 +1891,7 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
   .nx-simple-chart { padding: 8px 6px 8px 14px; }
   .nx-candles { height: clamp(320px, calc(100dvh - 442px), 640px); margin-top: 6px; }
   .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; min-height: calc(clamp(320px, calc(100dvh - 442px), 640px) + 78px); }
-  .nx-ticket .nx-ticket-said { margin-top: auto; }
+  .nx-ticket .nx-ticket-spacer { display: block; flex: 1 1 auto; min-height: 0; }
   .nx-simple-book { grid-column: 1; margin-top: 22px; }
 }
 /* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */

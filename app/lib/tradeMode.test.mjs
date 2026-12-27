@@ -67,7 +67,7 @@ test("desktop: chart and ticket side by side from 1024px, bottoms lined up, and 
   assert.match(wide, /\.nx-ticket \{ grid-column: 2; grid-row: 2 \/ span 2; align-self: start/);
   // borst 2026-12-26: the ticket card comes down to the chart card's bottom edge, facts/button anchored there.
   assert.match(wide, /\.nx-ticket \{[^}]*min-height: calc\(clamp\(320px, calc\(100dvh - 442px\), 640px\) \+ 78px\)/);
-  assert.match(wide, /\.nx-ticket \.nx-ticket-said \{ margin-top: auto; \}/);
+  assert.match(wide, /\.nx-ticket \.nx-ticket-spacer \{ display: block; flex: 1 1 auto; min-height: 0; \}/);
   assert.match(wide, /\.nx-candles \{ height: clamp\(\d+px, calc\(100dvh - \d+px\), \d+px\)/, "the window alone sets the chart's height, so it never moves while the page loads");
   const v = src("pages/perp/SimpleView.tsx");
   assert.ok(v.indexOf('"nx-simple-chart"') < v.indexOf("<SimpleTicket") && v.indexOf("<SimpleTicket") < v.indexOf('"nx-simple-book"'), "a phone keeps chart, ticket, positions");
