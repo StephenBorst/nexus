@@ -45,6 +45,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   Funding "kinks" (0.5%+) never happened in 90 days in a market with a real book: don't re-pitch.
 - **Post-only entries / exits, tested and closed** (borst 2026-12-25, `docs/research/post-only-maker-2026-12-25.md`): −2.5 to −8.6 bps a round trip against taking on BTC / ETH / SOL,
   +1.8 at the very best. No engine PR, no shadow logger. Reopen only if execution goes sub-second, on that page's bar (95% range above zero, neighbouring setups agree).
+- **Smarter exits, tested and dropped** (borst 2026-12-27, `docs/research/exit-benchmarks-2026-12-27.md`, `tools/backtest/exitStudy.mjs`, tested): six ideas (target resting at Orderly, break-even
+  stop, Orderly's trailing stop, half off early, closing a flat trade, closing on the opposite signal), 17 settings, against today's exit on the same 3,345 unseen trades after costs. None passed the
+  bar; no shadow run, no switch in the app. Break-even at +1R gained on the unseen weeks and lost on the ones before: don't re-pitch it from half the data. Look again after about nine more weeks of
+  signals, same file, same settings, same bar.
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
   - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas, a hairline between coins, two tight lines, the whole row

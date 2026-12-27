@@ -1,12 +1,14 @@
 // Downloads what the exit study replays (docs/research/exit-benchmarks-2026-12-27.md): public reads only, nothing is sent anywhere.
 //   node tools/backtest/exitStudyFetch.mjs <dir> series             our recorded hourly series (og.nexustradinglabs.com)
 //   node tools/backtest/exitStudyFetch.mjs <dir> minutes 2026-10-15 [to]  OKX 1-minute bars of the same coins (www.okx.com), one file a coin
+//   node tools/backtest/exitStudyFetch.mjs <dir> papers             every strategy's real paper trades, to check the replay against
 //   node tools/backtest/exitStudyFetch.mjs <dir> books [times] [gapSec]   Orderly's order books now (public WebSocket), for the slippage assumption
 // Cloud sessions need NODE_USE_ENV_PROXY=1. A failed read throws: a hole is never written as if it were data.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { BASKET_COINS } from "../../workers/nexus-lab-api/relativeReversal.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { compactBook, crossBps } from "../../app/lib/orderBook.mjs";
 
 const OG = "https://og.nexustradinglabs.com", OKX = "https://www.okx.com/api/v5/market/history-candles";
@@ -41,6 +43,13 @@ async function series() {
     }));
   }
   console.log(`${jobs.length} series saved`);
+}
+
+async function papers() {
+  const out = [];
+  for (const { axis } of REGISTERED_READS) for (const t of (await json(`${OG}/signals/paper-run/${axis}`))?.trades || []) out.push({ axis, ...t, tape: undefined });
+  writeFileSync(join(dir, "papers.json"), JSON.stringify(out));
+  console.log(`${out.length} paper trades`);
 }
 
 // One coin = a flat Float64Array file: t (ms), open, high, low, close per minute, oldest first.
@@ -96,8 +105,8 @@ async function books() {
 }
 
 if (process.argv[1]?.endsWith("exitStudyFetch.mjs")) {
-  const run = { series, minutes, books }[what];
-  if (!dir || !run || (what === "minutes" && !a1)) { console.error("usage: exitStudyFetch.mjs <dir> series|minutes <from-day>|books [times] [gapSec]"); process.exit(1); }
+  const run = { series, minutes, papers, books }[what];
+  if (!dir || !run || (what === "minutes" && !a1)) { console.error("usage: exitStudyFetch.mjs <dir> series|minutes <from-day>|papers|books [times] [gapSec]"); process.exit(1); }
   mkdirSync(dir, { recursive: true });
   await run();
 }

@@ -1,6 +1,7 @@
 // The exit study: six ideas for getting out of a trade, against the exit each strategy trades today, on the same entries.
 // Rules + the bar: exitStudyRules.mjs and docs/research/exit-benchmarks-2026-12-27.md. Reads files exitStudyFetch.mjs saved; sends nothing.
-//   node tools/backtest/exitStudy.mjs <dir> [--json out.json]
+//   node tools/backtest/exitStudy.mjs <dir> [--json out.json] [--checks]
+// --checks = looked at only after the answer was in, to see whether it hangs on one assumption. No setting is picked from them.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { AXES, buildReadEvents, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -62,7 +63,12 @@ export function trades(data, sets, ctx, { opt = {}, settings = R.allSettings(), 
       const run = (x) => {
         const w = R.walk(bars, long, R.planOf(x, contract, lv.slPercent), { flipMin, ...opt });
         const cost = { slip: data.slip[e.coin], fundingBps };
-        return w && { ...R.netOf(w, lv.slPercent, cost), x2: R.netOf(w, lv.slPercent, { ...cost, stress: 2 }) };
+        if (!w) return null;
+        const res = { ...R.netOf(w, lv.slPercent, cost), x2: R.netOf(w, lv.slPercent, { ...cost, stress: 2 }) };
+        // a limit fill on OKX's bars: did Orderly's own hour (the fill's, from Orderly's own entry price) reach that level?
+        const bar = x.rest === "limit" && w.reason === "TP" ? e.cbh.get(Math.floor((at + (w.min - 1) * MIN) / H)) : null, px = e.pmap.get(h0);
+        if (bar && px > 0) { const level = px * (1 + (long ? 1 : -1) * w.parts[0].r * lv.slPercent / 100); res.onOrderly = long ? bar.h >= level : bar.l <= level; }
+        return res;
       };
       if (fundingBps(n) == null) { left.funding++; continue; }
       const base = run({});
@@ -71,6 +77,18 @@ export function trades(data, sets, ctx, { opt = {}, settings = R.allSettings(), 
     }
   }
   return { rows: out.sort((a, b) => a.t - b.t), left };
+}
+
+/** Is the replay the real thing? Each real, closed paper trade walked from its own entry minute and stop: the same way out, and how far apart in R. */
+export function againstPaper(data, papers) {
+  const out = [];
+  for (const p of papers) {
+    const m = data.minutes.get(p.coin), at = Date.parse(p.openedAt), i = m ? Math.floor((at - m.t0) / MIN) + 1 : -1, contract = contractOfRead(p.axis), n = contract.maxHoldH * 60;
+    if (i < 0 || !(p.slPct > 0) || !Number.isFinite(p.r) || !["TP", "SL", "TIMEOUT"].includes(p.reason) || i + n > m.n || !(m.o[i] > 0)) continue;
+    const cut = (a) => a.subarray(i, i + n), w = R.walk({ o: cut(m.o), h: cut(m.h), l: cut(m.l), c: cut(m.c) }, p.side === "LONG", R.planOf({}, contract, p.slPct));
+    if (w) out.push({ same: w.reason === p.reason, dr: w.parts[0].r - p.r, r: w.parts[0].r, real: p.r, dh: w.min / 60 - p.holdH });
+  }
+  return { n: out.length, same: out.filter((x) => x.same).length, replay: R.mean(out.map((x) => x.r)), real: R.mean(out.map((x) => x.real)), typicalGap: median(out.map((x) => Math.abs(x.dr))) };
 }
 
 const gain = (rows, pick, k = "r") => R.mean(rows.map((x) => pick(x)[k] - x.base[k]));
@@ -106,10 +124,26 @@ export function study(main, other) {
   return { base, days: new Set(test.map((x) => Math.floor(x.t / 864e5))).size, entries: new Set(test.map((x) => `${x.coin}${x.side}${Math.floor(x.t / H)}`)).size, ideas };
 }
 
+/** Afterwards: every setting over the whole period, one row a different entry, and which single strategies stand out against how many would by luck. */
+export function checks(main) {
+  const test = main.filter((x) => R.inTest(x.t) >= 0), first = new Map(), one = [];
+  for (const x of test) { const k = `${x.coin}${x.side}${Math.floor(x.t / H)}`; if (!first.has(k)) first.set(k, []); first.get(k).push(x); }
+  for (const g of first.values()) one.push(g[0]);
+  const settings = R.allSettings().map(({ id }) => {
+    const pick = (x) => x.res[id], d = (x) => pick(x).r - x.base.r;
+    return { id, unseen95: R.blockRange(test, d), all: gain(main, pick), all95: R.blockRange(main, d), allBps: gain(main, pick, "bps"), entriesOnce: gain(one, pick) };
+  });
+  const cells = settings.flatMap(({ id }) => betterOf(test, "axis", (x) => x.res[id]).map((c) => ({ id, ...c })));
+  const train = (c) => gain(main.filter((x) => x.axis === c.name && R.inTest(x.t) < 0), (x) => x.res[c.id]);
+  return { settings, once: one.length, cells: cells.length, above: cells.filter((c) => c.range?.[0] > 0).map((c) => ({ id: c.id, strategy: c.name, n: c.n, dR: c.dR, before: train(c) })), below: cells.filter((c) => c.range?.[1] < 0).length };
+}
+
 if (process.argv[1]?.endsWith("exitStudy.mjs")) {
   const dir = process.argv[2], j = process.argv.indexOf("--json");
   if (!dir) { console.error("usage: exitStudy.mjs <dir> [--json out.json]"); process.exit(1); }
   const data = loadDir(dir), main = trades(data, data.main, null), other = trades(data, data.other, data.main), s = study(main.rows, other.rows);
+  const papers = existsSync(join(dir, "papers.json")) ? againstPaper(data, JSON.parse(readFileSync(join(dir, "papers.json"), "utf8"))) : null;
+  console.log("against the real paper trades:", JSON.stringify(papers));
   const f = (x, d = 3) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(d)}`);
   console.log(`all ${main.rows.length} trades (${JSON.stringify(main.left)}), other coins ${other.rows.length} (${JSON.stringify(other.left)}); books sampled ${data.samples}×; slippage bps ${JSON.stringify(data.slip)}`);
   console.log(`unseen: ${s.base.n} trades, ${s.days} days, ${s.entries} different entries. Today's exit: ${f(s.base.r)}R ${f(s.base.bps, 1)}bps win ${s.base.win.toFixed(0)}% hold ${s.base.hold.toFixed(0)}h dd ${s.base.dd.toFixed(0)}R`);
@@ -118,5 +152,21 @@ if (process.argv[1]?.endsWith("exitStudy.mjs")) {
     console.log(`  picked: ${x.picks.map((p) => `${p.id} (${p.n})`).join(" | ")}\n  failed: ${x.verdict.failed.join("; ") || "nothing"}`);
     for (const b of x.bySetting) console.log(`    ${b.name.padEnd(50)} train ${f(b.train)}R  unseen ${f(b.dR)}R ${f(b.dBps, 1)}bps x2 ${f(b.stressR)}R win ${b.win.toFixed(0)}% dd ${b.dd.toFixed(0)} hold ${b.hold.toFixed(0)}h changed ${b.changed.toFixed(0)}%`);
   }
-  if (j > 0) writeFileSync(process.argv[j + 1], `${JSON.stringify({ made: new Date().toISOString().slice(0, 10), slip: data.slip, books: data.samples, trades: main.rows.length, left: main.left, ...s }, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v), 1)}\n`);
+  let after = null;
+  if (process.argv.includes("--checks")) {
+    after = checks(main.rows);
+    console.log("\nEvery setting: unseen 95% range | whole period, 95% range, bps | each different entry once");
+    for (const x of after.settings) console.log(`  ${x.id.padEnd(62)} [${x.unseen95.map((v) => f(v)).join(", ")}] | ${f(x.all)}R [${x.all95.map((v) => f(v)).join(", ")}] ${f(x.allBps, 1)}bps | ${f(x.entriesOnce)}R`);
+    console.log(`one strategy, one setting: ${after.cells} pairs, ${after.above.length} with a 95% range above zero, ${after.below} below (luck alone: about ${(after.cells * 0.025).toFixed(0)} each way)`);
+    for (const x of after.above) console.log(`  ${x.strategy} · ${x.id}: ${f(x.dR)}R over ${x.n}, before the test windows ${f(x.before)}R`);
+    after.fills = {};
+    const only = (fam) => R.allSettings().filter((q) => q.family === fam), unseen = (o) => trades(data, data.main, null, o).rows.filter((x) => R.inTest(x.t) >= 0);
+    for (const through of [0, 1, 3, 5]) { const t = unseen({ opt: { through }, settings: only("rest") }), id = "rest: limit order"; after.fills[through] = { dR: gain(t, (x) => x.res[id]), dBps: gain(t, (x) => x.res[id], "bps"), tookProfit: t.filter((x) => x.res[id].reason === "TP").length }; }
+    const t = unseen({ opt: { trailOnClose: true }, settings: only("trail") });
+    after.trailOnClose = Object.fromEntries(only("trail").map(({ id }) => [id, gain(t, (x) => x.res[id])]));
+    const tp = main.rows.filter((x) => R.inTest(x.t) >= 0 && x.res["rest: limit order"].onOrderly != null);
+    after.onOrderly = { fills: tp.length, reached: tp.filter((x) => x.res["rest: limit order"].onOrderly).length };
+    console.log("limit fills, how far through (bps):", JSON.stringify(after.fills), "\ntrail checked once a minute instead:", JSON.stringify(after.trailOnClose), "\nlimit fills whose level Orderly's own hourly bar reached:", JSON.stringify(after.onOrderly));
+  }
+  if (j > 0) writeFileSync(process.argv[j + 1], `${JSON.stringify({ made: new Date().toISOString().slice(0, 10), slip: data.slip, books: data.samples, trades: main.rows.length, left: main.left, papers, ...s, after }, (_, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v), 1)}\n`);
 }

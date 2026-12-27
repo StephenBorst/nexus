@@ -1,0 +1,4056 @@
+{
+ "made": "2026-12-27",
+ "slip": {
+  "BTC": 0.01,
+  "ETH": 0.03,
+  "SOL": 0.77,
+  "XRP": 3.635,
+  "DOGE": 4.405,
+  "BNB": 3.255,
+  "ARB": 8.305,
+  "AVAX": 5.015,
+  "LINK": 7.12,
+  "HYPE": 1.755,
+  "WLD": 11.46,
+  "ZEC": 1.025,
+  "NEAR": 6.975,
+  "SUI": 7.36,
+  "PUMP": 7.085,
+  "ENA": 3.7,
+  "ONDO": 11.46,
+  "INJ": 6.35,
+  "ZRO": 6.885
+ },
+ "books": 6,
+ "trades": 5412,
+ "left": {
+  "levels": 0,
+  "minutes": 0,
+  "funding": 25,
+  "busy": 1645
+ },
+ "papers": {
+  "n": 431,
+  "same": 426,
+  "replay": 0.011953,
+  "real": 0.022274,
+  "typicalGap": 0.024803
+ },
+ "base": {
+  "n": 3345,
+  "r": 0.063055,
+  "bps": 25.961498,
+  "win": 45.082212,
+  "hold": 27.76866,
+  "dd": 95.883353,
+  "dR": 0,
+  "dBps": 0,
+  "stressR": 0,
+  "stressBps": 0,
+  "changed": 0
+ },
+ "days": 36,
+ "entries": 2531,
+ "ideas": {
+  "rest": {
+   "name": "Target resting at Orderly",
+   "n": 3345,
+   "r": 0.069712,
+   "bps": 28.389413,
+   "win": 46.068759,
+   "hold": 27.147175,
+   "dd": 78.412388,
+   "dR": 0.006657,
+   "dBps": 2.427915,
+   "stressR": 0.015622,
+   "stressBps": 5.193278,
+   "changed": 44.185351,
+   "range": [
+    -0.006839,
+    0.023941
+   ],
+   "range95": [
+    -0.003875,
+    0.019362
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    -0.000002,
+    0.013881,
+    0.005072
+   ],
+   "picks": [
+    {
+     "id": "limit order",
+     "v": 0.008241,
+     "n": 1981
+    },
+    {
+     "id": "limit order",
+     "v": 0.004203,
+     "n": 3162
+    },
+    {
+     "id": "limit order",
+     "v": 0.007133,
+     "n": 4337
+    }
+   ],
+   "strategies": [
+    17,
+    32
+   ],
+   "coins": [
+    7,
+    11
+   ],
+   "settings": [
+    0.006657,
+    -0.002309
+   ],
+   "otherCoins": 0.000715,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      true
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      true
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      true
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      true
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      false
+     ],
+     [
+      "No deeper drawdown",
+      true
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "The whole 99.2% range is above zero",
+     "Every setting of the idea is better, not just one"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "limit order",
+     "n": 3345,
+     "r": 0.069712,
+     "bps": 28.389413,
+     "win": 46.068759,
+     "hold": 27.147175,
+     "dd": 78.412388,
+     "dR": 0.006657,
+     "dBps": 2.427915,
+     "stressR": 0.015622,
+     "stressBps": 5.193278,
+     "changed": 44.185351,
+     "train": 0.007345
+    },
+    {
+     "name": "take-profit trigger",
+     "n": 3345,
+     "r": 0.060746,
+     "bps": 25.623919,
+     "win": 46.068759,
+     "hold": 27.12856,
+     "dd": 82.774867,
+     "dR": -0.002309,
+     "dBps": -0.337578,
+     "stressR": -0.002309,
+     "stressBps": -0.337578,
+     "changed": 44.185351,
+     "train": 0.000695
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": 0.074993,
+     "dBps": 33.83149,
+     "range": [
+      -0.006979,
+      0.169645
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.062642,
+     "dBps": 16.266831,
+     "range": [
+      -0.014807,
+      0.153609
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": 0.059771,
+     "dBps": 19.684011,
+     "range": [
+      -0.032852,
+      0.199536
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": 0.045563,
+     "dBps": 11.979661,
+     "range": [
+      -0.013664,
+      0.124197
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": 0.039659,
+     "dBps": 6.357444,
+     "range": [
+      -0.019035,
+      0.12832
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": 0.033413,
+     "dBps": 9.146562,
+     "range": [
+      -0.017344,
+      0.138982
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": 0.03321,
+     "dBps": 17.634445,
+     "range": [
+      -0.022571,
+      0.114551
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0.030613,
+     "dBps": 9.941805,
+     "range": [
+      -0.027692,
+      0.145176
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": 0.028832,
+     "dBps": 8.637475,
+     "range": [
+      -0.027583,
+      0.105717
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": 0.027866,
+     "dBps": 8.612243,
+     "range": [
+      -0.026572,
+      0.098047
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": 0.026295,
+     "dBps": 8.028413,
+     "range": [
+      -0.031349,
+      0.104441
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": 0.023123,
+     "dBps": 9.291942,
+     "range": [
+      -0.021587,
+      0.078921
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": 0.021938,
+     "dBps": 12.12578,
+     "range": [
+      -0.018321,
+      0.075678
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": 0.018883,
+     "dBps": 7.650117,
+     "range": [
+      -0.01599,
+      0.059745
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": 0.014426,
+     "dBps": 4.277115,
+     "range": [
+      -0.017967,
+      0.068289
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0.010575,
+     "dBps": 0.580428,
+     "range": [
+      -0.024499,
+      0.077713
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": 0.008251,
+     "dBps": 2.457578,
+     "range": [
+      -0.029388,
+      0.05653
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": -0.002032,
+     "dBps": -1.649581,
+     "range": [
+      -0.035531,
+      0.039721
+     ]
+    },
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": -0.006453,
+     "dBps": -4.803094,
+     "range": [
+      -0.062271,
+      0.068246
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": -0.008897,
+     "dBps": -3.157454,
+     "range": [
+      -0.019975,
+      -0.001698
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": -0.009442,
+     "dBps": -2.895735,
+     "range": [
+      -0.015016,
+      -0.004914
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": -0.009461,
+     "dBps": -2.755051,
+     "range": [
+      -0.01733,
+      -0.002883
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": -0.00972,
+     "dBps": -3.500358,
+     "range": [
+      -0.014159,
+      -0.004928
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": -0.010287,
+     "dBps": -3.011426,
+     "range": [
+      -0.017797,
+      -0.004446
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": -0.01076,
+     "dBps": -1.175794,
+     "range": [
+      -0.021527,
+      0.001026
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": -0.013493,
+     "dBps": -4.1603,
+     "range": [
+      -0.025667,
+      -0.002992
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": -0.014592,
+     "dBps": -4.315575,
+     "range": [
+      -0.027603,
+      -0.005786
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": -0.015374,
+     "dBps": -5.618221,
+     "range": [
+      -0.026299,
+      -0.005755
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": -0.01718,
+     "dBps": -4.754733,
+     "range": [
+      -0.027858,
+      -0.006481
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.021161,
+     "dBps": -8.147873,
+     "range": [
+      -0.035738,
+      -0.008563
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": -0.02134,
+     "dBps": -6.01616,
+     "range": [
+      -0.031075,
+      -0.012275
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": -0.059215,
+     "dBps": -24.994363,
+     "range": [
+      -0.112428,
+      -0.024749
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": 0.028005,
+     "dBps": 13.02227,
+     "range": [
+      -0.016218,
+      0.075403
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": 0.025425,
+     "dBps": 7.276706,
+     "range": [
+      -0.01745,
+      0.077375
+     ]
+    },
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.020925,
+     "dBps": 8.432403,
+     "range": [
+      -0.022829,
+      0.078275
+     ]
+    },
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.015849,
+     "dBps": 4.858285,
+     "range": [
+      -0.015166,
+      0.073864
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": 0.014421,
+     "dBps": 3.024848,
+     "range": [
+      -0.029072,
+      0.073434
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": 0.0093,
+     "dBps": 2.288328,
+     "range": [
+      -0.01885,
+      0.04324
+     ]
+    },
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": 0.002508,
+     "dBps": -0.791118,
+     "range": [
+      -0.015897,
+      0.033567
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": -0.000503,
+     "dBps": 0.413071,
+     "range": [
+      -0.024767,
+      0.037607
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": -0.006652,
+     "dBps": -1.809536,
+     "range": [
+      -0.031629,
+      0.026261
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.014621,
+     "dBps": -4.166829,
+     "range": [
+      -0.026259,
+      -0.00402
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": -0.014774,
+     "dBps": -4.481582,
+     "range": [
+      -0.023854,
+      -0.006178
+     ]
+    }
+   ],
+   "otherN": 2423
+  },
+  "breakeven": {
+   "name": "Stop to break-even (after fees)",
+   "n": 3345,
+   "r": 0.076495,
+   "bps": 29.384172,
+   "win": 39.312407,
+   "hold": 23.785242,
+   "dd": 80.324413,
+   "dR": 0.013439,
+   "dBps": 3.422674,
+   "stressR": 0.013439,
+   "stressBps": 3.422674,
+   "changed": 16.412556,
+   "range": [
+    -0.031304,
+    0.060513
+   ],
+   "range95": [
+    -0.019385,
+    0.048406
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    0.009734,
+    -0.000948,
+    0.038211
+   ],
+   "picks": [
+    {
+     "id": "at +0.75R",
+     "v": -0.008551,
+     "n": 1981
+    },
+    {
+     "id": "at +1.25R",
+     "v": -0.008456,
+     "n": 3162
+    },
+    {
+     "id": "at +0.75R",
+     "v": 0.016218,
+     "n": 4337
+    }
+   ],
+   "strategies": [
+    21,
+    32
+   ],
+   "coins": [
+    8,
+    11
+   ],
+   "settings": [
+    0.032801,
+    0.032752,
+    0.010979
+   ],
+   "otherCoins": 0.017263,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      true
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      true
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      true
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      true
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      true
+     ],
+     [
+      "No deeper drawdown",
+      true
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "The whole 99.2% range is above zero"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "at +0.75R",
+     "n": 3345,
+     "r": 0.095856,
+     "bps": 35.156899,
+     "win": 36.831091,
+     "hold": 21.009028,
+     "dd": 80.324413,
+     "dR": 0.032801,
+     "dBps": 9.195401,
+     "stressR": 0.032801,
+     "stressBps": 9.195401,
+     "changed": 24.334828,
+     "train": -0.013022
+    },
+    {
+     "name": "at +1R",
+     "n": 3345,
+     "r": 0.095807,
+     "bps": 35.944419,
+     "win": 40.896861,
+     "hold": 24.149527,
+     "dd": 83.899354,
+     "dR": 0.032752,
+     "dBps": 9.982921,
+     "stressR": 0.032752,
+     "stressBps": 9.982921,
+     "changed": 13.692078,
+     "train": -0.029261
+    },
+    {
+     "name": "at +1.25R",
+     "n": 3345,
+     "r": 0.074035,
+     "bps": 28.785563,
+     "win": 43.019432,
+     "hold": 26.073338,
+     "dd": 81.976979,
+     "dR": 0.010979,
+     "dBps": 2.824066,
+     "stressR": 0.010979,
+     "stressBps": 2.824066,
+     "changed": 6.038864,
+     "train": -0.022945
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": 0.133822,
+     "dBps": 38.468677,
+     "range": [
+      -0.024072,
+      0.330064
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": 0.106725,
+     "dBps": 41.966429,
+     "range": [
+      0.028472,
+      0.180683
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": 0.094007,
+     "dBps": 25.119765,
+     "range": [
+      -0.043799,
+      0.236225
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": 0.093158,
+     "dBps": 33.614164,
+     "range": [
+      0.013328,
+      0.164429
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.089542,
+     "dBps": 18.528416,
+     "range": [
+      -0.075394,
+      0.245002
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": 0.071672,
+     "dBps": 22.656987,
+     "range": [
+      0.006721,
+      0.149169
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0.067692,
+     "dBps": 21.480779,
+     "range": [
+      0.012598,
+      0.133778
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": 0.058209,
+     "dBps": 5.432373,
+     "range": [
+      -0.088091,
+      0.197724
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": 0.055703,
+     "dBps": 16.060809,
+     "range": [
+      -0.060449,
+      0.158915
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": 0.052753,
+     "dBps": 15.565943,
+     "range": [
+      -0.01072,
+      0.12407
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": 0.045997,
+     "dBps": 18.399964,
+     "range": [
+      -0.065723,
+      0.162408
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": 0.042486,
+     "dBps": 8.59446,
+     "range": [
+      -0.016095,
+      0.114844
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": 0.038655,
+     "dBps": 14.428988,
+     "range": [
+      -0.059741,
+      0.160405
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": 0.038035,
+     "dBps": 13.58918,
+     "range": [
+      -0.06777,
+      0.147811
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0.035568,
+     "dBps": 6.960124,
+     "range": [
+      -0.074225,
+      0.143422
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": 0.033691,
+     "dBps": 9.293327,
+     "range": [
+      -0.036815,
+      0.102896
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": 0.030855,
+     "dBps": 6.326037,
+     "range": [
+      -0.038395,
+      0.113417
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": 0.029246,
+     "dBps": 6.413227,
+     "range": [
+      -0.035718,
+      0.117746
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": 0.015024,
+     "dBps": 9.615275,
+     "range": [
+      -0.084745,
+      0.137038
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": 0.00769,
+     "dBps": -5.372266,
+     "range": [
+      -0.09001,
+      0.129479
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": 0.004868,
+     "dBps": 4.214884,
+     "range": [
+      -0.124377,
+      0.117299
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": -0.002712,
+     "dBps": -1.965261,
+     "range": [
+      -0.089043,
+      0.088772
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": -0.016645,
+     "dBps": -17.173763,
+     "range": [
+      -0.165848,
+      0.116139
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": -0.028538,
+     "dBps": -5.271452,
+     "range": [
+      -0.07462,
+      0.012164
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": -0.030578,
+     "dBps": -15.519492,
+     "range": [
+      -0.158264,
+      0.086284
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.033356,
+     "dBps": -13.163617,
+     "range": [
+      -0.09534,
+      0.022417
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": -0.047549,
+     "dBps": -9.080941,
+     "range": [
+      -0.129091,
+      0.043347
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": -0.062257,
+     "dBps": -16.602118,
+     "range": [
+      -0.181017,
+      0.049599
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": -0.078101,
+     "dBps": -23.703812,
+     "range": [
+      -0.164415,
+      -0.011059
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": -0.078742,
+     "dBps": -32.825896,
+     "range": [
+      -0.316049,
+      0.106417
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": -0.082558,
+     "dBps": -24.58193,
+     "range": [
+      -0.333703,
+      0.253065
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": -0.089191,
+     "dBps": -36.752226,
+     "range": [
+      -0.258053,
+      0
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.058488,
+     "dBps": 16.40988,
+     "range": [
+      -0.016688,
+      0.131882
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": 0.05353,
+     "dBps": 21.252878,
+     "range": [
+      -0.021773,
+      0.117097
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": 0.040104,
+     "dBps": 14.309987,
+     "range": [
+      -0.008498,
+      0.097684
+     ]
+    },
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.019057,
+     "dBps": 6.379884,
+     "range": [
+      -0.069333,
+      0.104687
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": 0.017127,
+     "dBps": 2.21171,
+     "range": [
+      -0.070109,
+      0.092955
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": 0.011343,
+     "dBps": 2.870869,
+     "range": [
+      -0.04515,
+      0.067918
+     ]
+    },
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": 0.007796,
+     "dBps": -0.648397,
+     "range": [
+      -0.081238,
+      0.085106
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": 0.007037,
+     "dBps": 6.887662,
+     "range": [
+      -0.052532,
+      0.072462
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": -0.000664,
+     "dBps": -5.589627,
+     "range": [
+      -0.083198,
+      0.077603
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": -0.024113,
+     "dBps": -9.857231,
+     "range": [
+      -0.124159,
+      0.07005
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.058077,
+     "dBps": -20.579946,
+     "range": [
+      -0.19192,
+      0.055217
+     ]
+    }
+   ],
+   "otherN": 2423
+  },
+  "trail": {
+   "name": "Orderly's own trailing stop",
+   "n": 3345,
+   "r": 0.093623,
+   "bps": 35.916068,
+   "win": 54.140508,
+   "hold": 22.842332,
+   "dd": 140.148858,
+   "dR": 0.030567,
+   "dBps": 9.954571,
+   "stressR": 0.030567,
+   "stressBps": 9.954571,
+   "changed": 55.156951,
+   "range": [
+    -0.07824,
+    0.152668
+   ],
+   "range95": [
+    -0.053089,
+    0.120975
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    -0.02379,
+    0.13566,
+    -0.046636
+   ],
+   "picks": [
+    {
+     "id": "0.5R behind from +1R, no target",
+     "v": 0.000354,
+     "n": 1979
+    },
+    {
+     "id": "1R behind from +1R, no target",
+     "v": 0.023593,
+     "n": 3157
+    },
+    {
+     "id": "1R behind from +1R, no target",
+     "v": 0.0667,
+     "n": 4337
+    }
+   ],
+   "strategies": [
+    20,
+    32
+   ],
+   "coins": [
+    6,
+    11
+   ],
+   "settings": [
+    0.017484,
+    0.034909,
+    0.075451,
+    0.0074
+   ],
+   "otherCoins": 0.062284,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      true
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      true
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      false
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      true
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      true
+     ],
+     [
+      "No deeper drawdown",
+      false
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "The whole 99.2% range is above zero",
+     "Better in at least 2 of the 3 test windows",
+     "No deeper drawdown"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "1R behind from entry, target kept",
+     "n": 3345,
+     "r": 0.08054,
+     "bps": 28.707613,
+     "win": 40.657698,
+     "hold": 12.991589,
+     "dd": 96.867244,
+     "dR": 0.017484,
+     "dBps": 2.746115,
+     "stressR": 0.017484,
+     "stressBps": 2.746115,
+     "changed": 73.632287,
+     "train": -0.031966
+    },
+    {
+     "name": "1R behind from entry, no target",
+     "n": 3345,
+     "r": 0.097964,
+     "bps": 34.594005,
+     "win": 40.657698,
+     "hold": 15.198221,
+     "dd": 150.973954,
+     "dR": 0.034909,
+     "dBps": 8.632507,
+     "stressR": 0.034909,
+     "stressBps": 8.632507,
+     "changed": 100,
+     "train": -0.008129
+    },
+    {
+     "name": "1R behind from +1R, no target",
+     "n": 3345,
+     "r": 0.138506,
+     "bps": 50.784529,
+     "win": 54.020927,
+     "hold": 24.914101,
+     "dd": 148.537209,
+     "dR": 0.075451,
+     "dBps": 24.823031,
+     "stressR": 0.075451,
+     "stressBps": 24.823031,
+     "changed": 55.156951,
+     "train": -0.015245
+    },
+    {
+     "name": "0.5R behind from +1R, no target",
+     "n": 3345,
+     "r": 0.070455,
+     "bps": 29.299609,
+     "win": 55.724963,
+     "hold": 20.111998,
+     "dd": 104.464623,
+     "dR": 0.0074,
+     "dBps": 3.338111,
+     "stressR": 0.0074,
+     "stressBps": 3.338111,
+     "changed": 55.186846,
+     "train": -0.000024
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": 0.229959,
+     "dBps": 59.032402,
+     "range": [
+      -0.013169,
+      0.516112
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": 0.133022,
+     "dBps": 47.206565,
+     "range": [
+      -0.078043,
+      0.327467
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": 0.128924,
+     "dBps": 35.557978,
+     "range": [
+      -0.015074,
+      0.277508
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": 0.124119,
+     "dBps": 52.410853,
+     "range": [
+      -0.073969,
+      0.319917
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": 0.12025,
+     "dBps": 50.723045,
+     "range": [
+      -0.071129,
+      0.302616
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": 0.116211,
+     "dBps": 26.5466,
+     "range": [
+      -0.149613,
+      0.366251
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": 0.11346,
+     "dBps": 41.257962,
+     "range": [
+      -0.078407,
+      0.351277
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": 0.097969,
+     "dBps": 30.601213,
+     "range": [
+      -0.010881,
+      0.222191
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0.087487,
+     "dBps": 18.858904,
+     "range": [
+      -0.04803,
+      0.23632
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": 0.072594,
+     "dBps": 3.78191,
+     "range": [
+      -0.134825,
+      0.302396
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": 0.054892,
+     "dBps": 24.488651,
+     "range": [
+      -0.142939,
+      0.27138
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.04564,
+     "dBps": 1.995379,
+     "range": [
+      -0.147959,
+      0.221415
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": 0.043605,
+     "dBps": 7.383319,
+     "range": [
+      -0.173628,
+      0.309932
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": 0.039673,
+     "dBps": 2.609297,
+     "range": [
+      -0.120344,
+      0.238555
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": 0.039561,
+     "dBps": 4.133898,
+     "range": [
+      -0.128589,
+      0.233887
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": 0.034017,
+     "dBps": 2.432231,
+     "range": [
+      -0.092762,
+      0.169575
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0.031804,
+     "dBps": 13.106249,
+     "range": [
+      -0.095724,
+      0.168063
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": 0.019634,
+     "dBps": 1.018065,
+     "range": [
+      -0.062907,
+      0.103234
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": 0.019605,
+     "dBps": 3.012867,
+     "range": [
+      -0.29171,
+      0.463343
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": 0.013026,
+     "dBps": 17.205503,
+     "range": [
+      -0.149647,
+      0.226735
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": -0.006936,
+     "dBps": -5.930442,
+     "range": [
+      -0.139661,
+      0.107485
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": -0.011091,
+     "dBps": 9.045778,
+     "range": [
+      -0.194859,
+      0.170659
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.013211,
+     "dBps": -5.704813,
+     "range": [
+      -0.159159,
+      0.154775
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": -0.019128,
+     "dBps": -9.769637,
+     "range": [
+      -0.279123,
+      0.134373
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": -0.019587,
+     "dBps": -0.726464,
+     "range": [
+      -0.15316,
+      0.099755
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": -0.037618,
+     "dBps": 0.643693,
+     "range": [
+      -0.255569,
+      0.19743
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": -0.049266,
+     "dBps": -18.987387,
+     "range": [
+      -0.143606,
+      0.062107
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": -0.05686,
+     "dBps": -20.801275,
+     "range": [
+      -0.345013,
+      0.233311
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": -0.0755,
+     "dBps": -18.426645,
+     "range": [
+      -0.413648,
+      0.191888
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": -0.093974,
+     "dBps": -35.780465,
+     "range": [
+      -0.309314,
+      0.08824
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": -0.099107,
+     "dBps": -30.617344,
+     "range": [
+      -0.3428,
+      0.098717
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": -0.206772,
+     "dBps": -60.162926,
+     "range": [
+      -0.451687,
+      0.08838
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.191912,
+     "dBps": 43.060283,
+     "range": [
+      0.034412,
+      0.369639
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": 0.149965,
+     "dBps": 56.87049,
+     "range": [
+      -0.030582,
+      0.365806
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": 0.067664,
+     "dBps": 23.388809,
+     "range": [
+      -0.071103,
+      0.213669
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": 0.041766,
+     "dBps": 20.223213,
+     "range": [
+      -0.181271,
+      0.239839
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": 0.005687,
+     "dBps": 3.878493,
+     "range": [
+      -0.081429,
+      0.083393
+     ]
+    },
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.004326,
+     "dBps": -0.870399,
+     "range": [
+      -0.120598,
+      0.129601
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": -0.001895,
+     "dBps": 9.879994,
+     "range": [
+      -0.152151,
+      0.144095
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.00906,
+     "dBps": -1.22168,
+     "range": [
+      -0.160003,
+      0.143703
+     ]
+    },
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": -0.024831,
+     "dBps": -12.845192,
+     "range": [
+      -0.15845,
+      0.139164
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": -0.027944,
+     "dBps": -1.104773,
+     "range": [
+      -0.164669,
+      0.107856
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": -0.049854,
+     "dBps": -23.33121,
+     "range": [
+      -0.17481,
+      0.086134
+     ]
+    }
+   ],
+   "otherN": 2423
+  },
+  "scale": {
+   "name": "Half off early",
+   "n": 3345,
+   "r": 0.039423,
+   "bps": 15.781993,
+   "win": 51.778774,
+   "hold": 23.316976,
+   "dd": 130.178238,
+   "dR": -0.023632,
+   "dBps": -10.179505,
+   "stressR": -0.023632,
+   "stressBps": -10.179505,
+   "changed": 55.396114,
+   "range": [
+    -0.086737,
+    0.032272
+   ],
+   "range95": [
+    -0.070626,
+    0.018888
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    -0.083296,
+    0.022414,
+    -0.011785
+   ],
+   "picks": [
+    {
+     "id": "half at +0.75R, rest at target",
+     "v": -0.011321,
+     "n": 1958
+    },
+    {
+     "id": "half at +1R, rest at 2.5R, stop to break-even",
+     "v": -0.008348,
+     "n": 3150
+    },
+    {
+     "id": "half at +1R, rest trails 1R behind to 4R",
+     "v": 0.027673,
+     "n": 4294
+    }
+   ],
+   "strategies": [
+    16,
+    32
+   ],
+   "coins": [
+    2,
+    11
+   ],
+   "settings": [
+    -0.018157,
+    0.008094,
+    0.003879,
+    0.038287
+   ],
+   "otherCoins": 0.000006,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      false
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      false
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      false
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      false
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      false
+     ],
+     [
+      "No deeper drawdown",
+      false
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "Better on unseen trades, in R and in bps",
+     "The whole 99.2% range is above zero",
+     "Still better at double fees and slippage",
+     "Better in at least 2 of the 3 test windows",
+     "Better on more than half the strategies and half the coins",
+     "Every setting of the idea is better, not just one",
+     "No deeper drawdown"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "half at +0.75R, rest at target",
+     "n": 3345,
+     "r": 0.044899,
+     "bps": 18.473306,
+     "win": 45.560538,
+     "hold": 21.184185,
+     "dd": 78.465511,
+     "dR": -0.018157,
+     "dBps": -7.488192,
+     "stressR": -0.018157,
+     "stressBps": -7.488192,
+     "changed": 60.38864,
+     "train": -0.016386
+    },
+    {
+     "name": "half at +1R, rest at target, stop to break-even",
+     "n": 3345,
+     "r": 0.07115,
+     "bps": 27.280674,
+     "win": 54.26009,
+     "hold": 21.740017,
+     "dd": 66.815577,
+     "dR": 0.008094,
+     "dBps": 1.319176,
+     "stressR": 0.008094,
+     "stressBps": 1.319176,
+     "changed": 53.512706,
+     "train": -0.031831
+    },
+    {
+     "name": "half at +1R, rest at 2.5R, stop to break-even",
+     "n": 3345,
+     "r": 0.066934,
+     "bps": 25.209705,
+     "win": 54.26009,
+     "hold": 25.876413,
+     "dd": 137.328934,
+     "dR": 0.003879,
+     "dBps": -0.751792,
+     "stressR": 0.003879,
+     "stressBps": -0.751792,
+     "changed": 53.692078,
+     "train": -0.018941
+    },
+    {
+     "name": "half at +1R, rest trails 1R behind to 4R",
+     "n": 3345,
+     "r": 0.101342,
+     "bps": 37.510062,
+     "win": 54.588939,
+     "hold": 21.834985,
+     "dd": 116.077119,
+     "dR": 0.038287,
+     "dBps": 11.548564,
+     "stressR": 0.038287,
+     "stressBps": 11.548564,
+     "changed": 55.186846,
+     "train": -0.020334
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.090778,
+     "dBps": 14.30917,
+     "range": [
+      -0.123823,
+      0.286594
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": 0.05616,
+     "dBps": -3.476213,
+     "range": [
+      -0.132453,
+      0.267705
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": 0.051326,
+     "dBps": 14.020744,
+     "range": [
+      -0.046212,
+      0.145377
+     ]
+    },
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": 0.047537,
+     "dBps": -2.298667,
+     "range": [
+      -0.156268,
+      0.316582
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": 0.045579,
+     "dBps": 3.726884,
+     "range": [
+      -0.134235,
+      0.197759
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": 0.045113,
+     "dBps": 25.421852,
+     "range": [
+      -0.079225,
+      0.191402
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": 0.038729,
+     "dBps": 9.228504,
+     "range": [
+      -0.055117,
+      0.166604
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0.035129,
+     "dBps": 16.097483,
+     "range": [
+      -0.073615,
+      0.164139
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": 0.032493,
+     "dBps": -1.936414,
+     "range": [
+      -0.102528,
+      0.217366
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": 0.029534,
+     "dBps": 12.901043,
+     "range": [
+      -0.123513,
+      0.202795
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": 0.021363,
+     "dBps": -1.6686,
+     "range": [
+      -0.091078,
+      0.129466
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": 0.014275,
+     "dBps": 9.630752,
+     "range": [
+      -0.133706,
+      0.18231
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": 0.013821,
+     "dBps": -1.282374,
+     "range": [
+      -0.081946,
+      0.1212
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": 0.005199,
+     "dBps": -8.681862,
+     "range": [
+      -0.112432,
+      0.146364
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": 0.002705,
+     "dBps": -4.183973,
+     "range": [
+      -0.070112,
+      0.089838
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0.002025,
+     "dBps": -0.938181,
+     "range": [
+      -0.130853,
+      0.146929
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": -0.003366,
+     "dBps": -5.531109,
+     "range": [
+      -0.112525,
+      0.109089
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": -0.014418,
+     "dBps": -14.218013,
+     "range": [
+      -0.253654,
+      0.129958
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": -0.016366,
+     "dBps": 1.635697,
+     "range": [
+      -0.107086,
+      0.06944
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": -0.020194,
+     "dBps": -7.753727,
+     "range": [
+      -0.120452,
+      0.091258
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": -0.026151,
+     "dBps": -7.769302,
+     "range": [
+      -0.182373,
+      0.147508
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": -0.061259,
+     "dBps": -15.955503,
+     "range": [
+      -0.173832,
+      0.04381
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": -0.066052,
+     "dBps": -32.080858,
+     "range": [
+      -0.239731,
+      0.092505
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.067396,
+     "dBps": -37.748386,
+     "range": [
+      -0.199302,
+      0.100006
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": -0.081795,
+     "dBps": -27.922571,
+     "range": [
+      -0.271078,
+      0.106834
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": -0.08718,
+     "dBps": -21.353267,
+     "range": [
+      -0.184221,
+      0.005395
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": -0.088222,
+     "dBps": -16.678318,
+     "range": [
+      -0.186006,
+      0.02075
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": -0.105267,
+     "dBps": -35.708935,
+     "range": [
+      -0.32376,
+      0.08297
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": -0.111272,
+     "dBps": -15.114587,
+     "range": [
+      -0.452746,
+      0.171485
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": -0.12189,
+     "dBps": -35.672737,
+     "range": [
+      -0.197894,
+      -0.032392
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": -0.200521,
+     "dBps": -62.45577,
+     "range": [
+      -0.43563,
+      0.091641
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": -0.254415,
+     "dBps": -137.097648,
+     "range": [
+      -0.409296,
+      -0.013591
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.094117,
+     "dBps": 12.716597,
+     "range": [
+      -0.019659,
+      0.223243
+     ]
+    },
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.031536,
+     "dBps": 7.27745,
+     "range": [
+      -0.053939,
+      0.133682
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": -0.010567,
+     "dBps": 2.63954,
+     "range": [
+      -0.095794,
+      0.074411
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": -0.026784,
+     "dBps": -3.255371,
+     "range": [
+      -0.10016,
+      0.048852
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": -0.027243,
+     "dBps": -22.712322,
+     "range": [
+      -0.114138,
+      0.059756
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": -0.027576,
+     "dBps": -6.882623,
+     "range": [
+      -0.093937,
+      0.038633
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": -0.044403,
+     "dBps": -21.129528,
+     "range": [
+      -0.149361,
+      0.075444
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.051349,
+     "dBps": -12.859723,
+     "range": [
+      -0.138133,
+      0.035725
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": -0.051823,
+     "dBps": -22.185217,
+     "range": [
+      -0.16165,
+      0.043778
+     ]
+    },
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": -0.065228,
+     "dBps": -29.584609,
+     "range": [
+      -0.15485,
+      0.014558
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": -0.087353,
+     "dBps": -21.48741,
+     "range": [
+      -0.174141,
+      0.005167
+     ]
+    }
+   ],
+   "otherN": 2423
+  },
+  "flat": {
+   "name": "Close a trade going nowhere",
+   "n": 3345,
+   "r": 0.051129,
+   "bps": 21.923147,
+   "win": 45.710015,
+   "hold": 17.678326,
+   "dd": 84.506376,
+   "dR": -0.011926,
+   "dBps": -4.03835,
+   "stressR": -0.011926,
+   "stressBps": -4.03835,
+   "changed": 29.80568,
+   "range": [
+    -0.06435,
+    0.048102
+   ],
+   "range95": [
+    -0.052093,
+    0.031557
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    -0.068772,
+    0.041553,
+    -0.01403
+   ],
+   "picks": [
+    {
+     "id": "after 8h",
+     "v": -0.033477,
+     "n": 1981
+    },
+    {
+     "id": "after 12h",
+     "v": -0.049264,
+     "n": 3162
+    },
+    {
+     "id": "after 12h",
+     "v": -0.016929,
+     "n": 4337
+    }
+   ],
+   "strategies": [
+    16,
+    32
+   ],
+   "coins": [
+    4,
+    11
+   ],
+   "settings": [
+    -0.020899,
+    -0.011676,
+    -0.00294
+   ],
+   "otherCoins": 0.016925,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      false
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      false
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      false
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      false
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      false
+     ],
+     [
+      "No deeper drawdown",
+      true
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "Better on unseen trades, in R and in bps",
+     "The whole 99.2% range is above zero",
+     "Still better at double fees and slippage",
+     "Better in at least 2 of the 3 test windows",
+     "Better on more than half the strategies and half the coins",
+     "Every setting of the idea is better, not just one"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "after 4h",
+     "n": 3345,
+     "r": 0.042156,
+     "bps": 14.390677,
+     "win": 45.829596,
+     "hold": 10.879532,
+     "dd": 56.950678,
+     "dR": -0.020899,
+     "dBps": -11.57082,
+     "stressR": -0.020899,
+     "stressBps": -11.57082,
+     "changed": 50.702541,
+     "train": -0.044351
+    },
+    {
+     "name": "after 8h",
+     "n": 3345,
+     "r": 0.051379,
+     "bps": 20.143926,
+     "win": 46.068759,
+     "hold": 15.044509,
+     "dd": 74.742635,
+     "dR": -0.011676,
+     "dBps": -5.817572,
+     "stressR": -0.011676,
+     "stressBps": -5.817572,
+     "changed": 36.502242,
+     "train": -0.037387
+    },
+    {
+     "name": "after 12h",
+     "n": 3345,
+     "r": 0.060115,
+     "bps": 25.318075,
+     "win": 45.73991,
+     "hold": 17.656009,
+     "dd": 84.506376,
+     "dR": -0.00294,
+     "dBps": -0.643423,
+     "stressR": -0.00294,
+     "stressBps": -0.643423,
+     "changed": 26.606876,
+     "train": -0.044773
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": 0.213228,
+     "dBps": 59.771537,
+     "range": [
+      -0.056797,
+      0.439281
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": 0.163752,
+     "dBps": 30.966653,
+     "range": [
+      -0.154794,
+      0.465538
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": 0.147377,
+     "dBps": 40.720981,
+     "range": [
+      -0.068406,
+      0.374645
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0.142228,
+     "dBps": 35.910454,
+     "range": [
+      -0.059486,
+      0.398257
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": 0.123903,
+     "dBps": 46.968917,
+     "range": [
+      -0.02211,
+      0.30869
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": 0.097938,
+     "dBps": 37.833542,
+     "range": [
+      -0.053671,
+      0.223799
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0.097158,
+     "dBps": 31.981373,
+     "range": [
+      -0.063443,
+      0.232577
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": 0.09484,
+     "dBps": 22.708968,
+     "range": [
+      0.000736,
+      0.202694
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.078581,
+     "dBps": 16.113658,
+     "range": [
+      -0.118781,
+      0.238449
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": 0.066508,
+     "dBps": 17.71006,
+     "range": [
+      -0.081356,
+      0.203337
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": 0.046048,
+     "dBps": 14.040069,
+     "range": [
+      -0.063117,
+      0.182514
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": 0.040725,
+     "dBps": 1.137401,
+     "range": [
+      -0.134416,
+      0.204207
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": 0.037303,
+     "dBps": 23.709837,
+     "range": [
+      -0.278509,
+      0.395378
+     ]
+    },
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": 0.032352,
+     "dBps": 21.926392,
+     "range": [
+      -0.158854,
+      0.236807
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": 0.022766,
+     "dBps": 6.73513,
+     "range": [
+      -0.106955,
+      0.152928
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": 0.016217,
+     "dBps": 14.550575,
+     "range": [
+      -0.091932,
+      0.133536
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": -0.002499,
+     "dBps": 2.339421,
+     "range": [
+      -0.069756,
+      0.07106
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": -0.01694,
+     "dBps": -5.325331,
+     "range": [
+      -0.123157,
+      0.111615
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": -0.038556,
+     "dBps": -17.876759,
+     "range": [
+      -0.233932,
+      0.129519
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": -0.050984,
+     "dBps": -29.364925,
+     "range": [
+      -0.14137,
+      0.04681
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": -0.059875,
+     "dBps": -17.702153,
+     "range": [
+      -0.171811,
+      0.067536
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": -0.063659,
+     "dBps": -29.926759,
+     "range": [
+      -0.236689,
+      0.086087
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": -0.069252,
+     "dBps": -3.042602,
+     "range": [
+      -0.174226,
+      0.040879
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": -0.071677,
+     "dBps": -20.04068,
+     "range": [
+      -0.217762,
+      0.057333
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": -0.074151,
+     "dBps": -33.828815,
+     "range": [
+      -0.277527,
+      0.097039
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": -0.101542,
+     "dBps": -17.104759,
+     "range": [
+      -0.262974,
+      0.065505
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": -0.105235,
+     "dBps": -16.394823,
+     "range": [
+      -0.596834,
+      0.126211
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": -0.112481,
+     "dBps": -41.332392,
+     "range": [
+      -0.3644,
+      0.095012
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.146924,
+     "dBps": -52.26526,
+     "range": [
+      -0.424707,
+      0.073479
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": -0.167333,
+     "dBps": -69.048323,
+     "range": [
+      -0.390145,
+      0.064178
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": -0.18051,
+     "dBps": -44.329291,
+     "range": [
+      -0.360556,
+      -0.007314
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": -0.3946,
+     "dBps": -169.471341,
+     "range": [
+      -1.747335,
+      -0.035649
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.037341,
+     "dBps": 14.044469,
+     "range": [
+      -0.066245,
+      0.163448
+     ]
+    },
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.032424,
+     "dBps": 14.023564,
+     "range": [
+      -0.055665,
+      0.118015
+     ]
+    },
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": 0.0176,
+     "dBps": 8.55566,
+     "range": [
+      -0.067233,
+      0.093787
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": 0.004633,
+     "dBps": 8.674201,
+     "range": [
+      -0.053072,
+      0.068606
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.005029,
+     "dBps": -4.214929,
+     "range": [
+      -0.15141,
+      0.129973
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": -0.01478,
+     "dBps": -6.433821,
+     "range": [
+      -0.07026,
+      0.042881
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": -0.017767,
+     "dBps": -5.815899,
+     "range": [
+      -0.095695,
+      0.061954
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": -0.0409,
+     "dBps": -19.319918,
+     "range": [
+      -0.162082,
+      0.057031
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": -0.043062,
+     "dBps": -13.14118,
+     "range": [
+      -0.119892,
+      0.023569
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": -0.060826,
+     "dBps": -30.816185,
+     "range": [
+      -0.192744,
+      0.054122
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": -0.071915,
+     "dBps": -25.847146,
+     "range": [
+      -0.135026,
+      -0.008978
+     ]
+    }
+   ],
+   "otherN": 2423
+  },
+  "flip": {
+   "name": "Close when the strategy signals the other way",
+   "n": 3345,
+   "r": 0.061532,
+   "bps": 26.293339,
+   "win": 45.381166,
+   "hold": 23.9629,
+   "dd": 89.519784,
+   "dR": -0.001524,
+   "dBps": 0.331841,
+   "stressR": -0.001524,
+   "stressBps": 0.331841,
+   "changed": 9.596413,
+   "range": [
+    -0.016815,
+    0.016331
+   ],
+   "range95": [
+    -0.013353,
+    0.011616
+   ],
+   "ddBase": 95.883353,
+   "windows": [
+    -0.017818,
+    0.017671,
+    -0.007514
+   ],
+   "picks": [
+    {
+     "id": "on the opposite signal",
+     "v": -0.009911,
+     "n": 1981
+    },
+    {
+     "id": "on the opposite signal",
+     "v": -0.010956,
+     "n": 3162
+    },
+    {
+     "id": "on the opposite signal",
+     "v": -0.004592,
+     "n": 4337
+    }
+   ],
+   "strategies": [
+    12,
+    32
+   ],
+   "coins": [
+    6,
+    11
+   ],
+   "settings": [
+    -0.001524
+   ],
+   "otherCoins": -0.000776,
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "Better on unseen trades, in R and in bps",
+      false
+     ],
+     [
+      "The whole 99.2% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      false
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      false
+     ],
+     [
+      "Better on more than half the strategies and half the coins",
+      false
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      false
+     ],
+     [
+      "No deeper drawdown",
+      true
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      false
+     ]
+    ],
+    "failed": [
+     "Better on unseen trades, in R and in bps",
+     "The whole 99.2% range is above zero",
+     "Still better at double fees and slippage",
+     "Better in at least 2 of the 3 test windows",
+     "Better on more than half the strategies and half the coins",
+     "Every setting of the idea is better, not just one",
+     "Better on the 8 coins the strategies weren’t picked on"
+    ]
+   },
+   "bySetting": [
+    {
+     "name": "on the opposite signal",
+     "n": 3345,
+     "r": 0.061532,
+     "bps": 26.293339,
+     "win": 45.381166,
+     "hold": 23.9629,
+     "dd": 89.519784,
+     "dR": -0.001524,
+     "dBps": 0.331841,
+     "stressR": -0.001524,
+     "stressBps": 0.331841,
+     "changed": 9.596413,
+     "train": -0.007405
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "dR": 0.070698,
+     "dBps": 31.298331,
+     "range": [
+      0,
+      0.19526
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "dR": 0.065556,
+     "dBps": 11.938885,
+     "range": [
+      -0.038108,
+      0.195532
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "dR": 0.060086,
+     "dBps": 30.339509,
+     "range": [
+      -0.045367,
+      0.204194
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "dR": 0.037567,
+     "dBps": 11.862826,
+     "range": [
+      -0.002192,
+      0.091685
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "dR": 0.035538,
+     "dBps": 12.697591,
+     "range": [
+      -0.036704,
+      0.120922
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "dR": 0.021549,
+     "dBps": 14.686142,
+     "range": [
+      -0.043963,
+      0.093488
+     ]
+    },
+    {
+     "name": "oi_trend_confirm",
+     "n": 89,
+     "dR": 0.014122,
+     "dBps": 6.169909,
+     "range": [
+      0,
+      0.03393
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "dR": 0.013473,
+     "dBps": 12.925489,
+     "range": [
+      -0.072446,
+      0.118027
+     ]
+    },
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "dR": 0.011823,
+     "dBps": 3.010943,
+     "range": [
+      -0.000464,
+      0.031827
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "dR": 0.008104,
+     "dBps": 1.711082,
+     "range": [
+      -0.035652,
+      0.051665
+     ]
+    },
+    {
+     "name": "oi_div_reversal",
+     "n": 72,
+     "dR": 0.003599,
+     "dBps": 3.158371,
+     "range": [
+      -0.021867,
+      0.026651
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "dR": 0.002301,
+     "dBps": -3.85999,
+     "range": [
+      -0.059795,
+      0.083689
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "disbelief_squeeze_long",
+     "n": 66,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "dR": 0,
+     "dBps": 0,
+     "range": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "dR": -0.003808,
+     "dBps": 2.080835,
+     "range": [
+      -0.039914,
+      0.024963
+     ]
+    },
+    {
+     "name": "oi_coil_break_okx",
+     "n": 58,
+     "dR": -0.006233,
+     "dBps": -4.395451,
+     "range": [
+      -0.065252,
+      0.044895
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "dR": -0.007458,
+     "dBps": -1.722837,
+     "range": [
+      -0.096794,
+      0.051559
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "dR": -0.009144,
+     "dBps": -1.001101,
+     "range": [
+      -0.031419,
+      0.005145
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "dR": -0.010761,
+     "dBps": 4.322511,
+     "range": [
+      -0.073993,
+      0.033558
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "dR": -0.016332,
+     "dBps": -4.226533,
+     "range": [
+      -0.05141,
+      0.014973
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "dR": -0.017082,
+     "dBps": -5.087628,
+     "range": [
+      -0.034923,
+      -0.003501
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "dR": -0.026567,
+     "dBps": -7.475796,
+     "range": [
+      -0.080991,
+      0.027206
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "dR": -0.029867,
+     "dBps": 0.794322,
+     "range": [
+      -0.097117,
+      0.047218
+     ]
+    },
+    {
+     "name": "oi_coil_break_v2",
+     "n": 86,
+     "dR": -0.037323,
+     "dBps": -14.026576,
+     "range": [
+      -0.109649,
+      0.015529
+     ]
+    },
+    {
+     "name": "oi_coil_break",
+     "n": 86,
+     "dR": -0.039125,
+     "dBps": -14.043718,
+     "range": [
+      -0.106619,
+      0.010058
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "dR": -0.050247,
+     "dBps": -29.697523,
+     "range": [
+      -0.176378,
+      0.057622
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "dR": -0.18992,
+     "dBps": -87.699272,
+     "range": [
+      -0.474179,
+      0
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "HYPE",
+     "n": 351,
+     "dR": 0.031222,
+     "dBps": 15.496611,
+     "range": [
+      0.003638,
+      0.065156
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "dR": 0.029183,
+     "dBps": 15.212775,
+     "range": [
+      -0.023812,
+      0.092309
+     ]
+    },
+    {
+     "name": "ETH",
+     "n": 350,
+     "dR": 0.027109,
+     "dBps": 9.801727,
+     "range": [
+      -0.013111,
+      0.070319
+     ]
+    },
+    {
+     "name": "XRP",
+     "n": 305,
+     "dR": 0.005576,
+     "dBps": 5.454895,
+     "range": [
+      -0.044372,
+      0.059565
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "dR": 0.002261,
+     "dBps": 0.350625,
+     "range": [
+      -0.037081,
+      0.050993
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "dR": 0.001056,
+     "dBps": -0.361193,
+     "range": [
+      -0.043163,
+      0.043652
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "dR": -0.009676,
+     "dBps": -4.533428,
+     "range": [
+      -0.03126,
+      0.012064
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "dR": -0.012581,
+     "dBps": -3.204794,
+     "range": [
+      -0.055551,
+      0.02313
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "dR": -0.031516,
+     "dBps": -22.300587,
+     "range": [
+      -0.072522,
+      0.019876
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "dR": -0.031944,
+     "dBps": -9.291798,
+     "range": [
+      -0.093192,
+      0.01111
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "dR": -0.049718,
+     "dBps": -15.669974,
+     "range": [
+      -0.079081,
+      -0.021939
+     ]
+    }
+   ],
+   "otherN": 2423
+  }
+ },
+ "after": {
+  "settings": [
+   {
+    "id": "rest: limit order",
+    "unseen95": [
+     -0.003875,
+     0.019362
+    ],
+    "all": 0.006919,
+    "all95": [
+     -0.003467,
+     0.018071
+    ],
+    "allBps": 2.09895,
+    "entriesOnce": 0.006277
+   },
+   {
+    "id": "rest: take-profit trigger",
+    "unseen95": [
+     -0.013188,
+     0.010603
+    ],
+    "all": -0.001162,
+    "all95": [
+     -0.01244,
+     0.010983
+    ],
+    "allBps": -0.355799,
+    "entriesOnce": -0.002254
+   },
+   {
+    "id": "breakeven: at +0.75R",
+    "unseen95": [
+     -0.006457,
+     0.071308
+    ],
+    "all": 0.0153,
+    "all95": [
+     -0.01686,
+     0.046893
+    ],
+    "allBps": 3.58333,
+    "entriesOnce": 0.036567
+   },
+   {
+    "id": "breakeven: at +1R",
+    "unseen95": [
+     0.006736,
+     0.057732
+    ],
+    "all": 0.009067,
+    "all95": [
+     -0.015916,
+     0.032285
+    ],
+    "allBps": 2.966555,
+    "entriesOnce": 0.032137
+   },
+   {
+    "id": "breakeven: at +1.25R",
+    "unseen95": [
+     -0.002195,
+     0.025058
+    ],
+    "all": -0.001977,
+    "all95": [
+     -0.017194,
+     0.012336
+    ],
+    "allBps": -0.487868,
+    "entriesOnce": 0.012705
+   },
+   {
+    "id": "trail: 1R behind from entry, target kept",
+    "unseen95": [
+     -0.054137,
+     0.08677
+    ],
+    "all": -0.001402,
+    "all95": [
+     -0.047678,
+     0.044587
+    ],
+    "allBps": -2.385164,
+    "entriesOnce": 0.037717
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "unseen95": [
+     -0.041868,
+     0.097894
+    ],
+    "all": 0.018471,
+    "all95": [
+     -0.043721,
+     0.072966
+    ],
+    "allBps": 3.279434,
+    "entriesOnce": 0.052843
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "unseen95": [
+     -0.010757,
+     0.155819
+    ],
+    "all": 0.040811,
+    "all95": [
+     -0.029992,
+     0.109348
+    ],
+    "allBps": 12.946903,
+    "entriesOnce": 0.078472
+   },
+   {
+    "id": "trail: 0.5R behind from +1R, no target",
+    "unseen95": [
+     -0.041057,
+     0.057666
+    ],
+    "all": 0.004564,
+    "all95": [
+     -0.033912,
+     0.042976
+    ],
+    "allBps": 0.220819,
+    "entriesOnce": 0.013886
+   },
+   {
+    "id": "scale: half at +0.75R, rest at target",
+    "unseen95": [
+     -0.062123,
+     0.033047
+    ],
+    "all": -0.01748,
+    "all95": [
+     -0.051089,
+     0.019344
+    ],
+    "allBps": -7.032371,
+    "entriesOnce": -0.005273
+   },
+   {
+    "id": "scale: half at +1R, rest at target, stop to break-even",
+    "unseen95": [
+     -0.027785,
+     0.051128
+    ],
+    "all": -0.007155,
+    "all95": [
+     -0.036033,
+     0.024441
+    ],
+    "allBps": -2.625189,
+    "entriesOnce": 0.014485
+   },
+   {
+    "id": "scale: half at +1R, rest at 2.5R, stop to break-even",
+    "unseen95": [
+     -0.034486,
+     0.041286
+    ],
+    "all": -0.004837,
+    "all95": [
+     -0.036625,
+     0.025731
+    ],
+    "allBps": -1.543511,
+    "entriesOnce": 0.006001
+   },
+   {
+    "id": "scale: half at +1R, rest trails 1R behind to 4R",
+    "unseen95": [
+     -0.007259,
+     0.07948
+    ],
+    "all": 0.015898,
+    "all95": [
+     -0.022288,
+     0.050482
+    ],
+    "allBps": 4.387695,
+    "entriesOnce": 0.047711
+   },
+   {
+    "id": "flat: after 4h",
+    "unseen95": [
+     -0.074488,
+     0.042146
+    ],
+    "all": -0.029856,
+    "all95": [
+     -0.070711,
+     0.015092
+    ],
+    "allBps": -11.919827,
+    "entriesOnce": 0.004154
+   },
+   {
+    "id": "flat: after 8h",
+    "unseen95": [
+     -0.049869,
+     0.033732
+    ],
+    "all": -0.021496,
+    "all95": [
+     -0.053774,
+     0.013074
+    ],
+    "allBps": -7.0356,
+    "entriesOnce": 0.001434
+   },
+   {
+    "id": "flat: after 12h",
+    "unseen95": [
+     -0.043284,
+     0.040487
+    ],
+    "all": -0.018917,
+    "all95": [
+     -0.054071,
+     0.016366
+    ],
+    "allBps": -5.081515,
+    "entriesOnce": 0.009437
+   },
+   {
+    "id": "flip: on the opposite signal",
+    "unseen95": [
+     -0.013353,
+     0.011616
+    ],
+    "all": -0.00377,
+    "all95": [
+     -0.014799,
+     0.006462
+    ],
+    "allBps": -0.643439,
+    "entriesOnce": 0.00272
+   }
+  ],
+  "once": 2531,
+  "cells": 544,
+  "above": [
+   {
+    "id": "breakeven: at +0.75R",
+    "strategy": "bb_rsi_momentum",
+    "n": 191,
+    "dR": 0.144555,
+    "before": -0.031488
+   },
+   {
+    "id": "breakeven: at +0.75R",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.103859,
+    "before": -0.042083
+   },
+   {
+    "id": "breakeven: at +0.75R",
+    "strategy": "confluence_follow",
+    "n": 106,
+    "dR": 0.091434,
+    "before": 0.039404
+   },
+   {
+    "id": "breakeven: at +1R",
+    "strategy": "oi_coil_break_v2",
+    "n": 86,
+    "dR": 0.119283,
+    "before": 0.075959
+   },
+   {
+    "id": "breakeven: at +1R",
+    "strategy": "confluence_follow",
+    "n": 106,
+    "dR": 0.086768,
+    "before": 0.001266
+   },
+   {
+    "id": "breakeven: at +1R",
+    "strategy": "rsi_reset_deep",
+    "n": 55,
+    "dR": 0.06869,
+    "before": 0.05663
+   },
+   {
+    "id": "breakeven: at +1R",
+    "strategy": "btc_lead_lag",
+    "n": 169,
+    "dR": 0.048237,
+    "before": -0.102634
+   },
+   {
+    "id": "breakeven: at +1.25R",
+    "strategy": "relative_reversal",
+    "n": 88,
+    "dR": 0.067219,
+    "before": 0.008433
+   },
+   {
+    "id": "trail: 1R behind from entry, target kept",
+    "strategy": "oi_coil_break_okx",
+    "n": 58,
+    "dR": 0.257468,
+    "before": 0.164382
+   },
+   {
+    "id": "trail: 1R behind from entry, target kept",
+    "strategy": "rsi_reset_deep",
+    "n": 55,
+    "dR": 0.218894,
+    "before": 0.115219
+   },
+   {
+    "id": "trail: 1R behind from entry, target kept",
+    "strategy": "spot_absorb",
+    "n": 110,
+    "dR": 0.192571,
+    "before": -0.005947
+   },
+   {
+    "id": "trail: 1R behind from entry, target kept",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.14091,
+    "before": 0.025026
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "strategy": "liquidation_flush_absorb",
+    "n": 89,
+    "dR": 0.254559,
+    "before": -0.025472
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "strategy": "bb_rsi_momentum",
+    "n": 191,
+    "dR": 0.239144,
+    "before": 0.092044
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "strategy": "rsi_reset_deep",
+    "n": 55,
+    "dR": 0.209191,
+    "before": 0.046352
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "strategy": "oi_trend_confirm",
+    "n": 89,
+    "dR": 0.207753,
+    "before": -0.211463
+   },
+   {
+    "id": "trail: 1R behind from entry, no target",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.179914,
+    "before": 0.062737
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "oi_trend_confirm",
+    "n": 89,
+    "dR": 0.273787,
+    "before": -0.205995
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "liquidation_flush_absorb",
+    "n": 89,
+    "dR": 0.216218,
+    "before": 0.285388
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "bb_rsi_momentum",
+    "n": 191,
+    "dR": 0.183171,
+    "before": -0.028934
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "spot_lead_basis",
+    "n": 154,
+    "dR": 0.175577,
+    "before": -0.007125
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "oi_coil_break_v2",
+    "n": 86,
+    "dR": 0.162674,
+    "before": -0.043872
+   },
+   {
+    "id": "trail: 1R behind from +1R, no target",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.128803,
+    "before": -0.067591
+   },
+   {
+    "id": "scale: half at +1R, rest at target, stop to break-even",
+    "strategy": "disbelief_squeeze_long",
+    "n": 66,
+    "dR": 0.186118,
+    "before": 0.234479
+   },
+   {
+    "id": "scale: half at +1R, rest at 2.5R, stop to break-even",
+    "strategy": "bb_rsi_momentum",
+    "n": 191,
+    "dR": 0.089043,
+    "before": 0.009168
+   },
+   {
+    "id": "scale: half at +1R, rest trails 1R behind to 4R",
+    "strategy": "bb_rsi_momentum",
+    "n": 191,
+    "dR": 0.129105,
+    "before": -0.002989
+   },
+   {
+    "id": "scale: half at +1R, rest trails 1R behind to 4R",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.127225,
+    "before": -0.09794
+   },
+   {
+    "id": "flat: after 4h",
+    "strategy": "or_squeeze_break",
+    "n": 73,
+    "dR": 0.315084,
+    "before": -0.060011
+   },
+   {
+    "id": "flat: after 4h",
+    "strategy": "spot_absorb",
+    "n": 110,
+    "dR": 0.188961,
+    "before": 0.034257
+   },
+   {
+    "id": "flat: after 4h",
+    "strategy": "basis_relative_fade",
+    "n": 143,
+    "dR": 0.154959,
+    "before": 0.049268
+   },
+   {
+    "id": "flat: after 4h",
+    "strategy": "confluence_follow",
+    "n": 106,
+    "dR": 0.137514,
+    "before": 0.099244
+   },
+   {
+    "id": "flat: after 8h",
+    "strategy": "confluence_follow",
+    "n": 106,
+    "dR": 0.180273,
+    "before": -0.029873
+   },
+   {
+    "id": "flat: after 8h",
+    "strategy": "spot_absorb",
+    "n": 110,
+    "dR": 0.16397,
+    "before": -0.14397
+   }
+  ],
+  "below": 35,
+  "fills": {
+   "0": {
+    "dR": 0.006655,
+    "dBps": 2.427444,
+    "tookProfit": 1478
+   },
+   "1": {
+    "dR": 0.006657,
+    "dBps": 2.427915,
+    "tookProfit": 1478
+   },
+   "3": {
+    "dR": -0.00028,
+    "dBps": 0.294739,
+    "tookProfit": 1469
+   },
+   "5": {
+    "dR": -0.002544,
+    "dBps": -0.215165,
+    "tookProfit": 1466
+   }
+  },
+  "trailOnClose": {
+   "trail: 1R behind from entry, target kept": 0.025868,
+   "trail: 1R behind from entry, no target": 0.055203,
+   "trail: 1R behind from +1R, no target": 0.076348,
+   "trail: 0.5R behind from +1R, no target": 0.002494
+  },
+  "onOrderly": {
+   "fills": 1477,
+   "reached": 1254
+  }
+ }
+}

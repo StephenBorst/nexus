@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { evaluateExit, breakevenArmed } from "../../workers/nexus-agent-exec/logic.mjs";
 import { R_CONTRACT, R_CONTRACT_SNAP } from "../../app/lib/rContract.mjs";
 import { FORK_BE_BUFFER_PCT } from "../../app/lib/forkExit.mjs";
@@ -119,7 +120,19 @@ test("the bar: all eight or it's dropped; a flat result never passes", () => {
 });
 
 test("a data study only: nothing the site, the server or an agent runs imports it", () => {
-  const walkDir = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? walkDir(join(d, e.name)) : /\.(mjs|js|ts|tsx|jsx)$/.test(e.name) ? [join(d, e.name)] : []));
+  const walkDir = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" ? [] : e.isDirectory() ? walkDir(join(d, e.name)) : /\.(mjs|js|ts|tsx|jsx)$/.test(e.name) && !e.name.includes(".test.") ? [join(d, e.name)] : []));
   const root = new URL("../../", import.meta.url).pathname;
   assert.deepEqual(["app", "workers", "functions"].flatMap((d) => walkDir(join(root, d))).filter((f) => /exitStudy/.test(readFileSync(f, "utf8"))), []);
+});
+
+test("the page: its rules are the ones committed before any result, and its answer is the saved numbers'", () => {
+  const at = (f) => readFileSync(new URL(`../../docs/research/exit-benchmarks-2026-12-27.${f}`, import.meta.url), "utf8");
+  const [rules, results] = at("md").split("\n## Results"), saved = JSON.parse(at("json"));
+  assert.equal(createHash("sha256").update(rules).digest("hex"), "c1428755a3f1014d9f342cfeae7de813d7c878b84a412fca48cda6e6dd0806f1");
+  assert.deepEqual(Object.keys(saved.ideas), Object.keys(R.FAMILIES));
+  for (const [k, x] of Object.entries(saved.ideas)) {
+    const again = R.judge(x); // the bar, asked again of the saved numbers
+    assert.equal(again.pass, false); assert.deepEqual(again.failed, x.verdict.failed);
+    assert.ok(results.includes(`| ${R.FAMILIES[k].name} |`) && results.includes(`Dropped (${again.failed.length} of 8 failed)`), k);
+  }
 });
