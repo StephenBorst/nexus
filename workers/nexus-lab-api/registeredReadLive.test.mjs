@@ -241,7 +241,7 @@ test("no OI spine, stale history and an unknown read sit out with the reason", (
   assert.throws(() => registeredReadLive("vol_breakout", SETS, now), /not a registered read/);
 });
 
-test("paper only, no inverted read, no unknown read", () => {
+test("Paper and Dry run only, no inverted read, no unknown read", () => {
   const paper = { mode: "PAPER", signalMode: REGISTERED_READ_MODE, read: "session_fade" };
   assert.equal(registeredReadRefusal(paper), null);
   assert.match(registeredReadRefusal({ ...paper, mode: "AUTONOMOUS" }), /paper only/);
@@ -249,17 +249,18 @@ test("paper only, no inverted read, no unknown read", () => {
   assert.match(registeredReadRefusal({ ...paper, invertSignal: true }), /new read/);
   assert.match(registeredReadRefusal({ ...paper, read: "basis_extreme" }), /not a registered read/);
   assert.match(registeredReadRefusal({ ...paper, read: undefined }), /^no read /);
-  for (const r of REGISTERED_READS) assert.equal(registeredReadRefusal({ ...paper, read: r.axis }), r.status === "stopped" ? `${r.axis} is stopped` : null);
+  for (const mode of ["PAPER", "dry_run"]) for (const r of REGISTERED_READS) assert.equal(registeredReadRefusal({ ...paper, mode, read: r.axis }), r.status === "stopped" ? `${r.axis} is stopped` : null);
   assert.equal(registeredReadRefusal({ mode: "AUTONOMOUS", signalMode: "CONFLUENCE" }), null, "other modes are not this rule's");
 });
 
-test("the brain trades the verdict as given, takes each event once, and refuses anything but paper", () => {
+test("the brain trades the verdict as given, takes each event once, the same in a dry run, and refuses live", () => {
   const cfg = { mode: "PAPER", signalMode: "REGISTERED_READ", read: "session_fade", symbols: ["PERP_ETH_USDC"] };
   const t = Date.parse("2026-11-09T00:00:00Z"); // after session_fade's signed start: pre-start events sit out
   const raw = { symbol: "PERP_ETH_USDC", price: 100, registeredReads: { session_fade: { side: "SHORT", t, reason: "session_fade · NY open drive (13–15 UTC), faded" } } };
   const sig = deriveSignal(raw, cfg);
   assert.equal(sig.direction, "SHORT");
   assert.equal(signalSourceT(raw, cfg), t, "sourceT = the event's time");
+  assert.deepEqual(deriveSignal(raw, { ...cfg, mode: "dry_run" }), sig); assert.equal(signalSourceT(raw, { ...cfg, mode: "dry_run" }), t);
   assert.equal(brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t }), brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t }));
   assert.notEqual(brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t }), brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t + H }));
   // another read's verdict on the same market is not this config's
@@ -277,7 +278,7 @@ test("the brain trades the verdict as given, takes each event once, and refuses 
   assert.equal(axisForConfig({ ...cfg, invertSignal: true }), null);
 });
 
-test("the brain computes it only behind REGISTERED_READ_PAPER, for paper configs, once a tick per read", () => {
+test("the brain computes it only behind REGISTERED_READ_PAPER, for the configs that may run it, once a tick per read", () => {
   const src = readFileSync(new URL("../nexus-agent-brain/index.js", import.meta.url), "utf8");
   assert.match(src, /env\.REGISTERED_READ_PAPER === "true"/);
   assert.match(src, /config\.signalMode === REGISTERED_READ_MODE && !registeredReadRefusal\(config\)/);

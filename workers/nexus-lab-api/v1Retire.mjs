@@ -28,6 +28,7 @@
 import { TRADING_MESSAGE, presentedV1Sigs, namedV1Wallets } from "./revokedTrading.mjs";
 import { keyFromTradingSig } from "./routes-removekey.mjs";
 import { KEY_POINTER_REF } from "./agentAuth.mjs";
+import { placesNoOrders } from "../../app/lib/dryRun.mjs";
 
 export const V1_OFF = (addr) => `v1off:${String(addr).toLowerCase()}`;
 
@@ -55,7 +56,7 @@ export async function v1KeyInUse(kv, address) {
   if (agentKey && !isPointer(agentKey) && state?.current_position && !state.current_position.paper) {
     return { error: "v1_agent_position_open", hint: "A v1 agent holds a live position on the old key. Kill the agent (it closes first), then retire the old key again." };
   }
-  if (agentKey && !isPointer(agentKey) && state?.active && config?.mode !== "PAPER") {
+  if (agentKey && !isPointer(agentKey) && state?.active && !placesNoOrders(config?.mode)) {
     return { error: "v1_agent_live", hint: "A live agent is on and trades with the old key. Deactivate it, then retire the old key again. Go live again on the new trading key." };
   }
   if (twapKey && !isPointer(twapKey) && twap?.status === "ACTIVE") {

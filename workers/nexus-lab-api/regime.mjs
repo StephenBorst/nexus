@@ -153,7 +153,7 @@ export function runItems(axis, state, signal, start) {
   };
   if (state && typeof state === "object") {
     const p = state.current_position;
-    if (p && p.paper) add("paper", p.symbol, p.direction, ms(p.opened_at));
+    if (p && p.paper && !p.dry) add("paper", p.symbol, p.direction, ms(p.opened_at));
     for (const r of Array.isArray(state.paper_trades) ? state.paper_trades : []) add("paper", r?.symbol, r?.direction, ms(r?.opened_at));
   }
   if (signal && typeof signal === "object" && signal.symbol) add("signal", signal.symbol, signal.direction, ms(signal.sourceT));

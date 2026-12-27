@@ -558,6 +558,19 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   position on the way out. `state.stopping` shows it; "Keep running" = activating again (`switchOn`, the one way on), which on live asks the go-live confirmation again. `switchOn` never writes over the
   record of a running agent that holds a trade. An agent off for a day leaves `agent:users` (`pruneOffAgents`). House runs: exec doesn't read the request. KILL = close now + stop + delete key, and wins.
   The agent must be flat before you trade manually on the same account.
+- **Skip log** (borst 2026-12-26, Tier 2 #1; words `app/lib/skipLog.mjs`, tested): `state.skip_log`, the last 50 reasons an agent passed on a trade, newest first. Stored as a code + its numbers,
+  written by exec alone (`skipNote` / `keepSkip`), the same reason on the same coin once an hour; `GET /agent/:a` serves finished sentences. A new way for exec or the brain to pass on a trade adds its code to
+  `REASONS`: no stored code, UPPER_SNAKE or snake_case ever reaches a screen (test-pinned). The brain's filters ride in its own `agent:signal` write (`skipped`). House paper runs have none: no read, no write.
+- **Dry run** (borst 2026-12-26, Tier 2 #2; `app/lib/dryRun.mjs`, `nexus-agent-exec/dryRun.mjs`, tested on the deployed exec in `dryRun.test.mjs`): mode `dry_run`, shown as "Dry run", never "Shadow". It walks the live
+  path (limits, budget, real book, stop against liquidation) and stops before the first thing sent.
+  - **The seal:** exec runs it on `sealed(env)`, where `keyIo` throws, so no trading key can be opened and no request signed, whatever the code above does. A new key read goes through `keyIo` (test-pinned).
+  - Its trade is `{ paper: true, dry: true }`, so every "live" reader leaves it out; it is on no record (paper, live, feed, callbacks), only in the skip log ("Would have opened ETH long"). The real day's counts wait in
+    `state.before_dry` and come back when it ends. It runs in the paper pass, needs no key and no GO LIVE, and ignores the live-entry pause.
+  - What it can't match without a key: the wallet's balance and other positions. The liquidation check assumes the account holds only that trade's margin, and the screen says so.
+  - **Every strategy is open in it** (borst 2026-12-27), as on Paper: every read, Basis fade, the house / wide / snap exits, forks, fixed-risk sizing. One question decides, `placesNoOrders(mode)`, asked by
+    lab-api, the brain and exec alike; a new paper-only rule asks it too, never `mode === "PAPER"`. Live stays refused in all three (exec now names every one, not only Basis fade). A stopped strategy opens nothing in either.
+    The screen leaves a quiet line on such a pick (`paperAndDryOnly`, "Paper & Dry run only. Live not enabled yet."), never a block. Dry run to Assisted is a step up, so it is refused too.
+  - lab-api refuses one while a live trade or order is still under way (`dryRunGate.mjs`). Any reader that takes "not PAPER" for live asks `placesNoOrders`.
 - **Kill order** (`nexus-agent-exec/killSwitch.mjs`, lab-api `routes-kill.mjs`): the route only sets
   `agent:kill:{addr}` (and puts the wallet back on `agent:users`); it never deletes the key or the list entry. Exec closes
   WITH the key, then stops + deletes it. **An unconfirmed close is tried every tick for good** (2026-12-26; it used to give up after 10 and delete the key): flag + key stay, owner + ops are told at try 10,
@@ -1860,7 +1873,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (expired / cancelled / refused / not filled) or closed on Orderly = the agent switches off, unless `resumeSignals`; `DELETE directive` marks it CANCELLED for exec, never deletes an armed
   one. `state.activated_at` (stamped by all three ways on) = an older order never switches it off again. (2) **Only `config.symbols`, for every source**; an empty list = none, except a paper `EXTERNAL`
   agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
-  Agent tab's own ranges (test-pinned). (5) **Basis fade is paper only** (`PAPER_ONLY_MODES`): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
+  Agent tab's own ranges (test-pinned). (5) **Basis fade never trades live** (`PAPER_ONLY_MODES`, with REGISTERED_READ and OI_DIV_4H; Paper and Dry run are open): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
   closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
 - **Trades from chat** (borst 2026-12-26, steps 3A + 3B + 3C; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
   `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` + `/set-sl-tp` + `/trail-stop`. Stop + target go INSIDE the entry (one BRACKET, body pinned to

@@ -11,6 +11,8 @@ import { coinLabel } from "./ticker.mjs";
 import { regimeLine, REGIME_NOTE, REGIME_RULES } from "./regimeLine.mjs";
 import { dayWindowText, EXIT_WORDS, agoText } from "./agentStory.mjs";
 import { quietLine } from "./quietLine.mjs";
+import { skipLogView } from "./skipLog.mjs";
+import { DRY_RUN_LINE, isDryRun } from "./dryRun.mjs";
 
 const iso = (ms) => (Number.isFinite(Number(ms)) && Number(ms) > 0 ? new Date(Number(ms)).toISOString() : null);
 const ms = (x) => { if (x == null) return null; const n = typeof x === "number" ? x : Date.parse(x); return Number.isFinite(n) ? n : null; };
@@ -122,11 +124,12 @@ export function agentForCopilot(reply, now = Date.now()) {
   const q = quietLine(signal, now);
   const trades = Array.isArray(s.paper_trades) ? s.paper_trades.slice(0, 5) : [];
   return {
-    mode: c.mode || null, active: !!s.active,
+    mode: isDryRun(c) ? "dry run" : c.mode || null, active: !!s.active, ...(isDryRun(c) ? { dry_run: DRY_RUN_LINE } : {}),
     strategy: c.signalMode === "REGISTERED_READ" && c.read ? `registered read: ${c.read}` : c.signalMode || null,
     markets_watched: Array.isArray(c.symbols) ? c.symbols.map(coinLabel) : [],
-    position: p ? { coin: coinLabel(p.symbol), side: p.direction || null, entry: num(Number(p.entry_price)), opened_at: iso(ms(p.opened_at)), paper: !!p.paper } : null,
+    position: p ? { coin: coinLabel(p.symbol), side: p.direction || null, entry: num(Number(p.entry_price)), opened_at: iso(ms(p.opened_at)), paper: !!p.paper, ...(p.dry ? { dry_run: true } : {}) } : null,
     sitting_out: !p && q ? { reason: q.text, checked_min_ago: q.ageMin, stale: q.stale } : null,
+    recent_decisions: skipLogView(s.skip_log).slice(0, 5).map((r) => ({ what: r.text, ...(r.detail ? { detail: r.detail } : {}), when: agoText(now - r.at) })),
     guardrails: {
       trades_today: Number(s.trades_today) || 0, max_trades_per_day: num(Number(c.maxTradesPerDay)),
       pnl_today_usdc: num(Number(s.daily_pnl)), max_daily_loss_usdc: num(Number(c.maxDailyLossUsdc)),

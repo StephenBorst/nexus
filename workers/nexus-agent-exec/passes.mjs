@@ -12,6 +12,7 @@
 // away instead kept its schedule out for good: the live run covered at second 50 and the claim was still held when the paper
 // schedule came (71 minutes on 2026-12-26, no pass missed).
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
+import { isDryRun } from "../../app/lib/dryRun.mjs";
 
 export const LIVE_CRON = "* * * * *";
 /** Every minute, written as two schedules (even, odd): their names must differ from the live one, that is how a run knows its job. */
@@ -28,15 +29,17 @@ export const PAPER_RETRY_MS = 2_000;
 export const isPaperRun = (cron) => PAPER_CRONS.includes(cron);
 
 /**
- * Does this wallet belong to the live pass? Only a wallet that is surely paper is left to the paper pass: a paper config, and
+ * Does this wallet belong to the live pass? Only a wallet that is surely paper is left to the paper pass: a paper or dry run config, and
  * nothing of a live run still open (a position, a trade to save, a stop to cancel). Unreadable or missing = live.
  */
 export function needsLivePass(address, stateRaw, configRaw) {
   if (isHousePaper(address)) return false;
   let state, config;
   try { state = JSON.parse(stateRaw); config = JSON.parse(configRaw); } catch { return true; }
-  if (!state || config?.mode !== "PAPER") return true;
-  return (!!state.current_position && state.current_position.paper !== true) || !!state.unsaved_trades?.length || !!state.backstop_cleanup?.length;
+  const dry = isDryRun(config);
+  if (!state || (config?.mode !== "PAPER" && !dry)) return true;
+  // A dry run can't cancel an old stop (it opens no key), so one left over doesn't hold it here for good.
+  return (!!state.current_position && state.current_position.paper !== true) || !!state.unsaved_trades?.length || (!dry && !!state.backstop_cleanup?.length);
 }
 
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -12,6 +12,7 @@
 // Pure: no fetch, no KV. Input: candle:hist [{t (ms, bar open), o, h, l, c, v}] (hourly, brain).
 import { hourBucket } from "./basisStack.mjs";
 import { h4Atr14Frac } from "./atr.mjs";
+import { placesNoOrders } from "./dryRun.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -93,7 +94,7 @@ export const usesLevelReclaim = (config) => config?.signalMode === "LEVEL_RECLAI
 export function levelReclaimRefusal(config, { liveLift = false } = {}) {
   if (!usesLevelReclaim(config)) return null;
   // `liveLift` = app/lib/liveLift.mjs liveLifted() (build #3 of the live plan, disarmed): one listed wallet only.
-  return config.mode === "PAPER" || liveLift === true ? null : "level_reclaim is paper only: no live trading without its own review";
+  return placesNoOrders(config.mode) || liveLift === true ? null : "level_reclaim is paper only: no live trading without its own review";
 }
 
 // ── The paper wallet's config, as registered (2026-11-05) ────────────────────────────────────

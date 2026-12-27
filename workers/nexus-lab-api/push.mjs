@@ -245,7 +245,7 @@ export function agentSnapshot(state) {
   const p = state?.current_position;
   return {
     pos: p && p.symbol && p.opened_at ? `${p.symbol}|${p.direction}|${p.opened_at}` : null,
-    posInfo: p && p.symbol ? { symbol: p.symbol, direction: p.direction, entry: p.entry_price ?? null, paper: !!p.paper } : null,
+    posInfo: p && p.symbol ? { symbol: p.symbol, direction: p.direction, entry: p.entry_price ?? null, paper: !!p.paper, ...(p.dry ? { dry: true } : {}) } : null,
     lastPaperId: Array.isArray(state?.paper_trades) && state.paper_trades[0]?.id ? state.paper_trades[0].id : null,
   };
 }
@@ -273,7 +273,7 @@ export function agentTransitions(prev, state) {
   if (prev.pos && prev.pos !== snap.pos) {
     const info = prev.posInfo || {};
     const row = info.paper ? fullCloses.find((r) => r.symbol === info.symbol && r.direction === info.direction) : null;
-    events.push({ kind: "close", symbol: info.symbol, direction: info.direction, paper: !!info.paper,
+    events.push({ kind: "close", symbol: info.symbol, direction: info.direction, paper: !!info.paper, ...(info.dry ? { dry: true } : {}),
       pnl: row && Number.isFinite(Number(row.pnl)) ? Number(row.pnl) : null, reason: row?.reason || null });
     if (row) fullCloses.splice(fullCloses.indexOf(row), 1);
   }
@@ -285,7 +285,7 @@ export function agentTransitions(prev, state) {
   }
   if (snap.pos && snap.pos !== prev.pos) {
     const i = snap.posInfo;
-    events.push({ kind: "open", symbol: i.symbol, direction: i.direction, paper: i.paper, entry: i.entry });
+    events.push({ kind: "open", symbol: i.symbol, direction: i.direction, paper: i.paper, ...(i.dry ? { dry: true } : {}), entry: i.entry });
   }
   return { snap, events };
 }
@@ -294,14 +294,14 @@ export function agentTransitions(prev, state) {
 export function agentEventMessage(ev) {
   const sym = bare(ev.symbol);
   const dir = String(ev.direction || "").toUpperCase();
-  const tag = ev.paper ? " · paper" : "";
+  const tag = ev.dry ? " · dry run, no order placed" : ev.paper ? " · paper" : "";
   if (ev.kind === "open") {
     const px = fmtPx(ev.entry);
-    return `Agent opened ${sym} ${dir}${px ? ` at ${px}` : ""}${tag}`;
+    return `${ev.dry ? "Agent would have opened" : "Agent opened"} ${sym} ${dir}${px ? ` at ${px}` : ""}${tag}`;
   }
   const how = ev.reason ? ` · ${ev.reason}` : "";
   const pnl = ev.pnl != null ? ` · ${fmtUsd(ev.pnl)}` : ev.paper ? "" : " · result in your History tab";
-  return `Agent closed ${sym} ${dir}${how}${pnl}${tag}`;
+  return `${ev.dry ? "Agent would have closed" : "Agent closed"} ${sym} ${dir}${how}${pnl}${tag}`;
 }
 
 /**

@@ -124,13 +124,13 @@ test("the brain: a lifted live config gets its level_reclaim signal; unlifted it
 test("every gate passes the wallet to the lift: exec, brain and all four lab-api config paths", () => {
   const exec = read("workers/nexus-agent-exec/index.js");
   assert.match(exec, /const liveLift = !paper && liveLifted\(config, address, lifts\);/);
-  assert.match(exec, /riskSizingRefusal\(config, paper, \{ liveLift \}\)/);
+  assert.match(exec, /riskSizingRefusal\(config, !live, \{ liveLift \}\)/);
   const brain = read("workers/nexus-agent-brain/index.js");
   assert.match(brain, /const liftOf = \(address, config\) => liveLifted\(config, address, lifts\);/);
   const api = read("workers/nexus-lab-api/index.js");
   assert.equal((api.match(/const liveLift = liveLifted\(cfgL, address, lifts\);/g) || []).length, 4);
-  assert.equal((api.match(/gradedExitRefusal\(cfgL, [^)]*, \{ liveLift \}\)/g) || []).length, 4);
-  assert.equal((api.match(/riskSizingRefusal\(cfgL, [^)]*, \{ liveLift \}\)/g) || []).length, 4);
+  assert.equal((api.match(/gradedExitRefusal\(cfgL, placesNoOrders\((?:config\.)?mode\), \{ liveLift \}\)/g) || []).length, 4);
+  assert.equal((api.match(/riskSizingRefusal\(cfgL, placesNoOrders\((?:config\.)?mode\), \{ liveLift \}\)/g) || []).length, 4);
   // nothing else imports the lift: one rule, these three users (and the Lab never decides it)
   assert.doesNotMatch(read("app/pages/lab/AgentView.tsx"), /liveLift/);
 });

@@ -8,6 +8,9 @@ import { agentExitMap } from "./agentExitMap.mjs";
 import { autoPauseLine } from "./autoPause.mjs";
 import { directOrderLine } from "./agentEntryRules.mjs";
 import { stoppingLine } from "./agentStop.mjs";
+import { EXIT_WORDS } from "./exitWords.mjs";
+import { latestDecision, latestSkip } from "./skipLog.mjs";
+import { DRY_RUN_LINE, isDryRunMode, modeLabel } from "./dryRun.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const side = (d) => (d === "LONG" ? "long" : d === "SHORT" ? "short" : String(d ?? "").toLowerCase());
@@ -21,12 +24,7 @@ export function agoText(ms) {
   return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 }
 
-export const EXIT_WORDS = Object.freeze({
-  SL: "its stop", TP: "its target", TP_PARTIAL: "a partial target", TIMEOUT: "its time limit", TRAIL: "its trailing stop",
-  BE: "its break-even stop", KILLED: "the kill switch", WEBHOOK_CLOSE: "a webhook close",
-  NO_STOP: "no stop could be set on Orderly, so the agent closed it",
-  OUTSIDE: "a close made on Orderly, not by the agent", LIQUIDATED: "a liquidation on Orderly",
-});
+export { EXIT_WORDS };
 
 // The agent's "day" (exec `shouldResetDaily`): a ROLLING 24h from its own last reset, not midnight. The caps and the day's
 // P&L count inside it; exec resets both on its first tick past 24h. borst 2026-12-04 saw "day's P&L $0.00" two hours after
@@ -77,13 +75,13 @@ const MODE_LINE = {
  */
 export function agentStory({ config = {}, state = null, trades = [], now = Date.now() } = {}) {
   const lines = [];
-  const mode = config.mode || "PAPER";
+  const mode = config.mode || "PAPER", dry = isDryRunMode(mode);
   if (!state?.active) {
     const paused = autoPauseLine(state) ?? directOrderLine(state); // off after two forced closes in a day, or when its direct order ended
     lines.push(paused ? { k: "status", text: paused, tone: "watch" } : { k: "status", text: "Off. Nothing runs until you activate it." });
   } else {
     const off = stoppingLine(state); // DEACTIVATE or KILL still at work
-    lines.push(off ? { k: "status", text: off, tone: "watch" } : { k: "status", text: MODE_LINE[mode] ?? `Running (${mode}).` });
+    lines.push(off ? { k: "status", text: off, tone: "watch" } : { k: "status", text: dry ? DRY_RUN_LINE : MODE_LINE[mode] ?? `Running (${modeLabel(mode)}).` });
   }
 
   const coins = (config.symbols || []).map(bare).filter(Boolean);
@@ -95,7 +93,7 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
     const move = Number(pos.pnl_percent);
     lines.push({
       k: "now",
-      text: `Holding a ${pos.paper ? "paper " : ""}${side(pos.direction)} on ${bare(pos.symbol)}${opened > 0 ? ` since ${agoText(now - opened)}` : ""}, entered at ${px(pos.entry_price)}${Number.isFinite(move) ? ` (${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(2)}% so far)` : ""}.`,
+      text: `Holding a ${pos.dry ? "dry run " : pos.paper ? "paper " : ""}${side(pos.direction)} on ${bare(pos.symbol)}${opened > 0 ? ` since ${agoText(now - opened)}` : ""}, entered at ${px(pos.entry_price)}${Number.isFinite(move) ? ` (${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(2)}% so far)` : ""}.`,
       tone: Number.isFinite(move) ? (move >= 0 ? "pos" : "neg") : undefined,
     });
     if (pos.cut?.line) lines.push({ k: "size", text: String(pos.cut.line) }); // made smaller to fit the day's loss limit (exec dailyBudget.mjs)
@@ -113,13 +111,15 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
   }
 
   // Why exec is holding back new entries now (a circuit breaker, agentGuardrails.mjs: the same verdict exec runs), else
-  // the last hold it recorded in state.last_skip in the past day. Says nothing while nothing held.
+  // the last skip in the past day (an older record: the last hold in state.last_skip). Says nothing while nothing held.
   if (state?.active) {
-    const hold = holdLine(config, state, now);
-    if (hold) lines.push(hold);
+    // Nothing holding right now: the last thing it passed up, from the skip log (skipLog.mjs).
+    const hold = holdLine(config, state, now), skip = latestSkip(state, now);
+    if (hold && (hold.tone === "watch" || !skip)) lines.push(hold);
+    else if (skip) lines.push({ k: "hold", text: `${skip.text}, ${agoText(now - skip.at)}.` });
   }
 
-  const rows = mode === "PAPER" ? (state?.paper_trades ?? []) : (trades ?? []);
+  const rows = dry ? [] : mode === "PAPER" ? (state?.paper_trades ?? []) : (trades ?? []); // a dry run books no trades
   const last = [...rows].filter((t) => t && t.closed_at).sort((a, b) => Date.parse(b.closed_at) - Date.parse(a.closed_at))[0];
   if (last) {
     const pnl = Number(last.pnl);
@@ -131,6 +131,9 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
       tone: Number.isFinite(pnl) ? (pnl >= 0 ? "pos" : "neg") : undefined,
     });
   }
+
+  const would = dry && !pos ? latestDecision(state, now) : null;
+  if (would) lines.push({ k: "last", text: `Last: ${would.text[0].toLowerCase()}${would.text.slice(1)}, ${agoText(now - would.at)}.` });
 
   if (state?.active) {
     const n = Number(state.trades_today) || 0, max = Number(config.maxTradesPerDay) || null;

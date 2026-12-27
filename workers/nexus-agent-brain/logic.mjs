@@ -247,6 +247,10 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
       break;
   }
 
+  // A filter below that holds back a trade the rule asked for also says so in data (`gate`): the skip log's words are made from
+  // it (app/lib/skipLog.mjs), never from the reason text.
+  const gated = (by, reason, n = {}) => ({ direction: "NONE", confidence: 0, reason, gate: { by, direction, n } });
+
   // Opt-in funding-PERCENTILE filter — fade the crowd only when funding is genuinely
   // EXTREME vs its own history (context beats a fixed threshold). Applies only to
   // funding-driven fades (FUNDING_ONLY / CONFLUENCE); raw.fundingPct is 0-100 (the
@@ -258,7 +262,7 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
     const min = config.fundingPercentileMin;
     const extreme = direction === "SHORT" ? raw.fundingPct >= min : raw.fundingPct <= (100 - min);
     if (!extreme) {
-      return { direction: "NONE", confidence: 0, reason: `funding not extreme (${raw.fundingPct}th pct, need ${direction === "SHORT" ? `≥${min}` : `≤${100 - min}`})` };
+      return gated("funding_calm", `funding not extreme (${raw.fundingPct}th pct, need ${direction === "SHORT" ? `≥${min}` : `≤${100 - min}`})`);
     }
   }
 
@@ -269,7 +273,7 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
       (regime.label === "RISK_OFF" && direction === "LONG") ||
       (regime.label === "RISK_ON" && direction === "SHORT");
     if (fightsTape) {
-      return { direction: "NONE", confidence: 0, reason: `regime-gated (${regime.label} vs ${direction})` };
+      return gated("regime", `regime-gated (${regime.label} vs ${direction})`, { label: regime.label });
     }
   }
 
@@ -278,7 +282,7 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
   // (Smart money is often early AND often wrong — this is a guardrail, not a signal.)
   if (direction !== "NONE" && config.respectSmartMoney && smartConsensus && smartConsensus.count >= 3
       && smartConsensus.side !== direction) {
-    return { direction: "NONE", confidence: 0, reason: `smart-money-gated (${smartConsensus.count} traders ${smartConsensus.side})` };
+    return gated("smart_money", `smart-money-gated (${smartConsensus.count} traders ${smartConsensus.side})`, { count: smartConsensus.count, side: smartConsensus.side });
   }
 
   // ── Opt-in REGIME CONDITIONING (backtest-validated: the edge is in WHEN a signal
@@ -290,17 +294,17 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
   if (direction !== "NONE" && Array.isArray(config.tradeSessions) && config.tradeSessions.length && Number.isFinite(raw.hourUtc)) {
     const sess = raw.hourUtc < 8 ? "ASIA" : raw.hourUtc < 15 ? "EUROPE" : "US";
     if (!config.tradeSessions.includes(sess)) {
-      return { direction: "NONE", confidence: 0, reason: `session-gated (${sess} not in [${config.tradeSessions.join(",")}])` };
+      return gated("session", `session-gated (${sess} not in [${config.tradeSessions.join(",")}])`, { now: sess, allowed: config.tradeSessions });
     }
   }
   // VOLATILITY: only enter when recent ATR% is in [minVolAtrPct, maxVolAtrPct]. Finding:
   // fades (invert-confluence) want HIGH vol (a min); mean-reversion wants CALM (a max).
   if (direction !== "NONE" && Number.isFinite(raw.atrPct)) {
     if ((config.minVolAtrPct ?? 0) > 0 && raw.atrPct < config.minVolAtrPct) {
-      return { direction: "NONE", confidence: 0, reason: `vol-gated (atr ${raw.atrPct.toFixed(2)}% < min ${config.minVolAtrPct}%)` };
+      return gated("vol_low", `vol-gated (atr ${raw.atrPct.toFixed(2)}% < min ${config.minVolAtrPct}%)`, { atr: Number(raw.atrPct.toFixed(2)), need: config.minVolAtrPct });
     }
     if ((config.maxVolAtrPct ?? 0) > 0 && raw.atrPct > config.maxVolAtrPct) {
-      return { direction: "NONE", confidence: 0, reason: `vol-gated (atr ${raw.atrPct.toFixed(2)}% > max ${config.maxVolAtrPct}%)` };
+      return gated("vol_high", `vol-gated (atr ${raw.atrPct.toFixed(2)}% > max ${config.maxVolAtrPct}%)`, { atr: Number(raw.atrPct.toFixed(2)), need: config.maxVolAtrPct });
     }
   }
 
@@ -319,6 +323,21 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
     : `${config.invertSignal ? "↺ inverted · " : ""}${why} funding=${fundingRate.toFixed(6)} oiΔ=${(oiChange * 100).toFixed(3)}% priceΔ=${(priceChange * 100).toFixed(3)}%`;
 
   return { direction, confidence, reason };
+}
+
+/**
+ * The trades one agent's own filters held back this tick, one line a filter: the first coin, and how many more it held. It rides in
+ * the `agent:signal` write that happens anyway; exec, the one writer of the agent's record, keeps it (nexus-agent-exec keepSkip).
+ * @param {{ symbol: string, gate: { by: string, direction: string, n: object } }[]} held
+ */
+export function heldBack(held) {
+  const byFilter = new Map();
+  for (const { symbol, gate } of held) {
+    const e = byFilter.get(gate.by);
+    if (e) e.n.more = (e.n.more || 0) + 1;
+    else byFilter.set(gate.by, { by: gate.by, symbol, direction: gate.direction, n: { ...gate.n } });
+  }
+  return [...byFilter.values()];
 }
 
 // ── Hourly OI snapshot cadence ───────────────────────────────────────────────

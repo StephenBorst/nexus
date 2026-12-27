@@ -11,6 +11,8 @@
 // not the Lab sign-in: that one says "No trades" and lives a day in the browser. ONE message builder
 // for the page and the worker, so the two can't drift.
 
+import { placesNoOrders } from "./dryRun.mjs";
+
 export const LIVE_HALT_KEY = "ops:halt:live";        // NEXUS_AGENT: present = halted (JSON record)
 export const LIVE_HALT_LOG_KEY = "ops:halt:log";     // NEXUS_AGENT: the last LIVE_HALT_LOG_MAX switches
 export const LIVE_HALT_LOG_MAX = 50;
@@ -54,9 +56,9 @@ export function parseLiveHalt(raw) {
 /** The flag couldn't be read this tick: live entries wait one tick rather than guess. */
 export const HALT_READ_FAILED = Object.freeze({ on: true, at: null, reason: "halt flag unread this tick", readError: true });
 
-/** Does the halt stop this agent's entry? Only live modes; PAPER always runs. */
+/** Does the halt stop this agent's entry? Only live modes; paper and dry runs place nothing, so they always run. */
 export function haltBlocksEntry(halt, mode) {
-  return !!halt?.on && mode !== "PAPER";
+  return !!halt?.on && !placesNoOrders(mode);
 }
 
 /** What anyone may read: whether it's on, since when, why. Never who. */

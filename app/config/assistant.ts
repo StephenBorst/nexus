@@ -75,6 +75,7 @@ import { anthropicTools, openaiTools, TOOL_BY_NAME, type ToolCtx } from "@/confi
 import { requestLimits, textOf, emptyTurnText, createStreamAssembler, streamErrorText, trimHistory, systemBlocks, CONTEXT_MARKER, normUsage, addUsage } from "@/lib/anthropicTurn.mjs";
 import { createWalletClient, custom } from "viem";
 import { bareTicker } from "@/utils/utils";
+import { isDryRunMode } from "@/lib/dryRun.mjs";
 
 // ── Hosted inference (PRO) — route the Anthropic format through our authed proxy
 // so PRO users need no API key of their own (we inject ours server-side). ──────
@@ -200,7 +201,7 @@ export function buildContextBlock(ctx: {
   if (ctx.agent) {
     lines.push(
       `Agent: ${ctx.agent.active ? "ACTIVE" : "inactive"}` +
-        (ctx.agent.mode ? ` (${ctx.agent.mode})` : "") +
+        (ctx.agent.mode ? ` (${isDryRunMode(ctx.agent.mode) ? "dry run, places no orders" : ctx.agent.mode})` : "") +
         (ctx.agent.hasPosition ? " — holding a position" : "")
     );
   }

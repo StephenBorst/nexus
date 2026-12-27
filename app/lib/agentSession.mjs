@@ -18,6 +18,7 @@
 // Pure: storage, signing and the clock come in. Browser wrapper: app/pages/lab/agentKeys.ts.
 
 import { newTradingSession } from "./tradingSession.mjs";
+import { placesNoOrders } from "./dryRun.mjs";
 
 export const SESSION_STORE_PREFIX = "nx_trading_session_v1:";
 export const sessionStoreKey = (address) => SESSION_STORE_PREFIX + String(address || "").toLowerCase();
@@ -133,8 +134,8 @@ export async function sendAgentLive({ session, clear, confirm, send }) {
   return refuseIfOff(r);
 }
 
-/** PUT /agent: a paper activation goes on sendAgentAuthed; ASSISTED / AUTONOMOUS on sendAgentLive (the trading key). */
-export const activationIsLive = (config) => config?.mode !== "PAPER";
+/** PUT /agent: a paper or dry run activation goes on sendAgentAuthed; ASSISTED / AUTONOMOUS on sendAgentLive (the trading key). */
+export const activationIsLive = (config) => !placesNoOrders(config?.mode);
 /** PUT /agent/config: an AUTONOMOUS config goes on sendAgentLive (it may need a confirmation); the rest on sendAgentAuthed. */
 export const configIsLive = (config) => config?.mode === "AUTONOMOUS";
 
