@@ -1693,11 +1693,14 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-ticket-fold::after { inset: -4px 0; }
   .nx-simple-tfs .nx-hit::after { top: calc(50% + 4px); } /* grows into the chart's empty top, not the header's buttons */
   /* the main button stays above the bottom bar on a 360x800 phone, even with a taller chart or a typed size */
-  .nx-simple .nx-ticket { margin-top: auto; margin-bottom: 10px; padding-top: 2px; gap: 5px; }
-  .nx-simple .nx-ticket-field { height: 40px; }
+  .nx-simple .nx-ticket { margin-top: auto; margin-bottom: 10px; padding-top: 2px; gap: 4px; }
+  .nx-simple .nx-ticket-field { height: 38px; }
   .nx-simple .nx-ticket-sides button { height: 34px; }
   .nx-simple .nx-ticket-pcts button { height: 28px; }
-  .nx-simple .nx-ticket-fold { min-height: 30px; }
+  .nx-simple .nx-ticket-fold { min-height: 28px; }
+  /* the order preview is three rows and a note: set close, so a typed size still leaves the button clear */
+  .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.25 !important; }
+  .nx-simple .nx-ticket-preview { gap: 1px; }
   .nx-simple .nx-ticket .nx-ticket-auth { height: 44px; }
   .nx-simple .nx-ticket-cta { min-height: 44px !important; }
   /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
@@ -1866,6 +1869,11 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
 .nx-ticket-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; font-variant-numeric: tabular-nums; }
 .nx-ticket-facts > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .nx-ticket-facts dd { margin: 0; }
+.nx-ticket-facts > .nx-wide { grid-column: 1 / -1; }
+.nx-ticket-summary { display: flex; flex-direction: column; border-top: 1px solid var(--nx-border); padding-top: 8px !important; font-variant-numeric: tabular-nums; }
+.nx-ticket-summary > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.nx-ticket-summary dd { margin: 0; }
+@media (max-width: 1023px) { .nx-ticket-preview[data-idle], .nx-ticket-then { display: none; } }
 .nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
@@ -1915,10 +1923,12 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
   .nx-simple-head { grid-column: 1 / -1; }
   .nx-simple-chart, .nx-ticket { border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 38%), var(--nx-surface-alt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
   .nx-simple-chart { padding: 8px 6px 8px 14px; }
-  .nx-candles { height: clamp(320px, calc(100dvh - 442px), 640px); margin-top: 6px; }
-  .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; min-height: calc(clamp(320px, calc(100dvh - 442px), 640px) + 78px); }
+  .nx-candles { height: clamp(470px, calc(100dvh - 442px), 640px); margin-top: 6px; }
+  .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; min-height: calc(clamp(470px, calc(100dvh - 442px), 640px) + 78px); }
   .nx-ticket .nx-ticket-spacer { display: block; flex: 1 1 auto; min-height: 0; }
   .nx-simple-book { grid-column: 1; margin-top: 22px; }
+  .nx-ticket { gap: 8px; }
+  .nx-ticket-facts { grid-template-columns: 1fr; }
 }
 /* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */
 @media (min-width: 1024px) and (min-height: 800px) { .nx-ticket { position: sticky; top: 16px; } }

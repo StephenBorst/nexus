@@ -55,14 +55,14 @@ const fact = (t, label) => t.facts.find((f) => f.label === label).value;
 test("Simple: fee, exits' P&L, max size and liquidation are the RWA rate's on NVDA and the crypto one's on ETH", () => {
   const wide = { ...crypto, rwa_taker_fee_rate: 50, rwa_maker_fee_rate: 20 }; // far apart, so a cent shows it
   const nvda = ticket(NVDA, wide, { slText: "190" }), eth = ticket(ETH, wide, { slText: "190" });
-  assert.deepEqual([fact(nvda, "Fee"), fact(eth, "Fee")], ["$5.00", "$0.50"]);
+  assert.deepEqual([fact(nvda, "Est. fee"), fact(eth, "Est. fee")], ["$5.00", "$0.50"]);
   assert.deepEqual([nvda.sl.text, eth.sl.text], ["−$59.75", "−$50.98"], "the way out costs the same rate");
   const rest = { type: "LIMIT", priceText: "199" };
-  assert.deepEqual([fact(ticket(NVDA, wide, rest), "Fee"), fact(ticket(ETH, wide, rest), "Fee")], ["$2.00", "$0.20"], "a resting limit pays the maker rate");
+  assert.deepEqual([fact(ticket(NVDA, wide, rest), "Est. fee"), fact(ticket(ETH, wide, rest), "Est. fee")], ["$2.00", "$0.20"], "a resting limit pays the maker rate");
   // the same market with the RWA rate as its only rate = what the picker has to give
   const as = (r) => ({ futures_taker_fee_rate: r, futures_maker_fee_rate: r });
-  assert.equal(fact(nvda, "Est. liq"), fact(ticket(NVDA, as(50)), "Est. liq"));
-  assert.notEqual(fact(nvda, "Est. liq"), fact(eth, "Est. liq"));
+  assert.equal(fact(nvda, "Est. liq. price"), fact(ticket(NVDA, as(50)), "Est. liq. price"));
+  assert.notEqual(fact(nvda, "Est. liq. price"), fact(eth, "Est. liq. price"));
   assert.equal(nvda.maxText, ticket(NVDA, as(50)).maxText);
   assert.notEqual(nvda.maxText, eth.maxText);
   assert.deepEqual(ticket(NVDA, crypto), ticket(NVDA, crypto, { rwaMarkets: {} }), "no RWA rate on the account: exactly the ticket as it was");
