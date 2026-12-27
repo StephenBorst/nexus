@@ -21,7 +21,7 @@ test("the drawer shell is one obsidian panel with one click-proof sheen layer", 
   assert.equal(count(src, /nx-sheen-panel/g), 1);
   assert.match(src, /const SHEEN: React\.CSSProperties = \{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \};/);
   assert.match(src, /<span aria-hidden className="nx-sheen-panel" style=\{SHEEN\} \/>/);
-  assert.match(src, /className="nx-fade-in nx-obsidian"/);
+  assert.match(src, /className=\{`nx-fade-in nx-obsidian\$\{docked \? " nx-read-docked" : ""\}`\}/);
   // The old flat fill is gone from the shell: obsidian owns the surface.
   assert.doesNotMatch(src, /style=\{\{ \.\.\.frame, background: C\.surface/);
   // No nested frame anywhere inside the drawer: rows, details and cards stay as they were.
@@ -42,17 +42,22 @@ test("desktop side-drawer and phone bottom-sheet keep their own corners, hairlin
   assert.match(desktop, /borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0/);
   assert.match(desktop, /borderTop: "none", borderRight: "none", borderBottom: "none", borderLeft: `1px solid \$\{C\.borderStrong\}`/);
   assert.match(desktop, /zIndex: 99998/);
-  assert.equal(count(src, /useNarrow\(\)/g), 2, "one definition, one call");
-  assert.match(src, /window\.innerWidth < 768/);
+  assert.equal(count(src, /useViewport\(\)/g), 2, "one definition, one call");
+  assert.match(src, /narrow: width < 768, wide: width >= 1280/);
 });
 
-test("dialog semantics, scroll containment, scrim and Escape are untouched", () => {
-  assert.match(src, /role=\{modal \? "dialog" : "region"\} aria-modal=\{modal \? true : undefined\} aria-label=\{`\$\{coin\} market`\}/);
+test("dialog semantics, scroll containment, scrim and Escape: modal below 1280px, docked at and above it", () => {
+  assert.match(src, /role=\{modal && !docked \? "dialog" : "region"\} aria-modal=\{modal && !docked \? true : undefined\} aria-label=\{`\$\{coin\} market`\}/);
   assert.match(src, /display: "flex", flexDirection: "column", overflow: "hidden" \}\}>/);
   assert.match(src, /<div ref=\{scrollRef\} style=\{\{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 \}\}>/);
-  assert.match(src, /<div role="presentation" onClick=\{close\} style=\{\{ position: "fixed", inset: 0, background: "rgba\(0,0,0,0\.55\)", zIndex: 99998 \}\} \/>/);
+  assert.match(src, /\{!wide && <div role="presentation" onClick=\{close\} style=\{\{ position: "fixed", inset: 0, background: "rgba\(0,0,0,0\.55\)", zIndex: 99998 \}\} \/>\}/);
   assert.match(src, /useEscapeKey\(close, !!coin\)/);
-  assert.match(src, /<MarketPanel coin=\{coin\} read=\{read\} onClose=\{close\} frame=\{frame\} modal \/>/);
+  assert.match(src, /<MarketPanel coin=\{coin\} read=\{read\} onClose=\{close\} frame=\{frame\} modal docked=\{wide\} \/>/);
+  // Docked wide (borst 2026-12-26): no overlay lock, and the panel carries the class the page makes room for.
+  assert.match(src, /useOverlayLock\(!!coin && !wide\)/);
+  assert.match(src, /nx-read-docked/);
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(css, /html:has\(\.nx-read-docked\) #nx-main \{ margin-right: 440px; \}/);
   assert.match(src, /marginLeft: "auto", background: "none", border: "none", color: C\.text\.muted, fontSize: 22/, "the close x keeps its look");
 });
 

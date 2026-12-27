@@ -3164,3 +3164,9 @@ has no such step until the Bankr skill moves.
   section inside a /proof row moved to the same count. Found on the way: the bell's fade line said the plain funding fade "beats random entries" (100% of runs, 5,043 signals); counted
   properly it is 83% over 90 separate bets. Smart-money follow went from 1% to 18%. Counting longs and shorts apart on every row costs no measurable build time.
 - **In-house signal, quiet limit 48h → 5 days:** its public calls from Nov 23 to Dec 25 hold 4 gaps past 48h (54, 84, 93, 101h), none a fault. Not switched off: a dead poster must still be heard.
+
+## 2026-12-26 · The Read panel docks on a wide desktop
+- borst, on /perp at desktop width: tapping "Read ETH" covered the ticket under a scrim, so reading and trading
+  could not happen at once. At 1280px and wider the panel now docks: no scrim, no overlay lock, and the page
+  makes room for its 440px (`html:has(.nx-read-docked) #nx-main`), so chart and ticket reflow beside it and stay
+  live. Below 1280px nothing changes: phone bottom sheet, tablet modal panel, Escape and the close x as before.
