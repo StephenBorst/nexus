@@ -1,6 +1,8 @@
 // The market drawer: every lens on one coin, in one panel, opened from anywhere with openMarket("ETH")
 // (app/lib/marketDrawerEvent.mjs). One request to GET /intel/market/:coin (lab-api routes-market.mjs composes the
-// boards server-side). Phone: a bottom sheet. Desktop: a right-hand panel. Inputs, not a verdict (house rule).
+// boards server-side). Phone: a bottom sheet. Desktop: a right-hand panel. Wide desktop (>=1280px, borst 2026-12-26) it docks: no scrim, no overlay lock,
+// and the page makes room for it (html:has(.nx-read-docked) in index.css), so chart and ticket beside it stay usable.
+// Inputs, not a verdict (house rule).
 // The body is MarketPanel (2026-11-20, terminal desktop layout): the same coin view docks beside the market table on a
 // wide Lab home (MarketDock.tsx), where openMarket() fills the dock instead of opening this overlay.
 import { ArrowRight as LxArrowRight } from "lucide-react";
@@ -34,14 +36,14 @@ const AGENT_API = "https://og.nexustradinglabs.com";
 type Lens = { id: string; label: string; line: string; detail?: string; graded?: string; tone: "plain" | "faint" | "watch" };
 type Market = { coin: string; price: number | null; change24hPct: number | null; lenses: Lens[]; unread?: string[]; builtAt?: number; facts?: { fundAnnual?: number | null } };
 
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
+function useViewport() {
+  const [width, setWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 0));
   useEffect(() => {
-    const on = () => setNarrow(window.innerWidth < 768);
+    const on = () => setWidth(window.innerWidth);
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  return narrow;
+  return { narrow: width < 768, wide: width >= 1280 };
 }
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
@@ -49,13 +51,13 @@ const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadiu
 const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 })}`;
 
 export default function MarketDrawer() {
-  const narrow = useNarrow();
+  const { narrow, wide } = useViewport();
   const [coin, setCoin] = useState<string>("");
   // The read whose Hero Table row was tapped (borst 2026-12-06): the Inspector pins it first on the coin.
   const [read, setRead] = useState<string | null>(null);
   const close = useCallback(() => { setCoin(""); setRead(null); }, []);
   useEscapeKey(close, !!coin);
-  useOverlayLock(!!coin);
+  useOverlayLock(!!coin && !wide); // docked wide: the page beside it is live, phone nav included
 
   useEffect(() => {
     const fromLink = marketCoin(new URLSearchParams(window.location.search).get("market"));
@@ -81,8 +83,8 @@ export default function MarketDrawer() {
     : { position: "fixed", top: 0, right: 0, bottom: 0, width: 440, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTop: "none", borderRight: "none", borderBottom: "none", borderLeft: `1px solid ${C.borderStrong}`, zIndex: 99998 };
   return (
     <>
-      <div role="presentation" onClick={close} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 99998 }} />
-      <MarketPanel coin={coin} read={read} onClose={close} frame={frame} modal />
+      {!wide && <div role="presentation" onClick={close} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 99998 }} />}
+      <MarketPanel coin={coin} read={read} onClose={close} frame={frame} modal docked={wide} />
     </>
   );
 }
@@ -93,7 +95,7 @@ export default function MarketDrawer() {
  */
 const PANEL_CARD_ID = "coin-paper-runs-panel";
 
-export function MarketPanel({ coin, read = null, onClose, frame, modal = false }: { coin: string; read?: string | null; onClose?: () => void; frame: React.CSSProperties; modal?: boolean }) {
+export function MarketPanel({ coin, read = null, onClose, frame, modal = false, docked = false }: { coin: string; read?: string | null; onClose?: () => void; frame: React.CSSProperties; modal?: boolean; docked?: boolean }) {
   const navigate = useNavigate();
   const close = useCallback(() => { if (onClose) onClose(); }, [onClose]);
   const [data, setData] = useState<Market | null>(null);
@@ -177,7 +179,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
   const pill: React.CSSProperties = { flex: 1, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "11px 6px", color: C.text.bright };
 
   return (
-      <section role={modal ? "dialog" : "region"} aria-modal={modal ? true : undefined} aria-label={`${coin} market`} className="nx-fade-in nx-obsidian"
+      <section role={modal && !docked ? "dialog" : "region"} aria-modal={modal && !docked ? true : undefined} aria-label={`${coin} market`} className={`nx-fade-in nx-obsidian${docked ? " nx-read-docked" : ""}`}
         style={{ ...frame, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "16px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
