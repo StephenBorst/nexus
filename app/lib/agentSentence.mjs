@@ -36,7 +36,7 @@ export function strategiesIn(text) {
   }
   const word = ids.length ? null : FAMILY_WORDS.find((w) => rest.includes(` ${w} `));
   const maybe = !word ? [] : FAMILY_OF[word] ?? STRATEGIES.filter((s) => flat(s.name).includes(` ${word} `)).map((s) => s.id);
-  return { ids, maybe, word };
+  return { ids, maybe, word, rest: rest.replace(/[\s,]+/g, " ").trim() };
 }
 
 // ── Coins ───────────────────────────────────────────────────────────────────────────────────────────────────────────────

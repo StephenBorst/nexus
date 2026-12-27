@@ -16,6 +16,8 @@ import { sealed, isSealed } from "./dryRun.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { readPaperConfig } from "../../app/lib/housePaper.mjs";
 import { handleAgentTap } from "../nexus-lab-api/routes-tap.mjs";
+import { coinCheck } from "../nexus-lab-api/liveCheck.mjs";
+import { compactBook } from "../../app/lib/orderBook.mjs";
 import { tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 import { defaultPicks, forkAgentConfig, styleExit } from "../../app/lib/forkConfig.mjs";
 
@@ -177,6 +179,25 @@ test("Tier 1's checks all hold a dry run back, in words, and nothing opens", asy
     assert.match(w.text().join("\n"), want); assert.equal(w.state().current_position ?? null, null, String(want));
     assert.equal(w.text().length, 1, `said once, not every minute: ${w.text()}`); clean(w, String(want));
   }
+});
+
+test("the go-live check and exec agree on every market: what it passes opens on the next tick, what it refuses doesn't", async () => {
+  const cases = [
+    {}, { x: { mark: 2061 } }, { row: { "24h_amount": 9_999 } }, { row: { "24h_amount": 39_000 } }, { row: { "24h_amount": 41_000 } }, { row: { "24h_amount": null } }, { x: { index: 1900 } }, { x: { index: 1950 } }, { x: { spread: 5.9 } }, { x: { spread: 6.2 } },
+    { x: { depth: 0.05 } }, { x: { depth: 0.3 } }, { info: { status: "SUSPENDED" } }, { info: { base_imr: 0.5 } }, { info: { base_imr: null } }, { config: { capitalPerTrade: 1, leverage: 2 } }, { info: { base_min: 2 } }, { info: { min_notional: 5000 } },
+    { config: { leverage: 1, capitalPerTrade: 15 } }, { config: { dcaEnabled: true, dca: { maxSafetyOrders: 3, safetyOrderStepPct: 1, safetyOrderStepScale: 1, safetyOrderVolumeScale: 1.5 } } },
+  ];
+  let opened = 0;
+  for (const c of cases) {
+    const w = world({ config: c.config }); Object.assign(w.x, c.x); Object.assign(w.x.row, c.row); Object.assign(w.x.info, c.info);
+    let sent; const ws = w.x.socket(); ws.addEventListener("message", (e) => { sent = JSON.parse(e.data).data; }); ws.send(JSON.stringify({ params: { type: "orderbook", symbol: ETH } })); await new Promise((r) => setImmediate(r));
+    const many = (first) => ({ success: true, data: { rows: [first, { symbol: "PERP_BTC_USDC" }, ...Array.from({ length: 60 }, (_, i) => ({ symbol: `PERP_C${i}_USDC` }))] } }), at = (path) => w.x.http("GET", path, {})[1].data;
+    const said = coinCheck({ symbol: ETH, config: { ...CONFIG, ...c.config }, info: many({ symbol: ETH, ...at(`/v1/public/info/${ETH}`) }), futures: many({ symbol: ETH, ...at(`/v1/public/futures/${ETH}`) }), book: compactBook(sent) });
+    await tick(w, 2);
+    const did = !!w.state().current_position; opened += did;
+    assert.equal(!said.why, did, `${JSON.stringify(c)}: the check says ${said.why ?? "fine"}, exec did: ${w.text()}`);
+  }
+  assert.ok(opened >= 6 && cases.length - opened >= 8, `${opened} of ${cases.length}`);
 });
 
 // Every strategy on /proof as Paper runs it, the wide stop, a fork of each with its own exits, and the modes that name one.

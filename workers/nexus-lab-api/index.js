@@ -223,7 +223,7 @@ import { resetPaperRecord } from "./paperReset.mjs";
 import { dryRunRefusal, withStoredMode } from "./dryRunGate.mjs";
 import { DRY_RUN, isDryRunMode, placesNoOrders, storedMode } from "../../app/lib/dryRun.mjs";
 import { skipLogView } from "../../app/lib/skipLog.mjs";
-import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded, runningConfig } from "./agentAuth.mjs";
+import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded, runningConfig, KEY_POINTER_REF } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
@@ -246,6 +246,8 @@ import { parseLiveLift, liveLifted, liveLiftNote, LIVE_LIFT_VAR } from "../../ap
 // Directive level validation lives with the exec's money-path logic (single source);
 // wrangler bundles the cross-dir import (same as backtest.mjs).
 import { directiveLevels } from "../nexus-agent-exec/logic.mjs";
+import { liveCheckRefusal, runLiveCheck, storedCreds, holdsLive } from "./liveCheck.mjs";
+import { handleAgentStart } from "./routes-start.mjs";
 import { handleBasisSignals } from "./basisSignals.mjs";
 import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWallets.mjs";
 
@@ -4893,6 +4895,18 @@ document.getElementById("btn").addEventListener("click",go);
         } catch { return { killPending: null, halt: null, twapActive: null }; }
       };
       const liveArmReply = (r) => json({ error: r.error, hint: r.hint }, request, r.status);
+      // Before real orders start, or get bigger: the key, the money and the markets (liveCheck.mjs). `prev` = what is running now;
+      // `key` = the key it would trade with: a stored record (a pointer too), or the one this request brings.
+      const liveCheck = async (prev, config, key) => {
+        if (!configChallengeNeeded(prev, config)) return null;
+        const no = await liveCheckRefusal(AGENT_KV, address, { config, creds: key?.secret ? key : await storedCreds(env, address, key) });
+        return no ? json(no.body, request, no.status) : null;
+      };
+      // The key the old signature derives, for a wallet still on it: { secret, accountId, v: 1 }, or null with no account on file.
+      const derivedKey = async (walletSig) => {
+        const rec = JSON.parse((await env.LAB_STORE.get("user:" + address)) || "null");
+        return rec?.accountId ? { secret: await agentSecretFromWalletSig(walletSig), accountId: rec.accountId, v: 1 } : null;
+      };
 
       // GET /agent/:address/gap — this wallet's paper run of a registered read vs the read's own run (routes-gap.mjs,
       // rule app/lib/executionGap.mjs). Public, read-only.
@@ -5139,6 +5153,29 @@ document.getElementById("btn").addEventListener("click",go);
         return json({ ok: true, signal }, request);
       }
 
+      // POST /agent/:address/live-check: could this agent go live right now, and if not, why? Reads only (liveCheck.mjs). `config` =
+      // settings to try over the saved ones. For the owner alone: the answer carries their balance.
+      if (request.method === "POST" && parts[2] === "live-check" && parts.length === 3) {
+        const lbody = await request.json().catch(() => ({}));
+        const denied = await requireOwner(lbody); if (denied) return denied;
+        let saved; try { saved = JSON.parse((await AGENT_KV.get(`agent:config:${address}`)) || "null"); } catch { return json({ error: "agent_unread", hint: "Couldn’t read your agent’s settings. Try again in a minute." }, request, 503); }
+        const asked = lbody.config && typeof lbody.config === "object" && !Array.isArray(lbody.config) ? lbody.config : null;
+        if (!saved && !asked) return json({ error: "no_agent", hint: "There are no agent settings to check yet. Send them as `config`." }, request, 400);
+        const config = { ...saved, ...asked }, creds = wantsV2(lbody) ? await storedCreds(env, address, { v: 2, ref: KEY_POINTER_REF }) : (await storedCreds(env, address)) ?? (await derivedKey(lbody.walletSig));
+        const r = await runLiveCheck({ config, creds, holding: await holdsLive(AGENT_KV, address), arming: await liveArmCtx(), lifted: liveLifted({ ...config, mode: "AUTONOMOUS" }, address, parseLiveLift(env[LIVE_LIFT_VAR])) });
+        return json({ ok: true, ...r, checkedAt: new Date().toISOString(), note: "Nothing was switched on. The agent checks the market again before every order." }, request);
+      }
+
+      // POST /agent/:address/start: a strategy by its name, on Paper or as a Dry run (routes-start.mjs). It goes on through PUT below.
+      if (request.method === "POST" && parts[2] === "start" && parts.length === 3) {
+        const sbody = await request.json().catch(() => ({}));
+        const denied = await requireOwner(sbody); if (denied) return denied;
+        const proof = wantsV2(sbody) ? { session: sbody.session } : { walletSig: sbody.walletSig };
+        const r = await handleAgentStart({ kv: AGENT_KV, address, body: sbody, activate: (config) => worker.fetch(new Request(new URL(`/agent/${address}`, request.url), {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, ...proof }) }), env, ctx) });
+        return json(r.body, request, r.status);
+      }
+
       // PUT /agent/:address — activate (config + key)
       if (request.method === "PUT" && !parts[2]) {
         let body;
@@ -5198,6 +5235,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (opv.usesPro && !(await walletIsPro(address, env))) {
           return json({ error: "pro_operator_locked", hint: "Portfolio delta caps and execution callbacks require Nexus PRO — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
         }
+        { const no = await liveCheck(running, config, v2Link ? v2Link.record : { secret: tradingKey, accountId, v: 1 }); if (no) return no; }
         if (v2Live && configChallengeNeeded(running, config)) {
           const ch = await sessionChallenge(body, "agent.activate"); if (ch) return ch;
         }
@@ -5259,9 +5297,19 @@ document.getElementById("btn").addEventListener("click",go);
         if (opv.usesPro && !(await walletIsPro(address, env))) {
           return json({ error: "pro_operator_locked", hint: "Portfolio delta caps and execution callbacks require Nexus PRO — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
         }
+        // A running agent going live, or live at more risk. A stopped one is only being edited: switching it on asks. One going live from
+        // Paper has no key linked yet, so it is linked here, as activating does: without it, it was "live" and never traded.
+        const on = config.mode === "AUTONOMOUS" ? await runningConfig(AGENT_KV, address) : null;
+        let link = null;
+        if (on && wantsV2(body) && !(await AGENT_KV.get(`agent:key:${address}`))) {
+          link = await v2KeyPointer(env, address);
+          if (!link.ok) return json({ ...link.body, ...(link.status === 409 ? { hint: "This wallet has no active trading key. Set one up in Settings → Trading key, then save again." } : {}) }, request, link.status);
+        }
+        if (on) { const no = await liveCheck(on, config, link?.record); if (no) return no; }
         if (wantsV2(body) && configChallengeNeeded(await storedConfig(), config)) {
           const ch = await sessionChallenge(body, "agent.config"); if (ch) return ch;
         }
+        if (link) await AGENT_KV.put(`agent:key:${address}`, JSON.stringify(link.record)); // a pointer, never the secret
         const prevLeaders = await prevCopyLeaders(env, address);
         await AGENT_KV.put(`agent:config:${address}`, JSON.stringify(config));
         // Keep the public copiers count in sync with autocopy follow/unfollow.
@@ -5356,10 +5404,14 @@ document.getElementById("btn").addEventListener("click",go);
           } catch { /* corrupt → overwrite below */ }
         }
 
+        // What the go-live check asks about: this order's own market and size, and the agent's markets too when it trades on afterwards.
+        const orderCheck = { ...orderCfg, symbols: d.resumeSignals ? [symbol, ...(orderCfg.symbols || [])] : [symbol], volTargetPct: 0, dcaEnabled: false,
+          ...(Number(d.capitalPerTrade) > 0 ? { capitalPerTrade: Number(d.capitalPerTrade) } : {}), ...(Number(d.leverage) > 0 ? { leverage: Number(d.leverage) } : {}) };
         // AUTONOMOUS needs the order-only key — derive from walletSig (like activate).
         if (mode === "AUTONOMOUS" && wantsV2(body)) {
           const link = await v2KeyPointer(env, address);
           if (!link.ok) return json(link.body, request, link.status);
+          { const no = await liveCheck(null, orderCheck, link.record); if (no) return no; }
           const ch = await sessionChallenge(body, "agent.activate"); if (ch) return ch; // a live directive = a real order
           await AGENT_KV.put(`agent:key:${address}`, JSON.stringify(link.record)); // a pointer, never the secret
         } else if (mode === "AUTONOMOUS") {
@@ -5370,9 +5422,10 @@ document.getElementById("btn").addEventListener("click",go);
             const rec = JSON.parse(recRaw);
             if (!rec.accountId) return json({ error: "wallet_not_registered", hint: "No Orderly account on file." }, request, 401);
             const secret = await agentSecretFromWalletSig(body.walletSig);
+            { const no = await liveCheck(null, orderCheck, { secret, accountId: rec.accountId, v: 1 }); if (no) return no; }
             const encryptedKey = await encryptSecret(secret, env);
             await AGENT_KV.put(`agent:key:${address}`, JSON.stringify({ tradingKey: encryptedKey, accountId: rec.accountId, registeredAt: Date.now(), enc: "v1" }));
-          }
+          } else { const no = await liveCheck(null, orderCheck); if (no) return no; }
         }
 
         // Ensure a config exists + set the execution mode so the exec dispatches it.
@@ -5488,6 +5541,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (!placesNoOrders(mode) && wantsV2(body)) {
           const link = await v2KeyPointer(env, address);
           if (!link.ok) return json(link.body, request, link.status);
+          { const no = await liveCheck(await runningConfig(AGENT_KV, address), config, link.record); if (no) return no; }
           if (configChallengeNeeded(await runningConfig(AGENT_KV, address), config)) { // a restart asks too
             const ch = await sessionChallenge(body, "agent.activate"); if (ch) return ch;
           }
@@ -5499,6 +5553,7 @@ document.getElementById("btn").addEventListener("click",go);
           const rec = JSON.parse(recRaw);
           if (!rec.accountId) return json({ error: "wallet_not_registered", hint: "No Orderly account on file — register first." }, request, 401);
           const secret = await agentSecretFromWalletSig(body.walletSig);
+          { const no = await liveCheck(await runningConfig(AGENT_KV, address), config, { secret, accountId: rec.accountId, v: 1 }); if (no) return no; }
           const encryptedKey = await encryptSecret(secret, env);
           await AGENT_KV.put(`agent:key:${address}`, JSON.stringify({ tradingKey: encryptedKey, accountId: rec.accountId, registeredAt: Date.now(), enc: "v1" }));
         }
@@ -5548,6 +5603,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (!placesNoOrders(mode) && wantsV2(body)) {
           const link = await v2KeyPointer(env, address);
           if (!link.ok) return json(link.body, request, link.status);
+          { const no = await liveCheck(config, { ...config, mode }, link.record); if (no) return no; }
           if (configChallengeNeeded(config, { ...config, mode })) {
             const ch = await sessionChallenge(body, "agent.mode"); if (ch) return ch;
           }
@@ -5560,9 +5616,10 @@ document.getElementById("btn").addEventListener("click",go);
             if (!recRaw) return json({ error: "wallet_not_registered", hint: "Register first via POST /proxy/bankr-register." }, request, 401);
             const rec = JSON.parse(recRaw);
             const secret = await agentSecretFromWalletSig(body.walletSig);
+            { const no = await liveCheck(config, { ...config, mode }, { secret, accountId: rec.accountId, v: 1 }); if (no) return no; }
             const encryptedKey = await encryptSecret(secret, env);
             await AGENT_KV.put(`agent:key:${address}`, JSON.stringify({ tradingKey: encryptedKey, accountId: rec.accountId, registeredAt: Date.now(), enc: "v1" }));
-          }
+          } else { const no = await liveCheck(config, { ...config, mode }); if (no) return no; }
         }
 
         config.mode = mode;

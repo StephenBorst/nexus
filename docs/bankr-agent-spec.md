@@ -73,6 +73,30 @@ Server: ensure wallet registered (if `no_orderly_account` → run register with
 write `agent:config/key/state`, add to `agent:users`. Returns `{ ok, state, mode }`.
 Rejects `mode:AUTONOMOUS` without `confirm:"GO LIVE"` → `409 { error:"confirm_required" }`.
 
+### `POST /agent/:address/start`  *(2026-12-27)*
+Start a strategy by its name, on Paper or as a Dry run. No settings object: the server builds the one the fork sheet on
+/proof would, and every refusal of `PUT /agent/:address` applies. It can't go live.
+```jsonc
+{
+  "session": { … },              // or "walletSig"
+  "strategy": "Quiet reclaim",   // its name on /proof, or its slug ("quiet_reclaim")
+  "mode": "paper",               // "paper" (default) | "dry run"
+  "margin": 50, "leverage": 3,   // optional: $10 to $1,000 a trade, 1× to 10×
+  "coins": ["BTC", "ETH"]        // optional: only coins this strategy is offered on
+}
+```
+Returns `{ ok, started: { strategy, name, runsAs, coins, margin, leverage, positionUsd, exits, fork, changed }, state, message }`.
+Any size or coins of their own make it the user's version (`fork: true`) with its own record. Refusals carry a plain `hint`:
+`unknown_strategy` 404 and `which_strategy` 400 (both with `options`), `strategy_stopped`, `paper_and_dry_only`, `agent_is_live`,
+`trade_open` 409, `coin_not_offered` (with `coins`), `cant_run`, `unknown_field` 400. Any other field is refused, never ignored.
+
+### `POST /agent/:address/live-check`  *(2026-12-27)*
+"Can my agent go live?" Reads only: nothing is switched on. Body: `session` (or `walletSig`), and optionally `config` = settings to
+try over the saved ones. Returns `{ ok, ready, items: [{ id, status, line, symbols?, n? }], checkedAt }`: `id` is `settings`, `key`,
+`funds`, `market` or `price`; `status` is `pass`, `warn` or `block`; `line` is ready to print. `ready` = no `block`.
+Every route that starts real orders, or raises their size or limits, asks the same first: a block = `409 live_check_failed` with the
+reasons in `hint` and the whole answer in `items`, and nothing is changed. The reply holds a balance: show it to the owner only.
+
 ### `POST /agent/:address/bankr/mode`
 Change execution mode by chat. Gated for live.
 ```jsonc
@@ -111,6 +135,8 @@ lower `capitalPerTrade` so margin has a buffer. Rule of thumb:
 | User says | Action |
 |---|---|
 | "Deploy my Nexus agent, paper, BTC+ETH, $30/trade 5x" | `POST /agent/:addr/bankr/activate` `{config, mode:PAPER}` |
+| "Run Quiet reclaim on paper, $50 at 3x" | `POST /agent/:addr/start` `{strategy, mode, margin, leverage}` |
+| "Can my agent go live?" | `POST /agent/:addr/live-check` → print each `line` |
 | "Make my agent live / go autonomous" | `POST …/bankr/mode` `{mode:AUTONOMOUS, confirm:"GO LIVE"}` (skill asks user to confirm first) |
 | "Pause my agent" | `POST …/bankr/mode` `{mode:ASSISTED}` |
 | "Set my agent to $20/trade at 3x" | `POST …/bankr/activate` or `PUT /agent/:addr/config` `{config}` |
