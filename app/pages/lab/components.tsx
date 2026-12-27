@@ -362,7 +362,7 @@ export function EmptyState({ message, unlock, onAction, actionLabel, framed = fa
   sans?: boolean;
 }) {
   return (
-    <div className={framed ? "nx-obsidian-card" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: sans ? "var(--nx-font-ui)" : "var(--nx-font-mono)", fontSize: 12 }}>
+    <div className={framed ? "nx-obsidian" : undefined} style={{ borderRadius: framed ? 16 : undefined, padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: sans ? "var(--nx-font-ui)" : "var(--nx-font-mono)", fontSize: 12 }}>
       {framed && <span aria-hidden className="nx-sheen-panel" style={EMPTY_SHEEN} />}
       {message}
       {unlock && (
