@@ -16,19 +16,26 @@
 //
 // The full sweep re-grades every indexed call with no trigger: the safety net for a stamp that never
 // landed or was lost (a run that died mid-write, an owner's save from a stale read). One run at a time
-// (a NexusLock lease); a busy lock = skip. Each fill / grade is announced once (claimOnce).
+// (a NexusLock lease); a busy lock = skip. Each fill / grade is announced once (resolutions.mjs announceOnce).
+//
+// 2026-12-27 (settlementReliability.test.mjs): a record that can't be read leaves its calls on the watch list (they used to come off it,
+// unwatched until the next hour); the coins read longest ago go first, because a run reads M1_RUN_BUDGET pages and the same coins at
+// the end of the list were never reached; one wallet's failed save holds back only its own coins' minutes, not every coin's.
 import { gradeCall } from "./logic.mjs";
 import { applyGrade, writePassFields, GRADE_FIELDS, isSettled } from "./grading.mjs";
-import { notifyResolution, notifyFillEvent } from "./resolutions.mjs";
-import { makeMinuteCandles, minuteNeededFrom } from "./minuteCandles.mjs";
+import { notifyResolution, notifyFillEvent, announceOnce } from "./resolutions.mjs";
+import { readLabRecord } from "./labWrite.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
+import { voidGrade, GONE_KEY } from "./marketGone.mjs";
+import { makeMinuteCandles, minuteNeededFrom, M1_RUN_BUDGET } from "./minuteCandles.mjs";
 import { listMinuteIndex, indexKey, indexMeta, putIndex, ownsCall } from "./minuteIndex.mjs";
 import { gradeSymbol } from "./gradeCandles.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
-import { withLock, LOCK_KEYS, LockBusy, claimOnce } from "./lock.mjs";
+import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 
-// One alert per call per event, across overlapping runs (the lease's longest hold).
-const ANNOUNCE_TTL_MS = 10 * 60 * 1000;
-const announceKey = (wallet, id, kind) => `minutegrade:sent:${wallet}:${id}:${kind}`;
+// A call posted this recently may not be in the copy of the record this run reads yet (KV is up to a minute behind): missing from
+// it is no reason to stop watching.
+const JUST_POSTED_MS = 10 * 60 * 1000;
 
 /**
  * Whether new bars could move this call's grade. Pure. Conservative on purpose: a false "yes" costs
@@ -53,7 +60,7 @@ export function needsRegrade(meta, { range, nowMs, full = false }) {
 
 /**
  * One run. Returns counts for the log. deps: fetchJson (Orderly), nowMs, notify (false = no alerts),
- * lock (false = no lease, for tests).
+ * gone (the hourly sweep: markets confirmed gone, marketGone.mjs), lock (false = no lease, for tests), mapOpts + sleep (tests).
  */
 export async function runMinuteGrades(env, { full = false, lock = true, ...deps } = {}) {
   const run = () => minutePass(env, { full, ...deps });
@@ -69,9 +76,9 @@ export async function runMinuteGrades(env, { full = false, lock = true, ...deps 
   }
 }
 
-async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), notify = true }) {
+async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), notify = true, gone = null, mapOpts, sleep }) {
   const kv = env.LAB_STORE;
-  const stats = { calls: 0, triggered: 0, graded: 0, fills: 0, dropped: 0, pages: 0, writeFailed: 0 };
+  const stats = { calls: 0, triggered: 0, graded: 0, fills: 0, dropped: 0, pages: 0, writeFailed: 0, voided: 0, unread: [], noPrices: {} };
   const entries = await listMinuteIndex(kv);
   stats.calls = entries.length;
   if (!entries.length) return stats;
@@ -84,7 +91,15 @@ async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), noti
   }
   const mc = makeMinuteCandles(env, { ...(fetchJson ? { fetchJson } : {}), nowMs });
   const syms = Object.keys(needs);
-  await mapLimit(syms, 3, (sym) => mc.ensure(sym, needs[sym]));
+  if (syms.length > M1_RUN_BUDGET) {
+    // More coins than one run can read: the ones read longest ago first, and markets that look removed after all the others.
+    const upTo = new Map();
+    await mapLimit(syms, 6, async (sym) => { upTo.set(sym, await mc.coveredTo(sym)); }, { gapMs: 0 });
+    let suspect = {};
+    try { suspect = await readJsonStrict(kv, GONE_KEY, { empty: {} }); } catch { /* only an order */ }
+    syms.sort((a, b) => !!suspect[a] - !!suspect[b] || upTo.get(a) - upTo.get(b));
+  }
+  await mapLimit(syms, 3, (sym) => mc.ensure(sym, needs[sym]), mapOpts);
   stats.pages = mc.pagesUsed();
 
   // 2. Which calls the new minutes could move.
@@ -99,19 +114,32 @@ async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), noti
   }
 
   // 3. Re-grade and stamp, one record read + write per wallet.
+  const hold = new Set();
+  const holdCoins = (list) => { for (const e of list) hold.add(gradeSymbol(e.meta?.s)); };
   for (const [wallet, list] of byWallet) {
     const key = `lab:${wallet}`;
     let data;
-    try { data = JSON.parse((await kv.get(key)) || "null"); } catch { data = null; }
+    try { data = await readLabRecord(kv, wallet); }
+    catch (err) {
+      stats.unread.push(wallet); console.error("[m1] record not read", String(err?.message || err));
+      if (!/corrupt/.test(String(err?.message))) holdCoins(list); // the same minutes trigger again next run
+      continue;
+    }
     const theses = Array.isArray(data?.theses) ? data.theses : [];
     const touched = new Set(), drop = [], reindex = [], justFilled = [], justResolved = [];
     for (const e of list) {
       const t = theses.find((x) => x && x.id === e.id);
       // Not a public minute-graded call any more (or already graded): nothing for this grader to do.
+      if (!t && now - Number(e.meta?.c) < JUST_POSTED_MS) continue;
       if (!ownsCall(t) || isSettled(t)) { drop.push(e); continue; }
       const cd = await mc.window(t.symbol, minuteNeededFrom(t.createdAt));
-      if (!cd) continue;   // the archive doesn't cover the call yet: next run
-      const g = gradeCall(t, cd);
+      const priced = cd ? gradeCall(t, cd) : null, gradeVoid = voidGrade(t, cd, priced, gone, now), g = gradeVoid || priced;
+      if (!g) {   // the archive doesn't cover the call yet: next run
+        const s = gradeSymbol(t.symbol) || String(t.symbol).slice(0, 24);
+        stats.noPrices[s] = (stats.noPrices[s] || 0) + 1;
+        continue;
+      }
+      if (gradeVoid) stats.voided++;
       if (g.outcome === "INVALID") { drop.push(e); continue; }   // levels the grader can never grade
       const r = applyGrade(t, g, cd, now);
       if (r.changed) touched.add(t.id);
@@ -121,14 +149,15 @@ async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), noti
       else if (JSON.stringify(indexMeta(t)) !== JSON.stringify(e.meta)) reindex.push(t);
     }
     if (touched.size) {
-      try { await writePassFields(env, key, data, (m) => (touched.has(m.id) ? GRADE_FIELDS : null)); }
-      catch (err) { stats.writeFailed++; console.error("[m1] write", wallet, String(err?.message || err)); continue; }
+      let already;
+      try { already = await writePassFields(env, key, data, (m) => (touched.has(m.id) ? GRADE_FIELDS : null)); }
+      catch (err) { stats.writeFailed++; holdCoins(list); console.error("[m1] write", wallet, String(err?.message || err)); continue; }
       if (notify) {
         for (const ev of justFilled) {
-          if (await claimOnce(env, announceKey(wallet, ev.t.id, ev.kind), ANNOUNCE_TTL_MS)) await notifyFillEvent(env, wallet, ev.t, ev.kind);
+          if (!already.has(ev.t.id)) await announceOnce(env, wallet, ev.t.id, ev.kind, () => notifyFillEvent(env, wallet, ev.t, ev.kind, { sleep }));
         }
         for (const rz of justResolved) {
-          if (await claimOnce(env, announceKey(wallet, rz.t.id, "graded"), ANNOUNCE_TTL_MS)) await notifyResolution(env, wallet, rz.t, rz.outcome, rz.r);
+          if (!already.has(rz.t.id)) await announceOnce(env, wallet, rz.t.id, "graded", () => notifyResolution(env, wallet, rz.t, rz.outcome, rz.r, { sleep }));
         }
       }
       stats.graded += justResolved.length; stats.fills += justFilled.length;
@@ -138,7 +167,7 @@ async function minutePass(env, { full, fetchJson, nowMs = () => Date.now(), noti
   }
 
   // The archive is written last: if a grade didn't land, the next run fetches the same minutes again
-  // and its trigger fires again.
-  if (!stats.writeFailed) await mc.flush();
+  // and its trigger fires again. Only that wallet's coins wait; every other coin's minutes are saved.
+  await mc.flush({ hold });
   return stats;
 }

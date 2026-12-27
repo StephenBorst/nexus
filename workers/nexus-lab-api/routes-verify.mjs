@@ -74,7 +74,8 @@ export async function handleVerify(parts, request, env, deps = {}) {
   if (!isPublicCall(t)) return json({ error: "not found" }, request, 404);
   const getCandles = deps.getCandles || ((sym, at) => fetchGradeHistory(sym, at, env));
   const cd = await getCandles(t.symbol, t.createdAt);
-  const v = verifyCall(t, cd);
+  // Closed with no result because Orderly has no such market (marketGone.mjs): the prices alone can't show that, so it is said here.
+  const v = { ...verifyCall(t, cd), ...(t.expiredReason === "NO_MARKET" ? { closed: { as: "VOID", reason: "NO_MARKET", at: t.expiredAt ?? null, hint: "Orderly no longer has this market: ask api-evm.orderly.org/v1/public/info. Not a win, not a loss, in no record." } } : {}) };
   if (isMinuteGraded(t)) {
     const src = minuteSources(t.symbol, t.createdAt, now());
     return json({

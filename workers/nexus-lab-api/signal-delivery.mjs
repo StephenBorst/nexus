@@ -5,6 +5,7 @@
 // deduped so it never spams. Opt-in via the bot `/signals on`. Requires TELEGRAM_TOKEN.
 import { confluenceSignal, consensusBySymbol, classifyRegime, fundingStretched, readVerdict } from "./logic.mjs";
 import { gatherStanceEntries } from "./grading.mjs";
+import { listAllKeys } from "./kvList.mjs";
 import { buildSignals } from "../../app/lib/signals.mjs";
 import { annualFundingPct, eightHourRate } from "../../app/lib/funding.mjs";
 import { fundingPeriods } from "./marketFunding.mjs";
@@ -180,7 +181,7 @@ export async function deliverSignals(env, opts = {}) {
   if (typeof opts.bell === "function") { try { built = (await opts.bell())?.list ?? null; } catch { built = null; } }
   if (!built) built = buildSignals({ signals, consensus, xrayEvents: evRaw ? JSON.parse(evRaw) : [] });
   const top = pushPick(built);
-  const subs = await KV.list({ prefix: "signals:sub:" });
+  const subs = { keys: await listAllKeys(KV, "signals:sub:") }; // every chat: one KV list stops at 1000
   // Ops-visible diagnostic so `/signals/deliver-now` shows WHY it did or didn't fire.
   const diag = { hasToken, built: built.length, top: top ? { id: top.id, kind: top.kind, title: top.title } : null, subscribers: subs.keys.length, last, throttleMs: MIN_BROADCAST_MS };
 

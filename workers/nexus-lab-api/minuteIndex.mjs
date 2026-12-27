@@ -9,6 +9,7 @@
 // removed by the minute grader once the call is graded (or isn't a public minute-graded call).
 import { halfRLevel } from "../../app/lib/callMath.mjs";
 import { isMinuteGraded } from "../../app/lib/minuteGrade.mjs";
+import { listAllKeys } from "./kvList.mjs";
 
 export const OPEN1M_PREFIX = "open1m:";
 export const indexKey = (wallet, id) => `${OPEN1M_PREFIX}${String(wallet).toLowerCase()}:${id}`;
@@ -47,15 +48,9 @@ export function parseIndexKey(name) {
 /** Every indexed open call: [{ wallet, id, meta }] (all pages). */
 export async function listMinuteIndex(kv) {
   const out = [];
-  let cursor;
-  for (let guard = 0; guard < 50; guard++) {
-    const page = await kv.list({ prefix: OPEN1M_PREFIX, ...(cursor ? { cursor } : {}) });
-    for (const k of page.keys || []) {
-      const p = parseIndexKey(k.name);
-      if (p) out.push({ ...p, meta: k.metadata || {} });
-    }
-    if (page.list_complete || !page.cursor) break;
-    cursor = page.cursor;
+  for (const k of await listAllKeys(kv, OPEN1M_PREFIX)) {
+    const p = parseIndexKey(k.name);
+    if (p) out.push({ ...p, meta: k.metadata || {} });
   }
   return out;
 }

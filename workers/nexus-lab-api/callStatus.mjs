@@ -110,6 +110,9 @@ export function fillEventMessage(t, kind) {
     const lvl = halfRLevel(t);
     return { type: "call_halfr", message: `${sym} ${dir} is +0.5R${lvl ? ` (${round6(lvl)})` : ""} · still open: settled at TP1 ${t.takeProfit1} or the stop ${t.stopLoss}` };
   }
+  if (kind === "EXPIRED" && t?.expiredReason === "NO_MARKET") {
+    return { type: "call_expired", message: `${sym} ${dir} is void: Orderly no longer has this market, so nothing can settle the call · not a win, not a loss` };
+  }
   if (kind === "EXPIRED") {
     const why = t?.expiredReason === "STOP_FIRST" ? `price reached the stop ${t.stopLoss} before the entry` : `price didn't reach the entry ${t.entryPrice} within ${t.fillWithinH}h`;
     return { type: "call_expired", message: `${sym} ${dir} order expired: ${why} · not a win, not a loss` };

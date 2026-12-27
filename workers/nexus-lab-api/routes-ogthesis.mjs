@@ -7,7 +7,7 @@
 // wrote it (grading.mjs GRADE_V); anything else is graded live from the call's window.
 import { normalizeAddress } from "./shared.mjs";
 import { gradeCall, callR } from "./logic.mjs";
-import { gradedStatusOf, isCurrentStamp, fetchGradeHistory } from "./grading.mjs";
+import { gradedStatusOf, isCurrentStamp, isSettled, fetchGradeHistory } from "./grading.mjs";
 import { buildThesisOgSvg } from "./ogCards.mjs";
 import { isPublicCall } from "./routes-verify.mjs";
 import { callInvalidReason, splitRunnerStopped } from "../../app/lib/callMath.mjs";
@@ -39,7 +39,8 @@ export async function handleOgThesis(parts, request, env, deps = {}) {
   let ogGradedR = stamped && typeof thesis.gradedR === "number" ? thesis.gradedR : null;
   // A call the grader can never grade says so from its levels, never "ACTIVE" forever. (Not from
   // gradeCall's INVALID: that also means "no candles", a missing read.)
-  if (!stamped && callInvalidReason(thesis)) ogStatus = "NOT_GRADED";
+  // Nor one closed with no result: an order that expired unfilled, or a market Orderly removed.
+  if (!stamped && (callInvalidReason(thesis) || isSettled(thesis))) ogStatus = "NOT_GRADED";
   else if (!stamped) {
     try {
       const getCandles = deps.getCandles || ((sym, at) => fetchGradeHistory(sym, at, env));

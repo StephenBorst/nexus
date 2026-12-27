@@ -46,6 +46,7 @@ export function originalState(o) {
   if (o.gradedOutcome === "WIN") return { kind: o.exitReason === "TIME" ? "TIME" : "WON", r, line: `The original won${rTxt}${how}.` };
   if (o.gradedOutcome === "LOSS") return { kind: o.exitReason === "TIME" ? "TIME" : "STOPPED", r, line: `The original lost${rTxt}${how || " at its stop"}.` };
   if (o.status === "INVALIDATED" || o.gradedOutcome === "INVALID") return { kind: "INVALID", r: null, line: "The original can’t be settled (its levels were on the wrong side)." };
+  if (o.expiredReason === "NO_MARKET") return { kind: "VOID", r: null, line: "The original is void: Orderly no longer has this market, so nothing can settle it. Not a win, not a loss." };
   if (o.fillState === "EXPIRED" || o.status === "EXPIRED") return { kind: "EXPIRED", r: null, line: "Price never reached the original’s entry: it expired unfilled. Not a win, not a loss." };
   if (o.fillState === "OPEN" || o.filledAt) return { kind: "OPEN", r: null, line: "The original is open: price reached its entry, no target or stop yet." };
   return { kind: "WAITING", r: null, line: "The original is waiting for its entry to trade." };
@@ -105,6 +106,7 @@ export function originalsLine(states) {
   if (c.OPEN) parts.push(`${c.OPEN} open`);
   if (c.WAITING) parts.push(`${c.WAITING} waiting for entry`);
   if (c.EXPIRED) parts.push(`${c.EXPIRED} expired unfilled`);
+  if (c.VOID) parts.push(`${c.VOID} void (market removed)`);
   if (c.INVALID) parts.push(`${c.INVALID} can’t be settled`);
   if (c.MISSING) parts.push(`${c.MISSING} not found`);
   if (!parts.length) return null;

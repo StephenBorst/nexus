@@ -8,7 +8,7 @@
 import { json, recoverEthAddress } from "./shared.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
-import { prepareSeal } from "./labWrite.mjs";
+import { prepareSeal, readLabRecord } from "./labWrite.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { orderlyGet } from "./orderlyGet.mjs";
 import { barsFrom } from "./gradeCandles.mjs";
@@ -98,10 +98,9 @@ export async function handleSealed(parts, request, env, {
       }
 
       const wallet = read.wallet.toLowerCase();
-      const raw = await env.LAB_STORE.get(`lab:${wallet}`);
-      const data = raw ? JSON.parse(raw) : { theses: [], notes: {} };
+      const data = (await readLabRecord(env.LAB_STORE, wallet)) || { theses: [], notes: {} };
       const existing = data.theses || [];
-      const prep = await prepareSeal(env, wallet, existing, [call, ...existing], at, { readMark });
+      const prep = await prepareSeal(env, wallet, existing, [call], at, { readMark, add: true });
       if (prep.error) return json({ error: prep.error }, request, 400);
       const refused = prep.sealed.refused?.find((r) => r.id === call.id);
       if (refused) return json({ error: "publish_refused", reason: refused.reason }, request, 422);

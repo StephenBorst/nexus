@@ -10,6 +10,7 @@ import { callState, callStatusRow } from "./callStatus.mjs";
 import { normalizeSymbol } from "./logic.mjs";
 import { orderlyGet } from "./orderlyGet.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
+import { readLabRecord } from "./labWrite.mjs";
 
 const FUTURES_URL = "https://api-evm.orderly.org/v1/public/futures";
 const MARK_TTL_MS = 20_000;
@@ -48,8 +49,10 @@ export async function handleCallStatus(parts, request, env, deps = {}) {
   // EVM (0x + 40 hex) or a Solana key (base58, lowercased the way Lab records are keyed).
   if (!/^0x[0-9a-f]{40}$/.test(wallet) && !/^[1-9a-z]{32,44}$/.test(wallet)) return json({ error: "wallet address required" }, request, 400);
 
-  let record = null;
-  try { record = JSON.parse((await env.LAB_STORE.get(`lab:${wallet}`)) || "null"); } catch { record = null; }
+  // Unread is not "no calls": an agent reading this would think its open calls were gone.
+  let record;
+  try { record = await readLabRecord(env.LAB_STORE, wallet); }
+  catch { return json({ error: "record_unread", hint: "This wallet's calls couldn't be read just now. Try again in a minute." }, request, 503); }
   const calls = (Array.isArray(record?.theses) ? record.theses : []).filter(isPublicCall);
   const resolved = (t) => t.gradedOutcome === "WIN" || t.gradedOutcome === "LOSS";
   const open = calls.filter((t) => !resolved(t) && (!t.status || t.status === "ACTIVE"));

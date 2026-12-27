@@ -9,7 +9,7 @@ import { soldReadGate } from "../../app/lib/soldRead.mjs";
 import { READ_HOUSE_READS, readHouseDue, readHouseCall } from "../../app/lib/readHouseCall.mjs";
 import { isLive } from "../../app/lib/readPipeline.mjs";
 import { storedScoreboard, liveRead } from "./routes-readsignals.mjs";
-import { prepareSeal } from "./labWrite.mjs";
+import { prepareSeal, readLabRecord } from "./labWrite.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { readAtrFrac } from "./routes-sealed.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
@@ -38,8 +38,7 @@ export async function generateReadHouseCalls(env, axis, {
   const run = async () => {
     const t = now();
     const rows = await read(env, axis, t);
-    const raw = await env.LAB_STORE.get(`lab:${wallet}`);
-    const data = raw ? JSON.parse(raw) : { theses: [], notes: {} };
+    const data = (await readLabRecord(env.LAB_STORE, wallet)) || { theses: [], notes: {} };
     const existing = data.theses || [];
     const due = readHouseDue({ axis, rows, existing, now: t });
     if (!due.length) return { posted: [], note: "no new event this hour" };
@@ -52,7 +51,7 @@ export async function generateReadHouseCalls(env, axis, {
     }
     if (dryRun) return { dryRun: true, house: wallet, candidates: calls, unread };
     if (!calls.length) return { posted: [], unread, note: "levels unread; retried next run" };
-    const prep = await prepareSeal(env, wallet, existing, [...calls, ...existing], t, { readMark });
+    const prep = await prepareSeal(env, wallet, existing, calls, t, { readMark, add: true });
     if (prep.error) return { error: prep.error };
     await prep.commit(data);
     const refused = new Set((prep.sealed?.refused || []).map((r) => r.id));

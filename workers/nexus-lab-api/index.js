@@ -28,23 +28,7 @@ const FORECASTS_CACHE_KEY = "intel:forecasts:v2";
 const FORECASTS_LASTGOOD_KEY = "intel:forecasts:lastgood:v1"; // the last board Polymarket answered for, ≤ 24h (served stale when it fails)
 import { serveScoreboard, rebuildScoreboard, catchupDue, SCOREBOARD_CRON, SCOREBOARD_CATCHUP_CRON } from "./scoreboardCache.mjs";
 
-// ── Autocopy copiers reverse-index ───────────────────────────────────────────
-// Keep copy:copiers:{leader} = [followers] in sync when a follower's config
-// (autocopy.leaders) changes. Read-modify-write per changed leader (small N).
-// Fail-soft — a bookkeeping miss must never block a config save.
-async function applyCopiersDiff(env, follower, added, removed) {
-  const KV = env.NEXUS_AGENT || env.LAB_STORE;
-  const f = String(follower).toLowerCase();
-  const upd = async (leader, add) => {
-    const key = `copy:copiers:${leader}`;
-    let set;
-    try { set = new Set((JSON.parse((await KV.get(key)) || "[]") || []).map((x) => String(x).toLowerCase())); }
-    catch { set = new Set(); }
-    if (add) set.add(f); else set.delete(f);
-    await KV.put(key, JSON.stringify([...set]));
-  };
-  await Promise.all([...added.map((l) => upd(l, true)), ...removed.map((l) => upd(l, false))]);
-}
+import { applyCopiersDiff } from "./copiers.mjs"; // the public "N copiers" count per leader
 // Read the follower's previously-stored autocopy leaders (for the diff).
 async function prevCopyLeaders(env, address) {
   const KV = env.NEXUS_AGENT || env.LAB_STORE;
@@ -227,7 +211,8 @@ import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChal
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
-import { gradedStatusOf, fetchGradeHistory, gradePublicTheses, computeCallerStats, snapshotStances, isCurrentStamp, applyFillStamp } from "./grading.mjs";
+import { gradedStatusOf, fetchGradeHistory, runGradePass, computeCallerStats, snapshotStances, isSettled, applyFillStamp } from "./grading.mjs";
+import { runSettlement } from "./settlement.mjs";
 import { handleDesks } from "./routes-desks.mjs";
 import { prepareSeal } from "./labWrite.mjs";
 import { aesGcmEncrypt, scrubStoredSeeds } from "./seedVault.mjs";
@@ -619,7 +604,7 @@ async function generateHouseCalls(env, { dryRun = false, max = 1, liveAttempts =
   if (dryRun) return { dryRun: true, house: houseAddr, candidates: toPost, boardSource };
   if (!toPost.length) return { posted: [], note: "top fades all deduped (recent/active)", boardSource };
   // Through the same seal as a user's save: house calls are published calls too (permanent, server-timed).
-  const prep = await prepareSeal(env, houseAddr, existing, [...toPost, ...existing], Date.now(), { readMark: readPublishMark });
+  const prep = await prepareSeal(env, houseAddr, existing, toPost, Date.now(), { readMark: readPublishMark, add: true });
   if (prep.error) return { error: prep.error };
   await prep.commit(data);
   // Ensure the feed/leaderboard has a name for the house identity (one-time seed).
@@ -730,7 +715,7 @@ async function generateCatalystHouseCalls(env, { dryRun = false, max = 2 } = {})
   }
   if (dryRun) return { dryRun: true, house: houseAddr, candidates: toPost };
   if (!toPost.length) return { posted: [], note: "no fresh catalyst impacts (all deduped or unpriced)" };
-  const prep = await prepareSeal(env, houseAddr, existing, [...toPost, ...existing], Date.now(), { readMark: readPublishMark });
+  const prep = await prepareSeal(env, houseAddr, existing, toPost, Date.now(), { readMark: readPublishMark, add: true });
   if (prep.error) return { error: prep.error };
   await prep.commit(data);
   try {
@@ -972,7 +957,8 @@ const worker = {
           const r = await runMinuteGrades(env);
           if (r.triggered || r.graded || r.fills || r.skipped) console.log(`[m1] ${JSON.stringify(r)}`);
           // jobBeats.mjs: every 5th minute is enough for the monitor (a 15-min limit), and 1/5 the KV writes.
-          if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0) await stampJob(env, "m1");
+          // A run turned away because the last one is still going checked nothing: it doesn't count.
+          if (!r.skipped && new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0) await stampJob(env, "m1");
         } catch (e) { console.error("[m1] minute grader failed:", String(e?.message || e)); }
       })());
       const minute = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
@@ -1218,12 +1204,10 @@ const worker = {
     // Hourly ("17 * * * *"): objectively grade public theses from public price.
     // Every run also grades (cheap, idempotent) so a fresh deploy resolves immediately.
     ctx.waitUntil((async () => {
-      try { const n = await gradePublicTheses(env); console.log(`[grade] cron resolved ${n} calls`); }
-      catch (e) { console.error("[grade] cron failed:", String(e)); }
-      // Then the minute grader's full sweep: every open minute-graded call re-graded with no trigger,
-      // the safety net under a run that fetched bars but died before its grade landed.
-      try { const r = await runMinuteGrades(env, { full: true }); console.log(`[m1] full sweep ${JSON.stringify(r)}`); }
-      catch (e) { console.error("[m1] full sweep failed:", String(e?.message || e)); }
+      // Then every open minute-graded call with no trigger (the safety net under a run that fetched bars but died before its grade
+      // landed), then whether their markets still exist. settlement.mjs stamps the job's heartbeat itself: only a run that finished.
+      try { const r = await runSettlement(env); console.log(`[settle] ${JSON.stringify(r)}`); }
+      catch (e) { console.error("[settle] failed:", String(e?.message || e)); }
     })());
     // Hourly: settle calls copied between wallets (callDedupe.mjs). Report-only until CALL_DEDUPE_LIVE.
     ctx.waitUntil((async () => {
@@ -1948,7 +1932,7 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
       // Grade LIVE on read (one symbol) unless the current grader already stamped it — the
       // permalink + its OG card should never lag the market by up to an hour, and a stamp from an
       // older grader (or one a client wrote) is never shown as the grade.
-      if (!isCurrentStamp(thesis)) {
+      if (!isSettled(thesis)) { // settled = a result, or closed with none (expired unfilled, void)
         try {
           const cd = await fetchGradeHistory(thesis.symbol, thesis.createdAt, env);
           const g = gradeCall(thesis, cd);
@@ -2022,7 +2006,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     // ── GET /theses/grade-now — ops trigger for the objective grader (owner token,
     // opsTriggers.mjs: a full pass over every Lab record is ours to start). Returns how many calls resolved this run. ──────────────────────
     if (parts[0] === "theses" && parts[1] === "grade-now" && request.method === "GET") {
-      try { const n = await gradePublicTheses(env); return json({ graded: n }, request); }
+      try { const r = await runGradePass(env); return json({ graded: r.graded, ...(r.skipped ? { skipped: r.skipped } : { unread: r.unread.length }) }, request); }
       catch (e) { return json({ error: logError("grade-now", e) }, request, 500); }
     }
 

@@ -21,7 +21,8 @@
 //   (provenRegistration) and writes the call built from its calldata. Idempotent: the call's id is
 //   derived from the txHash, and a call already holding that txHash is returned as is.
 import { json } from "./shared.mjs";
-import { prepareSeal } from "./labWrite.mjs";
+import { prepareSeal, readLabRecord, labRefusal } from "./labWrite.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { notifyFollowersOfCalls } from "./followAlerts.mjs";
 import {
   checkRegistration, encodeRegisterThesis, provenRegistration, thesisFromRegistration, pendingKey,
@@ -67,17 +68,18 @@ const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 const lower = (s) => String(s || "").toLowerCase().trim();
 const clip = (x) => { try { const s = JSON.stringify(x); return s.length > 600 ? s.slice(0, 600) + "…" : JSON.parse(s); } catch { return null; } };
 
-async function readJson(kv, key) {
-  try { return JSON.parse((await kv.get(key)) || "null"); } catch { return null; }
-}
-
 /**
  * Index one registration into the wallet's Lab record. { status, body } — the route serialises it.
  * `waitForReceipt` polls (the proxy, right after submitting); the index route asks once.
  */
-export async function indexRegistration(env, { txHash, wallet, rpc, readMark, now = Date.now, waitForReceipt = false, sleep = sleepMs }) {
-  const labKey = `lab:${wallet}`;
-  const record = (await readJson(env.LAB_STORE, labKey)) || { theses: [] };
+export async function indexRegistration(env, args) {
+  // The wallet's record couldn't be read, or another save held it: nothing was written, and the same request works in a minute.
+  try { return await indexOnce(env, args); }
+  catch (e) { const no = labRefusal(e); if (!no) throw e; console.error("[thesisreg] not indexed", args.wallet, String(e?.message || e)); return { status: no.status, body: { ...no.body, txHash: args.txHash, hint: "The call is on-chain, but the wallet's saved calls couldn't be read, so nothing was changed. POST /theses/index {txHash, walletAddress} in a minute writes it." } }; }
+}
+
+async function indexOnce(env, { txHash, wallet, rpc, readMark, now = Date.now, waitForReceipt = false, sleep = sleepMs }) {
+  const record = (await readLabRecord(env.LAB_STORE, wallet)) || { theses: [] };
   const prev = Array.isArray(record.theses) ? record.theses : [];
   const have = prev.find((t) => t && lower(t.onChainTxHash) === txHash);
   if (have) return { status: 200, body: { ok: true, already: true, thesisId: have.id, txHash } };
@@ -106,7 +108,7 @@ export async function indexRegistration(env, { txHash, wallet, rpc, readMark, no
     return { status: 422, body: { error: "too_old", txHash, hint: `Only registrations from the last ${INDEX_MAX_AGE_MS / 3600000}h can be indexed: a call is settled from when it lands in the Lab.` } };
   }
   const thesis = thesisFromRegistration(proven, { txHash, blockTimeMs });
-  const prep = await prepareSeal(env, wallet, prev, [thesis, ...prev], now(), { readMark });
+  const prep = await prepareSeal(env, wallet, prev, [thesis], now(), { readMark, add: true });
   if (prep.error) return { status: 400, body: { error: prep.error, txHash } };
   // The lock refused to publish it (another wallet's id, a split with TP2 not beyond TP1): nothing is
   // written, and the answer says why, never "in /feed".
@@ -171,7 +173,10 @@ async function proxyRegister(body, request, env, deps) {
 
 async function proxyRegisterOnce(body, request, env, deps, { wallet, calldata, kv, key }) {
   const { rpc, readMark, now, fetchImpl, sleep } = deps;
-  const prior = await readJson(kv, key);
+  // "Was this already sent?" has to be answered before anything is paid for: unread is not "no".
+  let prior;
+  try { prior = await readJsonStrict(kv, key); }
+  catch { return json({ error: "sent_state_unread", hint: "Couldn't check whether this exact call was already sent, so nothing was sent. Try again in a minute." }, request, 503); }
   if (prior && prior.txHash) {
     // Already sent: never pay twice. Finish indexing from the first submit.
     const r = await indexRegistration(env, { txHash: prior.txHash, wallet, rpc, readMark, now, sleep });

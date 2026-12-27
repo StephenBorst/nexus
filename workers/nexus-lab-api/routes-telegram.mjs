@@ -13,6 +13,7 @@
 //   GET  /tg/status                             → { secured, securedAt, lastCheck } (no secrets)
 //   POST /tg/webhook                            → Telegram's updates (200 "ok")
 import { json } from "./shared.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { provenWallet, unsignedSocial } from "./socialAuth.mjs";
 
 export const TG_BOT = "nexustradinglabs_bot";
@@ -52,19 +53,20 @@ function sameString(a, b) {
   return diff === 0;
 }
 
-async function readState(env) {
-  try { return JSON.parse((await agentKv(env).get(STATE_KEY)) || "null"); } catch { return null; }
-}
+// Throws when it can't be read (strictRead.mjs). null = never registered, and nothing else: a failed read used to look the same, which
+// let any forged update in and then wrote the registration away.
+const readState = (env) => readJsonStrict(agentKv(env), STATE_KEY);
 
 /**
  * Is this webhook request from Telegram? Before the worker has registered its secret with Telegram
  * (state.fp missing, or made with an older bot token) every request passes, as before. After, the
- * header must match. { ok, enforced }.
+ * header must match. { ok, enforced }, or { ok: false, unread: true } when we can't tell: refused, and Telegram sends it again.
  */
 export async function checkWebhook(request, env) {
   const secret = await webhookSecret(env);
   if (!secret) return { ok: true, enforced: false };
-  const state = await readState(env);
+  let state;
+  try { state = await readState(env); } catch (e) { console.error("[tg] webhook state not read:", String(e?.message || e)); return { ok: false, enforced: true, unread: true }; }
   if (!state?.fp || state.fp !== (await fingerprint(secret))) return { ok: true, enforced: false };
   return { ok: sameString(request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "", secret), enforced: true };
 }
@@ -79,7 +81,8 @@ export async function secureTelegramWebhook(env, { fetch: f = fetch, now = Date.
   const secret = await webhookSecret(env);
   if (!secret) return { result: "no_token" };
   const kv = agentKv(env);
-  const state = (await readState(env)) || {};
+  let state;
+  try { state = (await readState(env)) || {}; } catch { return { result: "state_unread" }; } // nothing is written over it: next hour asks again
   const fp = await fingerprint(secret);
   if (state.fp === fp) return { result: "already_secured" };
   const api = (m) => `https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/${m}`;
@@ -134,13 +137,15 @@ export async function handleTelegram(parts, request, env, { now = Date.now, fetc
   // GET /tg/status — is the webhook checking Telegram's secret yet? No secrets, no URL.
   if (parts[1] === "status" && parts.length === 2 && request.method === "GET") {
     const secret = await webhookSecret(env);
-    const state = await readState(env);
+    let state;
+    try { state = await readState(env); } catch { return json({ error: "state_unread" }, request, 503); }
     const secured = !!(secret && state?.fp && state.fp === (await fingerprint(secret)));
     return json({ secured, securedAt: secured ? state.securedAt ?? null : null, lastCheck: state?.lastCheck ?? null }, request);
   }
 
   if (parts[1] === "webhook" && parts.length === 2 && request.method === "POST") {
     const gate = await checkWebhook(request, env);
+    if (gate.unread) return new Response("try again", { status: 503 });
     if (!gate.ok) return new Response("forbidden", { status: 401 });
     const upd = await bodyOrNull(request);
     const msg = upd?.message || upd?.edited_message;
@@ -170,12 +175,19 @@ export async function handleTelegram(parts, request, env, { now = Date.now, fetc
     } else if (chatId && text.startsWith("/start")) {
       const arg = text.split(/\s+/)[1] || "";
       if (LINK_CODE_RE.test(arg)) {
-        let link = null;
-        try { link = JSON.parse((await kv.get(`tg:linkcode:${arg}`)) || "null"); } catch { link = null; }
-        if (link && typeof link.wallet === "string") {
-          await kv.delete(`tg:linkcode:${arg}`); // one use
-          await kv.put(`tg:chat:${link.wallet}`, String(chatId));
-          await kv.put(`tg:wallet:${chatId}`, link.wallet);
+        // The link is saved first and the code used up last: a save that fails keeps the code, so the same tap works again.
+        let link = null, failed = false;
+        try {
+          link = await readJsonStrict(kv, `tg:linkcode:${arg}`);
+          if (link && typeof link.wallet === "string") {
+            await kv.put(`tg:chat:${link.wallet}`, String(chatId));
+            await kv.put(`tg:wallet:${chatId}`, link.wallet);
+          }
+        } catch (e) { failed = true; console.error("[tg] link not saved:", String(e?.message || e)); }
+        if (failed) {
+          await reply("Couldn't finish linking just now. Tap the same link again in a minute.");
+        } else if (link && typeof link.wallet === "string") {
+          try { await kv.delete(`tg:linkcode:${arg}`); } catch { /* it runs out by itself in 10 minutes */ }
           await reply(`Linked to <code>${short(link.wallet)}</code>. You'll get a message when your Nexus agent opens or closes a trade, and your Nexus notifications. Send /stop to unlink. Market signals too: send /signals on.`);
         } else {
           await reply("That link wasn't found. A link lasts 10 minutes and works once. If you just made it, send it again in a few seconds. Otherwise make a new one: Nexus Trading Labs → Lab → Agent → Link Telegram.");

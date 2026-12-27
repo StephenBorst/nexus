@@ -42,3 +42,18 @@ export async function readJsonStrict(kv, key, { empty = null, isShape = () => tr
   if (!isShape(v)) throw new SeriesUnread(key, "corrupt: wrong shape");
   return v;
 }
+
+/**
+ * Save one value, once more after a pause if storage refused it. KV takes one write a second per key: two results of one
+ * wallet settling in the same run used to lose the second one's alert to that limit. Throws when the second try fails too.
+ */
+export async function putAgain(kv, key, value, opts, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pauseMs = 1100 } = {}) {
+  try { return await kv.put(key, value, opts); }
+  catch { await sleep(pauseMs); return kv.put(key, value, opts); }
+}
+
+/** The stored text, or null when there is none. Asked twice; a read that fails both times throws SeriesUnread. */
+export async function getStrict(kv, key) {
+  try { return await kv.get(key); } catch { /* once more */ }
+  try { return await kv.get(key); } catch (e) { throw new SeriesUnread(key, String(e?.message || e).slice(0, 80)); }
+}

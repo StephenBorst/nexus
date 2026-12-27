@@ -79,6 +79,17 @@ export const LOCK_KEYS = {
   agentOrder: (cid) => `agentorder:${cid}`,
   // Price alerts (priceWatch.mjs): one run at a time, and each alert claimed once, so it is never sent twice.
   priceWatch: () => "palert:run",
+  // One writer at a time on a wallet's saved calls (labWrite.mjs withLabRecord): the owner's save, both call checkers, the
+  // copy count and the duplicate marks all rewrite the same record.
+  labRecord: (wallet) => `labrecord:${String(wallet).toLowerCase()}`,
+  // Settling calls (settlement.mjs, grading.mjs, resolutions.mjs): one hourly pass at a time, each result told once, and one
+  // writer on the public feed of results.
+  settlePass: () => "settle:pass",
+  callSent: (wallet, id, kind) => `callsent:${String(wallet).toLowerCase()}:${id}:${kind}`,
+  resolvedFeed: () => "resolved:feed",
+  // Moves of starred wallets (walletWatch.mjs): one run at a time, and each note claimed once.
+  walletWatch: () => "walletwatch:run",
+  walletMove: (wallet, id) => `walletmove:${String(wallet).toLowerCase()}:${id}`,
   priceAlert: (wallet, id) => `palert:fire:${String(wallet).toLowerCase()}:${id}`,
   // A trade from chat (tradeRun.mjs): the same trade is sent once; the lease outlives the request so a retry only looks it up.
   trade: (id) => `trade:${id}`,

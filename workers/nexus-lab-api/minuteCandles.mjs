@@ -13,6 +13,7 @@
 import { orderlyJson } from "./backtest.mjs";
 import { gradeSymbol } from "./gradeCandles.mjs";
 import { MINUTE_S } from "../../app/lib/minuteGrade.mjs";
+import { getStrict } from "./strictRead.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
 const DAY_S = 86400;
@@ -140,9 +141,14 @@ export function rangeSince(win, sinceSec) {
   return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
 }
 
+// Throws when the day can't be read (getStrict): "no such day" and "didn't answer" are different things here.
+async function chunkOrThrow(kv, sym, day) {
+  const raw = kv ? await getStrict(kv, M1_KEY(sym, day)) : null;
+  try { return raw ? validChunk(JSON.parse(raw)) : null; } catch { return null; }
+}
+/** For readers that only show or re-check a call: an unread day = no window this time. */
 async function readChunk(kv, sym, day) {
-  try { const raw = kv ? await kv.get(M1_KEY(sym, day)) : null; return raw ? validChunk(JSON.parse(raw)) : null; }
-  catch { return null; }
+  try { return await chunkOrThrow(kv, sym, day); } catch { return null; }
 }
 
 /**
@@ -158,8 +164,13 @@ export function makeMinuteCandles(env, { budget = M1_RUN_BUDGET, fetchJson = ord
   let left = budget, used = 0;
   const k = (sym, day) => `${sym}|${day}`;
 
+  // A day that can't be read makes the symbol sit this run out (2026-12-27). It used to count as "nothing recorded yet": the day was
+  // fetched again from the oldest OPEN call only, and saved over the full one, so settled calls lost the minutes that prove them.
   async function load(sym, day) {
-    if (!chunks.has(k(sym, day))) chunks.set(k(sym, day), await readChunk(kv, sym, day));
+    if (!chunks.has(k(sym, day))) {
+      try { chunks.set(k(sym, day), await chunkOrThrow(kv, sym, day)); }
+      catch (e) { failed.add(sym); chunks.set(k(sym, day), null); console.error("[m1] day not read", String(e?.message || e)); }
+    }
     return chunks.get(k(sym, day));
   }
 
@@ -199,9 +210,10 @@ export function makeMinuteCandles(env, { budget = M1_RUN_BUDGET, fetchJson = ord
     const vouched = !!top && Number.isFinite(top.contigFrom) && top.contigFrom <= floorMin(needFrom);
     const days = vouched ? [today] : daysBetween(needFrom, nowSec).reverse();   // today first: what the grader waits on
     for (const day of days) {
-      if (failed.has(sym)) return false;
       for (;;) {
-        const page = planDayPages(await load(sym, day), day, needFrom, nowSec)[0];
+        const chunk = await load(sym, day);
+        if (failed.has(sym)) return false;
+        const page = planDayPages(chunk, day, needFrom, nowSec)[0];
         if (!page) break;
         if (left <= 0) return false;
         try { await runPage(sym, day, page); }
@@ -235,18 +247,26 @@ export function makeMinuteCandles(env, { budget = M1_RUN_BUDGET, fetchJson = ord
     return windowFrom(map, fromSec, nowSec);
   }
 
-  /** Write back every chunk this run extended. No expiry: this is the archive calls are graded on. */
-  async function flush() {
+  /** Up to where (sec) a symbol's newest day is recorded: 0 = nothing yet, or not readable. For the run's order (minuteGrader.mjs). */
+  async function coveredTo(rawSym) {
+    const sym = gradeSymbol(rawSym);
+    return sym ? (await load(sym, dayOf(Math.floor(nowMs() / 1000))))?.to ?? 0 : 0;
+  }
+
+  /** Write back every chunk this run extended, except the symbols in `hold` (their next run reads the same minutes again). No expiry:
+   *  this is the archive calls are graded on. */
+  async function flush({ hold = new Set() } = {}) {
     if (!kv) return;
     await Promise.all([...changed].map(async (key) => {
       const [sym, day] = key.split("|");
+      if (hold.has(sym)) return;
       try { await kv.put(M1_KEY(sym, day), JSON.stringify(chunks.get(key))); } catch { /* re-fetched next run */ }
     }));
     changed.clear();
   }
 
   return {
-    ensure, window, flush,
+    ensure, window, flush, coveredTo,
     /** The [lo, hi] traded over the bars this run added or changed for a symbol, or null (nothing new). */
     movedRange: (rawSym) => moved.get(gradeSymbol(rawSym)) ?? null,
     pagesUsed: () => used,

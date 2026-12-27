@@ -72,7 +72,9 @@ test("push: its own topic, OFF by default; existing devices stay off until they 
 
 test("both publish paths fire it after the write commits", () => {
   const lab = readFileSync(new URL("./routes-lab.mjs", import.meta.url), "utf8");
-  assert.match(lab, /await commit\(dataToSave\);[\s\S]{0,300}notifyFollowersOfCalls\(env, address, sealed\.newlyPublished\)/);
+  const at = (s) => { assert.equal(lab.split(s).length, 2, s); return lab.indexOf(s); };
+  const saved = at("await commit(dataToSave)");
+  for (const told of ["notifyFollowersOfCalls(env, address, sealed.newlyPublished)", "`caller:latest:${address}`", 'type: "copy"', 'type: "challenge"']) assert.ok(at(told) > saved, `${told}: only once the call is saved`);
   const reg = readFileSync(new URL("./routes-thesisreg.mjs", import.meta.url), "utf8");
   assert.match(reg, /await prep\.commit\(record\);\s*await notifyFollowersOfCalls\(env, wallet, prep\.sealed\.newlyPublished\)/);
 });
