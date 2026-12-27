@@ -1165,8 +1165,9 @@ const worker = {
         // fired once; the in-app list always, the phone and Telegram each behind the alert's own switch.
         ctx.waitUntil((async () => {
           try {
-            const r = await runPriceWatch(env, (w, n, opts) => appendNotification(env, w, n, opts));
-            if (r.fired || r.unread?.length) console.log(`[price-watch] ${JSON.stringify(r)}`);
+            const r = await runPriceWatch(env, (w, n, opts) => appendNotification(env, w, n, { telegramTries: 3, ...opts }));
+            if (r.fired || r.ended || r.owed || r.held || r.skipped || r.unread?.length) console.log(`[price-watch] ${JSON.stringify(r)}`);
+            if (!r.skipped) await stampJob(env, "palerts");
           } catch (e) { console.error("[price-watch] failed:", String(e)); }
         })());
         // On-chain → Lab watchdog (regWatch.mjs): a registration missing from the Lab 5 min after it's seen is indexed

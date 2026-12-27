@@ -2,6 +2,7 @@
 // /tv/history read; every caller paces its fan-out (mapLimit). Read-only. A refused or empty read = [] (the caller
 // then fires nothing / draws "couldn't read"), never a guess.
 import { orderlyGet } from "./orderlyGet.mjs";
+import { absentFromList, answersWithoutMarket } from "../nexus-agent-exec/delisted.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
 // The coins an alert can be set on (marketRead.mjs marketCoin takes the same). It used to want two letters, so S and M had no alerts.
@@ -33,4 +34,25 @@ export async function readMark(coin, { get = orderlyGet } = {}) {
     const m = Number(d?.data?.mark_price);
     return m > 0 ? m : null;
   } catch { return null; }
+}
+
+/**
+ * Which of these coins Orderly has no market for: the whole market list came back without it AND the market's own address says so
+ * (an answer with no data, or "invalid symbol"). A refused, short or odd reply = not gone, never a guess. The agent's own two witnesses.
+ * @returns {Promise<Set<string>>}
+ */
+export async function goneMarkets(coins, { get = orderlyGet } = {}) {
+  const gone = new Set();
+  try {
+    const list = coins.length ? await get(`${ORDERLY}/v1/public/info`) : null;
+    for (const c of coins) {
+      const symbol = `PERP_${c}_USDC`;
+      if (!COIN_RE.test(c) || !absentFromList(list, symbol)) continue;
+      try {
+        const d = await get(`${ORDERLY}/v1/public/futures/${symbol}`, { httpErrors: "return" });
+        if (answersWithoutMarket(d) || (d?.success === false && d.code === -1005)) gone.add(c);
+      } catch { /* not seen this time */ }
+    }
+  } catch { /* the list didn't load: nothing is gone */ }
+  return gone;
 }

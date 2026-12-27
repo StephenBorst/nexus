@@ -77,6 +77,9 @@ export const LOCK_KEYS = {
   // The minute's paper pass (nexus-agent-exec passes.mjs): claimed by one run, its own schedule's or the live one's.
   agentPaperPass: () => "agentpaper:pass",
   agentOrder: (cid) => `agentorder:${cid}`,
+  // Price alerts (priceWatch.mjs): one run at a time, and each alert claimed once, so it is never sent twice.
+  priceWatch: () => "palert:run",
+  priceAlert: (wallet, id) => `palert:fire:${String(wallet).toLowerCase()}:${id}`,
   // A trade from chat (tradeRun.mjs): the same trade is sent once; the lease outlives the request so a retry only looks it up.
   trade: (id) => `trade:${id}`,
 };

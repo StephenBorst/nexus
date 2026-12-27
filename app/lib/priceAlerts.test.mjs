@@ -88,6 +88,16 @@ test("a cheap coin's price is said as it was set: no rounding, no scientific not
   }
 });
 
+test("$1 to $10: up to four decimals when the price has them, two when it doesn't; from $10 up as before", () => {
+  const says = { 1: "$1.00", 2.5: "$2.50", 2.2316: "$2.2316", 2.231: "$2.231", 5.195: "$5.195", 1.0001: "$1.0001", 9.9999: "$9.9999", 9.99999: "$10.00", 10: "$10.00", 69.014: "$69.01", 999.99: "$999.99", 1000: "$1,000" };
+  for (const [v, text] of Object.entries(says)) assert.equal(alertPrice(Number(v)), text);
+  assert.equal(alertPrice(2.2 * 1.1), "$2.42", "a computed level carries no float noise");
+  for (let i = 10000; i < 100000; i += 7) { const v = i / 10000, text = alertPrice(v); assert.equal(Number(text.slice(1)), v); assert.match(text, /^\$\d\.\d\d(\d?[1-9])?$/); }
+  const near = { coin: "NEAR", level: 2.2316, dir: "above", firedAt: Date.parse("2026-12-27T06:42:00Z") };
+  assert.equal(alertMessage(near, { at: near.firedAt, px: 2.24 }), "NEAR moved above $2.2316 at 06:42 UTC (high $2.24).");
+  assert.match(alertShareText(near), /above \$2\.2316 at/);
+});
+
 test("the message, the shared words and the bar that fired it keep a cheap coin's own digits", () => {
   const a = { coin: "S", level: 0.02615, dir: "above", firedAt: Date.parse("2026-12-27T06:42:00Z") };
   assert.equal(alertMessage(a, { at: a.firedAt, px: 0.02617 }), "S moved above $0.02615 at 06:42 UTC (high $0.02617).");
