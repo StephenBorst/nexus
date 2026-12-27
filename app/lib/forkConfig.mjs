@@ -8,11 +8,24 @@ import { coinsOfRead } from "./readCoins.mjs";
 import { registrationFor } from "./readPipeline.mjs";
 import { HOLDOUT_COINS } from "./recordedUniverse.mjs";
 import { cleanForkExit, forkExitProblem, isFork, exitWords } from "./forkExit.mjs";
+import { BASIS_COINS, BASIS_EXIT_WORDS, BASIS_STRATEGIES, basisDayLimit, basisIdOf, isBasisId } from "./basisAgent.mjs";
+import { DRY_RUN, isDryRunMode } from "./dryRun.mjs";
+import { shortName } from "./strategyNames.mjs";
 
 export { exitWords };
 
+/** What a copy runs as (borst 2026-12-27). Never a live mode: every strategy here is paper and dry run only. */
+export const RUN_AS = Object.freeze([{ id: "PAPER", label: "Paper" }, { id: DRY_RUN, label: "Dry run" }]);
+/** Basis fade isn't a registered strategy (basisAgent.mjs): its exits are fixed, so only coins, size and the mode are picked. */
+export const fixedExits = isBasisId;
+export const strategyName = (id) => (isBasisId(id) ? BASIS_STRATEGIES[id].name : shortName(id));
+/** The strategy's own config, on paper; null for one nobody can run. */
+const baseConfig = (id) => (isBasisId(id) ? { ...BASIS_STRATEGIES[id].config } : shelfConfig({ kind: "read", id }));
+/** Its exits in words, whichever kind it has. */
+export const exitLine = (read, p) => (fixedExits(read) ? BASIS_EXIT_WORDS : exitWords(p.exit, p.hold));
+
 /** Coins a strategy's stored coin list still names that Orderly no longer lists: never offered in a fork. */
-const DELISTED = Object.freeze(["WLD"]);
+export const DELISTED = Object.freeze(["WLD"]);
 export const FORK_SIZE_LIMITS = Object.freeze({ margin: Object.freeze([10, 1000]), leverage: Object.freeze([1, 10]), minNotional: 50 });
 export const EXIT_STYLES = Object.freeze([
   { id: "original", label: "Original" }, { id: "scale", label: "Scale out" }, { id: "trail", label: "Trail" }, { id: "custom", label: "Custom" },
@@ -29,6 +42,7 @@ const inside = ([lo, hi], v) => Number.isFinite(v) && v >= lo && v <= hi;
 /** The coins a fork of this strategy can pick: its own list, and the eight more it is already recorded on (none for a strategy
  *  with a coin list of its own). null for a strategy nobody can run. */
 export function forkCoins(read) {
+  if (isBasisId(read)) return { own: [...BASIS_COINS.own], more: [...BASIS_COINS.more] };
   const base = shelfConfig({ kind: "read", id: read });
   if (!base) return null;
   const own = base.symbols.map(bare).filter((c) => !DELISTED.includes(c));
@@ -58,8 +72,9 @@ export const styleOf = (read, exit, hold) =>
 
 /** What the sheet opens on: the original, exactly. null for a strategy nobody can run. */
 export function defaultPicks(read) {
-  const base = shelfConfig({ kind: "read", id: read });
-  return base ? { coins: forkCoins(read).own, margin: base.capitalPerTrade, leverage: base.leverage, exit: originalExit(read), hold: originalHold(read) } : null;
+  const base = baseConfig(read);
+  if (base && fixedExits(read)) return { coins: forkCoins(read).own, margin: base.capitalPerTrade, leverage: base.leverage, exit: null, hold: base.maxHoldHours, mode: "PAPER" };
+  return base ? { coins: forkCoins(read).own, margin: base.capitalPerTrade, leverage: base.leverage, exit: originalExit(read), hold: originalHold(read), mode: "PAPER" } : null;
 }
 
 /** Why these picks can't run, in plain words, or null. */
@@ -71,15 +86,20 @@ export function picksProblem(read, p) {
   if (!inside(L.margin, p.margin)) return `Margin has to be $${L.margin[0]} to $${L.margin[1]} a trade.`;
   if (!inside(L.leverage, p.leverage) || !Number.isInteger(p.leverage)) return `Leverage has to be a whole number, ${L.leverage[0]} to ${L.leverage[1]}.`;
   if (p.margin * p.leverage < L.minNotional) return `A trade has to be worth at least $${L.minNotional}.`;
+  if (p.mode != null && p.mode !== "PAPER" && p.mode !== DRY_RUN) return "A copy runs on Paper or as a Dry run.";
+  if (fixedExits(read)) return null; // its exits aren't a pick: forkAgentConfig always writes its own
   return forkExitProblem(p.exit, p.hold);
 }
 
-/** The agent config for these picks: { config, changed }. Unchanged picks give the original's exact config, with no fork on it.
+/** The agent config for these picks: { config, changed }, `mode` as picked. Unchanged picks give the original's exact config, with no fork on it.
  *  null when they can't run. The server stamps the fork's start (forkExit.mjs settleFork). */
 export function forkAgentConfig(read, p) {
   if (picksProblem(read, p)) return null;
-  const base = shelfConfig({ kind: "read", id: read }), d = defaultPicks(read);
+  const own = baseConfig(read), base = p.mode === DRY_RUN ? { ...own, mode: DRY_RUN } : own, d = defaultPicks(read);
   const coins = !sameSet(p.coins, d.coins), size = p.margin !== d.margin || p.leverage !== d.leverage;
+  if (fixedExits(read)) {
+    return { config: { ...base, symbols: p.coins.map(perp), capitalPerTrade: p.margin, leverage: p.leverage, maxDailyLossUsdc: basisDayLimit(p.margin, p.leverage) }, changed: coins || size };
+  }
   const exits = !sameExit(p.exit, d.exit) || p.hold !== d.hold;
   if (!coins && !size && !exits) return { config: base, changed: false };
   const { exitContract, ...rest } = base;
@@ -112,8 +132,8 @@ const EXIT_KEYS = ["stopAtr", "targetR", "halfAtR", "beAtR", "trailR"];
 
 export function forkHref(read, p) {
   if (!AXIS_RE.test(String(read || "")) || picksProblem(read, p)) return null;
-  const e = cleanForkExit(p.exit);
-  const q = { tab: "agent", fork: read, coins: p.coins.join("."), m: plain(p.margin), lev: plain(p.leverage), x: [...EXIT_KEYS.map((k) => e[k]), p.hold].join("_") };
+  const e = fixedExits(read) ? null : cleanForkExit(p.exit);
+  const q = { tab: "agent", fork: read, coins: p.coins.join("."), m: plain(p.margin), lev: plain(p.leverage), ...(e ? { x: [...EXIT_KEYS.map((k) => e[k]), p.hold].join("_") } : {}), ...(p.mode === DRY_RUN ? { as: DRY_RUN } : {}) };
   return `/lab?${new URLSearchParams(q).toString()}`;
 }
 
@@ -122,21 +142,22 @@ export function parseForkLink(search) {
   const q = search instanceof URLSearchParams ? search : new URLSearchParams(String(search || ""));
   const read = q.get("fork") || "", d = AXIS_RE.test(read) ? defaultPicks(read) : null;
   if (!d) return null;
-  const x = (q.get("x") || "").split("_").map(Number);
+  const x = (q.get("x") || "").split("_").map(Number), own = q.has("x") && !fixedExits(read);
   const picks = {
     coins: q.has("coins") ? [...new Set(q.get("coins").split(".").map(bare).filter(Boolean))] : d.coins,
     margin: q.has("m") ? Number(q.get("m")) : d.margin,
     leverage: q.has("lev") ? Number(q.get("lev")) : d.leverage,
-    exit: q.has("x") ? Object.fromEntries(EXIT_KEYS.map((k, i) => [k, x[i]])) : d.exit,
-    hold: q.has("x") ? x[EXIT_KEYS.length] : d.hold,
+    exit: own ? Object.fromEntries(EXIT_KEYS.map((k, i) => [k, x[i]])) : d.exit,
+    hold: own ? x[EXIT_KEYS.length] : d.hold,
+    mode: isDryRunMode(q.get("as")) ? DRY_RUN : "PAPER", // a link never asks for anything else
   };
   return picksProblem(read, picks) ? null : { read, picks };
 }
 
 /** The picks behind a fork (or the plain original) an agent already runs, so the sheet can open on them. null = not one. */
 export function picksOf(config) {
-  const read = config?.signalMode === "REGISTERED_READ" ? config.read : null, d = read ? defaultPicks(read) : null;
+  const read = config?.signalMode === "REGISTERED_READ" ? config.read : basisIdOf(config), d = read ? defaultPicks(read) : null;
   if (!d) return null;
   const coins = [...new Set((config.symbols || []).map(bare))].filter((c) => !DELISTED.includes(c));
-  return { coins, margin: Number(config.capitalPerTrade), leverage: Number(config.leverage), exit: config.forkExit ? cleanForkExit(config.forkExit) : d.exit, hold: Number(config.maxHoldHours) };
+  return { coins, margin: Number(config.capitalPerTrade), leverage: Number(config.leverage), exit: config.forkExit ? cleanForkExit(config.forkExit) : d.exit, hold: Number(config.maxHoldHours), mode: isDryRunMode(config.mode) ? DRY_RUN : "PAPER" };
 }

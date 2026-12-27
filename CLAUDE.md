@@ -761,6 +761,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     restarts it. `GET /agent/:a/fork` = your fork beside the original since that start, both at $100 risked, after fees + funding; a scaled-out trade is ONE trade. No winner is named. It never writes to either record.
   - The Agent tab's `ForkCard.tsx` = "Forked from X", what changed, the two records. Editing the form to another strategy or another exit ends the fork (`keepFork`). A fork link (`/lab?tab=agent&fork=…`) starts by itself
     only after the tap that made it, on this device; from anywhere else it loads and waits. A tap never takes over a live agent or an open trade.
+- **Ask Nexus builds an agent** (borst 2026-12-27; reader `app/lib/agentSentence.mjs`, builder `app/lib/agentDraft.mjs`, card `AgentDraftCard.tsx`, tested `agentDraft.test.mjs`: 35 sentences + 2,000 made-up AI replies):
+  a sentence becomes a filled-in fork sheet. **It only drafts:** Review & launch opens the sheet, and only the sheet's own button starts anything. No second form, no worker change.
+  - Code reads the sentence itself, so it works with no key and no PRO. With an AI, the `draft_agent` tool's answer is only a hint: a size, number or coin the person never said is dropped, and their own words win.
+  - Every draft is Paper or Dry run. "Live" becomes a Dry run + `PAPER_AND_DRY_NOTE`. It passes `picksProblem`, then the server's own refusals (`draftRefusal`), before it is shown.
+  - What it can't do is always listed under "Left out", in fixed words from code (`OUT`; news windows wait for the calendar study, untested filters say so). What nobody said is under "You didn't say, so". A strategy or a phrase it doesn't
+    know is said back, never guessed. A new strategy is readable by its short name at once; a nickname goes in `STRATEGIES`. The screens never print "bot"; people may type it.
+  - The fork sheet has **Runs as Paper | Dry run** for every strategy (`&as=dry_run` in the link; any other value = Paper), and takes the two Basis fade presets (`app/lib/basisAgent.mjs`, pinned to `strategyPresets.ts`): coins and size only,
+    their own exits, and a daily loss limit that grows with the size (`basisDayLimit`), or the day's budget would quietly shrink the trade.
 - **Taps on the open trade** (borst 2026-12-26; rules `app/lib/tradeTaps.mjs`, buttons `TradeTaps.tsx` under the exit map, tested on the deployed exec, `liveExecution.test.mjs` 1k): Move to BE · Scale out half ·
   Finish then pause (= DEACTIVATE's own request, no second way to stop). `POST /agent/:a/tap {action, trade}` (session, no confirmation: both only take risk off) writes `agent:tap:{kind}:{addr}` and nothing exec
   owns; exec does it on its next check, answers in `pos.taps`, and tells the owner when it couldn't. An ask names one trade, runs out after 10 minutes, and is never done twice. House runs: exec never reads it.

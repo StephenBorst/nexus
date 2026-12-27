@@ -10,12 +10,12 @@ import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useEscapeKey } from "@/utils/a11y";
 import { openForkLink } from "@/utils/forkAgent";
-import { shortName } from "@/lib/strategyNames.mjs";
-import { EXIT_STYLES, FORK_SIZE_LIMITS, defaultPicks, exitWords, forkAgentConfig, forkCoins, originalHold, picksProblem, styleExit, styleOf } from "@/lib/forkConfig.mjs";
+import { DRY_RUN, DRY_RUN_DESC, DRY_RUN_LIMITS } from "@/lib/dryRun.mjs";
+import { EXIT_STYLES, FORK_SIZE_LIMITS, RUN_AS, defaultPicks, exitLine, fixedExits, forkAgentConfig, forkCoins, originalHold, picksProblem, strategyName, styleExit, styleOf } from "@/lib/forkConfig.mjs";
 import { FORK_EXIT_LIMITS } from "@/lib/forkExit.mjs";
 
 type Exit = { stopAtr: number; targetR: number; halfAtR: number; beAtR: number; trailR: number };
-export type ForkPicks = { coins: string[]; margin: number; leverage: number; exit: Exit; hold: number };
+export type ForkPicks = { coins: string[]; margin: number; leverage: number; exit: Exit; hold: number; mode: string };
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 const head: React.CSSProperties = { fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, margin: 0 };
@@ -50,11 +50,11 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   // focus goes into the sheet and back to the button that opened it
   useEffect(() => { const back = document.activeElement as HTMLElement | null; sheet.current?.focus({ preventScroll: true }); return () => back?.focus?.({ preventScroll: true }); }, []);
 
-  const name = shortName(read);
+  const name = strategyName(read), ownExits = fixedExits(read);
   const set = (change: Partial<ForkPicks>) => setP((v) => (v ? { ...v, ...change } : v));
   const problem = picksProblem(read, p) as string | null;
   const built = p && !problem ? (forkAgentConfig(read, p) as { changed: boolean }) : null;
-  const style = p ? styleOf(read, p.exit, p.hold) : "original";
+  const style = p && !ownExits ? styleOf(read, p.exit, p.hold) : "original", dry = p?.mode === DRY_RUN;
   const start = () => { if (p && built && openForkLink(read, p, navigate)) onClose(); };
 
   const coin = (c: string) => {
@@ -113,7 +113,12 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                 </div>
               </section>
 
-              <section aria-label="Exits" style={{ display: "grid", gap: 10 }}>
+              {ownExits ? (
+                <section aria-label="Exits" style={{ display: "grid", gap: 6 }}>
+                  <h3 style={head}>Exits</h3>
+                  <p style={note}>{exitLine(read, p)} This strategy keeps its own.</p>
+                </section>
+              ) : <section aria-label="Exits" style={{ display: "grid", gap: 10 }}>
                 <h3 style={head}>Exits</h3>
                 <div role="group" aria-label="Exit style" className="nx-seg" style={{ display: "flex" }}>
                   {EXIT_STYLES.filter((s) => s.id !== "custom" || style === "custom").map((s) => (
@@ -121,7 +126,7 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                       style={{ flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "0 6px" }}>{s.label}</button>
                   ))}
                 </div>
-                {!problem && <p style={note}>{exitWords(p.exit, p.hold)}</p>}
+                {!problem && <p style={note}>{exitLine(read, p)}</p>}
                 <details>
                   <summary style={{ cursor: "pointer", minHeight: 36, display: "list-item", lineHeight: "36px", fontFamily: UI, fontSize: 13, color: FOG }}>Fine-tune the exits</summary>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 6 }}>
@@ -133,17 +138,27 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                     <Num label="Longest hold, hours" value={p.hold} step={1} limits={L.holdH} onChange={(hold) => set({ hold })} />
                   </div>
                 </details>
+              </section>}
+
+              <section aria-label="Runs as" style={{ display: "grid", gap: 8 }}>
+                <h3 style={head}>Runs as</h3>
+                <div role="group" aria-label="Runs as" className="nx-seg" style={{ display: "flex" }}>
+                  {RUN_AS.map((m) => (
+                    <button key={m.id} type="button" aria-pressed={dry === (m.id === DRY_RUN)} className="nx-seg-item" onClick={() => set({ mode: m.id })} style={{ flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "0 6px" }}>{m.label}</button>
+                  ))}
+                </div>
+                <p style={note}>{dry ? `${DRY_RUN_DESC} ${DRY_RUN_LIMITS}` : "Simulated fills, with a record you can compare."}</p>
               </section>
             </div>
 
             <div style={{ flexShrink: 0, borderTop: `1px solid ${C.border}`, padding: `12px ${pad}px 14px`, display: "grid", gap: 8 }}>
               <p role="status" style={{ ...note, fontSize: 12, color: problem ? SIGNAL.watch : FOG }}>
-                {problem || (built?.changed ? "Your paper copy keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs a paper copy of the original, trade for trade.")}
+                {problem || (dry ? "It keeps a log of what it would have done, not a record." : ownExits ? "Your own paper agent, with its own trades." : built?.changed ? "Your paper copy keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs a paper copy of the original, trade for trade.")}
               </p>
               <button type="button" disabled={!built} onClick={start} className="nx-pill-silver" style={{ minHeight: 46, width: "100%", fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: built ? BRIGHT : MUTED, cursor: built ? "pointer" : "not-allowed" }}>
-                {built?.changed ? "Start my paper copy" : "Copy to paper"}
+                {dry ? "Start dry run" : built?.changed || ownExits ? "Start my paper copy" : "Copy to paper"}
               </button>
-              <p style={{ ...note, fontSize: 11.5, color: MUTED }}>Simulated trades, no real money. One agent a wallet: this replaces what yours runs now.</p>
+              <p style={{ ...note, fontSize: 11.5, color: MUTED }}>{dry ? "No orders are sent, no real money." : "Simulated trades, no real money."} One agent a wallet: this replaces what yours runs now.</p>
             </div>
           </>
         )}
