@@ -42,7 +42,7 @@ test("the Agent tab's status line: switching off, and a KILL Orderly hasn't conf
 
 test("AgentView asks first, uses these words, and offers to carry on while it switches off", () => {
   const src = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
-  const fn = src.slice(src.indexOf("async function deactivateAgent()"), src.indexOf("async function saveConfig("));
+  const fn = src.slice(src.indexOf("async function deactivateAgent({ ask = true }"), src.indexOf("async function saveConfig("));
   assert.match(fn, /deactivateWarning\(/); assert.match(fn, /window\.confirm\(/); assert.match(fn, /deactivatedMessage\(/);
   assert.doesNotMatch(fn, /current_position: null/, "the screen never drops a trade that is still open");
   assert.match(src, /agentState\?\.stopping \? \([\s\S]{0,160}KEEP RUNNING/);

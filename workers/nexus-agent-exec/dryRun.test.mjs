@@ -15,6 +15,8 @@ import { needsLivePass, PAPER_CRONS, PAPER_CLAIM_MS } from "./passes.mjs";
 import { sealed, isSealed } from "./dryRun.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { readPaperConfig } from "../../app/lib/housePaper.mjs";
+import { handleAgentTap } from "../nexus-lab-api/routes-tap.mjs";
+import { tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 import { defaultPicks, forkAgentConfig, styleExit } from "../../app/lib/forkConfig.mjs";
 
 async function loadWorker() { // index.js has no package "type": run a byte-for-byte copy, as liveExecution.test.mjs does
@@ -241,6 +243,22 @@ test("every way out: stop, target, time limit, webhook, half off at the first ta
   assert.equal(w7.state().active, true, "an open trade is managed to its own exit"); w7.x.mark = 1915; await tick(w7, 2); assert.equal(w7.state().active, false); clean(w7);
 });
 
+test("the owner's taps on a dry run trade: the stop moves and half comes off on its own book, nothing is sent, and the log says who asked", async () => {
+  const tap = async (w, action) => assert.equal((await handleAgentTap({ kv: w.KV, address: ADDR, now: T0 + w.minute * MIN, body: { action, trade: tradeIdOf(w.state().current_position) } })).status, 200);
+  for (const key of [true, false]) for (const direction of ["LONG", "SHORT"]) {
+    const w = world({ key, signal: { direction }, config: { tpPercent: 20, callbackUrl: "https://hook/x", webhookSecret: "s".repeat(16) } }), way = direction === "LONG" ? 1 : -1, name = `ETH ${direction.toLowerCase()}`;
+    await tick(w, 2); w.x.mark = 2000 + way * 40; await tick(w); await tap(w, "half"); await tap(w, "breakeven"); await tick(w, 4);
+    const p = w.state().current_position, [r] = w.log();
+    assert.equal(r.text, `Would have taken half off ${name}, as you asked`); assert.match(r.detail, /^out at \$.* · book cost .* · before fees and funding$/); assert.ok(r.pnl > 19 && r.pnl < 20);
+    assert.deepEqual([p.remaining_qty, p.halves, p.taps.half.ok, p.taps.breakeven.ok], [0.5, 1, true, true], "once, however often the ask is read"); clean(w);
+    w.x.mark = 2000; await tick(w);
+    assert.equal(w.text()[0], `Would have closed ${name} at its break-even stop`); assert.equal(w.text().length, 3); assert.equal(w.state().current_position, null);
+    assert.ok(Math.abs(w.state().daily_pnl - w.log()[0].pnl - r.pnl) < 1e-9, "the day counts both parts once"); clean(w);
+  }
+  const no = world(); await tick(no, 2); no.x.mark = 1990; await tap(no, "breakeven"); await tick(no, 3);
+  assert.equal(no.told.filter((m) => /Stop not moved to break-even: dry run ETH LONG/.test(m.text)).length, 1); clean(no);
+});
+
 test("one wild price closes nothing; the same one a minute later does", async () => {
   const w = world(); await tick(w, 2); w.x.mark = 1000; await tick(w);
   assert.ok(w.state().current_position); assert.match(w.text()[0], /^Held ETH: its price jumped/);
@@ -288,6 +306,7 @@ test("400 seeded runs with prices, books, storage and settings failing at random
       if (r() < 0.2) w.minute += 15;
       if (!w.state().current_position) w.signal();
       if (r() < 0.04) w.kv.set(`agent:kill:${ADDR}`, "1");
+      if (w.state().current_position && r() < 0.15) w.kv.set(tapKey(pick(["half", "breakeven"]), ADDR), JSON.stringify({ at: T0 + w.minute * MIN, trade: tradeIdOf(w.state().current_position) }));
       if (r() < 0.05) w.kv.set(`agent:webhook_signal:${ADDR}`, JSON.stringify(r() < 0.5 ? { action: "CLOSE", timestamp: T0 + w.minute * MIN } : { symbol: ETH, direction: "SHORT", timestamp: T0 + w.minute * MIN }));
       await tick(w, 1, r() < 0.1 ? "* * * * *" : null);
       if (r() < 0.05) w.kv.set(`agent:state:${ADDR}`, JSON.stringify({ ...w.state(), active: true }));

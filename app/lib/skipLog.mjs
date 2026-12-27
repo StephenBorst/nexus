@@ -132,6 +132,7 @@ const VERB = { open: "Would have opened", add: "Would have added to", trim: "Wou
 /** One decision as a sentence: "Skipped ETH: spread too wide (39 bps)" · "Would have closed ETH long at its stop". */
 export function decisionText(entry) {
   const coin = coinLabel(entry?.symbol), side = sideWord(entry?.direction), kind = entry?.kind;
+  if (kind === "trim" && entry.by === "HALF") return `Would have taken half off ${coin}${side ? ` ${side}` : ""}, as you asked`; // its owner's tap (tradeTaps.mjs)
   if (VERB[kind]) return `${VERB[kind]} ${coin}${side ? ` ${side}` : ""}${kind === "close" ? ` at ${EXIT_WORDS[entry.by] ?? "its exit"}` : ""}`;
   if (entry?.by === "price_doubt") return `Held ${coin}: ${reasonText(entry)}`;
   if (entry?.n?.add) return `Skipped a safety order on ${coin}: ${reasonText(entry)}`;

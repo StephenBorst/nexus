@@ -166,7 +166,7 @@ test("the device status line", async () => {
 // Pin: the agent screens send the session through agentAuthed with the connected wallet, and never both fields.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AUTHED = {
-  "pages/lab/AgentView.tsx": 17,
+  "pages/lab/AgentView.tsx": 18,
   "pages/feed/index.tsx": 1,
   "pages/perp/TwapPanel.tsx": 2,
   "pages/lab/Simulate.tsx": 1,
