@@ -1,0 +1,837 @@
+{
+ "made": "2026-12-27",
+ "slip": {
+  "BTC": 0.01,
+  "ETH": 0.03,
+  "SOL": 0.77,
+  "XRP": 3.635,
+  "DOGE": 4.405,
+  "BNB": 3.255,
+  "ARB": 8.305,
+  "AVAX": 5.015,
+  "LINK": 7.12,
+  "HYPE": 1.755,
+  "WLD": 11.46,
+  "ZEC": 1.025,
+  "NEAR": 6.975,
+  "SUI": 7.36,
+  "PUMP": 7.085,
+  "ENA": 3.7,
+  "ONDO": 11.46,
+  "INJ": 6.35,
+  "ZRO": 6.885
+ },
+ "left": {
+  "levels": 0,
+  "minutes": 0,
+  "funding": 25
+ },
+ "unread": {
+  "tape": 0,
+  "wallets": 205,
+  "atr": 0,
+  "day": 0
+ },
+ "bases": {
+  "all": {
+   "n": 3345,
+   "days": 36,
+   "r": 0.063055,
+   "bps": 25.961498,
+   "win": 45.082212,
+   "dd": 95.883353,
+   "agent": [
+    766,
+    28.76329
+   ]
+  },
+  "fades": {
+   "n": 1328,
+   "days": 36,
+   "r": -0.006846,
+   "bps": -14.244381,
+   "win": 42.996988,
+   "dd": 117.078051,
+   "agent": [
+    345,
+    8.617675
+   ]
+  }
+ },
+ "tests": {
+  "tape": {
+   "name": "Market Tape filter",
+   "n": 3345,
+   "kept": 2152,
+   "skipped": 1362,
+   "r": 0.062323,
+   "bps": 21.730111,
+   "win": 44.47026,
+   "skippedR": 0.09254,
+   "dR": -0.000732,
+   "dBps": -4.231386,
+   "stressR": -0.000927,
+   "stressBps": -4.320112,
+   "dd": 256.197518,
+   "range": [
+    -0.294096,
+    0.306756
+   ],
+   "range95": [
+    -0.208369,
+    0.207695
+   ],
+   "ddAll": 95.883353,
+   "ddLuck": 68.148987,
+   "windows": [
+    0.225526,
+    -0.017325,
+    -0.230813
+   ],
+   "picks": [
+    {
+     "id": "as in the app (60 / 42)",
+     "v": null,
+     "n": null
+    },
+    {
+     "id": "as in the app (60 / 42)",
+     "v": null,
+     "n": null
+    },
+    {
+     "id": "as in the app (60 / 42)",
+     "v": null,
+     "n": null
+    }
+   ],
+   "strategies": [
+    14,
+    26
+   ],
+   "coins": [
+    7,
+    11
+   ],
+   "settings": [
+    -0.000732,
+    -0.031946,
+    0.001569
+   ],
+   "agent": {
+    "all": [
+     766,
+     28.76329
+    ],
+    "kept": [
+     544,
+     33.555641
+    ]
+   },
+   "agentR": 4.792351,
+   "otherCoins": 0.002796,
+   "otherN": [
+    1684,
+    2423
+   ],
+   "verdict": {
+    "pass": false,
+    "checks": [
+     [
+      "The trades it keeps do better than all trades, in R and in bps",
+      false
+     ],
+     [
+      "The whole 99.5% range is above zero",
+      false
+     ],
+     [
+      "Still better at double fees and slippage",
+      false
+     ],
+     [
+      "Better in at least 2 of the 3 test windows",
+      false
+     ],
+     [
+      "Better on more than half the strategies and half the coins it touches",
+      true
+     ],
+     [
+      "Every setting of the idea is better, not just one",
+      false
+     ],
+     [
+      "More R in total, for agents that hold one trade at a time",
+      true
+     ],
+     [
+      "No deeper drawdown than skipping as many trades by lot",
+      false
+     ],
+     [
+      "Better on the 8 coins the strategies weren’t picked on",
+      true
+     ]
+    ],
+    "failed": [
+     "The trades it keeps do better than all trades, in R and in bps",
+     "The whole 99.5% range is above zero",
+     "Still better at double fees and slippage",
+     "Better in at least 2 of the 3 test windows",
+     "Every setting of the idea is better, not just one",
+     "No deeper drawdown than skipping as many trades by lot"
+    ],
+    "harmful": false
+   },
+   "bySetting": [
+    {
+     "name": "as in the app (60 / 42)",
+     "n": 3345,
+     "kept": 2152,
+     "skipped": 1362,
+     "r": 0.062323,
+     "bps": 21.730111,
+     "win": 44.47026,
+     "skippedR": 0.09254,
+     "dR": -0.000732,
+     "dBps": -4.231386,
+     "stressR": -0.000927,
+     "stressBps": -4.320112,
+     "dd": 256.197518,
+     "range95": [
+      -0.208369,
+      0.207695
+     ],
+     "train": 0.073892,
+     "agentR": 4.792351
+    },
+    {
+     "name": "stronger tape only (65 / 37)",
+     "n": 3345,
+     "kept": 2386,
+     "skipped": 1111,
+     "r": 0.03111,
+     "bps": 11.442769,
+     "win": 43.336127,
+     "skippedR": 0.146675,
+     "dR": -0.031946,
+     "dBps": -14.518729,
+     "stressR": -0.032895,
+     "stressBps": -14.578635,
+     "dd": 248.34059,
+     "range95": [
+      -0.184849,
+      0.125365
+     ],
+     "train": 0.00307,
+     "agentR": -4.699909
+    },
+    {
+     "name": "strongest tape only (70 / 32)",
+     "n": 3345,
+     "kept": 2578,
+     "skipped": 882,
+     "r": 0.064624,
+     "bps": 22.665232,
+     "win": 44.647013,
+     "skippedR": 0.082806,
+     "dR": 0.001569,
+     "dBps": -3.296265,
+     "stressR": 0.00064,
+     "stressBps": -3.30047,
+     "dd": 228.879593,
+     "range95": [
+      -0.120323,
+      0.123915
+     ],
+     "train": 0.036884,
+     "agentR": -8.20343
+    }
+   ],
+   "byStrategy": [
+    {
+     "name": "smart_consensus_2x",
+     "n": 206,
+     "kept": 161,
+     "r": 0.198559,
+     "dR": -0.048601,
+     "total": -16.759955,
+     "range": [
+      -0.234619,
+      0.118446
+     ]
+    },
+    {
+     "name": "bb_rsi_momentum",
+     "n": 191,
+     "kept": 187,
+     "r": 0.039803,
+     "dR": 0.024747,
+     "total": 4.46839,
+     "range": [
+      -0.000007,
+      0.053989
+     ]
+    },
+    {
+     "name": "session_momentum",
+     "n": 173,
+     "kept": 128,
+     "r": 0.037433,
+     "dR": -0.115373,
+     "total": -16.452217,
+     "range": [
+      -0.477169,
+      0.219934
+     ]
+    },
+    {
+     "name": "session_fade",
+     "n": 172,
+     "kept": 80,
+     "r": 0.020773,
+     "dR": -0.211789,
+     "total": -18.854266,
+     "range": [
+      -0.775788,
+      0.373186
+     ]
+    },
+    {
+     "name": "btc_lead_lag",
+     "n": 169,
+     "kept": 128,
+     "r": 0.156919,
+     "dR": 0.030569,
+     "total": -2.520839,
+     "range": [
+      -0.193671,
+      0.229028
+     ]
+    },
+    {
+     "name": "spot_lead_basis",
+     "n": 154,
+     "kept": 114,
+     "r": 0.28963,
+     "dR": -0.01784,
+     "total": -13.618973,
+     "range": [
+      -0.251894,
+      0.213824
+     ]
+    },
+    {
+     "name": "basis_relative_fade",
+     "n": 143,
+     "kept": 100,
+     "r": -0.238946,
+     "dR": 0.206154,
+     "total": 30.890063,
+     "range": [
+      0.010392,
+      0.429076
+     ]
+    },
+    {
+     "name": "funding_basis_split",
+     "n": 140,
+     "kept": 99,
+     "r": 0.067082,
+     "dR": 0.046761,
+     "total": 1.878949,
+     "range": [
+      -0.19636,
+      0.309971
+     ]
+    },
+    {
+     "name": "btc_lead_lag_short",
+     "n": 127,
+     "kept": 105,
+     "r": 0.311587,
+     "dR": 0.011098,
+     "total": -5.689593,
+     "range": [
+      -0.143783,
+      0.103866
+     ]
+    },
+    {
+     "name": "spot_buys_crowded_perp",
+     "n": 122,
+     "kept": 79,
+     "r": 0.025123,
+     "dR": 0.000483,
+     "total": -1.042173,
+     "range": [
+      -0.292665,
+      0.26958
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h",
+     "n": 112,
+     "kept": 49,
+     "r": -0.238849,
+     "dR": -0.056838,
+     "total": 12.262444,
+     "range": [
+      -0.463554,
+      0.415633
+     ]
+    },
+    {
+     "name": "spot_absorb",
+     "n": 110,
+     "kept": 68,
+     "r": -0.148544,
+     "dR": 0.159714,
+     "total": 17.099375,
+     "range": [
+      -0.116789,
+      0.456163
+     ]
+    },
+    {
+     "name": "confluence_follow",
+     "n": 106,
+     "kept": 63,
+     "r": -0.218294,
+     "dR": 0.068308,
+     "total": 13.690005,
+     "range": [
+      -0.260077,
+      0.379197
+     ]
+    },
+    {
+     "name": "range_z_fade",
+     "n": 105,
+     "kept": 23,
+     "r": 0.249107,
+     "dR": 0.351324,
+     "total": -12.346306,
+     "range": [
+      -0.265652,
+      0.78333
+     ]
+    },
+    {
+     "name": "session_fade_short",
+     "n": 98,
+     "kept": 58,
+     "r": 0.183257,
+     "dR": -0.464641,
+     "total": -34.27947,
+     "range": [
+      -1.11473,
+      0.034122
+     ]
+    },
+    {
+     "name": "liquidation_flush_absorb",
+     "n": 89,
+     "kept": 47,
+     "r": -0.05638,
+     "dR": -0.190371,
+     "total": -6.57949,
+     "range": [
+      -0.613902,
+      0.222909
+     ]
+    },
+    {
+     "name": "level_reclaim",
+     "n": 88,
+     "kept": 22,
+     "r": -0.109314,
+     "dR": -0.408588,
+     "total": -1.774214,
+     "range": [
+      -1.190839,
+      0.34248
+     ]
+    },
+    {
+     "name": "relative_reversal",
+     "n": 88,
+     "kept": 57,
+     "r": -0.136029,
+     "dR": 0.040372,
+     "total": 6.518104,
+     "range": [
+      -0.198955,
+      0.274703
+     ]
+    },
+    {
+     "name": "sfp_oi_trap",
+     "n": 86,
+     "kept": 19,
+     "r": 0.023476,
+     "dR": 0.375671,
+     "total": 5.564846,
+     "range": [
+      -0.320234,
+      0.931146
+     ]
+    },
+    {
+     "name": "or_squeeze_break",
+     "n": 73,
+     "kept": 51,
+     "r": -0.250883,
+     "dR": 0.108702,
+     "total": 11.063245,
+     "range": [
+      -0.167602,
+      0.647359
+     ]
+    },
+    {
+     "name": "oi_div_reversal_4h_long",
+     "n": 63,
+     "kept": 11,
+     "r": -0.219196,
+     "dR": 0.022629,
+     "total": 11.647092,
+     "range": [
+      -0.910218,
+      0.768329
+     ]
+    },
+    {
+     "name": "session_fade_up_normal",
+     "n": 58,
+     "kept": 23,
+     "r": 0.735264,
+     "dR": -0.476302,
+     "total": -36.689175,
+     "range": [
+      -1.338889,
+      0.034019
+     ]
+    },
+    {
+     "name": "oi_flush_snap",
+     "n": 57,
+     "kept": 22,
+     "r": 0.024568,
+     "dR": -0.157074,
+     "total": -4.315516,
+     "range": [
+      -0.620046,
+      0.183183
+     ]
+    },
+    {
+     "name": "session_momentum_down_extreme",
+     "n": 55,
+     "kept": 31,
+     "r": 1.311059,
+     "dR": -0.009869,
+     "total": -31.771364,
+     "range": [
+      -0.256371,
+      0.231584
+     ]
+    },
+    {
+     "name": "rsi_reset_deep",
+     "n": 55,
+     "kept": 34,
+     "r": -0.302712,
+     "dR": 0.103393,
+     "total": 9.872307,
+     "range": [
+      -0.2647,
+      0.486491
+     ]
+    },
+    {
+     "name": "level_reclaim_tight",
+     "n": 33,
+     "kept": 9,
+     "r": 0.317321,
+     "dR": -0.265521,
+     "total": -10.005405,
+     "range": [
+      -1.882831,
+      0.600117
+     ]
+    }
+   ],
+   "byCoin": [
+    {
+     "name": "HYPE",
+     "n": 351,
+     "kept": 244,
+     "r": 0.056709,
+     "dR": -0.186319,
+     "total": -51.529605,
+     "range": [
+      -0.383279,
+      0.007854
+     ]
+    },
+    {
+     "name": "ETH",
+     "n": 350,
+     "kept": 210,
+     "r": 0.029027,
+     "dR": 0.028894,
+     "total": 2.00401,
+     "range": [
+      -0.236062,
+      0.306903
+     ]
+    },
+    {
+     "name": "BTC",
+     "n": 332,
+     "kept": 212,
+     "r": 0.058163,
+     "dR": 0.045517,
+     "total": 2.670074,
+     "range": [
+      -0.233627,
+      0.327043
+     ]
+    },
+    {
+     "name": "SOL",
+     "n": 330,
+     "kept": 206,
+     "r": 0.18752,
+     "dR": -0.088048,
+     "total": -41.390452,
+     "range": [
+      -0.34079,
+      0.146349
+     ]
+    },
+    {
+     "name": "AVAX",
+     "n": 328,
+     "kept": 212,
+     "r": -0.02782,
+     "dR": -0.062817,
+     "total": -10.0902,
+     "range": [
+      -0.333224,
+      0.207064
+     ]
+    },
+    {
+     "name": "LINK",
+     "n": 315,
+     "kept": 214,
+     "r": -0.039131,
+     "dR": 0.127385,
+     "total": 31.212639,
+     "range": [
+      -0.067462,
+      0.336236
+     ]
+    },
+    {
+     "name": "DOGE",
+     "n": 307,
+     "kept": 188,
+     "r": 0.086783,
+     "dR": 0.050657,
+     "total": -0.803657,
+     "range": [
+      -0.216005,
+      0.286795
+     ]
+    },
+    {
+     "name": "XRP",
+     "n": 305,
+     "kept": 188,
+     "r": -0.083007,
+     "dR": 0.050546,
+     "total": 19.214355,
+     "range": [
+      -0.147555,
+      0.279505
+     ]
+    },
+    {
+     "name": "BNB",
+     "n": 289,
+     "kept": 194,
+     "r": 0.123232,
+     "dR": -0.011466,
+     "total": -13.931385,
+     "range": [
+      -0.296072,
+      0.254233
+     ]
+    },
+    {
+     "name": "ARB",
+     "n": 241,
+     "kept": 154,
+     "r": 0.142782,
+     "dR": 0.019848,
+     "total": -9.365398,
+     "range": [
+      -0.230646,
+      0.23462
+     ]
+    },
+    {
+     "name": "WLD",
+     "n": 197,
+     "kept": 130,
+     "r": 0.252616,
+     "dR": 0.093341,
+     "total": -4.790974,
+     "range": [
+      -0.221007,
+      0.365053
+     ]
+    }
+   ]
+  }
+ },
+ "after": {
+  "ideas": {
+   "tape": {
+    "blocks": {
+     "1": [
+      -0.306127,
+      0.302103
+     ],
+     "2": [
+      -0.265032,
+      0.295821
+     ],
+     "3": [
+      -0.294096,
+      0.306756
+     ],
+     "4": [
+      -0.304165,
+      0.27261
+     ],
+     "5": [
+      -0.302103,
+      0.272131
+     ],
+     "6": [
+      -0.279171,
+      0.263374
+     ]
+    },
+    "seeds": [
+     -0.290371,
+     -0.29431,
+     -0.295628,
+     -0.296106,
+     -0.294287
+    ],
+    "within": {
+     "coin": -0.000905,
+     "side": -0.053745,
+     "strategy": -0.00653,
+     "day": 0.02161
+    },
+    "sides": {
+     "LONG": {
+      "n": 1555,
+      "r": -0.199628,
+      "kept": 768,
+      "keptR": -0.233532
+     },
+     "SHORT": {
+      "n": 1790,
+      "r": 0.291252,
+      "kept": 1384,
+      "keptR": 0.226497
+     }
+    },
+    "without": [
+     {
+      "day": "2026-12-04",
+      "dR": -0.045898
+     },
+     {
+      "day": "2026-11-14",
+      "dR": -0.091341
+     },
+     {
+      "day": "2026-11-20",
+      "dR": -0.131528
+     }
+    ],
+    "once": 0.012238,
+    "placebo": {
+     "n": 58,
+     "beat": 41,
+     "middle": 0.035884,
+     "best": 0.15191
+    },
+    "whole": [
+     {
+      "name": "as in the app (60 / 42)",
+      "dR": 0.028959,
+      "range95": [
+       -0.120819,
+       0.185789
+      ]
+     },
+     {
+      "name": "stronger tape only (65 / 37)",
+      "dR": -0.017806,
+      "range95": [
+       -0.127923,
+       0.09683
+      ]
+     },
+     {
+      "name": "strongest tape only (70 / 32)",
+      "dR": 0.016131,
+      "range95": [
+       -0.067198,
+       0.102789
+      ]
+     }
+    ],
+    "families": [
+     {
+      "name": "fades",
+      "n": 1328,
+      "kept": 559,
+      "r": -0.006846,
+      "dR": -0.090012,
+      "range95": [
+       -0.401017,
+       0.221346
+      ]
+     },
+     {
+      "name": "the rest",
+      "n": 2017,
+      "kept": 1593,
+      "r": 0.109079,
+      "dR": 0.009103,
+      "range95": [
+       -0.11966,
+       0.141473
+      ]
+     }
+    ]
+   }
+  },
+  "tape": {
+   "RISK_ON": 26.273148,
+   "NEUTRAL": 27.083333,
+   "RISK_OFF": 46.643519
+  }
+ }
+}

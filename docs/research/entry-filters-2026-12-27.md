@@ -252,3 +252,53 @@ node tools/backtest/entryStudy.mjs <dir> --json out.json --checks
 ```
 
 Every number: `entry-filters-2026-12-27.json`. Our public history keeps about 90 days, so a later run needs its own dates.
+
+## Addendum, 2026-12-27: the corrected Market Tape label
+
+**It stays cut.** Everything above is unchanged and belongs to the old label. This is one more run, of one filter.
+
+Why: the results above found that a market nobody traded counted as "not up". The app's label was corrected that day (#1067): untraded markets are left out. So the filter was run again on the corrected label, with the same
+3,345 unseen trades, the same three settings, the same costs and windows, and the same nine lines of the bar. Nothing else was touched.
+
+| Market Tape filter, 60 / 42 | Old label | Corrected label |
+|---|---|---|
+| Trades kept | 2,218 of 3,345 | 2,152 of 3,345 |
+| R per trade against every signal | +0.021 | −0.001 |
+| 99.5% range | −0.266 to +0.324 | −0.294 to +0.307 |
+| Bps per trade | −0.1 | −4.2 |
+| Double fees and slippage, R | +0.020 | −0.001 |
+| The three test windows, R | +0.210, +0.044, −0.222 | +0.226, −0.017, −0.231 |
+| Strategies better / coins better | 15 of 26 / 7 of 11 | 14 of 26 / 7 of 11 |
+| Agents holding one trade at a time | 766 → 555 trades, +29.3R | 766 → 544 trades, +4.8R |
+| Deepest drawdown (all 96R) | 249R, by lot 70R | 256R, by lot 68R |
+| 8 other coins, R | −0.005 | +0.003 |
+| The bar | 6 of 9 failed: 1, 2, 3, 6, 8, 9 | 6 of 9 failed: 1, 2, 3, 4, 6, 8 |
+| Verdict | **Cut** | **Cut** |
+
+The three settings on the corrected label:
+
+| Setting | Kept | Before | Unseen | Unseen, 95% range | Unseen, bps | Wins | Drawdown | Agents, in total |
+|---|---|---|---|---|---|---|---|---|
+| As in the app (60 / 42) | 64% | +0.074 | −0.001 | −0.208 to +0.208 | −4.2 | 44% | 256R | +4.8R |
+| Stronger tape only (65 / 37) | 71% | +0.003 | −0.032 | −0.185 to +0.125 | −14.5 | 43% | 248R | −4.7R |
+| Strongest tape only (70 / 32) | 77% | +0.037 | +0.002 | −0.120 to +0.124 | −3.3 | 45% | 229R | −8.2R |
+
+What the correction did:
+
+- **The label moved in 146 of the 864 unseen hours**, always upward: 94 from NEUTRAL to RISK-ON, 52 from RISK-OFF to NEUTRAL. RISK-ON went from 15% of the time to 26%, RISK-OFF from 53% to 47%.
+- **It decided 195 of the 3,345 trades differently:** 136 more skipped, 59 fewer. (Kept trades drop by less than that, because a skipped signal frees the place for a later one.)
+- **It now skips more of the shorts, and shorts were what paid** in these falling weeks: +0.29R each, against −0.20R for longs. Compared within the same side, the filter is −0.054R (it was −0.052R).
+- **Fed the label of the wrong day, it did as well or better in 41 of 58 tries** (it was 42). The day's own label adds nothing we can see.
+
+The rebuilt score reads 43 where the app's corrected code reads 43 on Orderly's live numbers (2026-12-27 03:33 UTC).
+
+What this can't say: it is a second look at the same trades, so a pass would have needed fresh ones to count. A cut doesn't. And it is still one falling market, where a rising one is the real test. Look again on the same date as
+the rest, on this label.
+
+The filter stays off the screen. Saved agents that use it keep it, on the corrected label.
+
+```
+node tools/backtest/entryStudy.mjs <dir> --corrected-tape --json out.json --checks
+```
+
+Every number: `entry-filters-2026-12-27-tape-corrected.json`.
