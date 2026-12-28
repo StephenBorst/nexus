@@ -2102,7 +2102,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#a1a1aa", marginTop: 4 }}>⟳ uploading screenshot…</div>
                         )}
                         {chartErr && i === 0 && chartBusy === null && (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: C.warn, marginTop: 4, lineHeight: 1.45 }}>⚠ {chartErr}</div>
+                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>⚠ {chartErr}</div>
                         )}
                         {typed && !src && chartBusy !== i && (
                           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>
@@ -2161,7 +2161,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 </div>
                 <div style={{ marginBottom: 14 }}>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>LEVERAGE REQUIRED</div>
-                  <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: calc.leverage > 25 ? C.warn : calc.leverage > 10 ? SIGNAL.watch : C.text.bright }}>
+                  <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: calc.leverage > 10 ? SIGNAL.watch : C.text.bright }}>
                     {calc.leverage.toFixed(1)}x
                   </div>
                 </div>
@@ -2172,11 +2172,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 </div>
                 <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: "1px solid #232327" }}>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>RISK / REWARD</div>
-                  <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: calc.riskReward >= 1 ? C.text.bright : SIGNAL.watch }}>
+                  <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: C.text.bright }}>
                     1 : {calc.riskReward.toFixed(2)}
-                  </div>
-                  <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>
-                    {calc.riskReward >= 2 ? "good setup" : calc.riskReward >= 1 ? "marginal" : "unfavorable"}
                   </div>
                 </div>
                 <div style={{ marginBottom: 16 }}>

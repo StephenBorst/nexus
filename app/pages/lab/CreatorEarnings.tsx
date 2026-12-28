@@ -3,7 +3,7 @@
 // that copied YOUR graded calls (source_leader). Read-only MVP — a commission for being
 // copied, not a P&L or revenue share. Teaches the mechanic even at $0. Fail-soft.
 import { useEffect, useState } from "react";
-import { L as C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { useLabWallet } from "@/hooks/useLabAuth";
 
@@ -70,7 +70,7 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
             style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: claim === "done" ? C.text.faint : C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "8px 15px", cursor: claim === "done" ? "default" : "pointer" }}>
             {claim === "claiming" ? "claiming…" : claim === "done" ? "✓ claim submitted" : `◆ Claim ${fmt(pending)}`}
           </button>
-          {claimMsg && <span style={{ fontFamily: MONO, fontSize: 9, color: claim === "err" ? C.warn : C.text.faint, lineHeight: 1.4 }}>{claimMsg}</span>}
+          {claimMsg && <span style={{ fontFamily: MONO, fontSize: 9, color: claim === "err" ? SIGNAL.watch : C.text.faint, lineHeight: 1.4 }}>{claimMsg}</span>}
         </div>
       )}
     </div>

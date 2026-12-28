@@ -19,7 +19,7 @@ import { bareTicker } from "@/utils/utils";
 import { trackFunnel } from "@/lib/funnelClient.mjs";
 import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText, claimSharePrompt } from "@/lib/xHandleCard.mjs";
 import {
-  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine, BIO_CODE_REMINDER,
+  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine, BIO_CODE_REMINDER, outcomeWords,
 } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -30,7 +30,7 @@ type Stats = { total: number; closed: number; wins: number; losses: number; open
 type Row = {
   postId: string; sourcePost: string; wallet: string; id: string; symbol: string; direction: "LONG" | "SHORT";
   entry: number | null; stop: number | null; target: number | null; publishedAt: number | null;
-  outcome: "WIN" | "LOSS" | "OPEN" | "EXPIRED"; r: number | null; byAuthor: boolean;
+  outcome: "WIN" | "LOSS" | "OPEN" | "EXPIRED"; r: number | null; byAuthor: boolean; expiredReason?: string | null;
 };
 type Rec = {
   handle: string; display: string; stats: Stats; author: Stats | null; importers: number; label: string;
@@ -40,7 +40,6 @@ type Rec = {
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const day = (t: number | null) => (t ? new Date(t).toISOString().slice(0, 10) : "—");
 const price = (v: number | null) => (v == null ? "—" : v >= 1 ? String(Number(v.toPrecision(6))) : String(Number(v.toPrecision(4))));
-const outcomeWord: Record<Row["outcome"], string> = { WIN: "Win", LOSS: "Loss", OPEN: "Open", EXPIRED: "Expired unfilled" };
 
 export default function XHandlePage() {
   const isMobile = useIsMobile();
@@ -164,7 +163,7 @@ export default function XHandlePage() {
                         <span style={{ fontFamily: MONO }}>{bareTicker(c.symbol)}</span> {c.direction === "LONG" ? "↑ Long" : "↓ Short"}
                       </a>
                       <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: c.r == null ? C.text.fog : c.r > 0 ? C.pos : c.r < 0 ? C.neg : C.text.fog }}>
-                        {outcomeWord[c.outcome]}{c.r != null ? ` ${c.r > 0 ? "+" : ""}${c.r.toFixed(2)}R` : ""}
+                        {outcomeWords(c)}{c.r != null ? ` ${c.r > 0 ? "+" : ""}${c.r.toFixed(2)}R` : ""}
                       </span>
                     </div>
                     <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 4 }}>

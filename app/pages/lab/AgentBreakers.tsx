@@ -1,7 +1,7 @@
 import type { AgentConfig } from "./types";
 import { agentCardStyle, agentLabelStyle } from "./styles";
 import { NumberField, AgentToggleCard } from "./AgentPanels";
-import { L as C } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 import { GUARDRAIL_LIMITS, GUARDRAIL_DEFAULTS, guardrailConfigRefusal } from "@/lib/agentGuardrails.mjs";
 
 // ── Circuit breakers (Agent tab, 2026-12-13): the two opt-in risk breakers of app/lib/agentGuardrails.mjs ─────────────
@@ -90,7 +90,7 @@ export function AgentBreakers({ config, onChange }: { config: AgentConfig; onCha
       ) : null}
 
       {why ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.warn, margin: "2px 0 8px", overflowWrap: "anywhere" }}>Won’t save: {why}</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: SIGNAL.watch, margin: "2px 0 8px", overflowWrap: "anywhere" }}>Won’t save: {why}</div>
       ) : null}
     </div>
   );

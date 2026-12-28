@@ -6,7 +6,7 @@ import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as L
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
-import { L as C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
 import { useIsMobile } from "./useIsMobile";
@@ -370,7 +370,7 @@ function Callers({ m, lean }: { m: Market; lean?: Lean }) {
       <span style={dirChip(lean.side)}>{lean.side === "SPLIT" ? "SPLIT" : `betting ${lean.side}`}</span>
       <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>{lean.participants}</span>
       {diverges
-        ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: C.warn }}>⚡ they disagree</span>
+        ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: SIGNAL.watch }}>⚡ they disagree</span>
         : lean.side !== "SPLIT" && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>✓ same side as the fade</span>}
     </>
   );
@@ -413,14 +413,14 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
       <LensRow label="Smart $"
         value={sm?.side ? `${sm.count} sharp${sm.count === 1 ? "" : "s"} ${sm.side}${sm.long != null && sm.short != null ? ` · ${sm.long}L/${sm.short}S` : ""}` : "no read"}
         tag={active && sm?.side ? (sm.side === fadeDir ? withTag : againstTag) : undefined}
-        tagTone={sm?.side ? (sm.side === fadeDir ? C.accent : C.warn) : undefined} />
+        tagTone={sm?.side ? (sm.side === fadeDir ? C.accent : SIGNAL.watch) : undefined} />
       <LensRow label="Callers"
         value={callerSides ? `betting ${lean!.side} · ${lean!.participants}${lean!.participants < 2 ? " (thin)" : ""}` : lean ? `split · ${lean.participants}` : "no one's called it"}
         tag={active && callerConfirms ? (lean!.side === fadeDir ? withTag : againstTag) : undefined}
-        tagTone={callerConfirms ? (lean!.side === fadeDir ? C.accent : C.warn) : undefined} />
+        tagTone={callerConfirms ? (lean!.side === fadeDir ? C.accent : SIGNAL.watch) : undefined} />
       {v && (
         <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${C.border}`, display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, lineHeight: 1.2, color: v.tone === "aligned" ? C.accent : C.warn }}>{v.tone === "aligned" ? "◆" : "⚠"}</span>
+          <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, lineHeight: 1.2, color: v.tone === "aligned" ? C.accent : SIGNAL.watch }}>{v.tone === "aligned" ? "◆" : "⚠"}</span>
           <span style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: v.tone === "aligned" ? C.text.bright : C.text.fog }}>{v.text}</span>
         </div>
       )}
@@ -562,7 +562,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
     // question below three screens of prose. Desktop is untouched. Every value here reads the
     // SAME verdict object the badge and the Draft gate read, so the head cannot disagree.
     const verdictLabel = verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? "⚠ WATCH" : "WATCHING";
-    const verdictColor = isFade ? C.accent : draftAnyway ? C.warn : C.text.muted;
+    const verdictColor = isFade ? C.accent : draftAnyway ? SIGNAL.watch : C.text.muted;
     const fundingLabel = `${fmt8h(m.funding8hPct)} → ${fmtYr(m.fundingAnnualPct)}`;
     // HIST is the canonical edgeQuality record (the source the share card already cites); absent
     // when the coin has no graded reversion history yet — then it simply isn't drawn.
@@ -605,7 +605,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                   <span title="Orderly's rate over 8 hours. A market that charges every 4h or 1h is scaled to 8h." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
                   {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.muted, marginLeft: 3 }}>/yr</span>
                 </span>
-                {isThinOi(m) && <span title={THIN_TITLE} style={{ fontSize: 8.5, color: C.warn, letterSpacing: "0.08em" }}>THIN OI · LOW CONFIDENCE</span>}
+                {isThinOi(m) && <span title={THIN_TITLE} style={{ fontSize: 8.5, color: SIGNAL.watch, letterSpacing: "0.08em" }}>THIN OI · LOW CONFIDENCE</span>}
               </div>
               <SynthChart points={pos?.points ?? []} price={price ?? []} direction={m.direction}
                 smartMoney={m.smartMoney} markPrice={m.markPrice} fundingAnnualPct={m.fundingAnnualPct} maxEdge={maxEdge} m={m} />
@@ -696,9 +696,9 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                   <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} className={canDraft && isFade ? "nx-pill-silver" : "nx-pill-dark"} style={{
                     flex: 1, minWidth: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                    color: isFade ? C.text.bright : draftAnyway ? C.warn : C.text.faint,
+                    color: isFade ? C.text.bright : draftAnyway ? SIGNAL.watch : C.text.faint,
                     minHeight: 44, padding: "0 14px", cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
-                    ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
+                    ...(draftAnyway ? { borderColor: `${SIGNAL.watch}88` } : {}),
                   }}>{isFade ? "Draft this fade" : draftAnyway ? "Draft anyway" : "No fade to draft yet"}</button>
                   <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-pill-dark" style={{
                     flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog,
@@ -721,7 +721,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                 <span style={{ width: 14, height: 3, borderRadius: 2, background: C.accent }} />{stanceLabel(m.direction)}
               </span>
               <span className="nx-badge-pill" style={{ color: verdictColor, borderColor: `${verdictColor}55` }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
-              {isThinOi(m) && <span title={THIN_TITLE} className="nx-badge-pill" style={{ color: C.warn, borderColor: `${C.warn}55` }}>THIN OI · LOW CONFIDENCE</span>}
+              {isThinOi(m) && <span title={THIN_TITLE} className="nx-badge-pill" style={{ color: SIGNAL.watch, borderColor: `${SIGNAL.watch}55` }}>THIN OI · LOW CONFIDENCE</span>}
               <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 18, fontWeight: 600, color: C.text.bright }}>
                 <span title="Orderly's rate over 8 hours. A market that charges every 4h or 1h is scaled to 8h." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
                 {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.muted, marginLeft: 3 }}>/yr</span>
@@ -754,10 +754,10 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                   FADE → greenlight Draft. WATCH/NONE → Draft disabled (Simulate stays below). */}
               <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} title={isFade ? "Draft this fade into the Thesis Engine" : draftAnyway ? "Funding is stretched but fading it has historically underperformed. Draft it anyway on your own read, not the base rate" : "Funding isn't stretched vs its range right now"} className={canDraft && isFade ? "nx-pill-silver" : "nx-pill-dark"} style={{
                 fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                color: isFade ? C.text.bright : draftAnyway ? C.warn : C.text.faint,
+                color: isFade ? C.text.bright : draftAnyway ? SIGNAL.watch : C.text.faint,
                 minHeight: 36, padding: "0 16px",
                 cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
-                ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
+                ...(draftAnyway ? { borderColor: `${SIGNAL.watch}88` } : {}),
               }}>{isFade ? "Draft this fade" : draftAnyway ? "Draft anyway" : "No fade to draft yet"}</button>
             </div>}
 

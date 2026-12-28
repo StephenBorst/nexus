@@ -73,7 +73,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
   HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
   STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#fbbf24", bg: "#2a1a00", border: "#4a3a00" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
   CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
   PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "#141416", border: "#33333a" },
 };
@@ -213,7 +213,7 @@ function ThesisRow({
 
           <span style={{
             fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.08em",
-            padding: "2px 7px", borderRadius: 3,
+            padding: "2px 7px", borderRadius: 999,
             background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color,
           }}>{pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}</span>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", whiteSpace: "nowrap" }}>{timeAgo}</span>
@@ -435,11 +435,11 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
               </div>
               <div>
                 <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>LEVERAGE</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.leverage > 25 ? "#f7525f" : calc.leverage > 10 ? "#fbbf24" : "#ededf0" }}>{calc.leverage.toFixed(1)}x</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.leverage > 10 ? SIGNAL.watch : "#ededf0" }}>{calc.leverage.toFixed(1)}x</div>
               </div>
               <div>
                 <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>R:R</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.riskReward >= 2 ? "#ededf0" : "#fbbf24" }}>1:{calc.riskReward.toFixed(2)}</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#ededf0" }}>1:{calc.riskReward.toFixed(2)}</div>
               </div>
               <div>
                 <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>MAX LOSS</div>
@@ -699,8 +699,8 @@ export default function TraderPage() {
             disabled={followBusy}
             className={TEXT_ACTION_CLASS}
             title={isFollowing ? "Unfollow. Stop starred alerts when they open a position" : "Follow. Their next open pings you in Live Alerts"}
-            // Gold = someone you follow (SIGNAL.follow's one job); otherwise the plain action colour.
-            style={{ ...TEXT_ACTION, color: isFollowing ? SIGNAL.follow : TEXT_ACTION.color, cursor: followBusy ? "default" : "pointer" }}
+            // Following = a filled star in bright silver-white; not following = a muted outline star.
+            style={{ ...TEXT_ACTION, color: isFollowing ? "#f4f4f5" : "#71717a", cursor: followBusy ? "default" : "pointer" }}
           >
             {isFollowing ? "★ Following" : "☆ Follow"}
           </button>

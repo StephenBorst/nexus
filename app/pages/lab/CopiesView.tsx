@@ -143,7 +143,7 @@ export function CopiesView() {
                     {t.actualPnl !== null && t.actualPnl !== undefined && effectiveStatus(t) !== "ACTIVE" && (
                       <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: t.actualPnl >= 0 ? C.pos : C.neg }}>{t.actualPnl >= 0 ? "+" : "−"}${Math.abs(t.actualPnl).toFixed(2)}</span>
                     )}
-                    {own !== "ACTIVE" && <span style={{ fontFamily: MONO, fontSize: 9.5, padding: "2px 8px", borderRadius: 3, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color, flexShrink: 0 }}>{cfg.label}</span>}
+                    {own !== "ACTIVE" && <span style={{ fontFamily: MONO, fontSize: 9.5, padding: "2px 8px", borderRadius: 999, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color, flexShrink: 0 }}>{cfg.label}</span>}
                   </div>
                   {os && (
                     <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>

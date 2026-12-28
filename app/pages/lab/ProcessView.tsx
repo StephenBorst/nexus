@@ -65,7 +65,7 @@ type ProcessData = {
 
 function ScoreDial({ score }: { score: number }) {
   // Monochrome by law — amber only as CAUTION at the low end, never decoration.
-  const tone = score >= 80 ? C.text.bright : score >= 55 ? C.text.fog : C.warn;
+  const tone = score >= 80 ? C.text.bright : score >= 55 ? C.text.fog : SIGNAL.watch;
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
       <span style={{ fontFamily: MONO, fontSize: 28, fontWeight: 700, color: tone, fontVariantNumeric: "tabular-nums" }}>{score}</span>
@@ -179,7 +179,7 @@ export function PlanQualityCard({ discipline }: { discipline: ProcessData["disci
           {flags.map(([flag, count]) => (
             <div key={flag} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: `1px solid ${C.border}` }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog }}>{PLAN_FLAG_LABEL[flag] ?? flag}</span>
-              <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.warn }}>{count}×</span>
+              <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: SIGNAL.watch }}>{count}×</span>
             </div>
           ))}
         </div>

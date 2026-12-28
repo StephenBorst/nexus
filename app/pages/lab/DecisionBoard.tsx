@@ -576,7 +576,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       {inPosBy[r.sym] && <span title={`You're ${inPosBy[r.sym].toLowerCase()} here`} style={{ fontSize: 9, color: dirColor(inPosBy[r.sym]) }}>▸</span>}
                     </span>
                     {dot}
-                    <span style={{ fontSize: 11, color: fundHot ? C.warn : C.text.muted, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
+                    <span style={{ fontSize: 11, color: fundHot ? SIGNAL.watch : C.text.muted, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
                     {dot}
                     {r.play.klass === "FADE"
                       ? <span style={fadePill}>{r.play.label}</span>
@@ -636,7 +636,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   </div>
                   {/* Funding — annualized (%/yr) to match the ticket + share card; amber when the crowd is hot */}
                   <div style={{ ...cell, ...numCell }}>
-                    <span style={{ color: fundHot ? C.warn : C.text.muted }}>{fundLabel(r.fundingAnnual, "%")}</span>
+                    <span style={{ color: fundHot ? SIGNAL.watch : C.text.muted }}>{fundLabel(r.fundingAnnual, "%")}</span>
                   </div>
                   {/* OI change — hidden when ~0 (a dead 0.0% column looked fake); "—" until it moves */}
                   {showOi && <div style={{ ...cell, ...numCell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{!(Math.abs(r.oiChange) >= OI_FLOOR_PCT) ? <span style={{ color: C.text.muted }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>}
@@ -659,7 +659,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       ? <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
                           <span style={fadePill}>{r.play.label}</span>
                           {r.lens.smart && r.play.dir && r.lens.smart !== r.play.dir && (
-                            <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: C.warn, fontWeight: 600 }}>· SMART {r.lens.smart}</span>
+                            <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: SIGNAL.watch, fontWeight: 600 }}>· SMART {r.lens.smart}</span>
                           )}
                         </span>
                       : r.play.klass === "WATCH"
