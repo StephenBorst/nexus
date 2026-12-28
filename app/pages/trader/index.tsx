@@ -736,7 +736,7 @@ export default function TraderPage() {
         )}
 
         {error && !loading && (
-          <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#fbbf24" }}>
+          <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: SIGNAL.watch }}>
             Couldn’t load this profile. Check your connection and try again.
           </div>
         )}
