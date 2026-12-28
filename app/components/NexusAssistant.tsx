@@ -839,7 +839,7 @@ export default function NexusAssistant() {
                     }}
                   >
                     <div style={{ fontFamily: mono, fontSize: 9.5, color: "#ededf0", fontWeight: 600, letterSpacing: "0.08em", marginBottom: 3 }}>
-                      <span aria-hidden style={{ color: "#fbbf24", marginRight: 5 }}>⚠</span>TRADING INSIGHT
+                      <span aria-hidden style={{ color: "#e0a458", marginRight: 5 }}>⚠</span>TRADING INSIGHT
                     </div>
                     <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5 }}>{personalInsight.text}</div>
                   </div>
