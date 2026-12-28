@@ -28,7 +28,7 @@ test("the page has its own meta: a title with the site suffix, a canonical url, 
     const m = routeMetaFor(p, NOW);
     assert.equal(m.url, `https://trade.nexustradinglabs.com${p}`);
     assert.ok(m.title.endsWith(` — ${SITE_TITLE}`) && m.title.length <= 75, m.title);
-    assert.equal(m.image, "https://trade.nexustradinglabs.com/og-default-v3.png");
+    assert.equal(m.image, "https://trade.nexustradinglabs.com/og-default-v4.png");
     assert.equal(m.type, "website");
     assert.equal(routeMetaFor(`${p}/`, NOW).url, m.url, "a trailing slash is the same page");
   }

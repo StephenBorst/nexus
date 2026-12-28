@@ -668,12 +668,12 @@ export default function TraderPage() {
     return () => {
       setMeta("og:title", "Nexus Trading Labs");
       setMeta("og:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
-      setMeta("og:image", "https://trade.nexustradinglabs.com/og-default-v3.png");
+      setMeta("og:image", "https://trade.nexustradinglabs.com/og-default-v4.png");
       setMeta("og:url", "https://trade.nexustradinglabs.com/");
       setMeta("twitter:card", "summary_large_image");
       setMeta("twitter:title", "Nexus Trading Labs");
       setMeta("twitter:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
-      setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-default-v3.png");
+      setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-default-v4.png");
       setMeta("og:image:alt", "Nexus Trading Labs");
       setMeta("twitter:image:alt", "Nexus Trading Labs");
       document.title = "Nexus Trading Labs";
