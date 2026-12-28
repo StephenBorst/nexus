@@ -135,11 +135,11 @@ function PosterSVG({ data, svgRef }: { data: PosterData; svgRef: React.Ref<SVGSV
 
       {/* ── RIGHT: brand column (mirrors the SDK PnL poster) ── */}
       <line x1="830" y1="150" x2="830" y2="470" stroke={ACCENT} strokeOpacity="0.25" strokeWidth="2" />
-      <text x={RX} y="228" textAnchor="end" fontFamily={MONO} fontSize="15" letterSpacing="5" fill={ACCENT} fillOpacity="0.85">OMNICHAIN TRADING</text>
+      <text x={RX} y="228" textAnchor="end" fontFamily={MONO} fontSize="15" letterSpacing="5" fill={ACCENT} fillOpacity="0.85">PERPS + SPOT</text>
       <text x={RX} y="300" textAnchor="end" fontFamily={SANS} fontSize="56" fontWeight="700" fill={BRIGHT}>Nexus</text>
       <text x={RX} y="358" textAnchor="end" fontFamily={SANS} fontSize="56" fontWeight="700" fill="#71717a">Trading</text>
       <text x={RX} y="416" textAnchor="end" fontFamily={SANS} fontSize="56" fontWeight="700" fill={BRIGHT}>Labs</text>
-      <text x={RX} y="458" textAnchor="end" fontFamily={MONO} fontSize="16" fill="#a1a1aa">Perp DEX · Arbitrum · Orderly</text>
+      <text x={RX} y="458" textAnchor="end" fontFamily={MONO} fontSize="16" fill="#a1a1aa">Raw public record</text>
 
       {/* Footer */}
       <line x1="60" y1="560" x2={W - 60} y2="560" stroke="#1a1a1e" strokeWidth="1" />

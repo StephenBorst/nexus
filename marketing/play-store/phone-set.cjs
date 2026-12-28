@@ -11,8 +11,8 @@ const DATA = new Set(["og.nexustradinglabs.com", "api-evm.orderly.org", new URL(
 
 const SHOTS = [
   { file: "phone-1-trade", route: "/perp/PERP_ETH_USDC", head: "Perps, spot and the Lab in your pocket.", sub: "Your keys stay in your wallet." },
-  // One of our own caller's graded LOSSES: no other trader's name in a store image, and the words match the picture.
-  { file: "phone-2-calls", route: "/feed/thesis/0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4/EMBERV3SOL_1797872400", head: "Every call graded in public.", sub: "Paste an X call or publish your own. Losses stay up.",
+  // One of our own caller's settled LOSSES: no other trader's name in a store image, and the words match the picture.
+  { file: "phone-2-calls", route: "/feed/thesis/0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4/EMBERV3SOL_1797872400", head: "Every call, on the record.", sub: "Paste an X call or publish your own. Losses stay up.",
     prep: (p) => p.evaluate(() => { const n = [...document.querySelectorAll("*")].find((x) => !x.childElementCount && x.textContent.trim() === "Ember"); scrollTo(0, n.getBoundingClientRect().top + scrollY - 90); }) },
   { file: "phone-3-proof", route: "/proof", head: "30+ strategies on paper, in public.", sub: "Wins, losses and drawdown. The losing ones stay up.",
     // Sorted by trades, never by profit: the image must not be a pick of winners.
