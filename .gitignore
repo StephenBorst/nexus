@@ -54,3 +54,6 @@ id_ed25519*
 credentials*.json
 *secret*.json
 .wrangler/
+
+# Order-book cost logs (tools/book-logger)
+/book-logs/
