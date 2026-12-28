@@ -175,7 +175,7 @@ const STATUS_CONFIG = {
   ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#181b20", border: "#33333a" },
   HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#181b20", border: "#33333a" },
   STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#fbbf24", bg: "#2a1a00", border: "#4a3a00" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
   CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
 };
 
@@ -385,7 +385,7 @@ function CopyModal({
             { label: "ENTRY", val: `$${px(thesis.entryPrice)}`, color: "#a1a1aa" },
             { label: "STOP",  val: `$${px(thesis.stopLoss)}`,   color: "#f7525f" },
             { label: "TP1",   val: `$${px(thesis.takeProfit1)}`, color: "#ededf0" },
-            { label: "R:R",   val: fmtRR(callRR(thesis)), color: (callRR(thesis) ?? 0) >= 2 ? "#ededf0" : "#fbbf24" },
+            { label: "R:R",   val: fmtRR(callRR(thesis)), color: "#ededf0" },
           ].map(({ label, val, color }) => (
             <div key={label}>
               <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
@@ -442,13 +442,13 @@ function CopyModal({
               </div>
               <div>
                 <div style={labelStyle}>LEVERAGE</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.leverage > 25 ? "#f7525f" : calc.leverage > 10 ? "#fbbf24" : "#ededf0" }}>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.leverage > 10 ? SIGNAL.watch : "#ededf0" }}>
                   {calc.leverage.toFixed(1)}x
                 </div>
               </div>
               <div>
                 <div style={labelStyle}>R:R</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.riskReward >= 2 ? "#ededf0" : "#fbbf24" }}>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#ededf0" }}>
                   1:{calc.riskReward.toFixed(2)}
                 </div>
               </div>

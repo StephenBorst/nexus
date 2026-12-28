@@ -99,7 +99,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
   HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
   STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#fbbf24", bg: "#2a1a00", border: "#4a3a00" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
   CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
   PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "#141416", border: "#33333a" },
 };
@@ -331,7 +331,7 @@ export default function ThesisPage() {
     { label: "ENTRY", val: `$${thesis.entryPrice.toFixed(2)}`,   color: "#a1a1aa" },
     { label: "STOP",  val: `$${thesis.stopLoss.toFixed(2)}`,      color: "#a1a1aa" }, // a level, not money: monochrome
     { label: "TP1",   val: `$${thesis.takeProfit1.toFixed(2)}`,   color: "#ededf0" },
-    { label: "R:R",   val: fmtRR(callRR(thesis)),   color: (callRR(thesis) ?? 0) >= 2 ? "#ededf0" : "#fbbf24" },
+    { label: "R:R",   val: fmtRR(callRR(thesis)),   color: "#ededf0" },
     ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#a1a1aa" }] : []),
     ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
   ];
@@ -417,7 +417,7 @@ export default function ThesisPage() {
                 <span style={{ fontSize: 14 }} title="on-chain verified">⛓</span>
               ) : null}
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{timeAgo}</div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", padding: "3px 8px", borderRadius: 3, background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color }}>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", padding: "3px 8px", borderRadius: 999, background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color }}>
                 {pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}
               </div>
             </div>

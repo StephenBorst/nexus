@@ -45,10 +45,11 @@ for the app, every share card and every link preview.
    link preview, the active tab (top nav and Lab tabs), a section marker, the hairline on the PnL
    poster, a PREDICTIVE chip. Decided 2026-09-29 (borst), after amber (reads as caution) and
    blue (everyone's colour) were each tried for a day. Buttons are bone too; the mark is never body text.
-4. **Amber means caution, never the brand.** `#fbbf24` (`C.warn`) for warnings and real danger;
-   soft amber `#e0a458` (`SIGNAL.watch`) for "watch this / experimental": a WATCH label, a weak
+4. **Amber means caution, never the brand.** `#fbbf24` (`C.warn`) only for a live-money fault (liquidation
+   risk, a daily-loss cap nearly spent); every routine caution and error is soft amber `#e0a458` (`SIGNAL.watch`) for "watch this / experimental": a WATCH label, a weak
    base rate. There is no teaching blue and no indigo: a Coachmark wears bone and silver.
-   No gold or bronze: a rank is a silver scale (bone → silver → fog).
+   No gold or bronze: a rank is a silver scale (bone → silver → fog), and the follow star is silver-white
+   when followed, a muted outline when not.
 5. **Green `#3ecf8e` and red `#f7525f` mean money, price, and live status, nothing else:**
    - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;

@@ -319,7 +319,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
       )}
 
       {b.anomalies.n > 0 && (
-        <div style={{ marginTop: 8, padding: "6px 8px", border: "1px solid #f7525f30", borderRadius: 3, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
+        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
           ⚠ {b.anomalies.n} profit-labelled exit{b.anomalies.n === 1 ? "" : "s"} closed RED
           {b.anomalies.byExit.length ? ` (${b.anomalies.byExit.map((x: { label: string; n: number }) => `${x.label} ${x.n}`).join(" · ")})` : ""}
           {b.anomalies.worst ? `, worst ${fmtUsdCompact(b.anomalies.worst.pnl)}` : ""}.

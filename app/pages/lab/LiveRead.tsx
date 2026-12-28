@@ -22,7 +22,7 @@ import { xShareHref } from "@/lib/xShare.mjs";
 // crown the count ("STRONG READ", "◆ ALIGNED SETUP") and tint the panel green. None of these
 // reads is graded as an edge in the form shown here (the scoreboard grades its own rules on
 // /proof), so a tally of them was a blended score with no grade behind it. Now: no tally, no
-// conviction word, no green. Colour is left for caution (amber) and real danger (C.warn).
+// conviction word, no green. Colour is left for caution (soft amber).
 // It can warn. It can't endorse.
 //
 // One request (borst 2026-12-11, PR A of the Lab synthesis audit): the inputs come from GET /intel/market/:coin?with=read
@@ -355,7 +355,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               {advice.warnings && advice.warnings.length > 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 7 }}>
                   {advice.warnings.slice(0, 3).map((w, i) => (
-                    <div key={i} style={{ fontFamily: UI, fontSize: 11.5, color: w.severity === "high" ? C.warn : WATCH, lineHeight: 1.45, display: "flex", gap: 6 }}><span>⚠</span><span>{w.text}</span></div>
+                    <div key={i} style={{ fontFamily: UI, fontSize: 11.5, color: WATCH, lineHeight: 1.45, display: "flex", gap: 6 }}><span>⚠</span><span>{w.text}</span></div>
                   ))}
                 </div>
               ) : (

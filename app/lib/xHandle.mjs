@@ -14,6 +14,7 @@
 //
 // Pure rules, one copy for the worker (routes-xhandle.mjs, routes-feed.mjs) and the app.
 
+import { EXPIRE_NO_MARKET, EXPIRE_STOP_FIRST } from "./callMath.mjs";
 import { parseXUrl } from "./xCallImport.mjs";
 
 export const CLAIM_TTL_MS = 24 * 3_600_000;
@@ -150,11 +151,21 @@ export function importedCalls(rows) {
       entry: rNum(t.entryPrice), stop: rNum(t.stopLoss), target: rNum(t.takeProfit), publishedAt: at || null,
       outcome: isClosed(t) ? t.gradedOutcome : isExpired(t) ? "EXPIRED" : "OPEN",
       r: isClosed(t) ? rNum(t.gradedR) : null, exitReason: typeof t.exitReason === "string" ? t.exitReason : null,
+      expiredReason: isExpired(t) && typeof t.expiredReason === "string" ? t.expiredReason : null,
     };
     const prev = byPost.get(h.id);
     if (!prev || (row.publishedAt || Infinity) < (prev.publishedAt || Infinity) || (row.publishedAt === prev.publishedAt && row.wallet < prev.wallet)) byPost.set(h.id, row);
   }
   return [...byPost.values()].sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+}
+
+const VOID_WORDS = { [EXPIRE_NO_MARKET]: "Void · market removed", [EXPIRE_STOP_FIRST]: "Void · stop reached before the entry" };
+const isVoid = (r) => r?.outcome === "EXPIRED" && Object.hasOwn(VOID_WORDS, r.expiredReason ?? "");
+
+/** One row's result in words: a void call says why, never "Expired unfilled". */
+export function outcomeWords(row) {
+  if (isVoid(row)) return VOID_WORDS[row.expiredReason];
+  return { WIN: "Win", LOSS: "Loss", OPEN: "Open", EXPIRED: "Expired unfilled" }[row?.outcome] ?? "Open";
 }
 
 /** Counts for a set of rows. winRate / netR null with nothing closed; netR = the sum of each closed call's own R. */
@@ -168,7 +179,9 @@ export function recordStats(rows) {
     wins,
     losses: closed.length - wins,
     open: rows.filter((r) => r.outcome === "OPEN").length,
-    expired: rows.filter((r) => r.outcome === "EXPIRED").length,
+    expired: rows.filter((r) => r.outcome === "EXPIRED" && !isVoid(r)).length,
+    // Void (the market was removed, or the stop traded before the entry): counted apart, only when there is one.
+    ...(rows.some(isVoid) ? { voided: rows.filter(isVoid).length } : {}),
     winRate: closed.length ? wins / closed.length : null,
     netR: withR.length ? Math.round(withR.reduce((s, r) => s + r.r, 0) * 100) / 100 : null,
   };
@@ -235,6 +248,7 @@ export function recordLines(rec) {
   const parts = [`${s.total} imported call${s.total === 1 ? "" : "s"}`, `${s.closed} closed`];
   if (s.open) parts.push(`${s.open} open`);
   if (s.expired) parts.push(`${s.expired} expired unfilled`);
+  if (s.voided) parts.push(`${s.voided} void`);
   const who = rec.importers === 1 ? "1 wallet" : `${rec.importers} wallets`;
   return {
     label: rec.verified ? `${VERIFIED_LABEL} · ${rec.verified.wallet.slice(0, 6)}…${rec.verified.wallet.slice(-4)}` : UNVERIFIED_LABEL,
@@ -295,7 +309,7 @@ export function handleShareCard(rec, { now = Date.now() } = {}) {
   const verified = !!rec.verified && !rec.verifiedUnread && !!rec.author;
   const s = verified ? rec.author : rec.stats;
   const status = s.closed === 0
-    ? (s.total === 0 ? "No calls posted by the verified wallet yet" : `No closed calls yet · ${s.open} open${s.expired ? ` · ${s.expired} expired unfilled` : ""}`)
+    ? (s.total === 0 ? "No calls posted by the verified wallet yet" : `No closed calls yet · ${s.open} open${s.expired ? ` · ${s.expired} expired unfilled` : ""}${s.voided ? ` · ${s.voided} void` : ""}`)
     : `${s.wins} won · ${s.losses} lost${s.open ? ` · ${s.open} open` : ""}`;
   const whole = rec.stats;
   return {

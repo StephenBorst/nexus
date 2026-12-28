@@ -64,7 +64,7 @@ export const C = {
   accent: "#ededf0", // bone/white — CTA + interaction, NOT P&L
   pos: "#3ecf8e",    // profit / up / live
   neg: "#f7525f",    // loss / down
-  warn: "#fbbf24",    // real danger only: liquidation risk, hard errors
+  warn: "#fbbf24",    // live-money faults only: liquidation risk, a daily-loss cap nearly spent
   // Brand ACCENT MARK (the landing's --brand): a top rule, a section marker, an active tab,
   // a graded-PREDICTIVE chip. Bone, the same value as `accent` (borst, 2026-09-29: amber reads as
   // caution and blue is everyone's, so the mark is white). Never body text.
@@ -92,8 +92,6 @@ export const SIGNAL = {
   // Softer than C.warn, which stays reserved for real danger (liquidation risk, hard errors).
   watch: "#e0a458",
   watchBg: "#1c1710",
-  // Gold ★ — someone you follow. Only for follow state + followed-trader alerts.
-  follow: "#f5c451",
   // 🔥 orange — heat / attention (engagement counts). Never a price direction.
   heat: "#f7931a",
   // Soft positive — moderate conviction / supportive text; lighter than C.pos so it

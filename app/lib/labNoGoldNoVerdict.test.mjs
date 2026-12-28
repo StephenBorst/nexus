@@ -27,3 +27,28 @@ test("a walk-forward shows numbers, not a verdict word", () => {
     assert.match(s, /posSymbols\}\/\{/, `${name} still prints the market count`);
   }
 });
+
+// ── The follow-up (borst 2026-12-28): routine cautions, R:R, the follow star, INVALIDATED, void calls ──
+const app = (p) => src(new URL(`../${p}`, import.meta.url));
+
+test("C.warn is for live-money faults only: the risk desk and the agent's daily-loss bar", () => {
+  const users = files.filter(([, url]) => /C\.warn/.test(src(url))).map(([name]) => name).sort();
+  assert.deepEqual(users, ["AgentView.tsx", "RiskDeskPanel.tsx"]);
+});
+
+test("R:R is a plain number: no trade-quality words", () => {
+  assert.doesNotMatch(app("pages/lab/ThesisView.tsx"), /good setup|unfavorable|"marginal"/);
+});
+
+test("no gold follow star anywhere", () => {
+  assert.doesNotMatch(app("config/theme.ts"), /f5c451|follow:/);
+  for (const f of ["components/LiveAlerts.tsx", "pages/trader/index.tsx"]) assert.doesNotMatch(app(f), /f5c451|SIGNAL\.follow/, f);
+  assert.match(app("pages/trader/index.tsx"), /isFollowing \? "★ Following" : "☆ Follow"/);
+});
+
+test("INVALIDATED wears the Lab's neutral pill on every page", () => {
+  const line = (f) => app(f).match(/INVALIDATED: \{ label: "INVALIDATED"[^}]*\}/)?.[0];
+  const lab = line("pages/lab/styles.ts");
+  assert.ok(lab);
+  for (const f of ["pages/feed/index.tsx", "pages/thesis/index.tsx", "pages/trader/index.tsx"]) assert.equal(line(f), lab, f);
+});
