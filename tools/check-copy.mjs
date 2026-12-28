@@ -48,7 +48,6 @@ export const WORDS_ALLOWED = {
   "app/lib/livePreflight.mjs": [3, GUARD],
   "app/lib/riskSizing.mjs": [1, GUARD],
   "workers/nexus-agent-exec/index.js": [3, GUARD],
-  "app/pages/lab/CommandPalette.tsx": [2, "hidden search keywords: typing \"bot\" still finds the agent"],
 };
 
 const isCode = (f) => /\.(mjs|cjs|js|jsx|ts|tsx)$/.test(f);
