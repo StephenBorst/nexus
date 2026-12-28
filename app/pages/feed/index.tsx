@@ -631,7 +631,7 @@ function FeedCard({
         style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: isMobile ? "11px 12px" : "12px 20px", cursor: "pointer" }}>
         <span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}>{thesis.direction === "LONG" ? "↑" : "↓"}{isMobile ? "" : thesis.direction === "LONG" ? " LONG" : " SHORT"}</span>
-        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: "1 1 0" }}>{who} · {timeAgo}</span>
+        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap", flex: "1 1 0", lineHeight: 1.35 }}>{isMobile ? <><span style={{ display: "block" }}>{who}</span><span style={{ display: "block", fontSize: 11.5 }}>{timeAgo}</span></> : <>{who} · {timeAgo}</>}</span>
         <span style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: 26, display: "inline-flex", alignItems: "center", borderRadius: 999, border: `1px solid ${pill.border}`, color: pill.color, flexShrink: 0 }}>{pill.label}</span>
         <span aria-hidden style={{ color: C.text.faint, fontSize: 14, flexShrink: 0 }}>›</span>
       </div>
@@ -653,7 +653,7 @@ function FeedCard({
         {thesis.agent
           ? <Avatar pfp={thesis.pfp} displayName={thesis.displayName} size={34} />
           : <ProfileLink wallet={thesis.wallet} label={thesis.displayName ?? shortAddr} style={{ flexShrink: 0, borderRadius: "50%" }}><Avatar pfp={thesis.pfp} displayName={thesis.displayName} size={34} /></ProfileLink>}
-        <div style={{ flex: 1, minWidth: 120 }}>
+        <div style={{ flex: 1, minWidth: isMobile ? 180 : 120 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
             {thesis.agent ? (
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>Nexus Agent</span>
@@ -1258,7 +1258,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                       borderRadius: 12, padding: "10px 12px",
                       display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
                     }}>
-                      <div style={{ flex: 1, minWidth: 120 }}>
+                      <div style={{ flex: 1, minWidth: isMobile ? 180 : 120 }}>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#fff" }}>{ticker}</span>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, marginLeft: 8, color: C.text.fog }}>
                           {t.direction === "LONG" ? "↑" : "↓"} {t.direction}

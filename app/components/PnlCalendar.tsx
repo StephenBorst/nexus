@@ -76,7 +76,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
 
   return (
     <section aria-label="Monthly trading log" style={{ width: "100%", maxWidth: "100%", overflowX: "clip", boxSizing: "border-box", padding: framed ? (isMobile ? "12px 8px" : "16px 0") : 0 }}>
-      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: isMobile ? 10 : 16, minWidth: 0 }}>
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: isMobile ? 10 : 16, minWidth: 0 }}>
         {/* Header: month switcher left, KPI strip right */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -106,7 +106,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
         {shareMsg && <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginBottom: 8 }}>{shareMsg}</div>}
 
         {st.kind !== "ready" ? (
-          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "28px 8px", textAlign: "center", border: `1px dashed ${C.border}`, borderRadius: 10 }}>
+          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "28px 8px", textAlign: "center", border: `1px dashed ${C.border}`, borderRadius: 12 }}>
             {st.line}
           </div>
         ) : (
@@ -152,8 +152,8 @@ function DayCell({ c, mobile, onOpen }: { c: Cell; mobile: boolean; onOpen?: (ke
       role={target ? "button" : undefined} tabIndex={target ? 0 : undefined} aria-label={c.aria}
       onClick={target ? open : undefined} onKeyDown={pressKey(open)}
       className={target ? "nx-press" : undefined}
-      style={{ height: h, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "3px 2px" : "6px 8px", cursor: target ? "pointer" : "default", touchAction: "manipulation",
-        background: t.bg, border: `1px solid ${c.isToday ? C.accent : t.border}`, borderRadius: 10,
+      style={{ height: h, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "5px 3px" : "8px 10px", cursor: target ? "pointer" : "default", touchAction: "manipulation",
+        background: t.bg, border: `1px solid ${c.isToday ? C.accent : t.border}`, borderRadius: 12,
         display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <span style={{ fontFamily: MONO, fontSize: mobile ? 9.5 : 11, color: traded ? C.text.fog : C.text.faint }}>{c.day}</span>
       {traded && (
@@ -173,8 +173,8 @@ function WeekCell({ w, mobile }: { w: Week; mobile: boolean }) {
   const traded = w.trades > 0;
   return (
     <div title={traded ? `${w.label}: ${w.pnl} · ${w.tradesLabel}` : `${w.label}: no trades`}
-      style={{ height: mobile ? 52 : 76, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "3px 2px" : "6px 8px",
-        background: C.surfaceAlt, border: `1px solid ${traded ? t.border : C.border}`, borderRadius: 10,
+      style={{ height: mobile ? 52 : 76, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "5px 3px" : "8px 10px",
+        background: C.surfaceAlt, border: `1px solid ${traded ? t.border : C.border}`, borderRadius: 12,
         display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <span style={{ ...eyebrow, fontSize: mobile ? 8.5 : 9.5, color: C.text.fog }}>{mobile ? w.short : w.label}</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
@@ -191,7 +191,7 @@ function Swatch({ tone, label }: { tone: Tone; label: string }) {
   const t = TINT[tone];
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: UI, fontSize: 12, color: C.text.fog }}>
-      <span aria-hidden style={{ width: 12, height: 12, borderRadius: 3, background: t.bg, border: `1px solid ${t.border}` }} />
+      <span aria-hidden style={{ width: 12, height: 12, borderRadius: 999, background: t.bg, border: `1px solid ${t.border}` }} />
       {label}
     </span>
   );

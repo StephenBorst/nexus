@@ -2158,3 +2158,29 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
 .oui-portfolio-page .oui-rounded-2xl {
   border-radius: 18px !important;
 }
+
+/* Obsidian pass 2B polish: /portfolio actions, /markets badges, search and filter row. */
+.oui-portfolio-page button.oui-button { border-radius: 9999px !important; }
+.oui-portfolio-page .oui-flex-col.oui-flex-1.oui-cursor-pointer:has(> .oui-size-\[48px\]) {
+  flex-direction: row !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 44px;
+  border: 1px solid var(--nx-border);
+  border-radius: 9999px;
+}
+.oui-portfolio-page .oui-cursor-pointer > .oui-size-\[48px\] { width: 18px !important; height: 18px !important; background: none !important; }
+.oui-portfolio-page .oui-cursor-pointer > .oui-size-\[48px\] svg { width: 18px; height: 18px; }
+.nx-markets-shell .oui-inline-flex.oui-transition-colors[class*="focus:oui-ring"] { border-radius: 9999px !important; padding-inline: 6px; }
+.nx-markets-shell .oui-outline.oui-bg-base-6:has(input) { border-radius: 9999px !important; height: 32px !important; padding-inline: 12px; }
+@media (max-width: 767px) {
+  .nx-markets-shell #oui-markets-list [role="tablist"].oui-header-list {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    row-gap: 6px;
+    overflow: visible !important;
+    padding-right: 0 !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+}
