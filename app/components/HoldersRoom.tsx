@@ -11,7 +11,7 @@
  * says a private holders call isn't graded.
  */
 
-import { C } from "@/config/theme";
+import { C, SIGNAL } from "@/config/theme";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLabWallet, type LabWallet } from "@/hooks/useLabAuth";
@@ -91,7 +91,7 @@ function LockScreen({ address, balance }: { address: string; balance: number | n
         {" "}<span style={{ color: TIER_META.OPERATOR.color }}>{TIER_META.OPERATOR.glyph} OPERATOR</span> tier to enter.
       </div>
       {/* Why it's shut, from the read itself: an unread balance is never "you're not a holder". */}
-      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: lock.kind === "UNREAD" ? "#fbbf24" : "#ededf0", lineHeight: 1.6, marginBottom: 16 }}>{lock.line}</div>
+      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: lock.kind === "UNREAD" ? SIGNAL.watch : "#ededf0", lineHeight: 1.6, marginBottom: 16 }}>{lock.line}</div>
       {lock.kind === "BELOW" && <div style={{ marginBottom: 16 }}><BuyNexusButton size="sm" /></div>}
       {lock.kind === "UNREAD" && <div style={{ marginBottom: 16 }}><button onClick={() => window.location.reload()} className="nx-pill-dark" style={{ minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}>Try again</button></div>}
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.6 }}>
@@ -203,7 +203,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
       )}
 
       {authError && !loadingFeed && (
-        <div style={{ textAlign: "center", padding: "32px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#fbbf24", lineHeight: 1.6 }}>
+        <div style={{ textAlign: "center", padding: "32px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: SIGNAL.watch, lineHeight: 1.6 }}>
           {authError}
           <div style={{ marginTop: 12 }}>
             <button

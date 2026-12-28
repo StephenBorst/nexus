@@ -115,9 +115,8 @@ export function AgentStrategyLibrary({
                       if (v.status === "pending_oi") return <span title="Awaiting OI history to validate the confluence signal" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>⏳ OI PENDING</span>;
                       if (v.status === "pending_basis") return <span title="Awaiting enough recorded basis history to walk-forward the basis stack" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>⏳ BASIS PENDING</span>;
                       if (v.status !== "done") return null;
-                      const vc = v.verdict === "ROBUST" ? "#3ecf8e" : v.verdict === "FRAGILE" ? "#fbbf24" : "#f7525f";
-                      const lbl = v.verdict === "ROBUST" ? "✓ ROBUST" : v.verdict === "FRAGILE" ? "◐ FRAGILE" : "✕ NOT ROBUST";
-                      return <span title={`Walk-forward: net-positive on ${v.posSymbols}/${v.totalSymbols} markets, ${v.foldConsistency}% of folds`} style={{ fontSize: 8, color: vc, border: `1px solid ${vc}55`, borderRadius: 3, padding: "1px 5px" }}>{lbl}</span>;
+                      // The walk-forward's own numbers, no verdict word.
+                      return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 8, color: C.info, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
                     })()}
                   </div>
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
@@ -131,7 +130,7 @@ export function AgentStrategyLibrary({
                 <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
               </div>
             ))}
-            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real closed record. Badge = our walk-forward check (net-positive across markets + time).</div>
+            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real closed record. Tag = our walk-forward replay: markets net positive · share of time folds positive.</div>
           </div>
         )}
       </div>

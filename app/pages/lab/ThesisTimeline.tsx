@@ -8,6 +8,7 @@
 import { useState } from "react";
 import type { ThesisTrade, ThesisUpdate } from "./types";
 import { navBtnStyle, inputStyle } from "./styles";
+import { L as C } from "@/config/theme";
 import { UPDATE_KINDS, appendUpdate, lifecycleState, describeUpdate, updateKind, MAX_NOTE_LEN } from "@/lib/lifecycle.mjs";
 
 const ago = (ms: number) => {
@@ -117,7 +118,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
             value={note} onChange={(e) => setNote(e.target.value)}
           />
 
-          {err && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#fbbf24", marginBottom: 6 }}>{err}</div>}
+          {err && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.warn, marginBottom: 6 }}>{err}</div>}
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button onClick={submit} style={{ ...navBtnStyle, fontSize: 9, color: "#ededf0", borderColor: "#33333a", minHeight: 28, padding: "5px 12px" }}>APPEND</button>

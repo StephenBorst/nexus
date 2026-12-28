@@ -9,6 +9,7 @@ import type { AgentConfig } from "./types";
 import type { BacktestResult, SweepResult, ValidationResult, OiCoverage as OiCoverageField } from "./backtestTypes";
 import { strategyLabel, backtestGateSupport } from "@/lib/strategyLabel.mjs";
 import { agentCardStyle, agentLabelStyle, btnPrimary, navBtnStyle } from "./styles";
+import { L as C, SIGNAL } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "./useIsMobile";
@@ -37,8 +38,8 @@ function TestedAs({ label }: { label?: string }) {
   if (!label) return null;
   const inverted = label.startsWith("Inverted");
   return (
-    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: inverted ? "#fbbf24" : "#71717a", marginBottom: 8 }}>
-      TESTED AS: <b style={{ color: inverted ? "#fbbf24" : "#d4d4d8" }}>{label}</b>{inverted ? " — INVERT is on: this trades the opposite side of the signal" : ""}
+    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: inverted ? SIGNAL.watch : "#71717a", marginBottom: 8 }}>
+      TESTED AS: <b style={{ color: inverted ? SIGNAL.watch : "#d4d4d8" }}>{label}</b>{inverted ? " — INVERT is on: this trades the opposite side of the signal" : ""}
     </div>
   );
 }
@@ -49,7 +50,7 @@ function TestedAs({ label }: { label?: string }) {
 function GatesNote({ skipped }: { skipped?: string[] }) {
   if (!Array.isArray(skipped) || !skipped.length) return null;
   return (
-    <div style={{ color: "#fbbf24", fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5, marginTop: 7 }}>
+    <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5, marginTop: 7 }}>
       ⚠ Not simulated here: {skipped.join(" · ")}. Those apply live only — the numbers above are the un-gated version.
     </div>
   );
@@ -92,7 +93,7 @@ export function AgentBacktestCard({
             <button onClick={runConfigSweep} disabled={backtesting || sweeping || validating} style={{ ...navBtnStyle, fontSize: 10, padding: "6px 16px", opacity: (backtesting || sweeping || validating) ? 0.5 : 1 }}>
               {sweeping ? "SWEEPING…" : "⊞ SWEEP CONFIGS"}
             </button>
-            <button onClick={runValidation} disabled={backtesting || sweeping || validating} title="Walk-forward across markets and time. The robustness test." style={{ ...navBtnStyle, fontSize: 10, padding: "6px 16px", color: "#ededf0", borderColor: "#33333a", opacity: (backtesting || sweeping || validating) ? 0.5 : 1 }}>
+            <button onClick={runValidation} disabled={backtesting || sweeping || validating} title="Walk-forward replay across markets and time." style={{ ...navBtnStyle, fontSize: 10, padding: "6px 16px", color: "#ededf0", borderColor: "#33333a", opacity: (backtesting || sweeping || validating) ? 0.5 : 1 }}>
               {validating ? "VALIDATING…" : "✓ VALIDATE"}
             </button>
           </div>
@@ -110,7 +111,7 @@ export function AgentBacktestCard({
           {backtest && (
             <div style={{ marginTop: 12 }}>
               {backtest.untestable && (
-                <div style={{ color: "#fbbf24", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: "1px solid #fbbf2430", borderRadius: 3 }}>
+                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
                   ⚠ {backtest.note}
                   <OiCoverage rows={backtest.oiCoverage ?? backtest.basisCoverage} />
                 </div>
@@ -178,7 +179,6 @@ export function AgentBacktestCard({
                           </div>
                         );
                       }
-                      const tone = bl.verdict === "BEATS_RANDOM" ? "#3ecf8e" : bl.verdict === "LEANS_ABOVE" ? "#fbbf24" : bl.verdict === "BELOW_RANDOM" ? "#f7525f" : "#a1a1aa";
                       const read = bl.verdict === "BEATS_RANDOM" ? "the timing carries information"
                         : bl.verdict === "LEANS_ABOVE" ? "leans above random · not conclusive"
                         : bl.verdict === "BELOW_RANDOM" ? "worse than random timing this window. Inverting it is a new rule, untested"
@@ -186,7 +186,7 @@ export function AgentBacktestCard({
                       return (
                         <div title={`${bl.runs} replays with the same markets, number of trades, long/short split and exits — only the entry times are random (seed ${bl.seed}). Random P&L: median $${bl.randomMedianUsd}, 5th–95th pct $${bl.randomP5Usd} to $${bl.randomP95Usd}.`}
                           style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 5, lineHeight: 1.5, cursor: "help" }}>
-                          vs random entries: beat <b style={{ color: tone, fontFamily: "var(--nx-font-mono)" }}>{bl.pctBeaten}%</b> of {bl.runs} replays
+                          vs random entries: beat <b style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)" }}>{bl.pctBeaten}%</b> of {bl.runs} replays
                           <span style={{ color: "#71717a" }}> (random median ${bl.randomMedianUsd})</span> — {read}.
                           {bl.verdict !== "BEATS_RANDOM" && bl.moreTradesNeeded != null && (
                             <span style={{ color: "#71717a" }}> At this edge, ~{bl.moreTradesNeeded} more trade{bl.moreTradesNeeded === 1 ? "" : "s"} to separate from random (rough guide).</span>
@@ -210,77 +210,69 @@ export function AgentBacktestCard({
               </div>
             </div>
           )}
-          {validation && (() => {
-            const v = validation.verdict;
-            const vc = v === "ROBUST" ? "#3ecf8e" : v === "FRAGILE" ? "#fbbf24" : "#f7525f";
-            const vlabel = v === "ROBUST" ? "✓ ROBUST" : v === "FRAGILE" ? "◐ FRAGILE" : "✕ NOT ROBUST";
-            return (
-              <div style={{ marginTop: 14 }}>
-                <div style={{ ...agentLabelStyle, fontSize: 9, marginBottom: 6 }}>
-                  WALK-FORWARD — {validation.strategyLabel ?? strategyLabel(config)} · {validation.totalSymbols} symbols · {validation.folds} time folds · {validation.days}d · fees on
-                </div>
-                {validation.untestable ? (
-                  <div style={{ color: "#fbbf24", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, padding: "6px 8px", border: "1px solid #fbbf2430", borderRadius: 3 }}>
-                    ⚠ {validation.note}
-                    <OiCoverage rows={validation.oiCoverage ?? validation.basisCoverage} />
-                  </div>
-                ) : (
-                  <>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 10px", border: `1px solid ${vc}44`, borderRadius: 4, background: `${vc}0c` }}>
-                      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 700, color: vc }}>{vlabel}</span>
-                      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
-                        net-positive on {validation.posSymbols}/{validation.totalSymbols} markets · {validation.foldConsistency}% of folds positive · net <span style={{ color: validation.totalNet >= 0 ? "#3ecf8e" : "#f7525f" }}>{validation.totalNet >= 0 ? "+" : ""}${validation.totalNet}</span>
-                      </span>
-                    </div>
-                    {validation.note && (
-                      <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5, marginTop: 8 }}>
-                        ◆ {validation.note}
-                        <OiCoverage rows={validation.oiCoverage ?? validation.basisCoverage} />
-                      </div>
-                    )}
-                    <div style={{ marginTop: 8, overflowX: "auto" }}>
-                      <div style={{ minWidth: 320 }}>
-                        {validation.perSymbol.map((s) => (
-                          <div key={s.symbol} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 0", borderTop: "1px solid #121417" }}>
-                            <span style={{ width: 46, color: "#d4d4d8" }}>{bareTicker(s.symbol)}</span>
-                            <span style={{ width: 66, textAlign: "right", color: s.net >= 0 ? "#3ecf8e" : "#f7525f" }}>{s.net >= 0 ? "+" : "−"}${Math.abs(s.net)}</span>
-                            <span style={{ width: 54, textAlign: "right", color: "#a1a1aa" }}>{s.foldsPositive}/{validation.folds}f</span>
-                            <span style={{ display: "flex", gap: 2, marginLeft: 6 }}>
-                              {s.folds.map((n: number, i: number) => <span key={i} title={`fold ${i + 1}: ${n >= 0 ? "+" : ""}$${n}`} style={{ width: 8, height: 12, borderRadius: 1, background: n > 0 ? "#3ecf8e" : n < 0 ? "#f7525f" : "#33333a" }} />)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    {validation.portfolio && (() => {
-                      // The verdict above is per-market breadth × time. This is what the agent can book:
-                      // its own watchlist on one timeline, one position at a time, daily caps.
-                      const p = validation.portfolio;
-                      return (
-                        <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
-                          title="Each read is measured per market (whether the result holds on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
-                          <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
-                            AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}
-                          </div>
-                          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
-                            <span style={{ color: p.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{p.netUsd >= 0 ? "+" : ""}${p.netUsd}</span>
-                            <span style={{ color: "#d4d4d8" }}>{p.trades} trades · {p.winRate}% win</span>
-                            <span style={{ color: "#a1a1aa" }}>{p.foldsPositive}/{validation.folds} folds positive</span>
-                            <span style={{ display: "flex", gap: 2 }}>
-                              {(p.folds || []).map((n: number, i: number) => <span key={i} title={`fold ${i + 1}: ${n >= 0 ? "+" : ""}$${n} · ${p.foldTrades?.[i] ?? 0} trades`} style={{ width: 8, height: 12, borderRadius: 1, background: n > 0 ? "#3ecf8e" : n < 0 ? "#f7525f" : "#33333a" }} />)}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
-                      The honest test: a result that only works on one market in one window is NOT robust. We hold our own presets to this — nothing is claimed as an edge until it passes. Past performance ≠ future results.
-                    </div>
-                  </>
-                )}
+          {validation && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ ...agentLabelStyle, fontSize: 9, marginBottom: 6 }}>
+                WALK-FORWARD — {validation.strategyLabel ?? strategyLabel(config)} · {validation.totalSymbols} symbols · {validation.folds} time folds · {validation.days}d · fees on
               </div>
-            );
-          })()}
+              {validation.untestable ? (
+                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
+                  ⚠ {validation.note}
+                  <OiCoverage rows={validation.oiCoverage ?? validation.basisCoverage} />
+                </div>
+              ) : (
+                <>
+                  <div style={{ padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 4, background: C.inset, fontFamily: "var(--nx-font-mono)", fontSize: 11, lineHeight: 1.6, color: C.text.bright }}>
+                    net positive on {validation.posSymbols}/{validation.totalSymbols} markets · {validation.foldConsistency}% of folds positive · net <span style={{ color: validation.totalNet >= 0 ? C.pos : C.neg }}>{validation.totalNet >= 0 ? "+" : ""}${validation.totalNet}</span>
+                  </div>
+                  {validation.note && (
+                    <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5, marginTop: 8 }}>
+                      ◆ {validation.note}
+                      <OiCoverage rows={validation.oiCoverage ?? validation.basisCoverage} />
+                    </div>
+                  )}
+                  <div style={{ marginTop: 8, overflowX: "auto" }}>
+                    <div style={{ minWidth: 320 }}>
+                      {validation.perSymbol.map((s) => (
+                        <div key={s.symbol} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 0", borderTop: "1px solid #121417" }}>
+                          <span style={{ width: 46, color: "#d4d4d8" }}>{bareTicker(s.symbol)}</span>
+                          <span style={{ width: 66, textAlign: "right", color: s.net >= 0 ? "#3ecf8e" : "#f7525f" }}>{s.net >= 0 ? "+" : "−"}${Math.abs(s.net)}</span>
+                          <span style={{ width: 54, textAlign: "right", color: "#a1a1aa" }}>{s.foldsPositive}/{validation.folds}f</span>
+                          <span style={{ display: "flex", gap: 2, marginLeft: 6 }}>
+                            {s.folds.map((n: number, i: number) => <span key={i} title={`fold ${i + 1}: ${n >= 0 ? "+" : ""}$${n}`} style={{ width: 8, height: 12, borderRadius: 1, background: n > 0 ? "#3ecf8e" : n < 0 ? "#f7525f" : "#33333a" }} />)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {validation.portfolio && (() => {
+                    // The verdict above is per-market breadth × time. This is what the agent can book:
+                    // its own watchlist on one timeline, one position at a time, daily caps.
+                    const p = validation.portfolio;
+                    return (
+                      <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
+                        title="Each read is measured per market (whether the result holds on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
+                        <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
+                          AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
+                          <span style={{ color: p.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{p.netUsd >= 0 ? "+" : ""}${p.netUsd}</span>
+                          <span style={{ color: "#d4d4d8" }}>{p.trades} trades · {p.winRate}% win</span>
+                          <span style={{ color: "#a1a1aa" }}>{p.foldsPositive}/{validation.folds} folds positive</span>
+                          <span style={{ display: "flex", gap: 2 }}>
+                            {(p.folds || []).map((n: number, i: number) => <span key={i} title={`fold ${i + 1}: ${n >= 0 ? "+" : ""}$${n} · ${p.foldTrades?.[i] ?? 0} trades`} style={{ width: 8, height: 12, borderRadius: 1, background: n > 0 ? "#3ecf8e" : n < 0 ? "#f7525f" : "#33333a" }} />)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+                    A result on one market in one window says little. Read every market and every fold. Past performance ≠ future results.
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           {sweep && (() => {
             // The basis sweep reports per-row market breadth (posSymbols) — show it, because
             // "best net on one market" is exactly the overfit a sweep invites.

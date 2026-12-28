@@ -14,6 +14,7 @@ import { paperBlotter, tradeNotional, holdHours } from "@/lib/paperStats.mjs";
 import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
 import { bareTicker } from "@/utils/utils";
 import { AGENT_API } from "./agentTypes";
+import { SIGNAL } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { graduation, paperRecordShare } from "@/lib/paperGraduation.mjs";
 import PaperRecordShareButton from "@/components/PaperRecordShareButton";
@@ -310,7 +311,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
     <div style={agentCardStyle}>
 
       {b.staleWindow && b.sizeDrift && (
-        <div style={{ marginTop: 8, padding: "6px 8px", border: "1px solid #fbbf2430", borderRadius: 3, color: "#fbbf24", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
+        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
           ⚠ These rows are not this agent. Typical retained size is {fmtUsdCompactAbs(b.sizeDrift.medianNotional)} notional
           vs {fmtUsdCompactAbs(b.sizeDrift.currentNotional)} now — the window describes an older configuration, so every
           percentage below is about a setup you are no longer running.
@@ -335,7 +336,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
           {b.atSize.n === 0 ? (
             // No sample ⇒ say so. An averaged empty set renders "$0.00", which reads as a
             // real measurement of trades that don't exist.
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#fbbf24" }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: SIGNAL.watch }}>
               no trades at {fmtUsdCompactAbs(b.atSize.notional)} notional yet
               <span style={{ color: "#71717a" }}> — all {b.atSize.excluded} retained rows are at other sizes</span>
             </span>
@@ -357,7 +358,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
             <>
               {" · "}<span style={{ color: "#71717a" }}>cap {b.overHold.cap}h</span>
               {b.overHold.n > 0 && (
-                <span style={{ color: "#fbbf24" }}> · {b.overHold.n} outlived it (max {b.overHold.maxH.toFixed(1)}h)</span>
+                <span style={{ color: SIGNAL.watch }}> · {b.overHold.n} outlived it (max {b.overHold.maxH.toFixed(1)}h)</span>
               )}
             </>
           ) : null}

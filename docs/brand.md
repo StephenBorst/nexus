@@ -47,8 +47,8 @@ for the app, every share card and every link preview.
    blue (everyone's colour) were each tried for a day. Buttons are bone too; the mark is never body text.
 4. **Amber means caution, never the brand.** `#fbbf24` (`C.warn`) for warnings and real danger;
    soft amber `#e0a458` (`SIGNAL.watch`) for "watch this / experimental": a WATCH label, a weak
-   base rate, NOT YET ROBUST. The teaching blue `#6cb6ff` (Coachmark, Telegram) keeps its own job
-   and is not the brand.
+   base rate. There is no teaching blue and no indigo: a Coachmark wears bone and silver.
+   No gold or bronze: a rank is a silver scale (bone → silver → fog).
 5. **Green `#3ecf8e` and red `#f7525f` mean money, price, and live status, nothing else:**
    - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;

@@ -77,21 +77,22 @@ const pill: React.CSSProperties = { minHeight: 30, padding: "3px 10px", borderRa
 // A paper-read link in the pinned readout: a secondary obsidian glass pill beside the two handoffs (never silver).
 const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 9999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 
-// Distinct quadrant tokens from theme.ts + APPROVED_EXTRAS (#818cf8 for Long Liquidation)
-const SLATE_VIOLET = "#818cf8";
+// Distinct quadrant tokens, all from theme.ts. Green / red = price up with new positions; soft amber = short covering;
+// silver = long liquidation (no indigo).
+const SILVER = C.text.fog;
 const QUAD_COLOR: Record<string, { dot: string; bg: string }> = {
   NEW_LONGS: { dot: C.pos, bg: C.pos },
   NEW_SHORTS: { dot: C.neg, bg: C.neg },
-  SHORT_COVERING: { dot: C.warn, bg: C.warn },
-  LONG_LIQUIDATION: { dot: SLATE_VIOLET, bg: SLATE_VIOLET },
+  SHORT_COVERING: { dot: SIGNAL.watch, bg: SIGNAL.watch },
+  LONG_LIQUIDATION: { dot: SILVER, bg: SILVER },
 };
 const QUAD_FALLBACK = { dot: W(0.95), bg: W(0.3) };
 
 const SEG_COLOR: Record<string, string> = {
   NEW_LONGS: C.pos,
-  SHORT_COVERING: C.warn,
+  SHORT_COVERING: SIGNAL.watch,
   NEW_SHORTS: C.neg,
-  LONG_LIQUIDATION: SLATE_VIOLET,
+  LONG_LIQUIDATION: SILVER,
 };
 
 const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 };
@@ -466,12 +467,12 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
           <stop offset="100%" stopColor={C.neg} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="grad-bl" cx="0%" cy="100%" r="100%">
-          <stop offset="0%" stopColor={SLATE_VIOLET} stopOpacity="0.07" />
-          <stop offset="100%" stopColor={SLATE_VIOLET} stopOpacity="0" />
+          <stop offset="0%" stopColor={SILVER} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={SILVER} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="grad-br" cx="100%" cy="100%" r="100%">
-          <stop offset="0%" stopColor={C.warn} stopOpacity="0.07" />
-          <stop offset="100%" stopColor={C.warn} stopOpacity="0" />
+          <stop offset="0%" stopColor={SIGNAL.watch} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={SIGNAL.watch} stopOpacity="0" />
         </radialGradient>
       </defs>
 

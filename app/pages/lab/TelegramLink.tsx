@@ -11,6 +11,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
 import { AGENT_API, TG_BOT } from "./agentTypes";
+import { L as C } from "@/config/theme";
 
 type Ready = { url: string; command: string };
 
@@ -58,7 +59,7 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
       {(ready || error) && (
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #1a1a1e", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", width: "100%" }}>
           {error ? (
-            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#fbbf24", lineHeight: 1.45 }}>{error}</span>
+            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.warn, lineHeight: 1.45 }}>{error}</span>
           ) : ready && (
             <>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", lineHeight: 1.45, flex: 1, minWidth: 150 }}>
