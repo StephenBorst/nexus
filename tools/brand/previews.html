@@ -1,16 +1,12 @@
 <!doctype html>
 <!--
-  Link-preview + share-poster artwork, as SOURCE (docs/brand.md). The PNGs in public/ are
-  renders of this file — edit here, re-render, commit both — EXCEPT the embed: the hero
-  (public/embed-mini.png, 1200×630) is Grok-owned, not a render of this file. To change it,
-  drop in the Grok render, crop to 1200×630, commit, and bump ?v= (see docs/brand.md).
-  The embed card below is a dormant reference only — do not re-render the hero from here.
-  Render (dev server running):
-    open …?card=poster                                                   → public/pnl/poster_bg_1.png 1104×620
-    open …?card=landing                                                  → nexus-landing/preview.png 1200×630
+  PnL share-poster artwork, as SOURCE (docs/brand.md). public/pnl/poster_bg_1.*
+  is a render of this file — edit here, re-render, commit both.
+  Render (dev server running): open …?card=poster → public/pnl/poster_bg_1.png 1104×620
   and screenshot the #card element at 1× (tools/brand/README.md has the one-liner).
-  Brand: landing canvas + silk-light ribbon, bone type, ONE bone accent mark, no green/red
-  (nothing here is money). Copy mirrors the landing hero word for word.
+  Site link previews render from og_cards.py; the asset library from asset_library.py.
+  Brand: obsidian #050608, diagonal mercury sheen, bone type, one bone hairline,
+  no green/red (nothing here is money).
 -->
 <html><head><meta charset="utf-8">
 <style>
@@ -18,7 +14,7 @@
 @font-face{font-family:"Manrope";src:url(/fonts/Manrope/Manrope-Bold.ttf);font-weight:700}
 @font-face{font-family:"IBM Plex Mono";src:url(/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2);font-weight:400}
 @font-face{font-family:"IBM Plex Mono";src:url(/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2);font-weight:500}
-:root{--bg:#0a0a0b;--bright:#f4f4f5;--bone:#ededf0;--fog:#a1a1aa;--muted:#71717a;--faint:#52525b;--border:#232327;--brand:#ededf0;
+:root{--bg:#050608;--bright:#f4f4f5;--bone:#ededf0;--fog:#a1a1aa;--muted:#71717a;--faint:#52525b;--border:#232327;--brand:#ededf0;
   --mono:"IBM Plex Mono",monospace;--sans:"Manrope",sans-serif}
 html,body{margin:0;background:#000}
 #card{position:relative;overflow:hidden;background:var(--bg);color:var(--bright)}
@@ -42,37 +38,17 @@ h1{margin:0;font:700 86px/1.08 var(--sans);letter-spacing:-.02em;color:var(--bri
 <body>
 <div id="card"></div>
 <script>
-const card = new URLSearchParams(location.search).get("card") || "embed";
 const el = document.getElementById("card");
-// `lift` raises the ribbon so the crisp hairline never crosses type (brand rule: text never sits on it).
 const silkAt = (lift) => `<div class="atmos"><div style="position:absolute;inset:0;transform:translateY(${-lift}px)"><i class="sheen"></i><i class="low"></i><i class="core"></i><i class="edge"></i></div></div><div class="grain"></div>`;
-const silk = silkAt(0);
-const brand = `<div class="brandrow"><img src="/logo-mark.png" alt="">NEXUS TRADING LABS</div>`;
-if (card === "embed" || card === "landing") {
-  const [w, h] = [1200, 630];
-  const top = card === "embed" ? 250 : 190;
-  el.style.cssText = `width:${w}px;height:${h}px`;
-  el.innerHTML = `${silkAt(card === "embed" ? 150 : 110)}<div class="rule"></div>
-    <div class="abs" style="left:80px;top:${card === "embed" ? 96 : 76}px">${brand}</div>
-    <div class="abs" style="left:80px;top:${top}px;right:80px">
-      <div class="kicker">Onchain trading terminal · Built on Orderly</div>
-      <h1 style="margin-top:26px">Nexus Trading Labs</h1>
-      <div class="sub" style="margin-top:30px">140+ perp markets.<br>30+ trading strategies on paper, in public.</div>
-    </div>
-    <div class="abs foot" style="left:80px;bottom:${card === "embed" ? 64 : 48}px">Non-custodial · Perp DEX on Arbitrum</div>
-    <div class="abs foot" style="right:80px;bottom:${card === "embed" ? 64 : 48}px">${card === "embed" ? "trade.nexustradinglabs.com" : "nexustradinglabs.com"}</div>`;
-} else if (card === "poster") {
-  // Orderly overlays its own title / % / stats / QR on the LEFT of the PnL poster, so the
-  // left stays dark and empty; the brand sits right, marked by one bone hairline.
-  el.style.cssText = "width:1104px;height:620px";
-  el.innerHTML = `<div style="position:absolute;inset:0 0 0 30%;overflow:hidden;opacity:.8;-webkit-mask-image:linear-gradient(to right,transparent,#000 45%);mask-image:linear-gradient(to right,transparent,#000 45%)">${silkAt(90)}</div>
-    <div class="abs" style="left:740px;top:150px;width:1px;height:320px;background:var(--brand)"></div>
-    <div class="abs" style="right:48px;top:210px;text-align:right">
-      <div class="kicker" style="font-size:14px">Onchain trading terminal</div>
-      <div style="margin-top:22px;font:700 64px/1.02 var(--sans);letter-spacing:-.02em"><span style="color:var(--bright)">Nexus</span><br><span style="color:var(--muted)">Trading</span><br><span style="color:var(--bright)">Labs</span></div>
-      <div class="sub" style="margin-top:22px;font-size:17px">Perp DEX · Arbitrum · Orderly</div>
-    </div>
-    <div class="abs foot" style="right:48px;bottom:30px;font-size:13px">nexustradinglabs.com</div>`;
-}
-</script>
-</body></html>
+// Orderly overlays its own title / % / stats / QR on the LEFT of the PnL poster, so the
+// left stays dark and empty; the brand sits right, marked by one bone hairline.
+el.style.cssText = "width:1104px;height:620px";
+el.innerHTML = `<div style="position:absolute;inset:0 0 0 30%;overflow:hidden;opacity:.8;-webkit-mask-image:linear-gradient(to right,transparent,#000 45%);mask-image:linear-gradient(to right,transparent,#000 45%)">${silkAt(90)}</div>
+  <div class="abs" style="left:740px;top:150px;width:1px;height:320px;background:var(--brand)"></div>
+  <div class="abs" style="right:48px;top:210px;text-align:right">
+    <div class="kicker" style="font-size:14px">Onchain trading terminal</div>
+    <div style="margin-top:22px;font:600 64px/1.02 var(--sans);letter-spacing:-.02em"><span style="color:var(--bright)">Nexus</span><br><span style="color:#b8bec6">Trading</span><br><span style="color:var(--bright)">Labs</span></div>
+    <div class="sub" style="margin-top:22px;font-size:17px">Perp DEX · Arbitrum · Orderly</div>
+  </div>
+  <div class="abs foot" style="right:48px;bottom:30px;font-size:13px">nexustradinglabs.com</div>`;
+</script></body></html>

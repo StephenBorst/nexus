@@ -27,7 +27,7 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 > built a perp terminal and put 30+ trading strategies on it, on paper, in public. the losers stay up. non-custodial, 140+ markets → trade.nexustradinglabs.com
 
 **Short:**
-> most trading apps just let you gamble and lie about it. nexus settles every call against public price, books every agent trade at its fill, and keeps the receipt in a hash-chained ledger. a track record you can't fake. verify, don't trust.
+> most trading apps just let you gamble and lie about it. nexus settles every call against public price, books every agent trade at its fill, and keeps the receipt in a hash-chained ledger. a track record you can't fake, settled from public price.
 
 ---
 
@@ -42,7 +42,7 @@ voice for your personal account. Each is true.
 > → run it with a non-custodial agent
 > → see it settle from public price, win or lose
 >
-> A track record you can't fake. Verify, don't trust. ⚡
+> A track record you can't fake. Settled from public price, wins and losses up.
 > trade.nexustradinglabs.com
 
 **Day 2 — the moat**
@@ -66,7 +66,7 @@ voice for your personal account. Each is true.
 > The edge is yours. The accountability is built in.
 
 **Day 5 — build-in-public / honesty (this is a real differentiator)**
-> "verify, don't trust" applies to our own code too.
+> The raw record applies to our own code too.
 >
 > Spent this week hardening the terminal — caught bugs where losses rendered without a minus sign, and where signed exchange prices were hiding real trading volume. Fixed, verified live.
 >
