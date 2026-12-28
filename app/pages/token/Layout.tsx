@@ -1,3 +1,4 @@
+import { useSpotHeightLock } from "@/hooks/useSpotHeightLock";
 import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
@@ -9,6 +10,7 @@ import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 // itself renders full-bleed inside the Scaffold content area. initialMenu = "/token" so the
 // Spot nav item reads as active here (was "/swap", copied from the retired swap page).
 export default function TokenLayout() {
+  useSpotHeightLock();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   return (
