@@ -70,6 +70,29 @@ const WETH_BY_CHAIN: Record<string, string> = {
 
 // Fire the global copilot (mounted in App) with a token-context question. The same
 // nexus:assistant-ask contract the Lab's "Ask Nexus" chips use.
+// Phone and tablet only: while an amount box has the keyboard, the swap card keeps its resting height (a keyboard that
+// resizes the page would shrink the svh min-height), and closing the keyboard blurs the box so the dock comes back.
+function holdSpotCard(e: { currentTarget: HTMLInputElement }) {
+  const input = e.currentTarget;
+  const card = input.closest<HTMLElement>(".nx-spot-first");
+  const vv = window.visualViewport;
+  if (!card || !vv || !window.matchMedia("(max-width: 1023.98px)").matches) return;
+  const full = vv.height;
+  let open = false;
+  let blurred = false;
+  card.style.minHeight = card.getBoundingClientRect().height + "px";
+  const release = () => { card.style.minHeight = ""; vv.removeEventListener("resize", onResize); };
+  const onResize = () => {
+    if (full - vv.height > 120) { open = true; return; }
+    if (!open) return;
+    open = false;
+    if (blurred) release(); else input.blur();
+  };
+  // With the keyboard still up, hold until it has gone, so the button being tapped doesn't move from under the finger.
+  input.addEventListener("blur", () => { blurred = true; if (!open) release(); }, { once: true });
+  vv.addEventListener("resize", onResize);
+}
+
 function askNexus(prompt: string) {
   window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt } }));
 }
@@ -1730,7 +1753,7 @@ export default function TokenTerminal() {
         ) : (
           <>
             <div className="nx-spot-amtname" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
-            <input className="nx-spot-amt" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
+            <input className="nx-spot-amt" onFocus={holdSpotCard} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
               style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
             <div className="nx-spot-presets" style={{ display: "flex", gap: 6, marginBottom: 14 }}>
               {[50, 100, 250, 1000].map((v) => (
@@ -1841,7 +1864,7 @@ export default function TokenTerminal() {
                       ))}</span>
                     : <span style={{ color: FAINT }}>Jupiter · you sign</span>}
                 </div>
-                <input value={solAmt} onChange={(e) => setSolAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder={solPayWith === "usdc" ? "0.00 USDC" : solUnit === "usd" ? "$0.00" : "0.0 SOL"}
+                <input onFocus={holdSpotCard} value={solAmt} onChange={(e) => setSolAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder={solPayWith === "usdc" ? "0.00 USDC" : solUnit === "usd" ? "$0.00" : "0.0 SOL"}
                   style={{ width: "100%", minHeight: 44, boxSizing: "border-box", background: CARD, border: `1px solid ${BORD}`, borderRadius: 10, color: BRIGHT, fontFamily: MONO, fontSize: 16, fontWeight: 600, padding: "8px 12px", outline: "none", marginBottom: 8, fontVariantNumeric: "tabular-nums" }} />
                 <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                   {solPayWith === "usdc"
