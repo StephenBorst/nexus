@@ -12,7 +12,7 @@ Assets in this folder (all checked against Play's specs):
 | `phone-4-agent.png` | Phone screenshot 4 | 1080×1920. The Lab's Auto tab, before a wallet connects. |
 | `phone-5-spot.png` | Phone screenshot 5 | 1080×1920. Spot. |
 
-The five are one set, 2026-12-23. Every screen inside a frame is a live capture of the real app; nothing on it is drawn.
+The five are one set, 2026-12-23; phone-2 re-rendered 2026-12-28 (raw-record headline, settled wording). Every screen inside a frame is a live capture of the real app; nothing on it is drawn.
 Re-render: `phone-set.cjs` in this folder (its header has the command). They replace the set live on Play until then, which carried
 the retired slogan, a "judges reads" headline, and a mockup showing CLEARED / PROVED labels no strategy ever had: never
 reuse those images. No image may show a result the app doesn't.
