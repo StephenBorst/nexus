@@ -61,7 +61,7 @@ export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: s
             margin: 0,
             fontFamily: "var(--nx-font-ui)",
             fontSize: editorial ? "clamp(26px, 3.2vw, 36px)" : "clamp(20px, 2.6vw, 26px)",
-            fontWeight: editorial ? 400 : 600,
+            fontWeight: 600,
             color: C.text.bright,
             letterSpacing: "-0.02em",
             lineHeight: 1.15,
