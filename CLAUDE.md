@@ -3274,8 +3274,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Hero-look share cards** (borst 2026-11-23): the thesis card (`og/thesis/:wallet/:id.png`) and the Arena agent card
   (`/og/arena/:wallet.png`) match the brand hero (`public/embed-mini.png`, a Grok-owned render, 1200x630): the Nexus mark (`ogMark.mjs`, 60×72 PNG from
   `public/logo-mark.png`) + "NEXUS TRADING LABS", the silk streak as SVG gradients (bone/bright at an opacity only, no
-  grain), a mono headline (JetBrains Mono; og cards are mono-only since PR #593 — the serif headline and the lab-api Data module
-  import of the `public/fonts/` file are gone), numbers in mono. Green/red only on the graded WIN/LOSS and the Arena net P&L. Notes = ≤ 2 lines broken between words,
+  grain), a mono headline (IBM Plex Mono since #1122; og cards are mono-only since PR #593 — the serif headline and the lab-api Data module
+  import of the `public/fonts/` file are gone), numbers in mono. Green/red only on the settled WIN/LOSS and the Arena net P&L. Notes = ≤ 2 lines broken between words,
   "…" when cut (`quoteLines`); levels under $1 print 4 significant figures (`cardPrice`). Same URLs, titles and
   descriptions; X keeps an already-shared card's old picture. Board, read, record and X-Ray cards stay mono
   (`ogCards.test.mjs` pins both).

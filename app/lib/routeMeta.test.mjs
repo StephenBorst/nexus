@@ -38,7 +38,7 @@ test("meta shape: title with the site suffix, canonical url, card, website type;
   assert.equal(m.type, "website");
   assert.equal(m.image, DEFAULT_IMAGE);
   assert.equal(routeMetaFor("/lab?tab=agent").url, "https://trade.nexustradinglabs.com/lab");
-  assert.match(routeMetaFor("/lab").image, /\/og-lab-v2\.png$/);
+  assert.match(routeMetaFor("/lab").image, /\/og-lab-v3\.png$/);
   assert.equal(routeMetaFor("/feed").image, DEFAULT_IMAGE);
   assert.equal(routeMetaFor("/perp/PERP_BTC_USDC").title, `Trade — ${SITE_TITLE}`);
   assert.equal(routeTitle("/portfolio"), SITE_TITLE);
