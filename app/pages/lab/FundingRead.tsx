@@ -6,7 +6,7 @@ import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as L
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
-import { L as C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
 import { useIsMobile } from "./useIsMobile";
