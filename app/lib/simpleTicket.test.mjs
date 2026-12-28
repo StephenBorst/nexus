@@ -267,6 +267,17 @@ test("the order preview is there before a size, and its funding row carries the 
   assert.equal(tk({ sizeText: "" }).facts[4].value, "—", "unread funding is a dash");
 });
 
+test("under 1024px the rows are the short list: a connected account's four, a preview nothing until a size", () => {
+  const short = (o) => tk(o).compact.map((f) => f.label);
+  assert.deepEqual(short({ sizeText: "" }), ["Avail", "Margin", "Est. liq", "Fee"]);
+  assert.deepEqual(short({ preview: true, sizeText: "" }), []);
+  assert.deepEqual(short({ preview: true, sizeText: "1000" }), ["Margin", "Est. liq", "Fee"]);
+  const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
+  assert.match(ui, /\(min-width: 1024px\)/);
+  assert.match(ui, /!wide \? t\.compact/);
+  assert.match(ui, /\{wide && \(<>[\s\S]*nx-ticket-summary/, "the account rows are desktop's alone");
+});
+
 test("before a wallet connects: 2× and a typed size give real numbers, and there is never an order behind them", () => {
   const none = { preview: true, currentLeverage: null, collateral: null, positions: null, accountInfo: null, funding: { rate: 0.0001, periodH: 8 } };
   const pv = (o = {}) => tk({ ...none, ...o });
@@ -280,7 +291,7 @@ test("before a wallet connects: 2× and a typed size give real numbers, and ther
   assert.equal(t.note, "Funding: you pay about $0.30 a day");
   assert.equal(t.how, "Preview: 0.03% fee, only this margin in the account.");
   const blank = pv({ sizeText: "" });
-  assert.deepEqual([blank.idle, blank.facts[1].value, blank.facts[2].value, blank.note], [true, "$0.00", "—", null], "no size: nothing priced yet");
+  assert.deepEqual([blank.facts[1].value, blank.facts[2].value, blank.note], ["$0.00", "—", null], "no size: nothing priced yet");
   assert.equal(pv({ sizeText: "5" }).how, "Minimum is $10.00");
   const ex = pv({ sizeText: "1000", tpPct: 5, slPct: 2 });
   assert.deepEqual([ex.tp.tone, ex.sl.tone, ex.slShown], ["up", "down", "2940.00"]);
