@@ -2979,6 +2979,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **Phone and tablet Simple is its own layout** (borst 2026-12-28, back to e807e54 after #1088 to #1096): one header row, no "Perps first" row or LAB strip on
   top, the fold = screen minus the dock. #1088's fuller ticket (order preview, account rows, taller chart) is from 1024px only (`useWide` in SimpleTicket.tsx).
   Don't line it up with Spot's card by stacking phone overrides.
+  **Spot under 1024px** (borst 2026-12-28): one top row in Simple's header place and height (title left, `Perps | Spot` right, the pill at the same
+  coordinates on both desks), no LAB strip, "Perps first" under the swap card, and the card is only as tall as its content. Desktop Spot unchanged.
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).

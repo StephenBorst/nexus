@@ -21,8 +21,10 @@ export default function TokenLayout() {
       routerAdapter={{ onRouteChange }}
       bottomNavProps={config.scaffold.bottomNavProps}
     >
-      <div className="nx-desk-row"><TradeDeskFirst /><TradeDeskSwitch desk="spot" /></div>
-      <LabPulseChip />
+      {/* Under 1024px: one row like Simple /perp's header (title left, Perps | Spot right) and no LAB strip; "Perps first" then
+          sits under the swap card (Index.tsx). The desktop keeps its own row and strip (.nx-spot-* in index.css). */}
+      <div className="nx-desk-row nx-spot-top"><h2 className="nx-spot-title">Trade any token.</h2><TradeDeskFirst /><TradeDeskSwitch desk="spot" /></div>
+      <div className="nx-spot-lab"><LabPulseChip /></div>
       <Outlet />
     </Scaffold>
   );

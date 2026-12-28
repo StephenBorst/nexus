@@ -58,3 +58,11 @@ test("desktop merges Spot into Trade, highlights Trade on /perp and /token, hono
   const nav = src("hooks/useNav.ts");
   assert.match(nav, /tradeHref\(getSymbol\(\), firstDesk\(\)\)/, "clicking Trade honors Perps first / Spot first");
 });
+
+test("phone and tablet Spot: one top row, no LAB strip, the first-desk button under the swap card, no stretched card", () => {
+  const css = src("styles/index.css"), page = src("pages/token/Index.tsx");
+  assert.match(css, /\.nx-desk-row\.nx-spot-top \{ height: 48px; \}/, "Simple's header height, so the pill doesn't move");
+  assert.match(css, /\.nx-spot-top \.nx-desk-first, \.nx-spot-lab, \.nx-spot-head \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.nx-spot-fold[^{]*\{[^}]*min-height: calc/);
+  assert.match(page, /<\/section>\s*<div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" \/><\/div>/);
+});
