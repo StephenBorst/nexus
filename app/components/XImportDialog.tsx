@@ -173,7 +173,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex",
         alignItems: isMobile ? "flex-end" : "center", justifyContent: "center", padding: isMobile ? 0 : 16 }}>
       <div role="dialog" aria-modal="true" aria-label="Import a call from X"
-        className="nx-obsidian" style={{ borderRadius: isMobile ? "12px 12px 0 0" : 6, padding: isMobile ? 16 : 20,
+        className="nx-obsidian" style={{ borderRadius: isMobile ? "18px 18px 0 0" : 18, padding: isMobile ? 16 : 20, paddingBottom: isMobile ? "calc(16px + var(--nx-safe-bottom, 0px))" : 20,
           width: "100%", maxWidth: isMobile ? "100%" : 460, maxHeight: isMobile ? "92vh" : "90vh", overflowY: "auto", boxSizing: "border-box" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
