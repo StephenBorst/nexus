@@ -126,6 +126,7 @@ export function injectCallMeta(html, meta) {
   const alt = meta.imageAlt || meta.headline || meta.title || "Nexus Trading Labs";
   const head = [
     `<meta name="description" content="${esc(meta.description)}" />`,
+    meta.noindex ? `<meta name="robots" content="noindex" />` : null,
     `<link rel="canonical" href="${esc(meta.url)}" />`,
     `<meta property="og:site_name" content="Nexus Trading Labs" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,
