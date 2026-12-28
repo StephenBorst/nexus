@@ -146,7 +146,7 @@ export default function XHandlePage() {
 
             <div style={{ ...TYPE.micro, color: C.text.muted, margin: "28px 0 10px" }}>Calls · newest first</div>
             {rec.calls.length === 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, padding: "16px 14px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8 }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, padding: "16px 14px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18 }}>
                 <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, lineHeight: 1.5 }}>
                   No public calls imported from @{shown} yet.
                 </div>
@@ -208,10 +208,10 @@ function ShareOnX({ handleKey, rec }: { handleKey: string; rec: Rec }) {
   };
   return (
     <>
-      <a href={href} target="_blank" rel="noopener noreferrer" style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+      <a href={href} target="_blank" rel="noopener noreferrer" style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
         𝕏 Share on X
       </a>
-      <button type="button" onClick={copy} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 6, color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+      <button type="button" onClick={copy} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 999, color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
         Copy post + link
       </button>
       {msg && <span role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, flexBasis: "100%" }}>{msg}</span>}
@@ -230,7 +230,7 @@ function ClaimSharePrompt({ handleKey, rec, wallet, onImport, onRecheck, onClose
     | { kind: "import" | "pending"; line: string }
     | null;
   if (!p) return null;
-  const link = { fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 } as const;
+  const link = { fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 } as const;
   const quiet = { background: "none", border: "none", color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 4px", minHeight: 32, cursor: "pointer" } as const;
   return (
     <div role="status" style={{ marginTop: 22, border: `1px solid ${C.borderStrong}`, background: C.surface, padding: "14px 14px 12px", minWidth: 0 }}>

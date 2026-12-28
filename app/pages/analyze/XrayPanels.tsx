@@ -64,7 +64,7 @@ export function WindowGradeCard({
     <div className="nx-obsidian nx-fade-in" style={card}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div style={label}>◆ THE RECORD · BY WINDOW</div>
+        <div style={label}>THE RECORD · BY WINDOW</div>
         <div role="tablist" style={{ display: "flex", gap: 4 }}>
           {WINDOW_KEYS.map((k) => {
             const on = k === active;
@@ -73,7 +73,7 @@ export function WindowGradeCard({
                 style={{
                   ...(on ? null : pillOff),
                   fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                  padding: "5px 10px", borderRadius: 3, color: on ? BRIGHT : FOG }}>
+                  padding: "5px 10px", borderRadius: 999, color: on ? BRIGHT : FOG }}>
                 {k}
               </button>
             );
@@ -210,7 +210,7 @@ export function ShareXrayButton({ address, isMobile }: { address: string; isMobi
       </button>
       {state === "manual" && (
         <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Share link"
-          style={{ fontFamily: MONO, fontSize: 10, color: FOG, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "3px 6px", width: 260, maxWidth: "70vw" }} />
+          style={{ fontFamily: MONO, fontSize: 10, color: FOG, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "3px 6px", width: 260, maxWidth: "70vw" }} />
       )}
     </span>
   );
@@ -240,7 +240,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
               </div>
               {progress.pct != null && (
                 <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
-                  <div style={{ width: `${progress.pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
+                  <div style={{ width: `${progress.pct}%`, height: "100%", background: C.accent, borderRadius: 12 }} />
                 </div>
               )}
               <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
@@ -275,7 +275,7 @@ export function PositionsPanel({
   return (
     <div className="nx-obsidian nx-fade-in" style={card}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
-      <div style={{ ...label, marginBottom: 10 }}>◆ OPEN POSITIONS · LIVE</div>
+      <div style={{ ...label, marginBottom: 10 }}>OPEN POSITIONS · LIVE</div>
       {rows.length === 0 ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
           No open positions{hlFailed ? " found. Hyperliquid positions couldn't be read right now" : ""}.
@@ -311,7 +311,7 @@ export function PositionsPanel({
                 </div>
                 <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
                   <button onClick={() => onDraft(r)} title="Draft a thesis from this position. Plan it yourself"
-                    style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>◆ Draft</button>
+                    style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 999, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>Draft</button>
                   {gatePass && r.copySym ? (
                     <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and the result goes on its record"
                       style={{ color: BONE, whiteSpace: "nowrap", padding: "3px 10px" }}>⚡ Copy</button>
@@ -350,7 +350,7 @@ export function PositionsPanel({
                 </span>
                 <span style={{ display: "flex", gap: 5, justifyContent: "flex-end" }}>
                   <button onClick={() => onDraft(r)} title="Draft a thesis from this position. Plan it yourself"
-                    style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
+                    style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 999, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
                   {gatePass && r.copySym ? (
                     <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and the result goes on its record"
                       style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
@@ -414,7 +414,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
     <div className="nx-obsidian nx-fade-in" style={card}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div style={label}>◆ LIVE ORDERLY BOOK</div>
+        <div style={label}>LIVE ORDERLY BOOK</div>
         <a
           href={`https://orderly-dashboard.orderly.network/explorer?q=${address}`}
           target="_blank" rel="noopener noreferrer"

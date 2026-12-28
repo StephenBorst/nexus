@@ -108,7 +108,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
 
   // fill = grow to the parent flex column's height (flex:1 resolves where height:100% doesn't);
   // else a fixed pixel height. Either way the SVG is drawn at the MEASURED height (vh).
-  const box: React.CSSProperties = { width: "100%", background: "var(--nx-canvas)", border: `1px solid ${BORDER}`, borderRadius: 6, position: "relative", overflow: "hidden", ...(fill ? { flex: 1, minHeight: height } : { height }) };
+  const box: React.CSSProperties = { width: "100%", background: "var(--nx-canvas)", border: `1px solid ${BORDER}`, borderRadius: 12, position: "relative", overflow: "hidden", ...(fill ? { flex: 1, minHeight: height } : { height }) };
   const centerMsg: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUTED };
 
   // The measured wrapper ALWAYS mounts (even while loading / failed) so the
@@ -164,13 +164,13 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
             {/* header: eyebrow + horizon chips */}
             {/* One row: the title takes what is left and ellipsizes, the chips never shrink (they used to overlap it). */}
             <div style={{ position: "absolute", top: 5, left: 9, right: 9, zIndex: 3, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minWidth: 0 }}>
-            <div style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", color: MUTED }}>{width < 380 ? "◆ PROJECTION" : "◆ PROJECTION · expected move"}</div>
+            <div style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", color: MUTED }}>{width < 380 ? "PROJECTION" : "PROJECTION · expected move"}</div>
             <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
               {controlledHz
                 ? <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED, letterSpacing: "0.06em" }}>{hLabel} forward</span>
                 : HZ.map((z, i) => (
                   <button key={z.k} onClick={() => setHIdx(i)} style={{
-                    background: hIdx === i ? "#ededf015" : "transparent", border: `1px solid ${hIdx === i ? "#ededf055" : BORDER}`, borderRadius: 3,
+                    background: hIdx === i ? "#ededf015" : "transparent", border: `1px solid ${hIdx === i ? "#ededf055" : BORDER}`, borderRadius: 999,
                     padding: "2px 7px", cursor: "pointer", color: hIdx === i ? BONE : MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12,
                   }}>{z.k}</button>
                 ))}

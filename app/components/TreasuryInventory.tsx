@@ -152,9 +152,9 @@ export function TreasuryInventory({ compact = false }: { compact?: boolean }) {
   const eyebrow = (t: string) => <div style={{ fontSize: 8.5, letterSpacing: "0.16em", textTransform: "uppercase" as const, color: C.text.muted, marginBottom: 4 }}>{t}</div>;
 
   return (
-    <div style={{ background: C.surfaceAlt, border, borderRadius: 6, padding: compact ? "10px 12px" : "14px 16px", fontFamily: "var(--nx-font-mono)" }}>
+    <div style={{ background: C.surfaceAlt, border, borderRadius: 12, padding: compact ? "10px 12px" : "14px 16px", fontFamily: "var(--nx-font-mono)" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.bright }}>◆ Treasury Inventory</span>
+        <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.bright }}>Treasury Inventory</span>
         <span style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: C.text.bright }}>{inv ? fmtUsd(totalUsd) : "—"}</span>
       </div>
 

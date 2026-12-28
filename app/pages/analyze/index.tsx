@@ -522,7 +522,7 @@ export default function AnalyzePage() {
           style={{
             flex: "1 1 360px", boxSizing: "border-box", background: "#08080a",
             border: `1px solid ${parseWalletInput(input).kind === "address" || parseWalletInput(input).kind === "name" ? BONE : BORDER}`,
-            borderRadius: 4, padding: "10px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none",
+            borderRadius: 12, padding: "10px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none",
           }}
         />
         <button
@@ -531,7 +531,7 @@ export default function AnalyzePage() {
           className="nx-btn nx-btn-primary nx-tap"
           style={{ padding: "10px 20px" }}
         >
-          {resolving ? "Looking up…" : loading ? "Analyzing…" : "Analyze →"}
+          {resolving ? "Looking up…" : loading ? "Analyzing…" : "Analyze"}
         </button>
       </div>
 
@@ -556,7 +556,7 @@ export default function AnalyzePage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "-8px 0 20px" }}>
             <input value={vsInput} onChange={(e) => setVsInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVs(); }}
               placeholder="Second wallet: 0x… or name.eth" spellCheck={false}
-              style={{ flex: "1 1 280px", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 4, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
+              style={{ flex: "1 1 280px", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
             <button type="button" onClick={submitVs} className="nx-btn nx-tap" style={{ padding: "9px 16px" }}>Compare <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
             <button type="button" onClick={() => { setCompareOpen(false); setVsError(null); }} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 36 }}>Cancel</button>
             {vsError && <div style={{ flexBasis: "100%", fontFamily: MONO, fontSize: 11.5, color: NEG }}>{vsError}</div>}
@@ -606,7 +606,7 @@ export default function AnalyzePage() {
           <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wFlat : flat) ? MUTED : hasWatched ? wColor : good ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-              <div style={label}>◆ X-RAY READ · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
+              <div style={label}>X-RAY READ · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
               <ShareXrayButton address={address} isMobile={isMobile} />
             </div>
             {hasWatched ? (
@@ -679,7 +679,7 @@ export default function AnalyzePage() {
                 aria-pressed={watch.includes(address)}
                 className={watch.includes(address) ? "nx-pill-silver nx-tap" : "nx-tap"}
                 title={watch.includes(address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money. Its record keeps accruing."}
-                style={{ ...(watch.includes(address) ? null : pillOff), borderRadius: 4, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BRIGHT : FOG }}
+                style={{ ...(watch.includes(address) ? null : pillOff), borderRadius: 12, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BRIGHT : FOG }}
               >
                 {watch.includes(address) ? "★ Watching" : "☆ Watch"}
               </button>
@@ -727,7 +727,7 @@ export default function AnalyzePage() {
           {activeGrade && activeGrade.status === "GRADED" ? (
             <AnalyticsView unit="position" orders={windowClosed} totalPnl={activeGrade.net} winRate={activeGrade.winRate ?? 0} collateral={0} />
           ) : (
-            <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "14px 16px", border: `1px dashed ${BORDER}`, borderRadius: 6 }}>
+            <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "14px 16px", border: `1px dashed ${BORDER}`, borderRadius: 18 }}>
               Full analytics unlock once {activeWin} has {closedWord(activeGrade?.min ?? 20)} ({activeGrade?.closed ?? 0} so far). Try a wider window.
             </div>
           )}
@@ -768,7 +768,7 @@ export default function AnalyzePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                 <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, fontWeight: 700, letterSpacing: "0.04em" }}>{v.brokerId}</span>
                 {v.isNexus && (
-                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#0a0a0b", background: BONE, borderRadius: 3, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
+                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#0a0a0b", background: BONE, borderRadius: 999, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
                 )}
                 <span title={v.accountId} style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginLeft: "auto" }}>
                   acct {v.accountId.slice(0, 10)}…{v.accountId.slice(-6)}
@@ -778,7 +778,7 @@ export default function AnalyzePage() {
                   aria-pressed={watch.includes(orderly.address)}
                   className={watch.includes(orderly.address) ? "nx-pill-silver" : undefined}
                   title={watch.includes(orderly.address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money"}
-                  style={{ ...(watch.includes(orderly.address) ? null : pillOff), borderRadius: 3, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", color: watch.includes(orderly.address) ? BRIGHT : FOG }}
+                  style={{ ...(watch.includes(orderly.address) ? null : pillOff), borderRadius: 999, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", color: watch.includes(orderly.address) ? BRIGHT : FOG }}
                 >
                   {watch.includes(orderly.address) ? "★ Watching" : "☆ Watch"}
                 </button>
@@ -817,7 +817,7 @@ export default function AnalyzePage() {
                       {s.open && s.side && (
                         <>
                           <button className="nx-tap" onClick={() => draftThesis(s, orderly.address)} title="Draft a thesis from this position"
-                            style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
+                            style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 999, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
                           {/* Gated: never one-tap copy a wallet whose grade hasn't cleared the bar. */}
                           {gate.pass ? (
                             <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon nx-tap" title="Copy this position. The agent enters your direction, manages the exit and the result goes on its record."

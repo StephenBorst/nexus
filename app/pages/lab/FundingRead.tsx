@@ -6,7 +6,7 @@ import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as L
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
-import { L as C, MONO, UI, RADIUS } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
 import { useIsMobile } from "./useIsMobile";
@@ -128,7 +128,7 @@ function ticketVerdict(m: Market, stretched: boolean | null) {
 // (green = profit only, red = loss only). Only the 24h price move uses pos/neg.
 const dirChip = (dir: string): React.CSSProperties => ({
   fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em",
-  padding: "2px 6px", borderRadius: RADIUS.sm, whiteSpace: "nowrap",
+  padding: "2px 6px", borderRadius: 999, whiteSpace: "nowrap",
   color: dir === "NONE" || dir === "SPLIT" ? C.text.faint : C.text.bright,
   background: C.surface, border: `1px solid ${C.border}`,
 });
@@ -142,7 +142,7 @@ function PositionBar({ m, maxEdge, big }: { m: Market; maxEdge: number; big?: bo
   const crowdShort = m.direction === "LONG";
   return (
     <div>
-      <div style={{ position: "relative", height: big ? 8 : 6, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, overflow: "hidden" }}>
+      <div style={{ position: "relative", height: big ? 8 : 6, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: "50%", top: -1, bottom: -1, width: 1, background: C.borderStrong }} />
         {m.direction !== "NONE" && (
           <div style={{ position: "absolute", top: 0, bottom: 0, background: C.accent, opacity: 0.9,
@@ -404,9 +404,9 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
   // n=1 caller is CONTEXT, not confirmation (Grok) — need ≥2 to tag it with/against the fade.
   const callerConfirms = !!lean && lean.side !== "SPLIT" && lean.participants >= 2;
   return (
-    <div style={{ marginTop: 14, border: `1px solid ${C.border}`, borderRadius: RADIUS.md, padding: "9px 13px 11px", background: C.surfaceAlt }}>
+    <div style={{ marginTop: 14, border: `1px solid ${C.border}`, borderRadius: 12, padding: "9px 13px 11px", background: C.surfaceAlt }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 1 }}>
-        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted }}>◆ The read · three lenses</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted }}>The read · three lenses</span>
         {!active && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>current positioning · no fade yet</span>}
       </div>
       <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be {crowdSide}</>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? C.text.bright : C.text.faint} />
@@ -573,13 +573,13 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
     // Inline on desktop; under WHY on a phone so the verdict and Draft are the FIRST screen.
     const projection = isMobile ? <ProjectionBand symbol={perpSymbolOf(m)} /> : <ProjectionBand symbol={perpSymbolOf(m)} height={PROJECTION_H} />;
     const plainReadEl = (
-      <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
+      <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 12 }}>
               {plainRead(m, weakEdge, tooSmall, stretched)}
             </p>
     );
     const reversionEl = (<>
       {pos?.reversion && (
-              <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
+              <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 12 }}>
                 {reversionSentence(coinLabel(m.coin), pos.reversion)}
                 <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
               </p>
@@ -699,7 +699,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                     color: isFade ? C.text.bright : draftAnyway ? C.warn : C.text.faint,
                     minHeight: 44, padding: "0 14px", cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
                     ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
-                  }}>{isFade ? "Draft this fade →" : draftAnyway ? "Draft anyway →" : "No fade to draft yet"}</button>
+                  }}>{isFade ? "Draft this fade" : draftAnyway ? "Draft anyway" : "No fade to draft yet"}</button>
                   <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-pill-dark" style={{
                     flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog,
                     minHeight: 44, minWidth: 44, padding: "0 12px",
@@ -713,7 +713,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
               </>
             ) : (
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, rowGap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog }}>◆ Nexus · Funding stretch</span>
+              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog }}>Nexus · Funding stretch</span>
               <span style={{ fontFamily: UI, fontSize: 14, color: C.text.fog }}>{coinLabel(m.coin)} perpetual</span>
               <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
               {change != null && <span style={{ fontFamily: MONO, fontSize: 13, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
@@ -758,13 +758,13 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
                 minHeight: 36, padding: "0 16px",
                 cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
                 ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
-              }}>{isFade ? "Draft this fade →" : draftAnyway ? "Draft anyway →" : "No fade to draft yet"}</button>
+              }}>{isFade ? "Draft this fade" : draftAnyway ? "Draft anyway" : "No fade to draft yet"}</button>
             </div>}
 
             {/* Pressure-test the fade before you take it — run it through a simulation. */}
             {m.direction !== "NONE" && (
               <div style={{ marginTop: 12 }}>
-                <Simulate label="◆ Simulate this fade" wallet={wallet} body={{
+                <Simulate label="Simulate this fade" wallet={wallet} body={{
                   kind: "thesis", coin: m.coin, direction: m.direction, entry: m.markPrice,
                   notes: `Funding fade. ${coinLabel(m.coin)} funding is ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr, the crowd is offside ${m.direction === "SHORT" ? "long" : "short"}; fading for the mean-revert.`,
                 }} />

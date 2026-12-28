@@ -29,7 +29,7 @@ const store = (): Storage | null => { try { return window.localStorage; } catch 
 const loadRun = (key: string | null) => loadSimRun(store(), key) as SavedRun | null;
 const saveRun = (key: string | null, run: SavedRun) => saveSimRun(store(), key, run);
 
-export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: { body: Record<string, unknown>; label?: string; wallet?: string | null }) {
+export function Simulate({ body, label = "Simulate", wallet: walletProp }: { body: Record<string, unknown>; label?: string; wallet?: string | null }) {
   // Callers that don't pass a wallet (the macro board) still run for a connected user.
   const { state: acct } = useAccount();
   const wallet = walletProp || (acct as { address?: string })?.address?.toLowerCase() || null;
@@ -125,7 +125,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
   if (state === "idle") {
     const idleBtn = (
       <button type="button" onClick={build} className="nx-press"
-        style={{ color: C.text.fog, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}
+        style={{ color: C.text.fog, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}
         title="Pressure-test this trade — 25 AI agents react across markets and communities over 10 rounds (1 credit)">{label}</button>
     );
     if (!saved || saved.done?.error) return idleBtn;
@@ -140,12 +140,12 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
     );
   }
 
-  const linkBtn = { color: C.text.bright, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "4px 12px", fontFamily: MF, fontSize: 10.5, cursor: "pointer", textDecoration: "none", display: "inline-block" } as const;
+  const linkBtn = { color: C.text.bright, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "4px 12px", fontFamily: MF, fontSize: 10.5, cursor: "pointer", textDecoration: "none", display: "inline-block" } as const;
 
   return (
-    <div style={{ width: "100%", marginTop: 8, border: `1px solid ${C.border}`, borderRadius: 6, background: C.inset, padding: "10px 12px" }}>
+    <div style={{ width: "100%", marginTop: 8, border: `1px solid ${C.border}`, borderRadius: 12, background: C.inset, padding: "10px 12px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-        <span style={{ color: C.text.fog, fontFamily: MF, fontSize: 9, letterSpacing: "0.14em" }}>◆ SIMULATION</span>
+        <span style={{ color: C.text.fog, fontFamily: MF, fontSize: 9, letterSpacing: "0.14em" }}>SIMULATION</span>
         {credits != null && <span style={{ color: C.text.muted, fontFamily: MF, fontSize: 9 }}>{credits} credit{credits === 1 ? "" : "s"}</span>}
         <button type="button" onClick={() => { setState("idle"); setStatusUrl(null); setNeedBuy(false); }} style={{ marginLeft: "auto", color: C.text.muted, background: "transparent", border: "none", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
       </div>
@@ -158,7 +158,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
 
       {/* Buy-credits panel — shown when out of credits (manual txHash verify, same rail as PRO). */}
       {needBuy && (
-        <div style={{ border: `1px solid ${C.borderStrong}`, borderRadius: 5, padding: "9px 10px", marginBottom: 8 }}>
+        <div style={{ border: `1px solid ${C.borderStrong}`, borderRadius: 12, padding: "9px 10px", marginBottom: 8 }}>
           <div style={{ color: C.text.bright, fontFamily: MF, fontSize: 10.5, fontWeight: 700, marginBottom: 5 }}>Out of sim credits — 1 credit (${price}) per run</div>
           <div style={{ color: C.text.fog, fontSize: 11, lineHeight: 1.5, marginBottom: 7 }}>
             Send {buyChain === "arbitrum" ? `≥ ${price} USDC on Arbitrum` : `≥ $${price} of $NEXUS on Base`} to <span style={{ color: C.text.bright, wordBreak: "break-all" }}>{SIM_RECEIVER}</span> (${price} = 1 credit, buy any amount), then paste the tx below.
@@ -170,7 +170,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <input value={buyTx} onChange={(e) => setBuyTx(e.target.value)} placeholder="0x… transaction hash" spellCheck={false}
-              style={{ flex: 1, minWidth: 160, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 3, padding: "5px 8px", color: C.text.bright, fontFamily: MF, fontSize: 10 }} />
+              style={{ flex: 1, minWidth: 160, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: "5px 8px", color: C.text.bright, fontFamily: MF, fontSize: 10 }} />
             <button type="button" onClick={verifyBuy} disabled={busy} className="nx-press" style={{ ...linkBtn, cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>Verify payment</button>
           </div>
           {buyMsg && <div style={{ color: buyMsg.startsWith("✓") ? C.pos : C.text.fog, fontFamily: MF, fontSize: 9.5, marginTop: 6, lineHeight: 1.4 }}>{buyMsg}</div>}
@@ -178,7 +178,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
       )}
 
       {state === "preview" && (res?.enabled
-        ? <button type="button" onClick={runPaid} className="nx-press" style={{ ...linkBtn, cursor: "pointer" }}>▶ Run simulation{credits != null && credits > 0 ? " (1 credit)" : ""}</button>
+        ? <button type="button" onClick={runPaid} className="nx-press" style={{ ...linkBtn, cursor: "pointer" }}>Run simulation{credits != null && credits > 0 ? " (1 credit)" : ""}</button>
         : <div style={{ color: C.text.muted, fontFamily: MF, fontSize: 9.5, lineHeight: 1.5 }}>Live simulation is switching on shortly. Check back.</div>)}
 
       {state === "running" && (
