@@ -11,7 +11,7 @@ const read = (f) => readFileSync(`${ROOT}${f}`, "utf8");
 const readBin = (f) => readFileSync(`${ROOT}${f}`);
 
 const EXPECTED_DESC = "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.";
-const EXPECTED_OG = "https://trade.nexustradinglabs.com/og-v2.png";
+const EXPECTED_OG = "https://trade.nexustradinglabs.com/og-default-v2.png";
 const EXPECTED_X = "https://x.com/nexustradinglab";
 
 function pngSize(buf) {
@@ -56,7 +56,7 @@ test("JSON-LD in index.html includes Organization and WebApplication with sameAs
   assert.deepEqual(app.publisher.sameAs, [EXPECTED_X]);
 });
 
-test("edge route titles, root meta, og-v2.png, and dual manifests are consistent", async () => {
+test("edge route titles, root meta, og-default-v2.png, and dual manifests are consistent", async () => {
   assert.equal(ROOT_META.description, EXPECTED_DESC);
   assert.equal(ROOT_META.image, EXPECTED_OG);
   assert.equal(routeMetaFor("/perp/PERP_BTC_USDC").title, "Trade — Nexus Trading Labs");
@@ -78,7 +78,7 @@ test("edge route titles, root meta, og-v2.png, and dual manifests are consistent
   assert.ok(out.includes(`<meta name="twitter:image:alt" content="Spot" />`));
   assert.equal((out.match(/twitter:image:alt/g) || []).length, 1, "one twitter:image:alt, the route one");
 
-  assert.deepEqual(pngSize(readBin("public/og-v2.png")), [1200, 630]);
+  assert.deepEqual(pngSize(readBin("public/og-default-v2.png")), [1200, 630]);
   assert.ok(existsSync(`${ROOT}public/manifest.webmanifest`));
   assert.equal(read("public/manifest.json"), read("public/manifest.webmanifest"));
   const manifest = JSON.parse(read("public/manifest.webmanifest"));
