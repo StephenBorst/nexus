@@ -49,11 +49,11 @@ export async function deleteComment(
 
 export async function toggleReaction(
   thesisId: string,
-  emoji: string,
+  reactionKey: string,
   wallet: string,
   labWallet: LabWallet,
   ref?: AuthorRef,
 ): Promise<void> {
-  const r = await sendSigned(`${API_BASE}/reactions/${thesisId}/${encodeURIComponent(emoji)}`, "PUT", wallet, labWallet, { wallet, ...(ref ?? {}) });
+  const r = await sendSigned(`${API_BASE}/reactions/${thesisId}/${encodeURIComponent(reactionKey)}`, "PUT", wallet, labWallet, { wallet, ...(ref ?? {}) });
   if (!r?.ok) throw new Error(`toggleReaction: ${r?.status ?? "not sent"}`);
 }
