@@ -149,17 +149,17 @@ export default function LiveAlerts() {
   return (
     <div style={{ position: "fixed", left: 16, bottom: "calc(16px + var(--nx-nav-offset, 0px))", zIndex: 9000, display: "flex", flexDirection: "column", gap: 8, maxWidth: 280 }}>
       {showEnable && (
-        <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 6, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ background: "#141416", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
           <span>Alerts when callers you follow open or call.</span>
-          <button onClick={enableNotif} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 3, padding: "3px 8px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>ON</button>
-          <button onClick={() => { setShowEnable(false); window.localStorage.setItem(NOTIF_KEY, "off"); }} style={{ flexShrink: 0, background: "none", border: "none", color: "#71717a", cursor: "pointer", fontSize: 12 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
+          <button onClick={enableNotif} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 9999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>ON</button>
+          <button aria-label="Dismiss" onClick={() => { setShowEnable(false); window.localStorage.setItem(NOTIF_KEY, "off"); }} style={{ flexShrink: 0, background: "none", border: "none", color: "#71717a", cursor: "pointer", fontSize: 12 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
         </div>
       )}
       {toasts.map((t) => (
         <a
           key={t.id}
           href={t.href}
-          style={{ textDecoration: "none", background: "#141416", border: `1px solid ${t.followed ? star : t.direction === "LONG" ? "#33333a" : "#4a1e22"}`, borderRadius: 6, padding: "9px 11px", fontFamily: "var(--nx-font-ui)", display: "flex", alignItems: "center", gap: 8, boxShadow: t.followed ? `0 4px 16px ${star}2e` : "0 4px 16px rgba(0,0,0,0.5)" }}
+          style={{ textDecoration: "none", background: "#141416", border: `1px solid ${t.followed ? star : t.direction === "LONG" ? "#33333a" : "#4a1e22"}`, borderRadius: 14, padding: "9px 11px", fontFamily: "var(--nx-font-ui)", display: "flex", alignItems: "center", gap: 8, boxShadow: t.followed ? `0 4px 16px ${star}2e` : "0 4px 16px rgba(0,0,0,0.5)" }}
         >
           <span style={{ fontSize: 13 }}>{t.kind === "call" ? "◆" : t.followed ? "★" : "●"}</span>
           <span style={{ fontSize: 11, color: "#f4f4f5" }}>

@@ -152,7 +152,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
       <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted }}>{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value)} inputMode={opts.decimal ? "decimal" : "text"}
         placeholder={opts.placeholder} autoCapitalize={opts.decimal ? "off" : "characters"} autoCorrect="off" spellCheck={false}
-        style={{ width: "100%", boxSizing: "border-box", minWidth: 0, background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4,
+        style={{ width: "100%", boxSizing: "border-box", minWidth: 0, background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12,
           padding: "10px 10px", color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
     </label>
   );
@@ -225,7 +225,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
                 placeholder="x.com/you/status/…"
                 inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 onKeyDown={(e) => { if (e.key === "Enter" && !reading && !e.nativeEvent.isComposing) void readPost(); }}
-                style={{ flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "10px 10px",
+                style={{ flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12, padding: "10px 10px",
                   color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
               <Button onClick={() => void readPost()} disabled={reading || !link.trim() || !source} style={{ flexShrink: 0, minHeight: 44 }}>
                 {reading ? "Reading…" : "Read post"}
@@ -255,7 +255,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
             <label style={{ display: "block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, margin: "10px 0 4px" }} htmlFor="x-import-text">THE POST’S TEXT</label>
             <textarea id="x-import-text" value={text} onChange={(e) => setText(e.target.value)} rows={3}
               placeholder="Shorted $BTC here $45,060, Stops 45,510"
-              style={{ width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: 10,
+              style={{ width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 12, padding: 10,
                 color: C.text.fog, fontFamily: UI, fontSize: isMobile ? 16 : 13, lineHeight: 1.5, resize: "vertical" }} />
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
               <Button size="sm" onClick={() => fillFrom(text)} disabled={!text.trim()} style={{ minHeight: 44 }}>Read the setup</Button>
@@ -278,7 +278,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
             )}
 
             {/* 3. What posting means */}
-            <div style={{ marginTop: 14, padding: 12, border: `1px solid ${C.border}`, borderRadius: 4, background: C.surfaceAlt, fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.55 }}>
+            <div style={{ marginTop: 14, padding: 12, border: `1px solid ${C.border}`, borderRadius: 12, background: C.surfaceAlt, fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.55 }}>
               Settled like every call here: from public price, the first touch of target or stop. The record starts when you post, not at the post’s time on X.
               Nexus can’t confirm who wrote the post, so the call goes on your record with a link back to it. A posted call can’t be edited or deleted.
             </div>
