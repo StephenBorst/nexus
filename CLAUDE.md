@@ -2974,8 +2974,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `/v1/public/rwa/info`, never a list of ours; no RWA rate = the crypto one; list unread = the higher of the two. No other app file may read those fields (test-pinned).
 - **Perps | Spot in the Trade tab** (borst 2026-12-24, `app/lib/tradeDesk.mjs`, `TradeDeskSwitch.tsx`, tested): the phone dock's Trade tab holds both
   desks and opens straight on the device's own pick ("Perps first" / "Spot first", `nx_trade_desk_v1`, set only by its button; switching desks never
-  changes it). `/token` lights the Trade tab. The switch sits top right and adds NO row to Trade: on a phone Simple | Pro moved beside the candle
-  sizes, because a row put the order button under the dock at 360×800 (viewport360 now fails on that). Nothing is drawn from 1024px.
+  changes it). `/token` lights the Trade tab. The switch sits top right.
+  **Under 1024px both desks are ONE column** (borst 2026-12-28): the same "Perps first" + Perps | Spot and LAB rows, `--nx-desk-w` 560 / `--nx-desk-inset`
+  14 (24 from 768), and Simple's ticket card ends 12px over the bottom bar with `Read <coin>` below the screen. viewport360 fails if the card's edges
+  or foot differ from Spot's at 360×800. Change the column in those two variables, never with a one-desk padding override.
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).

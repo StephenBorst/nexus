@@ -311,6 +311,15 @@ async function checkTradePhone(route) {
   return { route: label, ok: problems.length === 0, problems };
 }
 
+async function spotCard(ctx) {
+  const page = await ctx.newPage();
+  await page.setViewportSize(VIEWPORT);
+  await openDrawn(page, "/token");
+  const box = await page.locator("#trade-ticket").boundingBox();
+  await page.close();
+  return box;
+}
+
 // Simple Trade (2026-12-23) on a phone: our own chart, nothing of Pro's on the page, the same thumb drag, and the switch both ways.
 // A short screen, so the page is taller than it and there is something to scroll.
 async function checkSimplePhone(route) {
@@ -341,6 +350,14 @@ async function checkSimplePhone(route) {
     if (band < 8 || band > 12) problems.push(`${band}px between the stats row and the ticket card (8 to 12)`);
     if (clear < 8) problems.push(`the ticket card ends ${clear}px above the bottom bar at 360x800 (8 or more)`);
     if (await page.locator(".nx-ticket-summary").isVisible()) problems.push("the desktop account rows show on a phone");
+    // Perps and Spot are one column (2026-12-28): the same card edges, and the same foot over the bar.
+    const spot = await spotCard(ctx);
+    for (const [side, a, b] of [["left", card.x, spot.x], ["right", card.x + card.width, spot.x + spot.width], ["bottom", card.y + card.height, spot.y + spot.height]]) {
+      if (Math.abs(a - b) > 1) problems.push(`the ticket card's ${side} is ${a}px, Spot's is ${b}px`);
+    }
+    const read = await page.locator(".nx-simple-read").boundingBox();
+    if (read.y < VIEWPORT.height - 1) problems.push(`Read starts ${Math.round(VIEWPORT.height - read.y)}px above the fold on load`);
+    if (await page.locator(".nx-simple-book .nx-desk-first").isVisible()) problems.push("a second Perps first row shows under the card");
     // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
     if (await page.locator(".nx-ticket-facts").isVisible()) problems.push("the ticket prints margin and fee before there is a size or an account");
     const size = page.locator(".nx-ticket").getByLabel("Size (USD)", { exact: true }), button = page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");

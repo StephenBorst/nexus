@@ -47,7 +47,7 @@ function Bar({ step, isMobile, status }: { step: ReturnType<typeof setupStep>; i
     if (id) void Promise.resolve(modal.show(id, { initAccountState: status })).catch(() => undefined);
   };
   return (
-    <div role="status" aria-label="Trading account setup"
+    <div role="status" aria-label="Trading account setup" className="nx-setup-bar"
       style={{
         display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap",
         fontFamily: UI, fontSize: isMobile ? 12 : 12.5, lineHeight: 1.45,
