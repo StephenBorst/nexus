@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { bareTicker } from "@/utils/utils";
-import { SIGNAL } from "@/config/theme";
+import { SIGNAL, SURFACE } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const green = "#ededf0";
@@ -149,7 +149,7 @@ export default function LiveAlerts() {
   return (
     <div style={{ position: "fixed", left: 16, bottom: "calc(16px + var(--nx-nav-offset, 0px))", zIndex: 9000, display: "flex", flexDirection: "column", gap: 8, maxWidth: 280 }}>
       {showEnable && (
-        <div style={{ background: "#141416", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ background: "#141416", border: `1px solid ${SURFACE.hairline}`, borderRadius: 14, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
           <span>Alerts when callers you follow open or call.</span>
           <button onClick={enableNotif} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 9999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>ON</button>
           <button aria-label="Dismiss" onClick={() => { setShowEnable(false); window.localStorage.setItem(NOTIF_KEY, "off"); }} style={{ flexShrink: 0, background: "none", border: "none", color: "#71717a", cursor: "pointer", fontSize: 12 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
