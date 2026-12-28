@@ -64,5 +64,7 @@ test("phone and tablet Spot: one top row, no LAB strip, the first-desk button un
   assert.match(css, /\.nx-desk-row\.nx-spot-top \{ height: 48px; \}/, "Simple's header height, so the pill doesn't move");
   assert.match(css, /\.nx-spot-top \.nx-desk-first, \.nx-spot-lab, \.nx-spot-head \{ display: none; \}/);
   assert.doesNotMatch(css, /\.nx-spot-fold[^{]*\{[^}]*min-height: calc/);
+  assert.match(page, /padding: `8px 12px /, "one padding string: the card's edges are the header row's 12px");
+  assert.match(css, /:root:has\(\.nx-spot-fold\) \.nx-bottom-fade \{\s*height: calc\([^;]*\+ 48px\);/, "the taller dock fade is Spot's alone and stops under the swap card");
   assert.match(page, /<\/section>\s*<div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" \/><\/div>/);
 });
