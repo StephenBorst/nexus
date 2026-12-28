@@ -17,7 +17,7 @@ const OG = "https://og.nexustradinglabs.com";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // 1200×630, the X-Ray card's grammar: bone on near-black, a bone top rule, mono type.
-export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
+export function buildRecordCardSvg(card, { fontFamily = "'IBM Plex Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const badge = card.stamp.toUpperCase();

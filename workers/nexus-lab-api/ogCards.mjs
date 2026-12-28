@@ -21,7 +21,7 @@ const sideFill = (side, rest) => (side === "LONG" ? BRAND.win : side === "SHORT"
 /** Escaped text with its side words in the side's colour, for inside a <text>. */
 const escSides = (str) => sideParts(String(str)).map((p) => (p.side ? `<tspan fill="${sideFill(p.side)}">${esc(p.text)}</tspan>` : esc(p.text))).join("");
 
-export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
+export function buildBoardOgSvg(rows, asOf, { fontFamily = "'IBM Plex Mono', monospace" } = {}) {
   const { bone: BONE, bright: BRIGHT, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, borderStrong: BORD2, brand: MARK, panel: PANEL } = BRAND;
   const light = heroLight();
   const shown = (rows || []).slice(0, 6);
@@ -83,14 +83,14 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
 // WATCH card must LOOK like WATCH (muted), not a soft fade. The FADE accent is BONE; only the
 // side words wear green / red (long / short). Server-computed from the same p25–p75 pierce test as the
 // ticket → the card can't drift from what the user sees.
-export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
+export function buildReadOgSvg(p, { fontFamily = "'IBM Plex Mono', monospace" } = {}) {
   const { bone: BONE, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, surface: SURF, panel: PANEL, brand: MARK } = BRAND;
   const light = heroLight();
   const isFade = p.verdict === "FADE";
   const accent = isFade ? BONE : MUT;                 // FADE = bone, WATCH = muted (looks like WATCH)
   const fadeDir = p.direction === "SHORT" ? "SHORT" : p.direction === "LONG" ? "LONG" : null;
   const crowdSide = p.direction === "SHORT" ? "long" : p.direction === "LONG" ? "short" : null;
-  const verdictLabel = p.verdict === "NONE" ? "BALANCED" : isFade ? `◆ FADE ${fadeDir}` : "◆ WATCHING";
+  const verdictLabel = p.verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${fadeDir}` : "WATCHING";
   const stanceLabel = p.direction === "SHORT" ? "Crowd over-long" : p.direction === "LONG" ? "Crowd over-short" : "Balanced";
   const fundingTxt = `${p.fundingAnnualPct >= 0 ? "+" : ""}${p.fundingAnnualPct}%/yr`;
   const stretchSub = isFade
@@ -136,15 +136,16 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
 // "Post on X" use, so the three can't disagree.
 // ⚠️ No placeholder rank chip: the chip shows only when the grader gave a merit rank. A cold-start
 // card says plainly how many graded calls there are and how many the caller board needs.
-export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mono'" }) {
+export function buildIdentitySvg({ profile, record, fontFamily = "'IBM Plex Mono'" }) {
   const { bone: BONE, bright: BRIGHT, muted: MUTED, faint: FAINT, fog: FOG, win: POS, loss: NEG, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const m = identityCardModel({ profile, record });
 
-  const rankW = m.rank ? m.rank.length * 15 + 40 : 0;
-  const rankSvg = m.rank ? `
+  const rankLabel = m.rank ? m.rank.replace(/◆\s*/g, "") : null;
+  const rankW = rankLabel ? rankLabel.length * 15 + 40 : 0;
+  const rankSvg = rankLabel ? `
   <rect x="${1152 - rankW}" y="82" width="${rankW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
-  <text x="${1152 - rankW / 2}" y="108" fill="${BONE}" font-size="17" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(m.rank)}</text>` : "";
+  <text x="${1152 - rankW / 2}" y="108" fill="${BONE}" font-size="17" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(rankLabel)}</text>` : "";
 
   // Scale the headline down if long so it never overruns the 1104px content width.
   const hSize = Math.min(58, Math.floor(1090 / (Math.max(m.headline.length, 1) * 0.6)));
@@ -193,7 +194,7 @@ export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mon
 // ── The hero look (thesis + Arena cards, borst 2026-11-23; mono-only since Dec 8, 2026) ──
 // The two cards people share most now match the brand hero (public/embed-mini.png, tools/brand/previews.html):
 // black canvas, the silk-light streak top right drawn with SVG gradients only (no grain: it bloats the PNG),
-// the Nexus mark + "NEXUS TRADING LABS" on top, headline and numbers all in mono (JetBrains Mono).
+// the Nexus mark + "NEXUS TRADING LABS" on top, headline and numbers all in mono (IBM Plex Mono).
 // Every stop colour is a brand colour; light is opacity only. Green/red stay on money (the graded WIN/LOSS,
 // the Arena net P&L) and on the call's side.
 // The board and record cards keep the mono data look (borst: "stay mono for now").
@@ -251,7 +252,7 @@ function heroSvg({ fontFamily, body }) {
 </svg>`;
 }
 
-// Size a mono headline to fit `width`. JetBrains Mono, measured in resvg: ~0.6em a glyph;
+// Size a mono headline to fit `width`. IBM Plex Mono, measured in resvg: ~0.6em a glyph;
 // 4% kept spare so a wide name never runs off the card.
 export function monoSize(text, width, max) {
   const s = String(text);
@@ -310,7 +311,7 @@ export function cardPrice(v) {
 //
 // `chartDataUri` is optional and already SSRF-gated + size-capped by fetchChartDataUri(). With a chart the
 // levels sit 2×2 on the left and the chart panel on the right; without one the levels run in one row.
-export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entryPrice, stopLoss, takeProfit1, riskReward, status, gradedR = null, runnerStopped = false, notes, chartDataUri = null, fontFamily = "'Courier New', Courier, monospace" }) {
+export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entryPrice, stopLoss, takeProfit1, riskReward, status, gradedR = null, runnerStopped = false, notes, chartDataUri = null, fontFamily = "'IBM Plex Mono', monospace" }) {
   const shortAddr = `${wallet.slice(0, 6)}...${wallet.slice(-4)}`;
   const { panel, border, bright, bone, fog, muted, faint, win, loss } = BRAND;
   // NOT_GRADED = the grader can never grade this call (callMath.mjs callInvalidReason): no money, monochrome.
@@ -337,7 +338,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
     // A split whose runner was stopped (callMath.mjs splitRunnerStopped): half at TP1, half on the stop. The
     // result keeps its WIN / LOSS; the line beside it says how it closed.
     const won = status === "HIT_TP";
-    const big = `${won ? "✓ WIN" : "✗ LOSS"}`;
+    const big = `${won ? "✓ WIN" : "× LOSS"}`;
     const how = runnerStopped ? "SETTLED · TP1 HIT, RUNNER STOPPED" : "SETTLED · first-touch vs public price";
     // Full width: the line sits beside the result. With a chart the panel is on the right, so it goes under.
     outcome = `<text x="64" y="306" fill="${won ? win : loss}" font-size="40" font-weight="bold">${esc(big)}</text>
@@ -408,7 +409,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
 // PAPER record only (the OG path never reads Supabase). Green/red = money (net P&L) only; trades, win rate,
 // qualify and resets stay monochrome. Built ONLY for an agent with at least one graded paper close; the route
 // 404s otherwise. Mono-only since Dec 8, 2026 (was: agent's name in serif, every number in mono).
-export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator = null, fontFamily = "'JetBrains Mono'" }) {
+export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator = null, fontFamily = "'IBM Plex Mono'" }) {
   const { bone: BONE, bright: BRIGHT, muted: MUTED, faint: FAINT, fog: FOG, win: POS, loss: NEG } = BRAND;
   const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
   const trades = paper.trades;

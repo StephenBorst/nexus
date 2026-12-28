@@ -34,7 +34,7 @@ export function alertCard(share, check, series) {
   return { ok: false, title: `Couldn’t check ${share.coin} right now`, sub: "Orderly’s bars didn’t load. Try the link again later.", series: [], share };
 }
 
-export function buildAlertCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
+export function buildAlertCardSvg(card, { fontFamily = "'IBM Plex Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const X0 = 48, X1 = 1152, Y0 = 200, Y1 = 500;

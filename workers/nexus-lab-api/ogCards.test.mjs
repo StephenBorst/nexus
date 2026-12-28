@@ -126,7 +126,7 @@ test("identity: no rank, no chip; the record is in parts; third person", () => {
   assert.match(cold, /3 closed calls · 33% hit · −0.20R avg/);
   assert.match(cold, /closed calls to the caller board/);
   const est = CARDS["identity · established"];
-  assert.match(est, /◆ SHARP/);
+  assert.match(est, /SHARP/);
   assert.match(est, /Their edge is real in trends/);
   assert.ok(!/[Yy]our edge/.test(est));
 });
@@ -193,7 +193,7 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
 
 test("thesis: green/red on the side and the graded outcome, nothing else", () => {
   assert.deepEqual(painted(CARDS["thesis · won"]), [["Short", "red"], ["+2R", "green"], ["↓ SHORT", "red"], ["✓ WIN", "green"]]);
-  assert.deepEqual(painted(CARDS["thesis · lost, invalidated chart layout"]), [["Long", "green"], ["-1R", "red"], ["↑ LONG", "green"], ["✗ LOSS", "red"]]);
+  assert.deepEqual(painted(CARDS["thesis · lost, invalidated chart layout"]), [["Long", "green"], ["-1R", "red"], ["↑ LONG", "green"], ["× LOSS", "red"]]);
   assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.loss}">Short </tspan>BTC<`), "the ticker stays bone");
 });
 
