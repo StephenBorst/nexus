@@ -1257,9 +1257,12 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-obsidian, .nx-obsidian-card, .nx-pill-silver, .nx-pill-dark, .nx-seg-item, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after, .nx-bell-backdrop, .nx-bell-close, .nx-bell-row { transition: none; }
 }
 /* Spot (/token) Obsidian Mercury deck: ticket-first layout, integrated search, tabbed discovery, 44px tap targets. */
+/* The Trade tab's phone / tablet column, shared by Spot and Simple /perp. The inset = Spot's own (pageShell.mjs / Index.tsx). */
+:root { --nx-desk-w: 560px; --nx-desk-inset: 14px; }
+@media (min-width: 768px) { :root { --nx-desk-inset: 24px; } }
 .nx-spot-deck {
   width: 100%;
-  max-width: 560px;
+  max-width: var(--nx-desk-w);
   margin: 0 auto;
   box-sizing: border-box;
 }
@@ -1692,17 +1695,6 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-ticket-fold { position: relative; }
   .nx-ticket-fold::after { inset: -4px 0; }
   .nx-simple-tfs .nx-hit::after { top: calc(50% + 4px); } /* grows into the chart's empty top, not the header's buttons */
-  /* the main button stays above the bottom bar on a 360x800 phone, even with a taller chart or a typed size */
-  .nx-simple .nx-ticket { margin-top: auto; margin-bottom: 10px; padding-top: 2px; gap: 4px; }
-  .nx-simple .nx-ticket-field { height: 38px; }
-  .nx-simple .nx-ticket-sides button { height: 34px; }
-  .nx-simple .nx-ticket-pcts button { height: 28px; }
-  .nx-simple .nx-ticket-fold { min-height: 28px; }
-  /* the order preview is three rows and a note: set close, so a typed size still leaves the button clear */
-  .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.25 !important; }
-  .nx-simple .nx-ticket-preview { gap: 1px; }
-  .nx-simple .nx-ticket .nx-ticket-auth { height: 44px; }
-  .nx-simple .nx-ticket-cta { min-height: 44px !important; }
   /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
      option's label ends 8 px to the left and the rows are 31 px apart, so 24x30 set 2 px left is the most that touches nothing. */
   .nx-trade-hold button[role="checkbox"] { position: relative; }
@@ -1784,7 +1776,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 /* ── Trade: Simple | Pro (borst 2026-12-23) ───────────────────────────────────────────────────────────────────────────────
    Every height here is the same before and after the data lands, so Simple never shifts while it loads (clsGate.mjs). */
 /* Perps | Spot, top right on both desks across phone, tablet and desktop (TradeDeskSwitch.tsx). On a phone Simple | Pro moves
-   down beside the candle sizes, so the order button stays above the dock at 360x800. Spot has a row for it. */
+   stays on the coin row. Under 1024px both desks open on the same row. */
 .nx-desk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 12px; }
 .nx-desk-first { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; white-space: nowrap; }
 .nx-desk-first:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 2px; }
@@ -1792,8 +1784,6 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 @media (max-width: 1023.98px) { .nx-pro-top .nx-mode-switch { margin-left: 0; } }
 @media (max-width: 767px) {
   .nx-pro-top { padding: 0 12px; }
-  .nx-simple-head { position: relative; }
-  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: absolute; top: 49px; right: 0; z-index: 1; }
 }
 .nx-pro-top { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; }
 @media (min-width: 1024px) {
@@ -2155,50 +2145,59 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   }
 }
 
-/* Phone Simple /perp opens on the exact shared rows Spot and Pro use (borst 2026-12-27):
-   Perps first + Perps | Spot, then the LAB strip, same 12px edge, so toggling desks never shifts.
-   The shared rows are phone-only here; desktop keeps its own header row untouched. */
+/* Simple /perp under 1024px sits in Spot's own column (borst 2026-12-28): the same Perps first + Perps | Spot and LAB rows,
+   the same inset and width (--nx-desk-*), and a ticket card that ends 12px over the bottom bar. Desktop is not touched. */
 .nx-simple-shared { display: none; }
+.nx-simple-first { display: contents; }
 /* The account / contract rows fill the desktop right rail only. */
-@media (max-width: 1023.98px) { .nx-simple .nx-ticket-summary { display: none; } }
-@media (max-width: 767px) {
-  .nx-simple { padding-left: 0; padding-right: 0; }
+@media (max-width: 1023.98px) {
+  .nx-simple { max-width: none; padding: 0 0 12px; }
   .nx-simple-shared { display: block; }
   .nx-desk-row.nx-simple-shared { display: flex; }
-  /* Spot's content inset is 14px; match it so the ticket card edge lines up with Spot's card. */
-  .nx-simple-fold { padding: 0 14px; box-sizing: border-box; }
-  /* Zero overrides on the shared rows: Perps first keeps Spot's exact padding, no margin. */
-  .nx-simple-shared .nx-desk-first { padding: 0 4px; margin-top: 0; }
-  /* Coin/price row: Simple | Pro right-aligned on it; the head's own Perps | Spot hides (the shared row carries it). */
-  .nx-simple-head { height: 42px; }
+  .nx-simple-shared .nx-desk-first { margin-top: 0; padding: 0 4px; }
+  /* The first screen: everything from the rows to the ticket, at least down to 12px over the bar. 44px = the app header. */
+  .nx-simple-first { display: flex; flex-direction: column; min-height: calc(100vh - 56px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); min-height: calc(100svh - 56px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); }
+  /* A wallet that still needs setting up adds a row above: the card keeps its own height then, so it isn't pushed under the bar. */
+  html:has(.nx-setup-bar) .nx-simple-first { min-height: 0; }
+  .nx-simple-fold, .nx-simple-book { width: 100%; max-width: calc(var(--nx-desk-w) + 2 * var(--nx-desk-inset)); margin-left: auto; margin-right: auto; padding: 0 var(--nx-desk-inset); box-sizing: border-box; }
+  .nx-simple-fold { flex: 1 0 auto; min-height: 0; }
+  /* Simple | Pro on the coin row; the head's own Perps | Spot hides (the shared row carries it). */
   .nx-simple-head .nx-desk-switch { display: none; }
-  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; margin-left: auto; }
-  .nx-simple-price { flex: 0 1 auto; }
-  /* "5m" starts on the same 12px edge as the coin and the stats; its pill stays 5px off the screen edge. */
-  .nx-simple-tfs button:first-child { margin-left: -7px; padding: 0 6px; }
-  .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
-  .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
+  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { margin-left: auto; }
+  .nx-simple .nx-ticket { flex: 1 0 auto; max-width: none; margin: 8px 0 0; padding: 14px; box-sizing: border-box; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
   /* Market | Limit in the same bordered outer track as Long | Short. */
   .nx-ticket-top .nx-ticket-pills { padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; background: var(--nx-surface-alt); }
   .nx-ticket-top .nx-ticket-pills button { height: 28px; }
-  /* The shared rows cost ~24px over the old two-row head and the chart must stay 265px+, so the
-     rows around it pay: timeframe/stats rows and ticket spacing keep the order button clear of
-     the bottom bar at 360x800. */
-  .nx-simple .nx-candles { height: 265px; }
+  .nx-simple .nx-ticket-summary { display: none; }
+  /* The top row already says what Trade opens. With nothing between it and the card, Read starts below the screen;
+     positions and orders, when there are any, follow the card directly. */
+  .nx-simple-book { margin-top: 12px; padding-bottom: 16px; }
+  .nx-simple-book .nx-desk-first { display: none; }
+  .nx-simple-book:has(> .nx-simple-read:first-child) { margin-top: calc(var(--nav-dock-h, var(--nx-nav-reserve, 0px)) + 12px); }
+  .nx-simple-book > .nx-simple-read:first-child { margin-top: 0; }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .nx-simple-first { min-height: calc(100vh - 64px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); min-height: calc(100svh - 64px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); }
+  .nx-simple .nx-candles { height: clamp(320px, calc(100vh - 695px), 500px); height: clamp(320px, calc(100svh - 695px), 500px); }
+}
+@media (max-width: 767px) {
+  .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
+  .nx-simple-head { height: 42px; }
+  .nx-simple-price { flex: 0 1 auto; }
+  /* "5m" starts on the same edge as the coin and the stats; its pill stays clear of the screen edge. */
+  .nx-simple-tfs button:first-child { margin-left: -7px; padding: 0 6px; }
+  /* 360x800: the rows stay tight so the order button, and a typed size's preview, clear the bottom bar. The chart takes
+     a taller phone's spare height (265px at 800, never past 360px). */
+  .nx-simple .nx-candles { height: clamp(265px, calc(100vh - 535px), 360px); height: clamp(265px, calc(100svh - 535px), 360px); }
   .nx-simple .nx-simple-tfs { height: 24px; }
   .nx-simple .nx-simple-stats { height: 14px; }
-  .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; margin-bottom: 0; }
+  .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; }
   .nx-simple .nx-ticket-field { height: 31px; }
   .nx-simple .nx-ticket-sides button { height: 30px; }
   .nx-simple .nx-ticket-pcts button { height: 24px; }
   .nx-simple .nx-ticket-fold { min-height: 20px; }
-  /* The shared rows sit above the fold, so a screen-tall fold with the ticket pinned to its end left a
-     dead band over the card and pushed its bottom under the dock. The card now follows the chart. */
-  .nx-simple-fold { min-height: 0; }
-  .nx-simple .nx-ticket { margin-top: 8px; }
-  /* A typed size adds the preview: set it closer so the order button stays over the bar at 360x800. */
   .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.15 !important; }
-  /* Clean black between the ticket card and the dock on load: Read starts below the fold
-     instead of peeking out sliced behind the floating nav. */
-  .nx-simple-book { padding: 0 14px 16px; box-sizing: border-box; margin-top: 72px; }
+  .nx-simple .nx-ticket-preview { gap: 1px; }
+  .nx-simple .nx-ticket .nx-ticket-auth { height: 44px; }
+  .nx-simple .nx-ticket-cta { min-height: 44px !important; }
 }
