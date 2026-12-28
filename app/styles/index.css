@@ -2184,3 +2184,6 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
     mask-image: none !important;
   }
 }
+
+/* Obsidian pass 2C: Arena card radius, route-scoped. */
+html.nx-arena-route :is(.nx-obsidian, .nx-obsidian-card) { border-radius: 18px; }

@@ -28,7 +28,7 @@ const toneColor = (t: View["netTone"]) => (t === "pos" ? C.pos : t === "neg" ? C
 
 function Row({ v, mobile }: { v: View; mobile: boolean }) {
   const badge = (
-    <span style={{ fontFamily: UI, fontSize: 11, fontWeight: 500, color: C.text.fog, border: `1px solid ${C.border}`, borderRadius: 10, padding: "1px 7px", whiteSpace: "nowrap" }}>
+    <span style={{ fontFamily: UI, fontSize: 11, fontWeight: 500, color: C.text.fog, border: `1px solid ${C.border}`, borderRadius: 999, padding: "1px 7px", whiteSpace: "nowrap" }}>
       ✓ {VERIFIED_LABEL}
     </span>
   );
@@ -41,7 +41,7 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
   return (
     <Link to={v.href} aria-label={`${v.handle} record`} style={{
       display: "flex", flexWrap: mobile ? "wrap" : "nowrap", alignItems: "center", gap: mobile ? "8px 12px" : 14,
-      background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px", textDecoration: "none", minWidth: 0,
+      background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: "12px 14px", textDecoration: "none", minWidth: 0,
     }}>
       <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, minWidth: 28, flexShrink: 0, textAlign: "center", color: v.note ? C.text.faint : C.text.bright }}>{v.rank}</div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
@@ -154,7 +154,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
           aria-label="Look up X handle"
           style={{
             flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box",
-            background: C.surface, border: `1px solid ${inputErr ? C.neg : C.border}`, borderRadius: 10,
+            background: C.surface, border: `1px solid ${inputErr ? C.neg : C.border}`, borderRadius: 999,
             padding: "8px 12px", color: C.text.bright, fontFamily: UI, fontSize: mobile ? 16 : 13,
           }}
         />
@@ -182,7 +182,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
   const claimBanner = showClaim ? (
     <div style={{
       display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 12px",
-      background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "8px 12px", margin: "0 0 12px",
+      background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: "8px 12px", margin: "0 0 12px",
       width: "100%", boxSizing: "border-box", minWidth: 0,
     }}>
       <span style={{ flex: "1 1 200px", minWidth: 0, fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: C.text.fog, overflowWrap: "anywhere" }}>
@@ -216,7 +216,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
           <a href={xBoardShareIntent(shareUrl)} target="_blank" rel="noopener noreferrer" className="nx-press" aria-label="Share the Verified X board on X"
             style={{ display: "inline-flex", alignItems: "center", padding: "3px 8px", fontFamily: UI, fontSize: 11, fontWeight: 600, color: C.text.muted,
-              border: "1px solid transparent", borderRadius: 15, textDecoration: "none", whiteSpace: "nowrap" }}>
+              border: "1px solid transparent", borderRadius: 999, textDecoration: "none", whiteSpace: "nowrap" }}>
             𝕏 Share board
           </a>
           <Button size="sm" variant="ghost" onClick={copyBoardLink} style={{ padding: "3px 8px", fontSize: 11 }}>
