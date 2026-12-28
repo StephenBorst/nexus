@@ -7,12 +7,12 @@
 import { useRef, useState, useEffect } from "react";
 import { bareTicker } from "@/utils/utils";
 import { useEscapeKey } from "@/utils/a11y";
-import { SURFACE } from "@/config/theme";
+import { C, SURFACE, sideColor } from "@/config/theme";
 import { xShareHref } from "@/lib/xShare.mjs";
 
-const GREEN = "#3ecf8e";   // profit ONLY (realized) — never decoration or a planned metric
+const GREEN = C.pos;   // realized profit and the long side — never decoration or a planned metric
 const ACCENT = "#ededf0";  // bone/white — the brand accent (labels, brand column, plan metrics)
-const RED = "#f7525f";
+const RED = C.neg;     // realized loss, the stop and the short side
 const BRIGHT = "#f4f4f5";
 const MUTED = "#71717a";
 const FAINT = "#52525b";
@@ -48,7 +48,7 @@ const money = (v: number) => `${v >= 0 ? "" : "-"}$${Math.abs(v).toLocaleString(
 // the export path is uniform.
 function PosterSVG({ data, svgRef }: { data: PosterData; svgRef: React.Ref<SVGSVGElement> }) {
   const W = 1200, H = 630;
-  const dirColor = data.direction === "LONG" ? GREEN : RED;
+  const dirColor = sideColor(data.direction);
   const isLong = data.direction === "LONG";
 
   const rows: { label: string; value: string; color?: string }[] = [];

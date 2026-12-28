@@ -1,14 +1,14 @@
 // Copy Trades tab (2026-11-14, borst: "Copy Trades tab"): your copies, grouped by the caller you copied. For each:
 // their WHOLE graded record from the public feed (losses included, copies out), whether they're on the ranked board
 // or why not, and where your copies of them stand. Rules app/lib/copyLeaders.mjs + feedRecord.mjs (tested).
-// Never a "copy more" nudge; the record says it. Green/red only on money.
+// Never a "copy more" nudge; the record says it. Green/red = P&L and the side of the trade.
 //
 // 2026-11-26 (borst: "pick up Copy Trades"): a copy is private and the grader grades only public calls, so a copy's
 // own status stayed "open" forever. Each copy now reads its ORIGINAL from the public feed (app/lib/copyMatch.mjs):
 // the grader's outcome on the caller's plan, what you changed from it, and how late you copied. The caller's risk in
 // R (/theses/process, the profile's own source) sits beside the record.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
-import { L as C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI, sideColor } from "@/config/theme";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
@@ -136,7 +136,7 @@ export function CopiesView() {
                   <div key={t.id} style={{ padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap" }}>
                     <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
-                    <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 8px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 10, color: sideColor(t.direction), border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 8px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
                     <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {px(t.entryPrice)} → {px(t.takeProfit1)} · stop {px(t.stopLoss)} · {fmtRR(rr)}
                     </span>

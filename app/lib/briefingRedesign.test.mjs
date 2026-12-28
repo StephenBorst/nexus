@@ -99,7 +99,7 @@ test("the Board table: OI Δ auto-hides, numerics are right-aligned tabular, the
   assert.ok((board.match(/\.\.\.numCell/g) || []).length >= 6, "three headers + three cells");
   assert.match(board, /className=\{sort === mode \? "nx-pill-silver" : undefined\}/);
   assert.doesNotMatch(board, /background: sort === mode \? C\.surface/);
-  assert.equal((board.match(/style=\{fadePill\}/g) || []).length, 2, "desktop and phone rows");
+  assert.equal((board.match(/style=\{\{ \.\.\.fadePill, color: sideColor\(r\.play\.dir, C\.accent\) \}\}/g) || []).length, 2, "desktop and phone rows");
   const watch = board.slice(board.indexOf('r.play.klass === "WATCH"'), board.indexOf('r.play.klass === "WATCH"') + 400);
   assert.doesNotMatch(watch, /fadePill/);
   assert.doesNotMatch(board, /\bagree\b|confluence/i, "boardWords pins stay true");

@@ -1370,7 +1370,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   (callers / smart money / catalysts / forecasts) are listed in words (`otherReadsLine`), never counted: no "N of 4
   agree", no Confluence sort or highlight, no count in the default order (FADE → WATCH → rest, by funding stretch), no
   "reads confirm this" line in a drafted call, no RISK-ON / RISK-OFF tag; your record on the play's side is a count from
-  5 trades (`sideRecordLine`); sides (your call / position marks) in ink.
+  5 trades (`sideRecordLine`); sides (your call / position marks) wear their colour.
   **The Briefing (`briefing.ts` + `NexusBriefing.tsx`, Lab pass 2026-11-28; pinned by `copyClaims.test.mjs`):** facts, not
   advice. No RISK-ON / RISK-OFF score (`computeTape`, a 50/40/10 blend, replaced by `computeBreadth`: "N of M markets up
   · BTC ±x%"); the old "fusion" ("Your setup", "where your edge lives", "Not your side · sit it out", the momentum
@@ -1383,8 +1383,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   shows funding + wallets agreeing as "SAME WAY" (ids unchanged), never confluence / conviction / better odds; the funding
   board's ungraded FADE drops the scoreboard's ◆; Catalysts = "World events and the markets they touch", the event →
   market mapping a fixed rule, not graded, not "a trade you can take", grid fits a phone; Q Signals' conviction tier,
-  "NEW" and model gap in ink (Quotient's labels, not money). Call side pickers (market table, Thesis Engine,
-  Catalysts, Q Signals, Positioning) are ink: a side is not money. Never call
+  "NEW" and model gap in ink (Quotient's labels, not money). Sides wear their colour
+  (2026-12-28). Never call
   a read "proven" or "graded" unless the scoreboard grades that exact rule.
 - **/proof layout:** verdict (the headline is a claim COMPUTED from the served stage, `proofHeadline` in proofCopy.mjs, since
   2026-11-05: "No bot has cleared for real money yet." until a read is CLEARED (since 2026-11-17; before: served TRADEABLE/PAPER with
@@ -1784,7 +1784,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   everywhere (P&L > 0; $0 = flat, in neither filter); the calendar card = the MONTH on screen (`monthStats`; it used to
   print all-time P&L beside the month's days); TODAY works; prices via `fmtPrice` (4 sig figs under $1, never "$0.00");
   search = coin, "2026-11-05" / "nov 5" / "11/5", or a month; the day view = net, best / worst trade, net per coin, hold
-  time; `coverageLine` names Orderly's 500 cap. Direction in ink, no decorative dots, no filling bar.
+  time; `coverageLine` names Orderly's 500 cap. Direction in its side's colour, no decorative dots, no filling bar.
   **One summary, three views** (borst 2026-12-18): the list view's bar, the calendar's month and /portfolio read ONE rule,
   `daySummary` / `listSummary` / `dayAmount` in `app/lib/pnlCalendar.mjs` (P&L, win %, days, green / red / flat; a $0 day or
   total = flat "$0.00", never green; a row with no close time counts nowhere); `monthStats` is gone. Parity on 400 seeded
@@ -2028,7 +2028,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   forecast lens (`forecastRead`), the table's forecast column, DecisionBoard, the share card. The tab
   (`ForecastDivergence.tsx`): `OddsTrack` (crowd dot vs history ring on 0–100%), `forecastChip` (amber only for crowd vs
   funding), the plain read, Long / Short via `handOffCall` source `forecast-divergence` (it used to pick the crowd's side
-  and write the note), ProjectionBand `showLean={false}`; leans in ink, never green/red. **Lens read B
+  and write the note), ProjectionBand `showLean={false}`; leans in their direction's colour, odds in ink. **Lens read B
   (`forecast_divergence`, lens-reads-prereg.md, unsigned) was drafted on the old fold:** register it on THIS rule under
   its own new page, not that text.
 - **Funding across venues (2026-11-15, rules `app/lib/crossFunding.mjs`, route `GET /intel/funding-venues[/:coin]`
@@ -2140,8 +2140,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   fold (`nx_lab_more_open`).
 - **Lab polish PR 2 (borst 2026-12-04):** the table: the intro line lives in "What the columns mean" (`TABLE_INTRO`);
   Prediction bets + News leave the column row (`INLINE_COLUMNS`, `tableColumns`) and ride a row as small tags only where
-  non-zero (`rowBadges`); Top wallets carry an INK lean dot on a short track (`leanPoint`, `LeanMark`: short left, long
-  right, never green/red); the coin cell a 24h range dot from the live feed's `24h_low` / `24h_high` (`rangePoint`,
+  non-zero (`rowBadges`); Top wallets carry a lean dot on a short track (`leanPoint`, `LeanMark`: short left, long
+  right, in the side's colour since 2026-12-28); the coin cell a 24h range dot from the live feed's `24h_low` / `24h_high` (`rangePoint`,
   `RangeMark`); funding / OI-vs-volume past their stated line sit in a soft amber pill (`SIGNAL.watchBg` + `LINE.watch`),
   funding adds the Intel tape's "stretched long / short" (`fundingWord`). The venue gap has no stated line, so no tint.
   No "Crowded" / "Spot-Led" cues (ungraded; test-pinned). The Wire: four chips (`WIRE_CHIPS`: Reads & calls · Markets ·
@@ -2155,8 +2155,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`coinLabel`, `app/lib/ticker.mjs`): a Mythos market's key `NATGAS_USDC_MYTHOS` prints "NATGAS" on Crowd fee, Crowd vs
   smart money, every `CoinLink`, the agent's scanning line and the copy dialog; DISPLAY ONLY, the key stays the key and a
   read uses the row's own `symbol` (`perpSymbolOf`; the Crowd fee board's Trade link + chart used to build a dead
-  `PERP_NATGAS_USDC_MYTHOS_USDC`). Smart Money + its trader sheet: sides in the Feed's neutral pill (`SIDE_PILL`), never
-  green / red. The ✦ Meet Nexus teaser: never on a phone by the viewport OR the physical screen (`teaserAllowed` /
+  `PERP_NATGAS_USDC_MYTHOS_USDC`). Smart Money + its trader sheet: sides in a neutral pill (`SIDE_PILL`), the
+  word in its side's colour. The ✦ Meet Nexus teaser: never on a phone by the viewport OR the physical screen (`teaserAllowed` /
   `isPhoneScreen`, `app/lib/teaser.mjs`: "Desktop site" mode reports a desktop viewport), once per device
   (`nexus_ai_teased`, ≤ 12 s). The Thesis Engine's form + output stack on the same rule (`stackCols`). The agent tab names a
   read with no paper agent ("18 of 19 registered reads run their own paper agent (Session momentum has none)",
@@ -2489,7 +2489,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `call` = the EXACT listed key (`PERP_NATGAS_USDC_mythos` keeps its suffix + case; boards resolve server keys with
   `resolvePerpSymbol` first), the form shows the bare coin. `pick=1` = the trader tapped the side on the board (drawer,
   table, Forecast Divergence's pickers): it commits and the bracket builds on arrival. A board's lean (Smart Money
-  consensus + live feed, Crowd vs smart money) is a SUGGESTION: outlined in ink (dashed fog), committed only by the
+  consensus + live feed, Crowd vs smart money) is a SUGGESTION: silver text, outlined in dashed fog, committed only by the
   trader's tap, which builds at 1.2× H4 ATR (`atrOnArrival` sets the stop knob). The source's numbers ride as `FACT_KEYS`
   facts and show as "STARTED FROM" by a fixed template (`startedFromLine`, no verdict words, test-pinned); they reach the
   note only on "Add to note" (our words never land in a permanent call by themselves). Smart Money's old "◆ plan" wrote a
@@ -3256,8 +3256,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   and card on it (hairline, no fill) · recessed `#121417` = strips, wells, inputs · raised `#181b20` = sheets, pop-ups. Their files import `L as C`.
 - A coin with no logo wears its first letter (`CoinLogo.tsx`), same box, so nothing moves.
 - Black surfaces, bone type, **bone `#ededf0` is the accent mark** (card top rule, active nav/tab, PREDICTIVE chip).
-  Don't re-open the accent. **Green/red = money and price only.** Amber `SIGNAL.watch` = caution; `C.warn` = danger.
+  Don't re-open the accent. **Green/red = money, price and a trade's side.** Amber `SIGNAL.watch` = caution; `C.warn` = danger.
   A new colour gets a named job in theme.ts or isn't used. Not neon green.
+- **Long = green, short = red, everywhere** (borst 2026-12-28; wins over every older line here that says sides are in ink; `docs/brand.md` rule 5, tested
+  `sideWords.test.mjs`). `sideColor()` (theme.ts) or `<SideWords>` for a finished sentence, never a typed hex. Only the side WORD is coloured. A picker: selected side in
+  colour, the other fog; a side a board only suggests is silver + dashed (`SUGGESTED_SIDE`), never amber. The colour follows the side NAMED: a green "Crowd over-long"
+  beside a red "FADE SHORT" is right, don't "fix" it. Neutral still: who pays the funding, YES / NO, text on a bone-filled button, Flow's two exit quadrants. The Lab wears it
+  since PR 1; Feed, Proof, the call page and trader profiles follow in PR 2 (`feed/LiveNow.tsx` has a local const named `green` that is bone).
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
 - Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).

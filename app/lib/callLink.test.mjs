@@ -110,14 +110,14 @@ test("boards with a lean SUGGEST the side; boards where the trader tapped it COM
   assert.doesNotMatch(handoff, /localStorage/, "a URL, so reload and back work");
 });
 
-test("the Thesis Engine reads the link, outlines a suggestion in ink, and puts facts in the note only on a tap", () => {
+test("the Thesis Engine reads the link, outlines a suggestion in silver, and puts facts in the note only on a tap", () => {
   const tv = code("../pages/lab/ThesisView.tsx");
   assert.match(tv, /const l = parseCallLink\(searchParams\);/);
   assert.match(tv, /if \(l\.chosen\) \{\s*pendingDraft\.current = \{ sym: l\.coin, build: l\.postable \};/, "a picked side builds the bracket on arrival");
   assert.match(tv, /pendingSuggest\.current = \{ sym: l\.coin, side: l\.side \};/, "a lean is only outlined");
   assert.match(tv, /if \(pendingSuggest\.current\?\.sym === sym\) \{ setSuggestedDir\(pendingSuggest\.current\.side\);/, "shown once the form is on that coin");
   assert.match(tv, /atrOnArrival\.current = l\.coin;/, "the trader's tap builds at 1.2× H4 ATR");
-  assert.match(tv, /\.\.\.\(suggested \? \{ borderStyle: "dashed", borderColor: "#a1a1aa" \} : \{\}\)/, "the suggestion in ink");
+  assert.match(tv, /\.\.\.\(suggested \? SUGGESTED_SIDE : \{\}\)/, "the suggestion in silver, dashed");
   assert.match(tv, />Add to note</);
   assert.match(tv, /startedFrom: callLink && sameCoin\(callLink, form\.symbol\) \? \(callLink\.source \|\| undefined\) : undefined,/);
   assert.match(tv, /const plain = syms\.filter\(\(x: string\) => \/\^PERP_\[A-Za-z0-9\]\+_USDC\$\/\.test\(x\)\);/, "only markets the grader reads");

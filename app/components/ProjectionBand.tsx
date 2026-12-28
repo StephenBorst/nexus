@@ -10,6 +10,7 @@
  * Reusable: drop it under any chart with a symbol.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SideWords } from "@/components/SideWords";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const AGENT_API = "https://og.nexustradinglabs.com";
@@ -155,7 +156,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
         const lineW = nowX - LPAD;
         const path = pts.map((c, i) => `${i === 0 ? "M" : "L"}${(LPAD + (i / (pts.length - 1)) * lineW).toFixed(1)},${y(c).toFixed(1)}`).join(" ");
         const dir = lean?.dir;
-        // Bone, not green/red: a lean is a direction, not money (brand rule, 2026-11-23).
+        // The target is a level: bone. The side it leans to is named in the line underneath, in its own colour (docs/brand.md rule 5).
         const tgtColor = BONE;
         const settleStr = new Date(settle).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
@@ -219,7 +220,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
                     direction only; the expected RANGE below is the number. */}
                 <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED, flexShrink: 0 }}>{showLean ? "LEAN" : "CONE"}</span>
                 {!showLean ? <span style={{ color: MUTED, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{width < 400 ? "30d realized vol · not a forecast" : "from 30 days of realized volatility · not a forecast"}</span> : dir
-                  ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: FOG }}>{dir === "SHORT" ? "funding fade: short" : "funding fade: long"}</b><span style={{ color: MUTED }}> · not measured</span></span>
+                  ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: FOG }}><SideWords text={dir === "SHORT" ? "funding fade: short" : "funding fade: long"} /></b><span style={{ color: MUTED }}> · not measured</span></span>
                   : <span style={{ color: MUTED }}>no funding lean</span>}
               </div>
               <div style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span style={{ fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>{hLabel} 10–90% RANGE </span><b>{fmtPx(wide.lo)}–{fmtPx(wide.hi)}</b></div>

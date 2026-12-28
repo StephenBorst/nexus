@@ -37,7 +37,8 @@ import { AwaitingFill } from "@/components/AwaitingFill";
 import { showsLivePnl } from "@/lib/callLifecycle.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { bareTicker } from "@/utils/utils";
-import { L as C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
 import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
 import { openBracket } from "@/lib/marketDrawerEvent.mjs";
@@ -53,6 +54,8 @@ const statLabel: React.CSSProperties = { ...labelStyle, fontFamily: "var(--nx-fo
 // The small analytics tiles: one smoked surface, colour stays on the numbers.
 const smokedTile: React.CSSProperties = { background: "rgba(8,8,10,0.55)", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", borderRadius: 12 };
 const pill = (on = false) => (on ? "nx-pill-silver" : "nx-pill-dark");
+// A side a draft or a board suggests: silver, dashed, never the side's colour (that is the committed side) and never amber.
+const SUGGESTED_SIDE = { color: C.info, borderColor: C.text.fog, borderStyle: "dashed" } as const;
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -176,7 +179,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           <div style={{ minWidth: 52 }}>
             <div style={{ fontSize: 16, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-ui)" }}>{bareTicker(t.symbol)}</div>
             <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>
-              {t.direction === "LONG" ? "↑" : "↓"} {t.direction}{leverageSuffix(t.leverage)}
+              <span style={{ color: sideColor(t.direction) }}>{t.direction === "LONG" ? "↑" : "↓"} {t.direction}</span>{leverageSuffix(t.leverage)}
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(6, auto)", gap: isMobile ? "8px 12px" : "0 16px", flex: 1 }}>
@@ -630,7 +633,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                     <span style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(bestThesis.actualPnl ?? 0)}</span>
                   </div>
                   <div style={{ display: "flex", gap: 12 }}>
-                    <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>
+                    <div style={{ fontSize: 10, color: sideColor(bestThesis.direction), fontFamily: "var(--nx-font-ui)" }}>
                       {bestThesis.direction === "LONG" ? "↑" : "↓"} {bestThesis.direction}
                     </div>
                     <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>1:{bestThesis.riskReward.toFixed(2)} R:R</div>
@@ -656,7 +659,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                     <span style={{ fontSize: 16, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(worstThesis.actualPnl ?? 0)}</span>
                   </div>
                   <div style={{ display: "flex", gap: 12 }}>
-                    <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>
+                    <div style={{ fontSize: 10, color: sideColor(worstThesis.direction), fontFamily: "var(--nx-font-ui)" }}>
                       {worstThesis.direction === "LONG" ? "↑" : "↓"} {worstThesis.direction}
                     </div>
                     <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>1:{worstThesis.riskReward.toFixed(2)} R:R</div>
@@ -1642,8 +1645,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         return (
                         <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} className={pill(on)} style={{
                           flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                          color: on ? "#ededf0" : "#a1a1aa",
-                          ...(suggested ? { borderStyle: "dashed", borderColor: "#a1a1aa" } : {}), // a suggestion in ink, never a colour (a side is not money)
+                          color: on ? sideColor(d) : suggested ? SUGGESTED_SIDE.color : C.text.fog,
+                          ...(suggested ? SUGGESTED_SIDE : {}),
                         }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
                         );
                       })}
@@ -1783,7 +1786,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       <button onClick={publishAsCall} disabled={!formValid || publishing}
                         className={formValid || published ? "nx-pill-silver" : "nx-pill-dark"} style={{ marginTop: 12, width: "100%", padding: "13px 10px", minHeight: 46, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, cursor: formValid && !publishing ? "pointer" : "not-allowed",
                           color: formValid || published ? "#ededf0" : "#71717a" }}>
-                        {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
+                        {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid
+                          ? <span>◆ {postButtonLabel(entryN, postMark) ?? <>Post {form.symbol.toUpperCase()} <SideWords text={long ? "long" : "short"} /></>}</span> : "◆ Post call"}
                       </button>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
                         {formValid || !ready.reason ? "One wallet signature, no funds moved. Settled from public price: first touch of target vs stop." : ready.reason}
@@ -1876,12 +1880,15 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div>
                 <span style={fieldLabelStyle}>DIRECTION</span>
                 <div style={{ display: "flex", gap: 4 }}>
-                  {(["LONG", "SHORT"] as const).map((d) => (
-                    <button key={d} aria-pressed={dirArmed && form.direction === d} onClick={() => pickSide(d)} className={pill(dirArmed && form.direction === d)} style={{
+                  {(["LONG", "SHORT"] as const).map((d) => {
+                    const on = dirArmed && form.direction === d;
+                    const suggested = !dirArmed && suggestedDir === d;
+                    return <button key={d} aria-pressed={on} onClick={() => pickSide(d)} className={pill(on)} style={{
                       flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                      color: dirArmed && form.direction === d ? "#ededf0" : !dirArmed && suggestedDir === d ? "#e0a458" : "#a1a1aa",
-                    }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
-                  ))}
+                      color: on ? sideColor(d) : suggested ? SUGGESTED_SIDE.color : C.text.fog,
+                      ...(suggested ? SUGGESTED_SIDE : {}),
+                    }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>;
+                  })}
                 </div>
               </div>
             </div>
@@ -2232,7 +2239,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   const { xUrl } = callShareLinks(walletAddress, justPublished, tk);
                   return (
                     <div role="status" style={{ border: "1px solid #33333a", borderRadius: 6, padding: "12px 12px 10px", marginBottom: 10, background: "#121417" }}>
-                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600, color: "#f4f4f5" }}>Your {tk} {justPublished.direction === "SHORT" ? "short" : "long"} is live.</div>
+                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600, color: "#f4f4f5" }}>Your {tk} <SideWords text={justPublished.direction === "SHORT" ? "short" : "long"} /> is live.</div>
                       <div style={{ marginTop: 4, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.45 }}>
                         It’s settled from public price from here, win or lose. Share it now: the result lands on the same link.
                       </div>

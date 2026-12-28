@@ -14,7 +14,7 @@ import { paperBlotter, tradeNotional, holdHours } from "@/lib/paperStats.mjs";
 import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
 import { bareTicker } from "@/utils/utils";
 import { AGENT_API } from "./agentTypes";
-import { SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL, sideColor } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { graduation, paperRecordShare } from "@/lib/paperGraduation.mjs";
 import PaperRecordShareButton from "@/components/PaperRecordShareButton";
@@ -58,7 +58,7 @@ export function NumberField({ value, onCommit, min, max, step }: {
  * fourth one would have been written too.
  *
  * One accent, no prop: every guardrail toggle is bone. The smart-money one shipped
- * GREEN, which broke the design law that green means P&L and nothing else — an ON
+ * GREEN, which broke the design law that green means P&L or a long and nothing else — an ON
  * switch is not a profit. Unified here deliberately (the preceding refactor commit
  * preserved the drift so the restyle wouldn't hide inside a mechanical change).
  */
@@ -159,11 +159,11 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
               // COMPACT value + exact-in-title. A 6-figure P&L ("+$148617.53") is wider than
               // a tile track at phone width, so it overflowed and ran into the next value
               // ("+$148617.5376.0%"). minWidth:0 + nowrap keeps every cell inside its lane.
-              { label: "NET P&L", value: fmtUsdCompact(net), exact: fmtUsdExact(net), color: net >= 0 ? "#3ecf8e" : "#f7525f" },
-              { label: "WIN RATE", value: `${wr.toFixed(1)}%`, exact: "", color: wr >= 50 ? "#3ecf8e" : "#f7525f" },
+              { label: "NET P&L", value: fmtUsdCompact(net), exact: fmtUsdExact(net), color: net >= 0 ? C.pos : C.neg },
+              { label: "WIN RATE", value: `${wr.toFixed(1)}%`, exact: "", color: wr >= 50 ? C.pos : C.neg },
               { label: "TRADES", value: String(tr), exact: "", color: "#d4d4d8" },
               { label: "AVG WIN", value: fmtUsdCompactAbs(avgWin), exact: fmtUsdExact(avgWin), color: "#ededf0" },
-              { label: "AVG LOSS", value: fmtUsdLoss(avgLoss), exact: fmtUsdLoss(avgLoss, { compact: false }), color: "#f7525f" },
+              { label: "AVG LOSS", value: fmtUsdLoss(avgLoss), exact: fmtUsdLoss(avgLoss, { compact: false }), color: C.neg },
             ].map(({ label, value, exact, color }) => (
               <div key={label} style={{ minWidth: 0 }}>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
@@ -265,10 +265,10 @@ export function PaperCostLine({ address, refreshKey }: { address?: string | null
     <div style={{ ...agentCardStyle, borderColor: "#232327" }}>
       <div style={{ ...agentLabelStyle, color: "#d4d4d8" }}>AFTER COSTS · {span}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 8, ...mono, color: "#a1a1aa" }}>
-        <span>gross <span style={{ color: c.grossUsd >= 0 ? "#3ecf8e" : "#f7525f" }}>{signed(c.grossUsd)}</span></span>
+        <span>gross <span style={{ color: c.grossUsd >= 0 ? C.pos : C.neg }}>{signed(c.grossUsd)}</span></span>
         <span>fees <span style={{ color: "#d4d4d8" }}>−{usd(c.feesUsd)}</span></span>
         <span>funding <span style={{ color: "#d4d4d8" }}>{c.fundingUsd > 0 ? "−" : c.fundingUsd < 0 ? "+" : ""}{usd(c.fundingUsd)}</span></span>
-        <span><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> net <span style={{ color: c.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{signed(c.netUsd)}</span></span>
+        <span><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> net <span style={{ color: c.netUsd >= 0 ? C.pos : C.neg, fontWeight: 600 }}>{signed(c.netUsd)}</span></span>
       </div>
       <div style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a", lineHeight: 1.5 }}>
         Fee {c.feeBps} bps per side on entry and exit, {c.feeSource === "account" ? "the account's rate" : "assumed (the scoreboard's rate)"}.
@@ -327,8 +327,8 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
         </div>
       )}
 
-      <Chips label="LOSSES END" parts={b.lossByExit} tone="#f7525f" />
-      <Chips label="WINS END" parts={b.winByExit} tone="#3ecf8e" />
+      <Chips label="LOSSES END" parts={b.lossByExit} tone={C.neg} />
+      <Chips label="WINS END" parts={b.winByExit} tone={C.pos} />
 
       {b.atSize && (
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
@@ -342,8 +342,8 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
             </span>
           ) : (
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
-              {fmtUsdCompactAbs(b.atSize.notional)} notional · avg win <b style={{ color: "#3ecf8e" }}>{b.atSize.avgWin == null ? "—" : fmtUsdCompactAbs(b.atSize.avgWin)}</b>
-              {" · "}avg loss <b style={{ color: "#f7525f" }}>{b.atSize.avgLoss == null ? "—" : fmtUsdLoss(b.atSize.avgLoss)}</b>
+              {fmtUsdCompactAbs(b.atSize.notional)} notional · avg win <b style={{ color: C.pos }}>{b.atSize.avgWin == null ? "—" : fmtUsdCompactAbs(b.atSize.avgWin)}</b>
+              {" · "}avg loss <b style={{ color: C.neg }}>{b.atSize.avgLoss == null ? "—" : fmtUsdLoss(b.atSize.avgLoss)}</b>
               {" · "}<span style={{ color: "#71717a" }}>{b.atSize.n} trades{b.atSize.excluded ? `, ${b.atSize.excluded} at other sizes excluded` : ""}</span>
             </span>
           )}
@@ -378,10 +378,10 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
             return (
               <div key={t.id} style={{ display: "grid", gridTemplateColumns: "1fr 0.5fr 0.7fr 0.7fr 0.9fr 0.5fr", gap: 6, padding: "4px 0", borderBottom: "1px solid #121417", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
                 <span style={{ color: "#d4d4d8" }}>{bareTicker(t.symbol)}</span>
-                <span style={{ color: t.direction === "LONG" ? "#3ecf8e" : "#f7525f" }}>{t.direction === "LONG" ? "L" : "S"}</span>
+                <span style={{ color: sideColor(t.direction) }}>{t.direction === "LONG" ? "L" : "S"}</span>
                 <span style={{ textAlign: "right" }}>{n == null ? "—" : fmtUsdCompactAbs(n)}</span>
-                <span style={{ textAlign: "right", color: t.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{fmtUsdCompact(t.pnl)}</span>
-                <span style={{ color: isRedProfitExit(t) ? "#f7525f" : "#71717a" }} title={isRedProfitExit(t) ? "profit-labelled exit that closed red" : undefined}>
+                <span style={{ textAlign: "right", color: t.pnl >= 0 ? C.pos : C.neg }}>{fmtUsdCompact(t.pnl)}</span>
+                <span style={{ color: isRedProfitExit(t) ? C.neg : "#71717a" }} title={isRedProfitExit(t) ? "profit-labelled exit that closed red" : undefined}>
                   {isRedProfitExit(t) ? "⚠ " : ""}{lvl ?? t.reason}
                 </span>
                 <span style={{ textAlign: "right", color: "#71717a" }}>{h == null ? "—" : `${h.toFixed(1)}h`}</span>

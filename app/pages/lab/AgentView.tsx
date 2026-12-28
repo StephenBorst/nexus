@@ -57,7 +57,8 @@ import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
-import { L as C, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
+import { L as C, SIGNAL, CHIP_SCROLL_GAP, sideColor } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { ProLockNote } from "./ProLockNote";
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
@@ -1101,7 +1102,7 @@ function AgentPanel() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 18, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 13, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+              <span style={{ fontSize: 13, color: sideColor(directiveDraft.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveLeverage(directiveDraft)}x{directiveDraft.leverage > config.leverage ? " (your agent’s limit)" : ""}</span> : null}
               <span style={{ fontSize: 12, color: C.text.bright }}>R:R 1:{rr.toFixed(2)}</span>
             </div>
@@ -1124,7 +1125,7 @@ function AgentPanel() {
               ))}
             </div>
             <div style={{ fontSize: 11, color: "#ededf0", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5, marginBottom: 12 }}>
-              The agent enters {isLong ? "LONG" : "SHORT"} {tk} and manages to your stop/targets (scale-out, trailing, breakeven, timeout). It stops after this one trade.
+              The agent enters <SideWords text={isLong ? "LONG" : "SHORT"} /> {tk} and manages to your stop/targets (scale-out, trailing, breakeven, timeout). It stops after this one trade.
             </div>
             {/* Entry type: fill now (MARKET) vs wait for a price (LIMIT) */}
             <div style={{ marginBottom: 10 }}>
@@ -1200,7 +1201,7 @@ function AgentPanel() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 16, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 12, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+              <span style={{ fontSize: 12, color: sideColor(activeDirective.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               {activeDirective.leverage ? <span style={{ fontSize: 11, color: "#a1a1aa" }}>{activeDirective.leverage}x</span> : null}
               {activeDirective.filledPrice ? <span style={{ fontSize: 11, color: "#ededf0" }}>filled {num(activeDirective.filledPrice)}</span> : null}
             </div>
@@ -2104,7 +2105,7 @@ function AgentPanel() {
                     <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
                       {bareTicker(t.symbol)}
                     </span>
-                    <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
+                    <span style={{ color: sideColor(t.direction), fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
                       {t.direction}
                     </span>
                     <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
@@ -2226,7 +2227,7 @@ function AgentPanel() {
             const dailyLoss = Math.max(0, -(agentState?.daily_pnl ?? 0));
             const lossPct = Math.min(100, (dailyLoss / (config.maxDailyLossUsdc || 1)) * 100);
             const tradesPct = Math.min(100, ((agentState?.trades_today ?? 0) / (config.maxTradesPerDay || 1)) * 100);
-            // A cap filling up is caution, not money: ink, then amber, then danger (green/red is money only).
+            // A cap filling up is caution, not money: ink, then amber, then danger (never green / red).
             const barColor = (pct: number) => pct >= 90 ? C.warn : pct >= 60 ? SIGNAL.watch : C.text.fog;
             return (
               <div style={{ ...agentCardStyle, borderColor: lossPct >= 90 ? `${C.warn}60` : C.border }}>
@@ -2292,7 +2293,7 @@ function AgentPanel() {
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>DIRECTION</div>
-                  <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
+                  <div style={{ color: sideColor(agentState.current_position.direction), fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
                     {agentState.current_position.direction}
                   </div>
                 </div>
@@ -2364,7 +2365,7 @@ function AgentPanel() {
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>DIRECTION</div>
-                  <div style={{ color: agentState.last_signal.direction === "LONG" || agentState.last_signal.direction === "SHORT" ? "#a1a1aa" : "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
+                  <div style={{ color: sideColor(agentState.last_signal.direction, C.text.muted), fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
                     {agentState.last_signal.direction}
                   </div>
                 </div>
@@ -2514,7 +2515,7 @@ function AgentPanel() {
                     <div style={{ padding: "10px 0" }}>
                       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                         <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>{asset}</span>
-                        <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>{trade.direction}</span>
+                        <span style={{ color: sideColor(trade.direction), fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>{trade.direction}</span>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>{trade.reason}</span>
                         <span style={{ marginLeft: "auto", color: trade.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
                           {trade.pnl >= 0 ? "+" : ""}${trade.pnl.toFixed(2)}
@@ -2529,7 +2530,7 @@ function AgentPanel() {
                     ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 0.6fr 1fr 1fr 0.8fr 0.6fr 1.3fr", gap: 8, padding: "9px 0" }}>
                       <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>{asset}</span>
-                      <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+                      <span style={{ color: sideColor(trade.direction), fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
                         {trade.direction}
                       </span>
                       <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>${trade.entry_price.toLocaleString()}</span>

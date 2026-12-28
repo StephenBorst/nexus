@@ -1,4 +1,4 @@
-// The Dec 5 mobile polish pass (borst 2026-12-05): ticker labels, sides in ink on Smart Money, the ✦ teaser, the Thesis
+// The Dec 5 mobile polish pass (borst 2026-12-05): ticker labels, side pills on Smart Money, the ✦ teaser, the Thesis
 // grid on a phone in "Desktop site" mode, and folding an unread venue's column. Run: node --test app/lib/mobilePolish5.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,14 +29,15 @@ test("a coin's sheet and its full read print the label, keep the key", () => {
   assert.match(src("../components/CoinLink.tsx"), /\{children \?\? coinLabel\(coin\)\}/, "every coin tap shows the label");
 });
 
-test("Smart Money: sides in ink, never green / red (green / red stays on money)", () => {
+test("Smart Money: a side is green / red on its word, through the token; the pill's rim stays neutral (borst 2026-12-28)", () => {
   for (const f of ["../pages/lab/SmartMoneyView.tsx", "../pages/lab/TraderDetail.tsx"]) {
     const s = code(f);
-    assert.doesNotMatch(s, /(side|Side|long)\b[^;\n]{0,40}\?\s*"#3ecf8e"\s*:\s*"#f7525f"/, `${f}: no side coloured as money`);
+    assert.doesNotMatch(s, /(side|Side|long)\b[^;\n]{0,40}\?\s*"#3ecf8e"\s*:\s*"#f7525f"/, `${f}: the token, never a typed hex`);
+    assert.match(s, /color: sideColor\((s|p)\.side\)/, f);
     assert.doesNotMatch(s, /=== "LONG" \? "#3ecf8e"/, f);
   }
   const sm = code("../pages/lab/SmartMoneyView.tsx");
-  assert.match(sm, /const SIDE_PILL: React\.CSSProperties = \{[^}]*color: C\.text\.fog, border: `1px solid \$\{C\.borderStrong\}`/, "the Feed's neutral pill");
+  assert.match(sm, /const SIDE_PILL: React\.CSSProperties = \{[^}]*border: `1px solid \$\{C\.borderStrong\}`/, "a neutral rim");
   assert.match(sm, /borderLeft: `3px solid \$\{C\.borderStrong\}`/, "the shovel card's rule is neutral");
 });
 

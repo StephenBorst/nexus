@@ -5,7 +5,7 @@
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
-import { SURFACE, L as C, SIGNAL } from "@/config/theme";
+import { SURFACE, L as C, SIGNAL, sideColor } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 
 const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
@@ -97,7 +97,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   <div key={s.sym} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid #232327" }}>
                     <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#d4d4d8", width: 84, flexShrink: 0 }}>{s.sym}</span>
                     {s.open && s.side
-                      ? <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#d4d4d8", flexShrink: 0 }}>● {s.side} {usd(s.szUsd)}</span>
+                      ? <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#d4d4d8", flexShrink: 0 }}><span style={{ color: sideColor(s.side) }}>● {s.side}</span> {usd(s.szUsd)}</span>
                       : null /* Grok: kill "flat" — it read as "no opinion"; the realized number already says the position is closed */}
                     <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: s.realized >= 0 ? "#3ecf8e" : "#f7525f", flexShrink: 0 }}>{s.realized >= 0 ? "+" : ""}{usd(s.realized)}</span>
                   </div>

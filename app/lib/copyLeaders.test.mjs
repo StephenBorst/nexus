@@ -27,9 +27,10 @@ test("a caller with nothing graded in the feed reads as zero, never invented", (
   assert.equal(l.why, "Not ranked: 0 of 5 closed calls so far.");
 });
 
-test("the tab groups by leader and keeps green/red for money only", () => {
+test("the tab groups by leader and colours a side through the token", () => {
   const src = readFileSync(new URL("../pages/lab/CopiesView.tsx", import.meta.url), "utf8");
   assert.match(src, /copyLeaders\(/);
   assert.match(src, /recordLine\(/);
+  assert.match(src, /color: sideColor\(t\.direction\)/);
   assert.doesNotMatch(src, /t\.direction === "LONG" \? "#3ecf8e"/);
 });

@@ -47,9 +47,10 @@ test("the chip: amber only for crowd-vs-funding; every other state in words", ()
   assert.equal(forecastChip({ coin: "SOL", target: null }).word, "Not a price target");
 });
 
-test("the tab: direction in ink (never green/red), the trader picks the side, history shown beside the crowd", () => {
+test("the tab: a lean wears its direction through the token, the trader picks the side, history shown beside the crowd", () => {
   const src = readFileSync(new URL("../pages/lab/ForecastDivergence.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(src, /C\.pos|C\.neg|\bPOS\b|\bNEG\b/, "no money colours on a lean");
+  assert.doesNotMatch(src, /C\.pos|C\.neg|\bPOS\b|\bNEG\b/, "through sideColor, never by hand");
+  assert.match(src, /const leanColor = \(l: string \| null\) => sideColor\(l, DIM\)/);
   assert.doesNotMatch(src, /direction: dir\b/, "no side picked for the trader");
   assert.match(src, /handOffCall\(/);
   assert.match(src, /"forecast-divergence"/);

@@ -59,12 +59,12 @@ test("hold time and the 500-position cap", () => {
   assert.match(coverageLine(500), /^Your last 500 closed positions\. Orderly returns at most 500/);
 });
 
-test("the log screen uses these rules, wires TODAY, and paints direction in ink (green/red = money only)", () => {
+test("the log screen uses these rules, wires TODAY, and paints direction by its side", () => {
   const src = readFileSync(new URL("../pages/lab/TradeLog.tsx", import.meta.url), "utf8");
   for (const fn of ["dayStats(", "dayPasses(", "matchesSearch(", "fmtPrice(", "holdText(", "coverageLine("]) assert.ok(src.includes(fn), fn);
   assert.match(src, /<PnlCalendarView/, "the calendar is the shared one (its This month pill replaced TODAY)");
   assert.doesNotMatch(src, /toFixed\(2\) \?\? "—"/);
-  assert.doesNotMatch(src, /direction === "SHORT" \? "#f7525f"/, "direction is not money");
+  assert.match(src, /color: sideColor\(trade\.direction\)/, "long green, short red (borst 2026-12-28)");
   assert.doesNotMatch(src, /background: "#fbbf24"/, "the decorative traffic-light dots are gone");
   assert.doesNotMatch(src, /height: `\$\{winRate\}%`/, "no filling bar");
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");

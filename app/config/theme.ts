@@ -3,12 +3,12 @@
 // mini app, components) draws from the same system instead of 400+ hardcoded hexes.
 // Borrows Linear's DISCIPLINE (rationed accent, 4px spacing scale, defined type
 // scale, hierarchy by weight/tone not color). Identity (2026-07): MONOCHROME editorial
-// neutral black + bone/white accent; green reserved for profit only. Full reference:
-// app/DESIGN.md.
+// neutral black + bone/white accent; green / red are data only (P&L, price, a trade's side). Full reference:
+// docs/brand.md.
 //
 // THE RULES (why it should feel calm + intuitive, not busy):
-//  1. ONE accent. `C.accent` (green) is reserved for the primary CTA + genuinely
-//     positive values. Structure/labels/secondary UI use the muted `text.*` tones.
+//  1. ONE accent. `C.accent` (bone) is reserved for the primary CTA + interaction;
+//     green / red are money, price and a trade's side. Structure/labels/secondary UI use the muted `text.*` tones.
 //     If everything is green, nothing reads as important.
 //  2. Hierarchy by TONE + WEIGHT, not more color.
 //  3. Spacing from `S` (4px base). Type from `TYPE`. Radius from `RADIUS`. No magic numbers.
@@ -44,8 +44,8 @@ export const MOTION = {
 // ── Color — surfaces stratified by luminance, ONE rationed accent ────────────
 // Editorial-black direction (2026-07): MONOCHROME — neutral near-black canvas +
 // bone/white as the only "accent" (CTA + interaction), no chromatic brand color.
-// Green is DEMOTED to a data role — profit only (`pos`) — so up/down P&L is the
-// ONLY chroma on a given screen. Red = loss. Keeps a subtle terminal register.
+// Green / red are data: P&L, a price move, and the SIDE of a trade (borst 2026-12-28,
+// `sideColor` below): long / buy = green, short / sell = red. Nothing else wears them.
 export const C = {
   canvas: "#0a0a0b",
   surface: "#141416",
@@ -62,8 +62,8 @@ export const C = {
     disabled: "#3f3f46", // inert / disabled controls, separators — deliberately below faint
   },
   accent: "#ededf0", // bone/white — CTA + interaction, NOT P&L
-  pos: "#3ecf8e",    // profit / up / live
-  neg: "#f7525f",    // loss / down
+  pos: "#3ecf8e",    // profit / up / live / long
+  neg: "#f7525f",    // loss / down / short
   warn: "#fbbf24",    // live-money faults only: liquidation risk, a daily-loss cap nearly spent
   // Brand ACCENT MARK (the landing's --brand): a top rule, a section marker, an active tab,
   // a graded-PREDICTIVE chip. Bone, the same value as `accent` (borst, 2026-09-29: amber reads as
@@ -71,6 +71,16 @@ export const C = {
   brand: "#ededf0",
   info: "#d4d4d8",   // neutral status (active/closed) — stays monochrome
 } as const;
+
+/**
+ * The colour of a side (borst 2026-12-28, docs/brand.md rule 5): long / buy / bull = green, short / sell / bear = red, everywhere.
+ * It follows the side literally NAMED ("Crowd over-long" is green beside a red "FADE SHORT"). `rest` = no side: SPLIT, NONE, unread.
+ * Never for who pays the funding, YES / NO, or text on a bone-filled button. A finished sentence goes through <SideWords>.
+ */
+export const sideColor = (side: string | null | undefined, rest: string = C.text.fog): string => {
+  const s = side ?? "";
+  return /^(long|buy|bull|up)$/i.test(s) ? C.pos : /^(short|sell|bear|down)$/i.test(s) ? C.neg : rest;
+};
 
 // ── The Lab + Feed surface ladder (borst 2026-12-25): three steps and nothing between them ───────────────────────────
 //   canvas   the page itself, and every table and card on it: a hairline marks the edge, never a grey box

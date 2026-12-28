@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
-import { L as C } from "@/config/theme";
+import { L as C, sideColor } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { cleanEventSlug } from "@/config/displayLabels";
 import { R_CONTRACT } from "@/lib/rContract.mjs";
@@ -67,8 +67,8 @@ const fmtVol = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3
 const fmtEnds = (iso: string | null) => { if (!iso) return null; const d = new Date(iso); return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); };
 
 function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Verdict }) {
-  // A side is not money: ink (green/red is P&L and price only). The mapping is a fixed rule, not graded.
-  const col = C.text.bright;
+  // The side wears its colour (docs/brand.md rule 5, borst 2026-12-28); the chip's edge stays ink. The mapping is a fixed rule, not graded.
+  const col = sideColor(im.direction);
   // The gate (Grok): an impact can draft the frozen thesis ONLY when its coin has a funding
   // verdict object (⇒ live mark + deep tv/history for the H4 ATR stop, no invention). Else it
   // stays a calendar chip with no draft CTA — "not a trade yet."
@@ -76,7 +76,7 @@ function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Ver
   const [drafting, setDrafting] = useState(false);
   return (
     <div title={canDraft ? `Draft a public call: ${im.coin} ${im.direction} — ${im.rationale}` : `${im.coin} has no funding read on the board — not enough for a call yet`}
-      style={{ display: "flex", alignItems: "center", gap: 8, background: C.inset, border: `1px solid ${C.border}`, borderLeft: `2px solid ${canDraft ? col : C.border}`, borderRadius: 5, padding: "7px 10px" }}>
+      style={{ display: "flex", alignItems: "center", gap: 8, background: C.inset, border: `1px solid ${C.border}`, borderLeft: `2px solid ${canDraft ? C.text.bright : C.border}`, borderRadius: 5, padding: "7px 10px" }}>
       <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: C.text.bright, minWidth: 54 }}>{im.coin}</span>
       <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, color: col, letterSpacing: "0.04em" }}>{im.direction === "LONG" ? "▲ LONG" : "▼ SHORT"}</span>
       <span style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, flex: 1, minWidth: 0 }}>{im.rationale}</span>

@@ -4,7 +4,7 @@
 //   Coin          ticker · then price, 24h and one quiet tag: Divergent (crowdBoard.mjs) or headlines today
 //   Fee           per 8h (a 4h / 1h tag = how often that market charges), amber past the Intel tape's line · then what a high fee
 //                 adds up to in a year, else OI/Vol and 24h vol on a phone (a desktop has their columns)
-//   Top wallets   short · long, and where they lean
+//   Top wallets   short · long, and where they lean (the side they lean to wears its colour)
 // A tap opens the coin's sheet (CoinSheet.tsx, loaded then; /markets opens the same one): Trade, Bracket, Call, ☆, the fee, the range, open interest, news.
 // Layout is CSS (.nx-mkt-*, index.css), so nothing is measured and nothing moves. No combined score; a sort is one input.
 // YOUR COINS FIRST (borst 2026-11-20): the coins on this device's watchlist stay on top, whatever the sort.
@@ -31,7 +31,7 @@ import { TABLE_URL, TABLE_COPY, tableOk, statusUrl, statusOk } from "@/lib/feedS
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
-import { EveryTag, LeanMark } from "./marketMarks";
+import { EveryTag, LeanMark, SmartCount } from "./marketMarks";
 import { coinLabel } from "@/lib/ticker.mjs";
 import type { CrowdRow } from "./CrowdSheet";
 import type { MarketRow as Row } from "./CoinSheet";
@@ -166,7 +166,7 @@ export function MarketTable() {
         </span>
         <span className="nx-mkt-desk" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}</span>
         <span className="nx-mkt-desk" style={num}>{volCell(r)}</span>
-        <span style={{ ...num, color: f.side ? BRIGHT : f.wallets ? FOG : MUTED }}>{walletsRead ? smartCell(r) : "unread"}<LeanMark p={leanPoint(r.smart)} /></span>
+        <span style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SmartCount text={smartCell(r)} side={f.side} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /></span>
         <span className="nx-mkt-wide" style={{ ...num, color: r.reads?.length ? BRIGHT : MUTED }}>{readsCell(r)}</span>
         <span className="nx-mkt-wide" style={num}>{usdShort(r.oiUsd)}</span>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" style={{ color: MUTED }} />
