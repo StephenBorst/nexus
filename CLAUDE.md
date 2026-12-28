@@ -2978,7 +2978,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   sizes, because a row put the order button under the dock at 360×800 (viewport360 now fails on that). Nothing is drawn from 1024px.
   **Phone and tablet Simple is its own layout** (borst 2026-12-28, back to e807e54 after #1088 to #1096): one header row, no "Perps first" row or LAB strip on
   top, the fold = screen minus the dock. #1088's fuller ticket (order preview, account rows, taller chart) is from 1024px only (`useWide` in SimpleTicket.tsx).
-  Don't line it up with Spot's card by stacking phone overrides.
+  On a visible height under ~767px the chart shrinks
+  (269 down to 220px) so the line under the main button stays above the dock (viewport360 checks 720 to 800). Don't line it up with Spot's card by stacking phone overrides.
   **Spot under 1024px** (borst 2026-12-28): one top row in Simple's header place and height (title left, `Perps | Spot` right, the pill at the same
   coordinates on both desks), no LAB strip, "Perps first" under the swap card, and the card is only as tall as its content (no spacer: Markets
   may peek), its edges on the header row's 12px. Its dock fade is taller (`:root:has(.nx-spot-fold) .nx-bottom-fade`), capped at 48px over the dock so it never
