@@ -66,6 +66,7 @@ try {
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
+  barResults.push(await checkSpotPhone("/token"));
   barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
   for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/perp pro", "/proof"].map((route) => checkSwitch(w, route))));
@@ -309,6 +310,44 @@ async function checkTradePhone(route) {
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems };
+}
+
+// Spot on a phone (2026-12-28): the swap card ends where Simple's ticket does, just above the bottom bar, its edges on the header
+// row's, Markets starts below the screen, and the end of the page clears the bar.
+async function checkSpotPhone(route) {
+  const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`the app threw: ${(e && e.message) || e}`));
+  try {
+    await openDrawn(page, route);
+    await page.waitForSelector("#trade-ticket", { timeout: 20000 });
+    for (const [w, h] of [[360, 745], [360, 800], [390, 844], [412, 915]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      const o = await page.evaluate(() => {
+        const at = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+        const m = document.querySelector(".nx-spot-pref").nextElementSibling.getBoundingClientRect();
+        return { card: at("#trade-ticket"), dock: at(".nx-bottom-nav"), title: at(".nx-spot-title"), pill: at(".nx-desk-switch"), markets: m.top };
+      });
+      const gap = o.dock.t - o.card.b;
+      if (!(gap >= 8 && gap <= 16)) problems.push(`the swap card ends ${Math.round(gap)}px above the bottom bar at ${w}x${h} (8 to 16)`);
+      if (Math.abs(o.card.l - o.title.l) > 1 || Math.abs(o.card.r - o.pill.r) > 1) problems.push(`the swap card's edges are off the header row's at ${w}x${h}`);
+      if (o.markets < h - 1) problems.push(`Markets starts ${Math.round(h - o.markets)}px above the fold at ${w}x${h}`);
+    }
+    await page.setViewportSize(VIEWPORT);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(400);
+    const under = await page.evaluate(() => {
+      const last = Math.max(...[...document.querySelectorAll(".nx-spot-fold *")].filter((e) => !e.children.length).map((e) => e.getBoundingClientRect().bottom));
+      return last - document.querySelector(".nx-bottom-nav").getBoundingClientRect().top;
+    });
+    if (under > 0) problems.push(`the end of the page stays ${Math.round(under)}px under the bottom bar`);
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `${route} (Spot, phone)`, ok: problems.length === 0, problems };
 }
 
 // Simple Trade (2026-12-23) on a phone: our own chart, nothing of Pro's on the page, the same thumb drag, and the switch both ways.
