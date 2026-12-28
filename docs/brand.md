@@ -49,7 +49,8 @@ for the app, every share card and every link preview.
    soft amber `#e0a458` (`SIGNAL.watch`) for "watch this / experimental": a WATCH label, a weak
    base rate, NOT YET ROBUST. The teaching blue `#6cb6ff` (Coachmark, Telegram) keeps its own job
    and is not the brand.
-5. **Green `#3ecf8e` and red `#f7525f` mean money and price, nothing else:**
+5. **Green `#3ecf8e` and red `#f7525f` mean money, price, and live status, nothing else:**
+   - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;
    - a price move (24h %, up/down ticks);
    - the Buy / Long and Sell / Short sides on the trade page.
