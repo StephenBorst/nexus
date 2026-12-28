@@ -3,7 +3,7 @@
 // entry→exit, P&L, leverage). Rendered as a real 1200×630 SVG node, previewed in
 // a modal, and exported to PNG entirely client-side (SVG → canvas → blob, no
 // deps). Share buttons deep-link X. Brand register: terminal-black,
-// monospace, rationed green, "verify — don't trust".
+// monospace, rationed green, raw public record.
 import { useRef, useState, useEffect } from "react";
 import { bareTicker } from "@/utils/utils";
 import { useEscapeKey } from "@/utils/a11y";
@@ -143,7 +143,7 @@ function PosterSVG({ data, svgRef }: { data: PosterData; svgRef: React.Ref<SVGSV
 
       {/* Footer */}
       <line x1="60" y1="560" x2={W - 60} y2="560" stroke="#1a1a1e" strokeWidth="1" />
-      <text x="60" y="596" fill={ACCENT} fontFamily={MONO} fontSize="15" letterSpacing="1" fillOpacity="0.7">◆ VERIFY, DON’T TRUST</text>
+      <text x="60" y="596" fill={ACCENT} fontFamily={MONO} fontSize="15" letterSpacing="1" fillOpacity="0.7">RAW PUBLIC RECORD</text>
       <text x={RX} y="596" fill={FAINT} fontFamily={MONO} fontSize="15" letterSpacing="1" textAnchor="end">nexustradinglabs.com</text>
     </svg>
   );
@@ -198,8 +198,8 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
   const shareText = data.kind === "trade"
     ? `${asset(data.symbol)} ${data.direction} closed ${data.pnlPct != null ? `${data.pnlPct >= 0 ? "+" : ""}${data.pnlPct.toFixed(2)}%` : ""} — autonomous, booked at the exchange’s fill. // Nexus Trading Labs`
     : data.kind === "smart"
-    ? `${data.consensus && data.consensus > 1 ? `${data.consensus} smart-money traders are` : "Smart money is"} ${data.direction} ${asset(data.symbol)} — track it + copy to your agent on Nexus. // verify, don't trust`
-    : `${asset(data.symbol)} ${data.direction} thesis${data.rr != null ? ` · ${data.rr.toFixed(2)}R` : ""} — settled from public price, verify don't trust. // Nexus Trading Labs`;
+    ? `${data.consensus && data.consensus > 1 ? `${data.consensus} smart-money traders are` : "Smart money is"} ${data.direction} ${asset(data.symbol)} — track it + copy to your agent on Nexus. // Nexus Trading Labs`
+    : `${asset(data.symbol)} ${data.direction} thesis${data.rr != null ? ` · ${data.rr.toFixed(2)}R` : ""} — settled from public price. // Nexus Trading Labs`;
   const shareUrl = "https://trade.nexustradinglabs.com/lab";
 
   const download = async () => {

@@ -10,24 +10,24 @@ const ROOT = path.join(__dirname, "../..");
 const DATA = new Set(["og.nexustradinglabs.com", "api-evm.orderly.org", new URL(base).hostname]);
 
 const SHOTS = [
-  { file: "phone-1-trade", route: "/perp/PERP_ETH_USDC", head: "Perps, spot and the Lab in your pocket.", sub: "Your keys stay in your wallet." },
+  { file: "phone-1-trade", route: "/perp/PERP_ETH_USDC", head: "Perps, spot and the Lab in your pocket", sub: "Your keys stay in your wallet." },
   // One of our own caller's settled LOSSES: no other trader's name in a store image, and the words match the picture.
-  { file: "phone-2-calls", route: "/feed/thesis/0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4/EMBERV3SOL_1797872400", head: "Every call, on the record.", sub: "Paste an X call or publish your own. Losses stay up.",
+  { file: "phone-2-calls", route: "/feed/thesis/0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4/EMBERV3SOL_1797872400", head: "Every call, on the record", sub: "Paste an X call or publish your own. Losses stay up.",
     prep: (p) => p.evaluate(() => { const n = [...document.querySelectorAll("*")].find((x) => !x.childElementCount && x.textContent.trim() === "Ember"); scrollTo(0, n.getBoundingClientRect().top + scrollY - 90); }) },
-  { file: "phone-3-proof", route: "/proof", head: "30+ strategies on paper, in public.", sub: "Wins, losses and drawdown. The losing ones stay up.",
+  { file: "phone-3-proof", route: "/proof", head: "30+ strategies on paper, in public", sub: "Wins, losses and drawdown. The losing ones stay up.",
     // Sorted by trades, never by profit: the image must not be a pick of winners.
     prep: async (p) => { await p.locator("#proof-reads-table select").selectOption({ label: "Trades" }); await p.evaluate(() => { const s = document.querySelector("#proof-reads-table select"); scrollTo(0, s.getBoundingClientRect().bottom + scrollY - 60); }); } },
-  { file: "phone-4-agent", route: "/lab?tab=agent", head: "Your rules. Hard limits.", sub: "Paper first. Daily loss cap. Kill switch. Live only when you say so." },
-  { file: "phone-5-spot", route: "/token", head: "Spot swaps, Solana and EVM.", sub: "Your wallet signs every trade." },
+  { file: "phone-4-agent", route: "/lab?tab=agent", head: "Your rules, hard limits", sub: "Paper first. Daily loss cap. Kill switch. Live only when you say so." },
+  { file: "phone-5-spot", route: "/token", head: "Spot swaps, Solana and EVM", sub: "Your wallet signs every trade." },
 ];
 
 const frame = (s, png) => `<!doctype html><meta charset="utf-8"><style>
 ${fonts}
-*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a0a0b;font-family:Manrope}
+*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#050608;font-family:Manrope}
 .light{position:absolute;inset:0;background:radial-gradient(60% 26% at 82% 4%,rgba(237,237,240,.13),transparent 70%),radial-gradient(70% 30% at 8% 62%,rgba(237,237,240,.07),transparent 70%)}
-.brand{position:absolute;top:84px;left:84px;display:flex;align-items:center;gap:20px;color:#ededf0;font:700 34px/1 Manrope}
+.brand{position:absolute;top:84px;left:84px;display:flex;align-items:center;gap:20px;color:#ededf0;font:600 34px/1 Manrope}
 .brand img{height:54px}
-h1{position:absolute;top:190px;left:84px;right:84px;margin:0;font:700 84px/1.06 Manrope;letter-spacing:-.03em;color:#ededf0;text-wrap:balance}
+h1{position:absolute;top:190px;left:84px;right:84px;margin:0;font:600 84px/1.06 Manrope;letter-spacing:-.03em;color:#ededf0;text-wrap:balance}
 p{position:absolute;top:400px;left:84px;right:84px;margin:0;font:500 38px/1.35 Manrope;color:#a1a1aa;text-wrap:balance}
 .phone{position:absolute;top:560px;left:130px;width:820px;height:1460px;border:10px solid #27272a;border-radius:76px 76px 0 0;overflow:hidden;background:#0a0a0b;box-shadow:0 0 120px rgba(237,237,240,.08)}
 .phone img{display:block;width:100%}</style>

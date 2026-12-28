@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
   :root{
-    --canvas:#0a0a0b; --surface:#141416; --surface-alt:#0f0f11;
+    --canvas:#050608; --surface:#141416; --surface-alt:#0f0f11;
     --border:#232327; --border-strong:#33333a;
     --bright:#f4f4f5; --fog:#a1a1aa; --muted:#71717a; --faint:#52525b;
     --accent:#ededf0; --pos:#3ecf8e; --neg:#f7525f;
@@ -13,7 +13,6 @@
   *{box-sizing:border-box;}
   body{margin:0;background:var(--canvas);color:var(--fog);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
   .amb{position:fixed;inset:0;z-index:0;pointer-events:none;}
-  .amb::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,1) 1px,transparent 1px);background-size:46px 46px;opacity:.035;-webkit-mask-image:radial-gradient(125% 80% at 50% -8%,#000 0%,#000 30%,transparent 72%);mask-image:radial-gradient(125% 80% at 50% -8%,#000 0%,#000 30%,transparent 72%);}
   .wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:0 var(--gut);}
   .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);}
   h1{font-family:var(--sans);font-weight:700;color:var(--bright);font-size:clamp(34px,6.5vw,62px);line-height:1.03;letter-spacing:-.015em;margin:16px 0 0;text-wrap:balance;max-width:16ch;}
@@ -74,7 +73,7 @@
 
   <header>
     <div class="eyebrow">Non-custodial perp terminal · powered by Orderly</div>
-    <h1>30+ trading strategies, on paper, in public.</h1>
+    <h1>30+ trading strategies, on paper, in public</h1>
     <div class="rule"></div>
     <p class="lede">Most apps just let you trade. <b>Nexus turns every position into a process</b>: plan it, run it by hand or with an agent, and see it settle from public price. Over 140 perp markets underneath, fully non-custodial. No login to look around.</p>
   </header>
@@ -103,15 +102,15 @@
 
   <section>
     <div class="eyebrow sec-eyebrow">Why it's different</div>
-    <h2>The moat isn't the DEX. It's the proof.</h2>
+    <h2>The moat isn't the DEX, it's the record</h2>
     <div class="moat">
-      <p>Anyone can clone a trading front-end. What can't be cloned is a <b>social graph of verifiable track records</b>. Nexus records everything — human calls and autonomous agents — against public data and keeps the receipts in a hash-chained ledger. The whole product runs on one principle: <span class="key"><b>verify, don't trust.</b></span> Every stat on the site is something you can check yourself.</p>
+      <p>Anyone can clone a trading front-end. What can't be cloned is a <b>social graph of verifiable track records</b>. Nexus records everything — human calls and autonomous agents — against public data and keeps the receipts in a hash-chained ledger. Every stat on the site is something you can check yourself, from public price and the hash-chained ledger.</p>
     </div>
   </section>
 
   <section>
     <div class="eyebrow sec-eyebrow">What's inside</div>
-    <h2>A full terminal, not a swap box.</h2>
+    <h2>A full terminal, not a swap box</h2>
     <div class="feat">
       <div class="card"><div class="h">Smart Money X-Ray</div><div class="p">Track the top on-chain traders across Orderly &amp; Hyperliquid, see where they agree, and x-ray any wallet's record — free, no login.</div></div>
       <div class="card"><div class="h">// Nexus AI Copilot</div><div class="p">An assistant that reads your live book, explains why a market is moving, and shows you where your own record is strong and where it leaks.</div></div>
@@ -131,7 +130,7 @@
   </section>
 
   <section style="border-top:1px solid var(--border-strong)">
-    <h2 style="margin-bottom:14px">See it for yourself.</h2>
+    <h2 style="margin-bottom:14px">See it for yourself</h2>
     <p class="lede" style="margin-bottom:22px">The whole terminal is open to explore before you connect — the feed, the leaderboards, the wallet x-ray. Bring your own calls and see how they do.</p>
     <div class="cta">
       <a class="btn" href="https://trade.nexustradinglabs.com">Launch The Lab →</a>

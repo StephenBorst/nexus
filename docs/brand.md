@@ -93,8 +93,9 @@ for the app, every share card and every link preview.
 | App UI (React) | `app/config/theme.ts` (`C`, incl. `C.brand` = bone; `SIGNAL.watch` = soft amber) |
 | Orderly SDK pages (Markets, Trade, Portfolio) | `app/styles/theme.css` (`--oui-color-*`) |
 | Share cards (thesis, identity, trader, Board, funding read, X-Ray) | `app/lib/brand.mjs` → `workers/nexus-lab-api/ogCards.mjs` + `routes-xrayshare.mjs` |
-| Hero link preview (`public/embed-mini.png`, 1200×630) | Grok-owned render — see "Changing a preview image" |
-| PnL poster (`public/pnl/poster_bg_1.*`) + landing `preview.png` | `tools/brand/previews.html` (render steps in `tools/brand/README.md`) |
+| Site link previews (`public/og-default-v4.png`, `public/og-lab-v4.png`, 1200×630) | `tools/brand/og_cards.py` |
+| Brand asset library (banners, social kit, backgrounds) | `tools/brand/asset_library.py` → `brand-assets/` |
+| PnL poster (`public/pnl/poster_bg_1.*`) | `tools/brand/previews.html` (render steps in `tools/brand/README.md`) |
 | Landing | `nexus-landing/index.html` `:root` |
 
 ## What enforces it
@@ -109,11 +110,16 @@ for the app, every share card and every link preview.
 
 ## Changing a preview image
 
-The poster and landing preview are renders; edit `tools/brand/previews.html`, re-render, commit both, and bump the
-`?v=` on the `og:image` / `twitter:image` URLs in `index.html` — X and Farcaster cache a preview
-by its URL, so a new image at the same URL can keep showing the old card for days.
+The site cards are renders of `tools/brand/og_cards.py`; the asset library (banners, social
+kit, backgrounds, campaign cards) renders from `tools/brand/asset_library.py`; the PnL poster
+renders from `tools/brand/previews.html`. Edit the source, re-render, commit both. A changed
+link-preview design takes a new `-vN` filename — X caches a preview by its URL, so a new image
+at the same URL can keep showing the old card for days. Old card files (`og-v2.png`,
+`og-default-v3.png`, `og-lab-v3.png`, `embed-mini.png`) stay shipped unreferenced so
+already-cached unfurls still resolve; nothing may point at them again.
 
-The hero (`public/embed-mini.png`, 1200×630) is Grok-owned, not a render of `previews.html`:
-drop in the Grok render Stephen supplies, crop to 1200×630, commit, and bump the `?v=`
-(currently `2026-12-23`: the same Grok render with every line under the name painted out — mark and name only, dark canvas). Typography is Manrope + IBM Plex Mono only, heroes included; Libre Baskerville was killed
-2026-12-27 so every surface stays in the same machined Smoky Obsidian Mercury system.
+Canvas for previews, meta and manifests is obsidian `#050608`; the mark is flat white, never
+metallic or redrawn; silver is `#B8BEC6`; no waves, grids, smoke, gold, neon or gradient text;
+headlines carry no trailing period. Typography is Manrope (600 for heroes) + IBM Plex Mono
+only; Libre Baskerville was killed 2026-12-27 so every surface stays in the same machined
+Smoky Obsidian Mercury system.
