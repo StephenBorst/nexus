@@ -2981,9 +2981,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   On a visible height under ~767px the chart shrinks
   (269 down to 220px) so the line under the main button stays above the dock (viewport360 checks 720 to 800). Don't line it up with Spot's card by stacking phone overrides.
   **Spot under 1024px** (borst 2026-12-28): one top row in Simple's header place and height (title left, `Perps | Spot` right, the pill at the same
-  coordinates on both desks), no LAB strip, "Perps first" under the swap card, and the card is only as tall as its content (no spacer: Markets
-  may peek), its edges on the header row's 12px. Its dock fade is taller (`:root:has(.nx-spot-fold) .nx-bottom-fade`), capped at 48px over the dock so it never
-  dims the card with a wallet connected at 360×800; Perps keeps the shared one. Desktop Spot unchanged.
+  coordinates on both desks), no LAB strip, "Perps first" under the swap card, the card's edges on the header row's 12px, the shared dock fade. **On a phone the card
+  ends 10px above the dock, exactly where Simple's ticket does** (`.nx-spot-first`, a `min-height` around holdings + card, so holdings use up its spare room and a taller
+  form just grows): the controls take the spare height up to a cap, then auto margins split the rest evenly. Markets starts at the fold. No spacer. A coin with no spot pool keeps its short card. A new row in the
+  card joins that set, or one gap opens up. Tablets and desktop: as tall as its content. Gate: viewport360 `checkSpotPhone`.
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).

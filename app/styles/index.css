@@ -1257,7 +1257,9 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   box-sizing: border-box;
 }
 /* Phone and tablet Spot: one top row in Simple /perp's place and height (.nx-simple-head), so Perps | Spot doesn't move between
-   the desks. The swap card is as tall as what is in it. */
+   the desks. On a phone the swap card ends 10px above the dock, where Simple's ticket does (the same svh maths as .nx-simple-fold): holdings
+   above it come out of its spare room. min-height, so a taller form just grows. On a tablet Simple's ticket ends far above the
+   dock, so there the card stays as tall as what is in it. */
 .nx-spot-title, .nx-spot-pref { display: none; }
 @media (max-width: 1023.98px) {
   .nx-desk-row.nx-spot-top { height: 48px; }
@@ -1270,12 +1272,37 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 }
 @media (max-width: 767px) {
   .nx-spot-top .nx-mode-switch button { padding: 0 8px; }
-  .nx-spot-fold > #trade-ticket {
-    padding: 8px 12px !important;
-  }
+  /* 100px = the 44px header + the 48px row + 8px of padding */
+  .nx-spot-first { display: flex; flex-direction: column; min-height: calc(100vh - 110px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); min-height: calc(100svh - 110px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); }
+  .nx-spot-first > #trade-ticket { flex: 1 0 auto; display: flex; flex-direction: column; box-sizing: border-box; }
+  .nx-spot-first > #trade-ticket > * { flex-shrink: 0; }
+  /* Spare height goes to the controls first, each up to a cap, then evenly into the gaps (auto margins), so no one gap opens up. */
+  .nx-spot-first .nx-spot-pair, .nx-spot-first .nx-spot-amt { flex: 1 0 auto; max-height: 56px; box-sizing: border-box; }
+  .nx-spot-first .nx-spot-buysell, .nx-spot-first .nx-spot-presets, .nx-spot-first .nx-spot-foot > .nx-pill-dark { flex: 1 0 auto; max-height: 44px; }
+  .nx-spot-first > #trade-ticket > .nx-spot-cta { flex: 1 0 auto; max-height: 48px; margin-top: auto !important; }
+  .nx-spot-first .nx-spot-foot { display: contents; }
+  .nx-spot-first > #trade-ticket > form, .nx-spot-first .nx-spot-pair, .nx-spot-first .nx-spot-buysell, .nx-spot-first .nx-spot-amtname, .nx-spot-first .nx-spot-est { margin-top: auto; }
+  .nx-spot-first .nx-spot-mode > button { margin: -4px 0; }
+  /* Before a token loads: the same rows (side, label, amount, presets, est., button, note) in the same places, so nothing jumps. */
+  .nx-spot-first .nx-spot-wait { display: contents; }
+  .nx-spot-first .nx-spot-wait > * { flex-shrink: 0; }
+  .nx-spot-first .nx-spot-wait > .nx-seg, .nx-spot-first .nx-spot-wait > :nth-child(2), .nx-spot-first .nx-spot-wait > :nth-child(5) { margin-top: auto !important; }
+  .nx-spot-first .nx-spot-wait > .nx-seg, .nx-spot-first .nx-spot-wait > :nth-child(4) { margin-bottom: 6px !important; }
+  .nx-spot-first .nx-spot-wait > .nx-seg > .nx-seg-item { min-height: 36px !important; }
+  .nx-spot-first .nx-spot-wait > input { flex: 1 0 auto; min-height: 36px !important; max-height: 56px; margin-bottom: 6px !important; }
+  .nx-spot-first .nx-spot-wait > :nth-child(5) { margin-bottom: 4px !important; }
+  .nx-spot-first .nx-spot-wait > .nx-spot-cta { margin-top: auto !important; max-height: 48px; flex: 1 0 auto; }
+  .nx-spot-first .nx-spot-wait > :last-child { margin: 6px 0 auto !important; }
+  /* A coin with no spot pool has two buttons and a line: stretched, the card is mostly empty. */
+  .nx-spot-first:has(.nx-spot-nopool) { min-height: 0; }
+  .nx-spot-pref { align-items: center; height: 36px; margin: 4px 0; } /* 20 + 36 + 20: Markets starts at the fold */
+  .nx-spot-fold #trade-ticket { padding: 8px 12px 13px !important; }
+  .nx-spot-fold .nx-spot-hold { margin-bottom: 8px !important; }
+  .nx-spot-fold .nx-spot-hold > :first-child { margin-bottom: 4px !important; }
   .nx-spot-fold .nx-spot-mode { margin-bottom: 6px !important; }
   .nx-spot-fold .nx-spot-mode .nx-seg-item { min-height: 34px !important; }
-  .nx-spot-fold .nx-spot-search { min-height: 38px; margin-bottom: 6px !important; }
+  .nx-spot-fold .nx-spot-search { min-height: 38px; }
+  .nx-spot-fold form { margin-bottom: 6px !important; }
   .nx-spot-fold .nx-spot-search-input { height: 36px; }
   .nx-spot-fold .nx-spot-recent { margin-bottom: 6px !important; }
   .nx-spot-fold .nx-spot-recent button { min-height: 30px !important; }
@@ -1286,8 +1313,8 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-spot-fold .nx-spot-presets { margin-bottom: 6px !important; }
   .nx-spot-fold .nx-spot-presets button { min-height: 32px !important; }
   .nx-spot-fold .nx-spot-cta { min-height: 40px !important; margin-top: 6px !important; }
-  .nx-spot-fold .nx-spot-note { font-size: 11px !important; line-height: 1.35 !important; margin-top: 5px !important; }
-  .nx-spot-fold .nx-spot-foot > .nx-pill-dark { min-height: 36px !important; margin-top: 6px !important; }
+  .nx-spot-fold .nx-spot-note { font-size: 11px !important; line-height: 1.35 !important; margin: 6px 0 !important; }
+  .nx-spot-fold .nx-spot-foot > .nx-pill-dark { min-height: 36px !important; margin-top: auto !important; }
 }
 .nx-spot-search {
   display: flex;
@@ -1608,12 +1635,6 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   pointer-events: none;
   background: linear-gradient(0deg, var(--nx-canvas) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 22px), transparent);
   background: linear-gradient(0deg, var(--nx-canvas) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 18px), color-mix(in srgb, var(--nx-canvas) 82%, transparent) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px) + 46px), transparent);
-}
-/* Spot home only: Markets starts right under the swap card, so its fade is taller and softer. 48px over the dock is the cap: with a
-   wallet connected the card ends about 50px over it at 360x800, and the WooFi button must stay undimmed. */
-:root:has(.nx-spot-fold) .nx-bottom-fade {
-  height: calc(var(--nav-dock-h, var(--nx-nav-reserve, 0px)) + 48px);
-  background: linear-gradient(0deg, var(--nx-canvas) calc(100% - 86px), color-mix(in srgb, var(--nx-canvas) 90%, transparent) calc(100% - 48px), color-mix(in srgb, var(--nx-canvas) 44%, transparent) calc(100% - 22px), transparent);
 }
 .nx-bottom-nav-row {
   display: grid;

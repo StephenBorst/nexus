@@ -59,12 +59,15 @@ test("desktop merges Spot into Trade, highlights Trade on /perp and /token, hono
   assert.match(nav, /tradeHref\(getSymbol\(\), firstDesk\(\)\)/, "clicking Trade honors Perps first / Spot first");
 });
 
-test("phone and tablet Spot: one top row, no LAB strip, the first-desk button under the swap card, no stretched card", () => {
+test("phone and tablet Spot: one top row, no LAB strip, the first-desk button under the swap card, which ends 10px above the dock", () => {
   const css = src("styles/index.css"), page = src("pages/token/Index.tsx");
   assert.match(css, /\.nx-desk-row\.nx-spot-top \{ height: 48px; \}/, "Simple's header height, so the pill doesn't move");
   assert.match(css, /\.nx-spot-top \.nx-desk-first, \.nx-spot-lab, \.nx-spot-head \{ display: none; \}/);
-  assert.doesNotMatch(css, /\.nx-spot-fold[^{]*\{[^}]*min-height: calc/);
+  const phone = css.slice(css.indexOf(".nx-spot-top .nx-mode-switch button { padding: 0 8px; }"), css.indexOf(".nx-spot-search {\n"));
+  assert.match(phone, /\.nx-spot-first \{[^}]*min-height: calc\(100svh - 110px - var\(--nav-dock-h/, "a floor, never a fixed height: a taller form grows");
+  assert.doesNotMatch(css.replace(phone, ""), /\.nx-spot-first/, "phones only: tablets and desktop keep the card as tall as its content");
+  assert.match(page, /<div className="nx-spot-first">\s*\{holdingsStrip\}\s*<section id="trade-ticket"/, "holdings come out of the card's spare room");
   assert.match(page, /padding: `8px 12px /, "one padding string: the card's edges are the header row's 12px");
-  assert.match(css, /:root:has\(\.nx-spot-fold\) \.nx-bottom-fade \{\s*height: calc\([^;]*\+ 48px\);/, "the taller dock fade is Spot's alone and stops under the swap card");
-  assert.match(page, /<\/section>\s*<div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" \/><\/div>/);
+  assert.doesNotMatch(css, /nx-spot-fold\)[^{]*nx-bottom-fade/, "one dock fade for every page");
+  assert.match(page, /<\/section>\s*<\/div>\s*<div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" \/><\/div>/);
 });

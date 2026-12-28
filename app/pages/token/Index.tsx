@@ -352,7 +352,7 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
 // Connected only; disconnected renders nothing. Each row opens that token on Spot.
 function HoldingsStrip({ holdings, loading, onOpen, empty }: { holdings: Holding[]; loading: boolean; onOpen: (h: Holding) => void; empty?: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 14 }}>
+    <div className="nx-spot-hold" style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: MUT }}>Your wallet</span>
       </div>
@@ -1617,7 +1617,7 @@ export default function TokenTerminal() {
   const renderTradeTicketBody = () => {
     if (!pair) {
       return (
-        <div>
+        <div className="nx-spot-wait">
           <div className="nx-seg" style={{ width: "100%", display: "flex", marginBottom: 12, boxSizing: "border-box" }}>
             {(["buy", "sell"] as const).map((s) => (
               <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className="nx-seg-item"
@@ -1729,7 +1729,7 @@ export default function TokenTerminal() {
           </>
         ) : (
           <>
-            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
+            <div className="nx-spot-amtname" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
             <input className="nx-spot-amt" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
               style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
             <div className="nx-spot-presets" style={{ display: "flex", gap: 6, marginBottom: 14 }}>
@@ -1744,7 +1744,7 @@ export default function TokenTerminal() {
           </>
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: UI, fontSize: 13, color: MUT, marginBottom: 4 }}>
+        <div className="nx-spot-est" style={{ display: "flex", justifyContent: "space-between", fontFamily: UI, fontSize: 13, color: MUT, marginBottom: 4 }}>
           <span>Est. {isSpotSell || side === "sell" ? "value" : "output"}</span>
           <span style={{ color: BRIGHT, fontVariantNumeric: "tabular-nums" }}>{isSpotSell
             ? (sellUsdEst != null ? `~$${sellUsdEst.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—")
@@ -1952,6 +1952,21 @@ export default function TokenTerminal() {
     );
   };
 
+  const holdingsStrip = (wallet || solSigner.address) && <HoldingsStrip holdings={holdings.length ? holdings : solHoldings} loading={holdingsLoading || (!!solSigner.address && solHoldings.length === 0 && solBalance == null && solBalanceErr == null)} onOpen={(h) => (isLanding ? loadIntoTicket(h.address || h.sym) : navigate(`/token/${encodeURIComponent(h.address || h.sym)}`))}
+          empty={
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+              {solSigner.address && !wallet && needsSolanaFunds({ sol: solBalance, usdc: usdcBal })
+                ? <>
+                    <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No SOL or USDC on Solana yet.</span>
+                    <button type="button" onClick={getUsdcOnSolana} style={{ ...NEXT_ACTION, minHeight: 40 }}>Get USDC on Solana →</button>
+                  </>
+                : <>
+                    <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No spot tokens in this wallet.</span>
+                    <button type="button" onClick={() => navigate("/lab?tab=agent")} style={{ ...NEXT_ACTION, minHeight: 40 }}>Run the agent on paper meanwhile. No funds needed →</button>
+                  </>}
+            </div>
+          } />;
+
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
@@ -1978,20 +1993,7 @@ export default function TokenTerminal() {
           </div>
         )}
 
-        {(wallet || solSigner.address) && <HoldingsStrip holdings={holdings.length ? holdings : solHoldings} loading={holdingsLoading || (!!solSigner.address && solHoldings.length === 0 && solBalance == null && solBalanceErr == null)} onOpen={(h) => (isLanding ? loadIntoTicket(h.address || h.sym) : navigate(`/token/${encodeURIComponent(h.address || h.sym)}`))}
-          empty={
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
-              {solSigner.address && !wallet && needsSolanaFunds({ sol: solBalance, usdc: usdcBal })
-                ? <>
-                    <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No SOL or USDC on Solana yet.</span>
-                    <button type="button" onClick={getUsdcOnSolana} style={{ ...NEXT_ACTION, minHeight: 40 }}>Get USDC on Solana →</button>
-                  </>
-                : <>
-                    <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No spot tokens in this wallet.</span>
-                    <button type="button" onClick={() => navigate("/lab?tab=agent")} style={{ ...NEXT_ACTION, minHeight: 40 }}>Run the agent on paper meanwhile. No funds needed →</button>
-                  </>}
-            </div>
-          } />}
+        {!isLanding && holdingsStrip}
 
         {/* Detail-view search bar (landing puts search cleanly inside the top ticket card). */}
         {query && renderSearchBar(false)}
@@ -1999,6 +2001,9 @@ export default function TokenTerminal() {
         {/* ── LANDING (no query) — Obsidian Mercury ticket first (Swap | Cross-chain), tabbed Markets below ── */}
         {isLanding && (
           <div className="nx-spot-fold" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Under 1024px: holdings + card fill the first screen, so the card ends where Simple /perp's ticket does (index.css). */}
+            <div className="nx-spot-first">
+            {holdingsStrip}
             <section id="trade-ticket" ref={ticketRef} className="nx-obsidian" style={{ padding: isMobile ? 14 : 18, borderRadius: 16, scrollMarginTop: 72 }}>
               <span aria-hidden className="nx-sheen-panel" style={SPOT_SHEEN} />
               {/* Mode toggle: Swap | Cross-chain (replaces buried collapsible at bottom of page). */}
@@ -2064,7 +2069,7 @@ export default function TokenTerminal() {
 
                   {/* Active pair header strip — fixed minHeight avoids CLS while resolving. */}
                   {perpOnly && !pair ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div className="nx-spot-nopool" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.08)", minHeight: 56, boxSizing: "border-box" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                           <span className="nx-avatar-ring" aria-hidden style={{ width: 32, height: 32, borderRadius: "50%", background: BG, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 13, color: FOG }}>{perpOnly.slice(0, 1)}</span>
@@ -2128,6 +2133,7 @@ export default function TokenTerminal() {
                 </>
               )}
             </section>
+            </div>
 
             <div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" /></div>
 
