@@ -35,12 +35,13 @@ test("feed: no hero, no rule sentence, no watch-only banner: the first call sits
   assert.doesNotMatch(src, /SERIF/);
 });
 
-test("section headers: sans by default, the eyebrow stays fog, the serif path is still opt-in only", () => {
+test("section headers: sans always (Manrope), the eyebrow stays fog, no serif path", () => {
   const comp = read("pages/lab/components.tsx");
-  assert.match(comp, /fontFamily: editorial \? SERIF : "var\(--nx-font-ui\)"/);
+  assert.match(comp, /fontFamily: "var\(--nx-font-ui\)"/);
+  assert.doesNotMatch(comp, /SERIF|Libre Baskerville/);
   assert.match(comp, /textTransform: "uppercase", color: C\.text\.fog, marginBottom: 6 \}\}>\{eyebrow\}/);
   for (const f of ["pages/arena/index.tsx", "pages/analyze/index.tsx", "pages/feed/index.tsx"]) {
-    assert.equal(count(read(f), /<SectionHeader[^>]*\beditorial\b/g), 0, `${f} has no serif section header`);
+    assert.equal(count(read(f), /<SectionHeader[^>]*\beditorial\b/g), 0, `${f} has no editorial section header`);
   }
 });
 

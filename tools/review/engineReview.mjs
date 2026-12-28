@@ -103,7 +103,7 @@ export function renderReview(m, { thisWeek = "" } = {}) {
 
   return `<title>Nexus Engine Review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Baskerville:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap">
 <style>${CSS}</style>
 <div class="wrap">
   <header>

@@ -2,7 +2,7 @@
 // Extracted from index.tsx (god-file split) — prop-driven presentational pieces.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent, axisLabelsClear } from "@/lib/chartThin.mjs";
-import { L as C, SERIF } from "@/config/theme";
+import { L as C } from "@/config/theme";
 
 // ─── Count-up number ─────────────────────────────────────
 // Animates from 0 → value once on mount (and on value change) with an ease-out
@@ -59,7 +59,7 @@ export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: s
           {eyebrow && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 }}>{eyebrow}</div>}
           <h2 style={{
             margin: 0,
-            fontFamily: editorial ? SERIF : "var(--nx-font-ui)",
+            fontFamily: "var(--nx-font-ui)",
             fontSize: editorial ? "clamp(26px, 3.2vw, 36px)" : "clamp(20px, 2.6vw, 26px)",
             fontWeight: editorial ? 400 : 600,
             color: C.text.bright,

@@ -29,8 +29,6 @@ export const MONO = "var(--nx-font-mono)";
 // Reading/UI font (Phase C de-codify). Use for prose, headings, buttons, labels;
 // keep MONO for numbers, prices, tickers, addresses, dense data tables.
 export const UI = "var(--nx-font-ui)";
-// Editorial serif display font for flagship heroes and top-of-page headlines.
-export const SERIF = "var(--nx-font-serif, 'Libre Baskerville', Georgia, 'Times New Roman', serif)"; // index.html loads Libre Baskerville; no stylesheet defines --nx-font-serif, so the fallback is what renders
 
 // ── Responsive — single breakpoint (matches useIsMobile) ─────────────────────
 export const BP = { mobile: 768 } as const;
@@ -153,8 +151,7 @@ export const TYPE = {
   valueLg: { fontFamily: MONO, fontSize: 20, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em" },
   heading: { fontFamily: UI,   fontSize: 28, lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.02em" },
   display:      { fontFamily: UI,    fontSize: 40, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em" },
-  displaySerif: { fontFamily: SERIF, fontSize: "clamp(26px, 3.2vw, 36px)", lineHeight: 1.15, fontWeight: 400, letterSpacing: "-0.02em" },
-  hero:         { fontFamily: SERIF, fontSize: "clamp(26px, 3.2vw, 36px)", lineHeight: 1.15, fontWeight: 400, letterSpacing: "-0.02em" },
+  hero:         { fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", lineHeight: 1.15, fontWeight: 400, letterSpacing: "-0.02em" },
 } as const;
 
 // ── Text-role helpers — compose from TYPE + a tone. Use these over ad-hoc sizes.

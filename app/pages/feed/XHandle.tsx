@@ -2,7 +2,7 @@
 // GET /x/handle/:handle, claim POST /x/claim). Every public call imported from that handle's posts, by any wallet, one
 // row per post, graded from when it was posted on Nexus. "Community-imported · unverified" until a wallet proves it
 // holds the account (a code in the bio or a post), then the calls THAT wallet imported carry "Verified author".
-// Hero = mono eyebrow → serif headline → one-line thesis (docs/design.md). Ink only, except a closed call's R.
+// Hero = mono eyebrow → Manrope headline → one-line thesis (docs/design.md). Ink only, except a closed call's R.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
