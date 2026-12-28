@@ -151,7 +151,7 @@ export const TYPE = {
   valueLg: { fontFamily: MONO, fontSize: 20, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em" },
   heading: { fontFamily: UI,   fontSize: 28, lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.02em" },
   display:      { fontFamily: UI,    fontSize: 40, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em" },
-  hero:         { fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", lineHeight: 1.15, fontWeight: 400, letterSpacing: "-0.02em" },
+  hero:         { fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", lineHeight: 1.15, fontWeight: 600, letterSpacing: "-0.02em" },
 } as const;
 
 // ── Text-role helpers — compose from TYPE + a tone. Use these over ad-hoc sizes.
