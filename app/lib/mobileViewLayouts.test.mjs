@@ -71,7 +71,7 @@ test("flow map: the last filter pill only floats right on desktop; the silver an
   assert.doesNotMatch(row, /marginLeft: "auto"/);
   assert.match(row, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
   assert.equal(count(flow, /nx-pill-silver/g), 3, "silver only on active filter + Bracket handoff + comment (view/window use .nx-seg)");
-  assert.equal(count(flow, HEX), 2);
+  assert.equal(count(flow, HEX), 0);
   assert.equal(count(flow, /rgba\(/g), 1);
   assert.equal(count(flow, /useEffect\(/g), 4);
   assert.equal(count(flow, /fetch\(/g), 0);

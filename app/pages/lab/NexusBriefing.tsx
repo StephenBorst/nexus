@@ -19,7 +19,7 @@ import { buildOperatorProfile, profileNarrative } from "@/lib/operatorProfile.mj
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { computeEdge } from "@/config/edge";
 import { bareTicker } from "@/utils/utils";
-import { L as C } from "@/config/theme";
+import { L as C, SIGNAL } from "@/config/theme";
 
 // Bare ticker for the briefing's symbol dedup (BTC, not PERP_BTC_USDC).
 
@@ -34,7 +34,7 @@ const COLLAPSE_KEY = "nexus_briefing_collapsed";
 // and price (docs/brand.md), and an insight is a fact, not a P&L. Caution = amber, info = grey.
 const TONE: Record<Insight["tone"], { bar: string; dot: string }> = {
   positive: { bar: C.brand, dot: C.brand },
-  caution: { bar: "#fbbf24", dot: "#fbbf24" },
+  caution: { bar: SIGNAL.watch, dot: SIGNAL.watch },
   info: { bar: "#33333a", dot: "#71717a" },
 };
 

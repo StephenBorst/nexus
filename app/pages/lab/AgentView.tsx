@@ -1042,10 +1042,10 @@ function AgentPanel() {
         </div>
       )}
       {prefillNotice && (
-        <div style={{ ...agentCardStyle, borderColor: "#fbbf24", background: "#2a1a00", marginBottom: 12, display: "flex", gap: 10, alignItems: "flex-start" }}>
-          <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 13, flexShrink: 0 }}>⚠</span>
+        <div style={{ ...agentCardStyle, borderColor: SIGNAL.watch, background: SIGNAL.watchBg, marginBottom: 12, display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <span style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-mono)", fontSize: 13, flexShrink: 0 }}>⚠</span>
           <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5, flex: 1 }}>{prefillNotice}</span>
-          <span role="button" tabIndex={0} aria-label="Dismiss" onClick={() => setPrefillNotice(null)} onKeyDown={pressKey(() => setPrefillNotice(null))} title="Dismiss" style={{ cursor: "pointer", color: "#fbbf24", flexShrink: 0 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
+          <span role="button" tabIndex={0} aria-label="Dismiss" onClick={() => setPrefillNotice(null)} onKeyDown={pressKey(() => setPrefillNotice(null))} title="Dismiss" style={{ cursor: "pointer", color: SIGNAL.watch, flexShrink: 0 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
         </div>
       )}
 
@@ -1103,7 +1103,7 @@ function AgentPanel() {
               <span style={{ fontSize: 18, color: "#fff", fontWeight: "bold" }}>{tk}</span>
               <span style={{ fontSize: 13, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveLeverage(directiveDraft)}x{directiveDraft.leverage > config.leverage ? " (your agent’s limit)" : ""}</span> : null}
-              <span style={{ fontSize: 12, color: rr >= 2 ? "#ededf0" : "#fbbf24" }}>R:R 1:{rr.toFixed(2)}</span>
+              <span style={{ fontSize: 12, color: C.text.bright }}>R:R 1:{rr.toFixed(2)}</span>
             </div>
             {/^0x[a-f0-9]{40}$/i.test(directiveDraft.source || "") && (
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", marginBottom: 10 }}>
@@ -1157,14 +1157,14 @@ function AgentPanel() {
               {(["PAPER", "AUTONOMOUS"] as const).map((m) => (
                 <button key={m} onClick={() => setDirectiveMode(m)} style={{
                   flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 3,
-                  border: `1px solid ${directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : "#fbbf24") : "#232327"}`,
-                  background: directiveMode === m ? (m === "PAPER" ? "#181b20" : "#2a1a00") : "#121417",
-                  color: directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : "#fbbf24") : "#52525b",
+                  border: `1px solid ${directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : SIGNAL.watch) : "#232327"}`,
+                  background: directiveMode === m ? (m === "PAPER" ? "#181b20" : SIGNAL.watchBg) : "#121417",
+                  color: directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : SIGNAL.watch) : "#52525b",
                 }}>{m === "PAPER" ? "Paper (simulated)" : "Autonomous (real $)"}</button>
               ))}
             </div>
             {live && (
-              <div style={{ fontSize: 10, color: "#fbbf24", fontFamily: "var(--nx-font-ui)", lineHeight: 1.5, marginBottom: 10 }}>
+              <div style={{ fontSize: 10, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", lineHeight: 1.5, marginBottom: 10 }}>
                 ⚠ REAL FUNDS. This places a live market order on your next tick (~1 min) via your order-only key (cannot withdraw). Confirming = &quot;GO LIVE&quot;.
               </div>
             )}
@@ -1176,8 +1176,8 @@ function AgentPanel() {
               <button onClick={armDirective} disabled={directiveBusy} style={{
                 flex: 2, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: "bold",
                 cursor: directiveBusy ? "wait" : "pointer", borderRadius: 3,
-                border: `1px solid ${live ? "#fbbf24" : "#33333a"}`, background: live ? "#2a1a00" : "#181b20",
-                color: live ? "#fbbf24" : "#ededf0",
+                border: `1px solid ${live ? SIGNAL.watch : "#33333a"}`, background: live ? SIGNAL.watchBg : "#181b20",
+                color: live ? SIGNAL.watch : "#ededf0",
               }}>{directiveBusy ? "Arming…" : live ? "▶ Arm live" : "▶ Arm (paper)"}</button>
             </div>
           </div>
@@ -1422,7 +1422,7 @@ function AgentPanel() {
               {([
                 { mode: "PAPER" as const,      color: "#d4d4d8", desc: "Simulated fills. No orders. No key." },
                 { mode: "ASSISTED" as const,   color: "#ededf0", desc: "Agent drafts the trade. You review and deploy." },
-                { mode: "AUTONOMOUS" as const, color: "#fbbf24", desc: "Agent executes automatically within your risk params" },
+                { mode: "AUTONOMOUS" as const, color: SIGNAL.watch, desc: "Agent executes automatically within your risk params" },
               ]).map(({ mode, color, desc }) => {
                 const sel = config.mode === mode;
                 return (
@@ -1442,8 +1442,8 @@ function AgentPanel() {
             </div>
             <DryRunMode config={config} onPick={setConfig} />
             {config.mode === "AUTONOMOUS" && (
-              <div style={{ marginTop: 8, padding: 8, background: "#2a1a00", border: "1px solid #fbbf2430", borderRadius: 3 }}>
-                <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
+              <div style={{ marginTop: 8, padding: 8, background: SIGNAL.watchBg, border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
+                <span style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                   ⚠ Autonomous mode — Agent will execute trades using your Orderly trading key. Your wallet keys are never stored. The trading key can place orders but cannot withdraw funds. You can deactivate at any time.
                 </span>
                 <div style={{ marginTop: 6, fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.5, color: C.text.fog }}>
@@ -1626,7 +1626,7 @@ function AgentPanel() {
           ) : null}
           {(() => {
             const why = gradedExitRefusal(config, placesNoOrders(config.mode));
-            return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>House exit can&apos;t run: {why}.</div> : null;
+            return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: SIGNAL.watch, margin: "-4px 0 10px" }}>House exit can&apos;t run: {why}.</div> : null;
           })()}
           {/* Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER + graded exit only. Notional = this many dollars ÷
               the trade's own graded stop, so a stop-out loses the same dollars on every coin. CAPITAL / TRADE stays
@@ -1647,7 +1647,7 @@ function AgentPanel() {
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, placesNoOrders(config.mode));
-                return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", marginTop: 6 }}>Fixed risk can&apos;t run: {why}.</div> : null;
+                return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: SIGNAL.watch, marginTop: 6 }}>Fixed risk can&apos;t run: {why}.</div> : null;
               })()}
             </div>
           ) : null}
@@ -2093,8 +2093,8 @@ function AgentPanel() {
           )}
           {/* Pending theses — ASSISTED mode review queue */}
           {pending.length > 0 && (
-            <div style={{ ...agentCardStyle, borderColor: "#fbbf2440" }}>
-              <div style={{ ...agentLabelStyle, color: "#fbbf24" }}>THESES AWAITING REVIEW ({pending.length})</div>
+            <div style={{ ...agentCardStyle, borderColor: `${SIGNAL.watch}40` }}>
+              <div style={{ ...agentLabelStyle, color: SIGNAL.watch }}>THESES AWAITING REVIEW ({pending.length})</div>
               {pending.map((t) => (
                 <div key={t.id} style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -2651,7 +2651,7 @@ function AgentPanel() {
             {(config.autocopy?.leaders?.length ?? 0) > 0 && (
               <div style={{ marginTop: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.02em" }}>
                 ⚡ Autocopying {config.autocopy!.leaders.length} agent{config.autocopy!.leaders.length === 1 ? "" : "s"}
-                {!agentState?.active && <span style={{ color: "#fbbf24" }}> — activate your agent to start mirroring</span>}
+                {!agentState?.active && <span style={{ color: SIGNAL.watch }}> — activate your agent to start mirroring</span>}
               </div>
             )}
             {/* Congruence bridge: this board is agents built HERE. The Arena is the
@@ -2700,7 +2700,8 @@ function AgentPanel() {
                 const isMe = e.wallet.toLowerCase() === (walletAddress ?? "").toLowerCase();
                 const isCopying = (config.autocopy?.leaders || []).map((w) => w.toLowerCase()).includes(e.wallet.toLowerCase());
                 const who = e.displayName || `${e.wallet.slice(0, 6)}…${e.wallet.slice(-4)}`;
-                const medal = e.rank === 1 ? "#ffd700" : e.rank === 2 ? "#d4d4d8" : e.rank === 3 ? "#cd7f32" : "#52525b";
+                // Silver scale, never gold or bronze (brand: no gold): bone → silver → fog, then faint.
+                const medal = e.rank === 1 ? C.text.bright : e.rank === 2 ? C.info : e.rank === 3 ? C.text.fog : C.text.faint;
                 return (
                   <div key={e.wallet} style={isMobile
                     ? { ...agentCardStyle, borderColor: isMe ? "#ededf0" : "#232327", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }

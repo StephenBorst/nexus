@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
-import { L as C, MONO, S } from "@/config/theme";
+import { L as C, MONO, S, SIGNAL, LINE } from "@/config/theme";
 import { adherenceReport, ADHERENCE_LABELS } from "@/lib/adherence.mjs";
 import { leakProfile, needsPostmortem, lossReason } from "@/lib/postmortem.mjs";
 
@@ -237,12 +237,12 @@ export function ExpectancyCard({ data }: { data: ProcessData | null }) {
 
       {/* Conviction calibration — the "when you bet bigger, were you more right?" read. */}
       {cal && (cal.calibrated || cal.inverted) && (
-        <div style={{ marginTop: 10, padding: "10px 12px", background: C.inset, border: `1px solid ${cal.inverted ? "#4a3a00" : C.borderStrong}`, borderRadius: 12 }}>
+        <div style={{ marginTop: 10, padding: "10px 12px", background: C.inset, border: `1px solid ${cal.inverted ? LINE.watch : C.borderStrong}`, borderRadius: 12 }}>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>
             {cal.calibrated ? (
               <>◎ <strong>Calibrated.</strong> Your higher-conviction calls average <strong style={{ color: C.pos }}>+{cal.gap}R more</strong> than your smaller ones. You size up on the right ideas.</>
             ) : (
-              <>⚠ <strong style={{ color: C.warn }}>Inverted sizing.</strong> Your bigger bets average <strong style={{ color: C.neg }}>{cal.gap}R</strong> vs your smaller ones. Conviction is pointing the wrong way, and it’s expensive.</>
+              <>⚠ <strong style={{ color: SIGNAL.watch }}>Inverted sizing.</strong> Your bigger bets average <strong style={{ color: C.neg }}>{cal.gap}R</strong> vs your smaller ones. Conviction is pointing the wrong way, and it’s expensive.</>
             )}
           </div>
           <div style={{ ...hint, marginTop: 6 }}>{cal.highN} high-conviction vs {cal.lowN} low, split at your median position size</div>
