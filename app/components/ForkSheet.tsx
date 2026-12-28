@@ -169,7 +169,7 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                 <p style={{ ...note, fontSize: 11.5, color: MUTED, flex: 1, minWidth: 0 }}>{dry ? "No orders are sent, no real money." : "Simulated trades, no real money."} One agent a wallet: this replaces what yours runs now.</p>
                 <button type="button" onClick={tweakInAsk} className="nx-pill-dark"
                   style={{ flexShrink: 0, minHeight: 36, padding: "0 12px", fontFamily: UI, fontSize: 12, fontWeight: 500, color: BRIGHT, cursor: "pointer", whiteSpace: "nowrap" }}>
-                  Tweak in Ask ◆
+                  Tweak in Ask
                 </button>
               </div>
             </div>

@@ -2,6 +2,7 @@
 // hunting the tab bar. Opens on Cmd/Ctrl+K (or "/"), fuzzy-filters, arrow-key
 // navigable, Enter to run. Pure client, no deps. The single biggest "premium
 // terminal" signal — and it fits the keyboard-first identity.
+import { SURFACE } from "@/config/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { TabId } from "./types";
@@ -165,7 +166,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
             title="Close (Esc)"
             style={{
               fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a",
-              background: "none", border: "1px solid #232327", borderRadius: 3,
+              background: "none", border: "1px solid #232327", borderRadius: 9999,
               padding: "4px 8px", minHeight: 32, minWidth: 32, cursor: "pointer", flexShrink: 0,
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               transition: "color 170ms var(--nx-ease), border-color 170ms var(--nx-ease)",
@@ -193,8 +194,8 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
                 onKeyDown={pressKey(() => runAt(i))}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
-                  padding: "9px 10px", minHeight: 36, borderRadius: 4, cursor: "pointer",
-                  background: i === active ? "#181b20" : "transparent",
+                  padding: "9px 10px", minHeight: 36, borderRadius: 10, cursor: "pointer",
+                  background: i === active ? SURFACE.hairline : "transparent",
                   border: `1px solid ${i === active ? "#33333a" : "transparent"}`,
                 }}
               >

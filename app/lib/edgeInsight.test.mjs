@@ -61,6 +61,6 @@ test("NexusAssistant hides Ask me CTA without key/PRO and uses Obsidian Mercury 
 
 test("ForkSheet bridges to Ask via pre-seeded nexus:assistant-ask event", () => {
   const src = read("../components/ForkSheet.tsx");
-  assert.match(src, /Tweak in Ask ◆/);
+  assert.match(src, /Tweak in Ask\s*<\/button>/);
   assert.match(src, /detail: \{ seed \}/);
 });
