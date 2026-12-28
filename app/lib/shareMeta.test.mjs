@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { routeMetaFor, ROUTE_META, dailyImage, DEFAULT_IMAGE } from "./routeMeta.mjs";
+import { routeMetaFor, dailyImage, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { injectCallMeta } from "./callPageMeta.mjs";
 import { autopsyMeta, gateAutopsyPage, paperRunMeta } from "./seoGate.mjs";
 import { AUTOPSY_NOTE } from "./autopsy.mjs";
