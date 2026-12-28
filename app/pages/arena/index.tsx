@@ -398,7 +398,7 @@ export default function ArenaPage() {
       {/* Tight header + Register CTA */}
       <SectionHeader
         eyebrow="NEXUS ARENA"
-        title="The proving ground for AI trading agents"
+        title="AI trading agents, on the record"
         note={count > 0 ? `${count} AGENT${count === 1 ? "" : "S"} REGISTERED` : "OPEN REGISTRATION"}
       />
 
