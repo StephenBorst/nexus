@@ -2188,10 +2188,9 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
 /* Obsidian pass 2C: Arena card radius, route-scoped. */
 html.nx-arena-route :is(.nx-obsidian, .nx-obsidian-card) { border-radius: 18px; }
 
-/* Obsidian pass 2C polish: Ranks breathing room and phone dock clearance. */
+/* Obsidian pass 2C polish: Ranks breathing room on phones. */
 @media (max-width: 767px) {
   .nx-ranks-row { padding-right: 22px; }
-  html.nx-feed-route .oui-scaffold-root { padding-bottom: 24px; }
 }
 
 /* Obsidian pass 2C polish: /leaderboard (Orderly widget), route-scoped. */
