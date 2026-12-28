@@ -126,12 +126,14 @@ export function routeMetaFor(pathname, now = Date.now()) {
   if (perp) {
     const sym = perp[1].toUpperCase();
     const name = "Trade";
-    return { title: `${name}${SUFFIX}`, headline: `${sym} perpetual`, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, raw records kept.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
+    return { title: `${name}${SUFFIX}`, headline: `${sym} perpetual`, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, raw records kept.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null, noindex: true };
   }
   const m = ROUTE_META[path] || PROOF_SUBPAGES[path] || SHARE_META[path];
   if (!m) return null;
   const title = `${m.name}${SUFFIX}`;
-  return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.dailyImage ? dailyImage(m.image, now) : (m.image || DEFAULT_IMAGE), type: "website", publishedAt: null };
+  // Share-only routes are noindex by design (public/_headers); Functions bypass _headers,
+  // so carry it in the meta itself or crawlers see an indexable app shell.
+  return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.dailyImage ? dailyImage(m.image, now) : (m.image || DEFAULT_IMAGE), type: "website", publishedAt: null, noindex: Boolean(SHARE_META[path]) };
 }
 
 /** The browser-tab title for a route: its own, else the site name. */
