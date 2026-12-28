@@ -886,12 +886,7 @@ html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: va
   /* Orderly's fixed widths (150 + 100 + 100) are wider than a 360px phone: the last column was cut off */
   .nx-markets-shell table :is(th, td) { width: auto !important; }
 }
-/* Global footer "Operational" status indicator is not money/PnL — keep it monochrome per docs/brand.md. */
-.oui-scaffold-footer .oui-text-success-light,
-.oui-scaffold-footer .oui-fill-success-light {
-  color: var(--nx-fog) !important;
-  fill: var(--nx-fog) !important;
-}
+/* Footer Operational status keeps its green: status color is information, Stephen 2026-12-27. */
 
 /* Diagonal silver light for a hero panel: 4 to 7% white, fades out before the content; the panel keeps its own background. */
 .nx-sheen-panel {
