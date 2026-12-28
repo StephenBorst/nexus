@@ -12,7 +12,7 @@
 // serves the page exactly as before (no injected tags).
 
 import { injectCallMeta } from "./callPageMeta.mjs";
-import { routeMetaFor, SITE_TITLE, dailyImage } from "./routeMeta.mjs";
+import { routeMetaFor, SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { autopsyView } from "./shadowLane.mjs";
 import { paperRunLine, paperRunSnapshotHtml } from "./paperRun.mjs";
 import { proofSnapshotHtml } from "./proofSnapshot.mjs";
@@ -31,7 +31,7 @@ export const ROOT_META = Object.freeze({
   headline: "Nexus Trading Labs",
   description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
   url: "https://trade.nexustradinglabs.com/",
-  image: "https://trade.nexustradinglabs.com/og-v2.png",
+  image: DEFAULT_IMAGE,
   type: "website",
   publishedAt: null,
 });
@@ -44,7 +44,8 @@ export function is1200x630Png(imageUrl) {
     return false;
   }
   return (
-    clean.includes("og-v2.png") ||
+    clean.includes("og-default-v2.png") ||
+    clean.includes("og-lab-v2.png") ||
     clean.includes("embed-mini.png") ||
     clean.includes("/og/") ||
     imageUrl.includes("og.nexustradinglabs.com")
@@ -250,7 +251,7 @@ export async function gateAnalyzePage({ pathname, search = "", loadApp }) {
 // A cleared read's paper run (/proof/paper/:axis): the live count in the head, so a shared link reads
 // "level_reclaim on paper: 5 of 30 trades. 2 TP · 3 SL." A read with no paper wallet = a real 404 (lab-api
 // answers 404). Anything else unexpected serves the page as before (fail open).
-export function paperRunMeta(axis, run, now = Date.now()) {
+export function paperRunMeta(axis, run) {
   const line = paperRunLine(run);
   if (!line) return null;
   const a = encodeURIComponent(String(axis));
@@ -259,7 +260,7 @@ export function paperRunMeta(axis, run, now = Date.now()) {
     headline: line,
     description: `${line} Every trade in R, settled on public price. No dollar P&L until the sample is complete.`,
     url: `${SITE}/proof/paper/${a}`,
-    image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
+    image: DEFAULT_IMAGE,
     type: "website",
     publishedAt: null,
   };
@@ -292,7 +293,7 @@ export async function gatePaperRunPage({ axis, loadApp, fetchImpl = fetch, timeo
 // head says only what the page's own first line says (the words come from autopsyView, one source): the recorded
 // verdict as a fact, never a prediction, plus "a description, not a result". No autopsy yet = a real 404 + noindex
 // (the people-facing page still shows its "No autopsy yet" line: same app body). Fail open on anything else.
-export function autopsyMeta(axis, reply, now = Date.now()) {
+export function autopsyMeta(axis, reply) {
   const v = autopsyView(reply);
   if (v.state !== "ok") return null;
   const a = encodeURIComponent(String(axis));
@@ -302,13 +303,13 @@ export function autopsyMeta(axis, reply, now = Date.now()) {
     headline: v.title,
     description,
     url: `${SITE}/proof/paper/${a}/autopsy`,
-    image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
+    image: DEFAULT_IMAGE,
     type: "website",
     publishedAt: null,
   };
 }
 
-export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS, now = Date.now() }) {
+export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS }) {
   const page = await loadApp();
   const a = String(axis || "").trim();
   if (!a || a.length > 64) return withStatus(page, 404, { noindex: true });
@@ -316,7 +317,7 @@ export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeou
   try {
     const r = await fetchImpl(`${LAB_API}/autopsy/${encodeURIComponent(a)}`, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
     if (r.status === 404 || r.status === 400) return withStatus(page, 404, { noindex: true });
-    if (r.status >= 200 && r.status < 300) meta = autopsyMeta(a, { status: r.status, body: await r.json() }, now);
+    if (r.status >= 200 && r.status < 300) meta = autopsyMeta(a, { status: r.status, body: await r.json() });
   } catch { /* fail open */ }
   if (!meta || !page || page.status !== 200) return withStatus(page, page?.status === 200 ? 200 : page.status);
   let html;

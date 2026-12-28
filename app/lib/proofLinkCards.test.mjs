@@ -22,13 +22,13 @@ const APP = `<!doctype html><html><head>
   </head><body><div id="root"></div></body></html>`;
 const appRes = (body = APP, status = 200) => async () => new Response(body, { status, headers: { "Content-Type": "text/html", ETag: "x" } });
 
-test("the page has its own meta: a title with the site suffix, a canonical url, the record card dated by UTC day", () => {
+test("the page has its own meta: a title with the site suffix, a canonical url, the site card", () => {
   assert.deepEqual(Object.keys(PROOF_SUBPAGES), PATHS);
   for (const p of PATHS) {
     const m = routeMetaFor(p, NOW);
     assert.equal(m.url, `https://trade.nexustradinglabs.com${p}`);
     assert.ok(m.title.endsWith(` — ${SITE_TITLE}`) && m.title.length <= 75, m.title);
-    assert.match(m.image, /og\/record\.png\?v=2026-12-12$/, "X keeps a card by its URL: the link says which day it is");
+    assert.equal(m.image, "https://trade.nexustradinglabs.com/og-default-v2.png");
     assert.equal(m.type, "website");
     assert.equal(routeMetaFor(`${p}/`, NOW).url, m.url, "a trailing slash is the same page");
   }

@@ -12,10 +12,9 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 
 export const SITE_TITLE = "Nexus Trading Labs";
 const SUFFIX = ` — ${SITE_TITLE}`;
-export const DEFAULT_IMAGE = `${SITE}/og-v2.png`;
-// /proof's card: the record's counts (routes-recordshare.mjs), the same card its share link unfurls into.
-const RECORD_IMAGE = "https://og.nexustradinglabs.com/og/record.png";
-const BOARD_IMAGE = "https://og.nexustradinglabs.com/og/board.png";
+export const DEFAULT_IMAGE = `${SITE}/og-default-v2.png`;
+// /lab has its own static card. A new design takes a new file name, so X, Telegram and Discord drop the cached one.
+export const LAB_IMAGE = `${SITE}/og-lab-v2.png`;
 
 /**
  * The record card carries today's counts and date, and X keeps a card by its URL, so the link says which UTC day it is
@@ -27,13 +26,11 @@ export const ROUTE_META = Object.freeze({
   "/proof": {
     name: "Proof",
     description: "What each paper trading strategy made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
-    image: RECORD_IMAGE,
-    dailyImage: true,
   },
   "/lab": {
     name: "Lab",
     description: "See what the open paper trading strategies are holding right now, run one yourself on paper, or publish a call with an entry, stop and target.",
-    image: BOARD_IMAGE,
+    image: LAB_IMAGE,
   },
   "/feed": {
     name: "Feed",
@@ -69,8 +66,6 @@ export const PROOF_SUBPAGES = Object.freeze({
   "/proof/studies": {
     name: "Studies",
     description: "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent.",
-    image: RECORD_IMAGE,
-    dailyImage: true,
   },
 });
 

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { routeMetaFor, ROUTE_META, dailyImage, DEFAULT_IMAGE } from "./routeMeta.mjs";
+import { routeMetaFor, dailyImage, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { injectCallMeta } from "./callPageMeta.mjs";
 import { autopsyMeta, gateAutopsyPage, paperRunMeta } from "./seoGate.mjs";
 import { AUTOPSY_NOTE } from "./autopsy.mjs";
@@ -57,11 +57,9 @@ test("/proof: plain, honest copy; today's record card; no stale 'retired' wordin
   assert.equal(m.title, "Proof — Nexus Trading Labs");
   assert.doesNotMatch(m.description, /retired|proven|edge|guarantee|anchor/i);
   assert.match(m.description, /The losing ones stay up\./);
-  assert.equal(m.image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-11");
-  assert.equal(routeMetaFor("/proof", NOW + 86_400_000).image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-12", "a new UTC day is a new URL");
+  assert.equal(m.image, DEFAULT_IMAGE);
   assert.equal(routeMetaFor("/feed", NOW).image, DEFAULT_IMAGE, "a card that doesn't change keeps its URL");
   assert.equal(dailyImage("https://x.test/a.png?s=1", NOW), "https://x.test/a.png?s=1&v=2026-12-11");
-  assert.ok(ROUTE_META["/proof"].dailyImage);
   const html = injectCallMeta('<html><head><title>x</title></head><body></body></html>', m);
   const tags = metaTags(html);
   assert.equal(tags.find(([n]) => n === "og:image")[1], tags.find(([n]) => n === "twitter:image")[1], "one card for og and twitter");
@@ -70,7 +68,7 @@ test("/proof: plain, honest copy; today's record card; no stale 'retired' wordin
 
 test("a read's paper run link card carries today's record card too", () => {
   const meta = paperRunMeta("btc_lead_lag", { axis: "btc_lead_lag", count: 5, target: 30, tally: { win: 2, loss: 3 } }, NOW);
-  assert.equal(meta.image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-11");
+  assert.equal(meta.image, DEFAULT_IMAGE);
   assert.match(meta.description, /settled on public price\. No dollar P&L until the sample is complete\./);
 });
 
@@ -84,7 +82,7 @@ test("autopsyMeta: the recorded verdict as a fact + 'a description, not a result
   assert.ok(m.description.endsWith(AUTOPSY_NOTE), "the page's own note, word for word");
   assert.ok(m.title.length <= 75 && m.description.length >= 60 && m.description.length <= 220, `${m.title.length} / ${m.description.length}`);
   assert.doesNotMatch(`${m.title} ${m.description}`, /\b(proven|guarantee\w*|edge|alpha|signal)\b/i);
-  assert.match(m.image, /og\/record\.png\?v=2026-12-11$/);
+  assert.equal(m.image, DEFAULT_IMAGE);
   assert.equal(m.type, "website");
   assert.equal(autopsyMeta("x", { status: 404, body: { error: "no_autopsy" } }), null, "no autopsy yet = no card");
   assert.equal(autopsyMeta("x", { status: 503, body: null }), null, "unread = no card");
