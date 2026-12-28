@@ -146,7 +146,7 @@ export function midPrice({ best, side, mark, tick, now }) {
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
  *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any, rwaMarkets?: Record<string, unknown>|null,
- *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, clock?: { rate: string, periodH: number|null, left: string|null }|null, waiting?: string|null }} o
+ *   preview?: boolean, rail?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, clock?: { rate: string, periodH: number|null, left: string|null }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
   const { symbol, side, type, preview = false } = o;
@@ -228,7 +228,7 @@ export function simpleTicket(o) {
   const sizeText = sizeUsd(notional);
   // this order's own: what it closes stops costing, and an open position's own line is on its card
   const cost = tooBig || !(opening > 0) ? FUNDING_UNREAD : fundingLine({ side, notional: opening, funding: o.funding });
-  const blank = !(qty > 0);
+  const sized = qty > 0 && leverage >= 1, blank = !(qty > 0);
   const rate = (bps) => (bps == null ? null : `${+(bps / 100).toFixed(4)}%`);
   const clock = o.clock ?? null;
   // the account under the button: always three rows, so nothing moves when a balance lands
@@ -256,7 +256,13 @@ export function simpleTicket(o) {
     sizeShown: pct != null ? (notional > 0 ? notional.toFixed(2) : "") : null,
     qtyText: qty > 0 ? `${qty.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}` : null,
     // the order preview: the same five rows with or without a wallet or a size
-    facts: [
+    // under 1024px: the rows as they were before the desktop fill (restored verbatim)
+    facts: !o.rail ? preview && blank ? [] : [
+      ...(preview ? [] : [{ label: "Avail", value: num(o.free) == null ? "—" : sizeUsd(Math.max(0, num(o.free))) }]),
+      { label: tooBig ? "Needs" : "Margin", value: !sized ? "—" : usd(margin) },
+      { label: "Est. liq", value: blank || tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—" },
+      { label: "Fee", value: blank || fee == null ? "—" : `${preview && fee >= 0.01 ? "about " : ""}${feeUsd(fee)}` },
+    ] : [
       { label: "Est. entry", value: fillPx > 0 ? pxText(fillPx) : "—" },
       { label: tooBig ? "Needs" : "Margin required", value: !(leverage >= 1) || (blank && typed > 0 && !info) ? "—" : usd(margin) },
       { label: "Est. liq. price", value: blank || tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—" },
@@ -266,7 +272,6 @@ export function simpleTicket(o) {
       { label: clock?.periodH ? `${clock.periodH}h funding` : "Funding", value: !clock?.periodH ? "—" : clock.left ? `${clock.rate} · ${clock.left}` : clock.rate, wide: true },
     ],
     summary,
-    idle: preview && blank, // a phone folds the preview away until there is something to price
     // the line under them: a day of funding, or that the order closes what is open (then no new funding is worth a line)
     note: blank ? null : closing === 0 ? cost : opening <= 0 ? `Closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
       : `Closes your ${coin} ${sideWord(held)}, then opens a ${long ? "long" : "short"}`,

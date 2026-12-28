@@ -1,6 +1,6 @@
 // The ticket on Simple (borst 2026-12-23, PR 2): side, market or limit, size, leverage, one folded TP / SL row, one button.
 // Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   useAccount, useAccountInfo, useCollateral, useHoldingStream, useLocalStorage, useMarginModeBySymbol, usePositions, useRwaSymbolsInfoStore, useSymbolLeverageMap, useWsStatus,
 } from "@orderly.network/hooks";
@@ -43,6 +43,11 @@ function Field({ label, value, onChange, right, unit = "$" }: { label: string; u
     </div>
   );
 }
+
+/** The desktop rail (1024px up) has its own preview and account rows; below it the ticket is the phone one. */
+const RAIL = "(min-width: 1024px)";
+const onRailChange = (cb: () => void) => { const q = window.matchMedia(RAIL); q.addEventListener("change", cb); return () => q.removeEventListener("change", cb); };
+const useRail = () => useSyncExternalStore(onRailChange, () => window.matchMedia(RAIL).matches, () => false);
 
 export type StagedHandoff = { key: string; src: string; label: string; side: Side | null; tpPct: number; slPct: number };
 
@@ -97,7 +102,9 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
 
   const balanceRead = canTrade && !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding);
 
+  const rail = useRail();
   const t = simpleTicket({
+    rail,
     preview: !canTrade && !account.validating, tpPct: exits ? tpPct : null, slPct: exits ? slPct : null, armed: armed?.plan ?? null, free: balanceRead ? freeCollateral : null,
     symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
     accountInfo, rwaMarkets, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding, clock,
@@ -200,7 +207,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
           right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(mid.text))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>{mid.label}</button>} />
       )}
       <Field label="Size (USD)" unit={null} value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
-        right={<span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}`}</span>} />
+        right={<span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{!rail ? t.qtyText ?? t.maxText : t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}`}</span>} />
       <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
         {SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
@@ -224,8 +231,15 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       {orders.line
         ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : "nx-ticket-said"}
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
-        : (
-          <div className="nx-ticket-said nx-ticket-preview" data-idle={t.idle || undefined}>
+        : !rail ? t.facts.length > 0 && (
+          <div className="nx-ticket-said">
+            <dl className="nx-ticket-facts" style={quiet}>
+              {t.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
+            </dl>
+            <p style={{ ...quiet, textAlign: "center" }}>{t.note}</p>
+          </div>
+        ) : (
+          <div className="nx-ticket-said nx-ticket-preview">
             <dl aria-label="Order preview" className="nx-ticket-facts" style={quiet}>
               {t.facts.map((f) => <div key={f.label} className={f.wide ? "nx-wide" : undefined}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}{f.then && <span className="nx-ticket-then" style={{ color: C.text.fog }}> · {f.then}</span>}</dd></div>)}
             </dl>
@@ -238,11 +252,15 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
         </Button>
       </AuthGuard>
       <p className="nx-ticket-how" style={{ ...quiet, textAlign: "center" }}>{t.how}</p>
-      {/* desktop: the spacer that docks the account rows to the chart card's bottom edge (index.css) */}
-      <div aria-hidden className="nx-ticket-spacer" />
-      <dl aria-label={canTrade ? "Account" : "Contract"} className="nx-ticket-summary" style={quiet}>
-        {t.summary.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
-      </dl>
+      {rail && (
+        <>
+          {/* desktop: the spacer that docks the account rows to the chart card's bottom edge (index.css) */}
+          <div aria-hidden className="nx-ticket-spacer" />
+          <dl aria-label={canTrade ? "Account" : "Contract"} className="nx-ticket-summary" style={quiet}>
+            {t.summary.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
+          </dl>
+        </>
+      )}
     </section>
   );
 }

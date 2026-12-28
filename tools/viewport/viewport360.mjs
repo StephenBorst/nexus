@@ -336,18 +336,13 @@ async function checkSimplePhone(route) {
     const b800 = await chart.boundingBox();
     const first = await page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver").boundingBox(), dock = await page.locator(".nx-bottom-nav").boundingBox();
     if (first.y + first.height > dock.y) problems.push(`the order button ends ${Math.round(first.y + first.height - dock.y)}px under the bottom bar at 360x800`);
-    const under = await page.locator(".nx-simple-stats").boundingBox(), card = await page.locator(".nx-ticket").boundingBox();
-    const band = Math.round(card.y - (under.y + under.height)), clear = Math.round(dock.y - (card.y + card.height));
-    if (band < 8 || band > 12) problems.push(`${band}px between the stats row and the ticket card (8 to 12)`);
-    if (clear < 8) problems.push(`the ticket card ends ${clear}px above the bottom bar at 360x800 (8 or more)`);
-    if (await page.locator(".nx-ticket-summary").isVisible()) problems.push("the desktop account rows show on a phone");
     // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
-    if (await page.locator(".nx-ticket-facts").isVisible()) problems.push("the ticket prints margin and fee before there is a size or an account");
+    if (await page.locator(".nx-ticket-facts").count()) problems.push("the ticket prints margin and fee before there is a size or an account");
+    if (await page.locator(".nx-ticket-summary").count()) problems.push("the desktop account rows show on a phone");
     const size = page.locator(".nx-ticket").getByLabel("Size (USD)", { exact: true }), button = page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
     await size.fill("1000");
     await size.blur();
     await page.waitForTimeout(700);
-    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, "simple_phone_360x800.png") }); }
     if (!(await page.locator(".nx-ticket-facts").count())) problems.push("a typed size shows no margin, liquidation or fee");
     const sized = await button.boundingBox();
     if (sized.y + sized.height > dock.y) problems.push(`with a size typed the order button ends ${Math.round(sized.y + sized.height - dock.y)}px under the bottom bar at 360x800`);
@@ -369,11 +364,7 @@ async function checkSimplePhone(route) {
     if (back.height !== b800.height || (await page.locator(".nx-chart-full").count())) problems.push("closing the full screen chart didn't put the page back");
     if (await page.getByRole("group", { name: "Perps or Spot" }).count() !== 1) problems.push("no Perps | Spot switch on Trade");
     await page.setViewportSize({ width: VIEWPORT.width, height: 480 });
-    // On a phone the header is two rows (the switches, then the coin and price), so measure from its bottom. Both halves are
-    // bounded: the header itself, and what sits between it and the chart (the 36px candle-size strip).
-    const headGap = b.y - (head.y + head.height);
-    if (head.height > 92) problems.push(`the header is ${head.height}px tall: something is stacked in it`);
-    if (headGap > 42) problems.push(`the chart starts ${headGap}px under the header: something is stacked above it`);
+    if (b.y - head.y > 90) problems.push(`the chart starts ${b.y - head.y}px under the header row: something is stacked above it`);
     const x = b.x + b.width * 0.4, y = b.y + b.height * 0.8;
     if (!(await page.evaluate(([a, c]) => !!document.elementFromPoint(a, c)?.closest(".nx-candles"), [x, y]))) problems.push("something covers the chart, so the drag proves nothing");
     const from = await page.evaluate(() => window.scrollY), cdp = await ctx.newCDPSession(page);

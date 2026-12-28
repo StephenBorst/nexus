@@ -1693,14 +1693,11 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-ticket-fold::after { inset: -4px 0; }
   .nx-simple-tfs .nx-hit::after { top: calc(50% + 4px); } /* grows into the chart's empty top, not the header's buttons */
   /* the main button stays above the bottom bar on a 360x800 phone, even with a taller chart or a typed size */
-  .nx-simple .nx-ticket { margin-top: auto; margin-bottom: 10px; padding-top: 2px; gap: 4px; }
-  .nx-simple .nx-ticket-field { height: 38px; }
+  .nx-simple .nx-ticket { margin-top: auto; margin-bottom: 10px; padding-top: 2px; gap: 5px; }
+  .nx-simple .nx-ticket-field { height: 40px; }
   .nx-simple .nx-ticket-sides button { height: 34px; }
   .nx-simple .nx-ticket-pcts button { height: 28px; }
-  .nx-simple .nx-ticket-fold { min-height: 28px; }
-  /* the order preview is three rows and a note: set close, so a typed size still leaves the button clear */
-  .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.25 !important; }
-  .nx-simple .nx-ticket-preview { gap: 1px; }
+  .nx-simple .nx-ticket-fold { min-height: 30px; }
   .nx-simple .nx-ticket .nx-ticket-auth { height: 44px; }
   .nx-simple .nx-ticket-cta { min-height: 44px !important; }
   /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
@@ -1869,11 +1866,6 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
 .nx-ticket-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; font-variant-numeric: tabular-nums; }
 .nx-ticket-facts > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .nx-ticket-facts dd { margin: 0; }
-.nx-ticket-facts > .nx-wide { grid-column: 1 / -1; }
-.nx-ticket-summary { display: flex; flex-direction: column; border-top: 1px solid var(--nx-border); padding-top: 8px !important; font-variant-numeric: tabular-nums; }
-.nx-ticket-summary > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
-.nx-ticket-summary dd { margin: 0; }
-@media (max-width: 1023px) { .nx-ticket-preview[data-idle], .nx-ticket-then { display: none; } }
 .nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
@@ -1929,6 +1921,10 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
   .nx-simple-book { grid-column: 1; margin-top: 22px; }
   .nx-ticket { gap: 8px; }
   .nx-ticket-facts { grid-template-columns: 1fr; }
+  .nx-ticket-facts > .nx-wide { grid-column: 1 / -1; }
+  .nx-ticket-summary { display: flex; flex-direction: column; border-top: 1px solid var(--nx-border); padding-top: 8px !important; font-variant-numeric: tabular-nums; }
+  .nx-ticket-summary > div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+  .nx-ticket-summary dd { margin: 0; }
 }
 /* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */
 @media (min-width: 1024px) and (min-height: 800px) { .nx-ticket { position: sticky; top: 16px; } }
@@ -2153,48 +2149,4 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   #spot-root #trade-ticket .nx-spot-route {
     margin-top: 6px !important;
   }
-}
-
-/* Phone Simple /perp opens on the exact shared rows Spot and Pro use (borst 2026-12-27):
-   Perps first + Perps | Spot, then the LAB strip, same 12px edge, so toggling desks never shifts.
-   The shared rows are phone-only here; desktop keeps its own header row untouched. */
-.nx-simple-shared { display: none; }
-/* The account / contract rows fill the desktop right rail only. */
-@media (max-width: 1023.98px) { .nx-simple .nx-ticket-summary { display: none; } }
-@media (max-width: 767px) {
-  .nx-simple { padding-left: 0; padding-right: 0; }
-  .nx-simple-shared { display: block; }
-  .nx-desk-row.nx-simple-shared { display: flex; }
-  .nx-simple-fold { padding: 0 12px; box-sizing: border-box; }
-  /* Coin/price row: Simple | Pro right-aligned on it; the head's own Perps | Spot hides (the shared row carries it). */
-  .nx-simple-head { height: 42px; }
-  .nx-simple-head .nx-desk-switch { display: none; }
-  .nx-simple-head .nx-mode-switch:not(.nx-desk-switch) { position: static; margin-left: auto; }
-  .nx-simple-price { flex: 0 1 auto; }
-  /* "5m" starts on the same 12px edge as the coin and the stats; its pill stays 5px off the screen edge. */
-  .nx-simple-tfs button:first-child { margin-left: -7px; padding: 0 6px; }
-  .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
-  .nx-simple .nx-ticket { max-width: none; box-sizing: border-box; border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: var(--nx-surface-alt); }
-  /* Market | Limit in the same bordered outer track as Long | Short. */
-  .nx-ticket-top .nx-ticket-pills { padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; background: var(--nx-surface-alt); }
-  .nx-ticket-top .nx-ticket-pills button { height: 28px; }
-  /* The shared rows cost ~24px over the old two-row head and the chart must stay 265px+, so the
-     rows around it pay: timeframe/stats rows and ticket spacing keep the order button clear of
-     the bottom bar at 360x800. */
-  .nx-simple .nx-candles { height: 265px; }
-  .nx-simple .nx-simple-tfs { height: 24px; }
-  .nx-simple .nx-simple-stats { height: 14px; }
-  .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; margin-bottom: 0; }
-  .nx-simple .nx-ticket-field { height: 31px; }
-  .nx-simple .nx-ticket-sides button { height: 30px; }
-  .nx-simple .nx-ticket-pcts button { height: 24px; }
-  .nx-simple .nx-ticket-fold { min-height: 20px; }
-  /* The shared rows sit above the fold, so a screen-tall fold with the ticket pinned to its end left a
-     dead band over the card and pushed its bottom under the dock. The card now follows the chart. */
-  .nx-simple-fold { min-height: 0; }
-  .nx-simple .nx-ticket { margin-top: 8px; }
-  /* A typed size adds the preview: set it closer so the order button stays over the bar at 360x800. */
-  .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.15 !important; }
-  /* Real scroll room under the ticket card so its full bottom border clears the floating dock. */
-  .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; }
 }

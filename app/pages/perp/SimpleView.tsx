@@ -1,6 +1,5 @@
-// SIMPLE TRADE (borst 2026-12-23, the /perp redesign): our own candle chart, the ticket, your positions and
-// open orders. No order book, no tabs. On a phone it opens with the same shared rows as Spot and Pro
-// (Perps first + Perps | Spot, then the LAB strip, borst 2026-12-27) so the desks line up.
+// SIMPLE TRADE (borst 2026-12-23, the /perp redesign): one header row, our own candle chart, the ticket, your positions and
+// open orders. No order book, no tabs, no strips above the chart.
 // One column on a phone and a tablet; from 1024px the ticket is a panel beside the chart that stays in view (.nx-simple). Every number and word comes from app/lib/simpleTrade.mjs,
 // candleChart.mjs, simpleTicket.mjs + openOrders.mjs; every order goes through useSimpleOrders.ts. The sizes that hold the page still while it loads are CSS (.nx-simple).
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +10,6 @@ import { Button, Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
 import { CoinLogo } from "@/components/CoinLogo";
 import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
-import LabPulseChip from "@/components/LabPulseChip";
 import { TimeStopSlot } from "./TimeStopSlot";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useChartLines } from "@/hooks/useChartLines";
@@ -84,10 +82,6 @@ export default function SimpleView({ symbol }: { symbol: string }) {
 
   return (
     <div className="nx-simple">
-      {/* Phone: the same shared rows Spot and Pro open with, at the same edge, so Perps <-> Spot never shifts.
-          Desktop keeps its own header row below; these rows are phone-only in CSS. */}
-      <div className="nx-desk-row nx-simple-shared"><TradeDeskFirst /><TradeDeskSwitch desk="perps" /></div>
-      <div className="nx-simple-shared"><LabPulseChip /></div>
       <div className="nx-simple-fold">
       <header className="nx-simple-head">
         <button type="button" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-expanded={picking} aria-label={`${marketName(symbol)}. Change market`} className="nx-simple-coin">
