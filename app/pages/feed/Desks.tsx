@@ -9,6 +9,7 @@ import { StripHead } from "@/components/ui/StripHead";
 import { ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { useEffect, useState } from "react";
 import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
+import { SIGNAL } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const green = "#ededf0";
@@ -107,7 +108,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
         />
         <button className="nx-btn nx-btn-primary" onClick={create} disabled={busy || !name.trim()} style={{ flexShrink: 0 }}>Create desk</button>
       </div>
-      {msg && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#fbbf24", marginBottom: 8 }}>{msg}</div>}
+      {msg && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: SIGNAL.watch, marginBottom: 8 }}>{msg}</div>}
 
       {/* Leaderboard */}
       {desks.length > 0 && (

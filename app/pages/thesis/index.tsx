@@ -29,6 +29,7 @@ import { Button, TEXT_ACTION, TEXT_ACTION_BAR } from "@/components/ui";
 import { bareTicker } from "@/utils/utils";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { PageMeta } from "@/components/PageMeta";
+import { C, SIGNAL } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const OG_BASE  = "https://og.nexustradinglabs.com";
@@ -79,10 +80,10 @@ type VerifyResult = {
 };
 
 const VERDICT_LINE: Record<string, { label: string; color: string; note: string }> = {
-  MATCH:     { label: "✓ MATCHES THE RESULT", color: "#ededf0", note: "A fresh check of the candles gives the same result as the stored one." },
-  MISMATCH:  { label: "✕ DOES NOT MATCH",    color: "#fbbf24", note: "A fresh check disagrees with the stored one. The hourly pass re-checks it; check back after the hour." },
-  UNSTAMPED: { label: "SETTLED NOW",          color: "#a1a1aa", note: "No stored result yet. This is what public price says right now." },
-  NO_DATA:   { label: "CANDLES NOT LOADED",  color: "#a1a1aa", note: "The candles for this call’s window aren’t loaded yet. Try again in a few minutes." },
+  MATCH:     { label: "✓ MATCHES THE RESULT", color: C.accent, note: "A fresh check of the candles gives the same result as the stored one." },
+  MISMATCH:  { label: "✕ DOES NOT MATCH",    color: SIGNAL.watch, note: "A fresh check disagrees with the stored one. The hourly pass re-checks it; check back after the hour." },
+  UNSTAMPED: { label: "SETTLED NOW",          color: C.text.fog, note: "No stored result yet. This is what public price says right now." },
+  NO_DATA:   { label: "CANDLES NOT LOADED",  color: C.text.fog, note: "The candles for this call’s window aren’t loaded yet. Try again in a few minutes." },
 };
 
 // A call graded on minutes (app/lib/minuteGrade.mjs) is re-checked every minute, not every hour.
@@ -559,7 +560,7 @@ export default function ThesisPage() {
           {verifyResult && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #232327" }}>
               {verifyResult.error ? (
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#fbbf24" }}>
+                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: SIGNAL.watch }}>
                   Couldn’t check it: {verifyResult.error}
                 </div>
               ) : (() => {
