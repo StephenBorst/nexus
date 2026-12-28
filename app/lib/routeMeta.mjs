@@ -12,9 +12,9 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 
 export const SITE_TITLE = "Nexus Trading Labs";
 const SUFFIX = ` — ${SITE_TITLE}`;
-export const DEFAULT_IMAGE = `${SITE}/og-default-v3.png`;
+export const DEFAULT_IMAGE = `${SITE}/og-default-v4.png`;
 // /lab has its own static card. A new design takes a new file name, so X, Telegram and Discord drop the cached one.
-export const LAB_IMAGE = `${SITE}/og-lab-v3.png`;
+export const LAB_IMAGE = `${SITE}/og-lab-v4.png`;
 
 /**
  * The record card carries today's counts and date, and X keeps a card by its URL, so the link says which UTC day it is

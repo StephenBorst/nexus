@@ -442,7 +442,7 @@ export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator
   const pill = statusPill(64, 528, qualifyTxt, BONE);
   return heroSvg({
     fontFamily,
-    body: `<text x="64" y="150" fill="${MUTED}" font-size="13" letter-spacing="2.6">NEXUS ARENA · AI TRADING AGENT · PAPER RECORD</text>
+    body: `<text x="64" y="150" fill="${MUTED}" font-size="13" letter-spacing="2.6">NEXUS ARENA · PAPER STRATEGY · PAPER RECORD</text>
   <text x="60" y="236" fill="${BRIGHT}" font-size="${monoSize(name, 1072 - Math.ceil(netTxt.length * 0.6 * 42) - 48, 84)}" letter-spacing="-1">${esc(name)}</text>
   <text x="1136" y="236" fill="${net >= 0 ? POS : NEG}" font-size="42" font-weight="bold" text-anchor="end">${esc(netTxt)}</text>
   <text x="64" y="280" fill="${FOG}" font-size="18">${esc(builder ? `built by ${builder} · ${shortAddr}` : shortAddr)}</text>

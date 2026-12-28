@@ -134,7 +134,7 @@ export function getPageMeta(pathname?: string): (MetaTag | LinkTag)[] {
   let metaImage = route?.image;
   if (!metaImage && siteUrl) {
     const baseUrl = siteUrl.endsWith("/") ? siteUrl.slice(0, -1) : siteUrl;
-    metaImage = `${baseUrl}/og-default-v3.png`; // the unified X-banner-layout link preview
+    metaImage = `${baseUrl}/og-default-v4.png`; // the unified X-banner-layout link preview
   }
 
   const metaKeywords = config.keywords;

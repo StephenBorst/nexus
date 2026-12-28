@@ -11,7 +11,7 @@ const read = (f) => readFileSync(`${ROOT}${f}`, "utf8");
 const readBin = (f) => readFileSync(`${ROOT}${f}`);
 
 const EXPECTED_DESC = "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.";
-const EXPECTED_OG = "https://trade.nexustradinglabs.com/og-default-v3.png";
+const EXPECTED_OG = "https://trade.nexustradinglabs.com/og-default-v4.png";
 const EXPECTED_X = "https://x.com/nexustradinglab";
 
 function pngSize(buf) {
@@ -56,7 +56,7 @@ test("JSON-LD in index.html includes Organization and WebApplication with sameAs
   assert.deepEqual(app.publisher.sameAs, [EXPECTED_X]);
 });
 
-test("edge route titles, root meta, og-default-v3.png, and dual manifests are consistent", async () => {
+test("edge route titles, root meta, og-default-v4.png, and dual manifests are consistent", async () => {
   assert.equal(ROOT_META.description, EXPECTED_DESC);
   assert.equal(ROOT_META.image, EXPECTED_OG);
   assert.equal(routeMetaFor("/perp/PERP_BTC_USDC").title, "Trade — Nexus Trading Labs");
@@ -68,7 +68,7 @@ test("edge route titles, root meta, og-default-v3.png, and dual manifests are co
   assert.equal(routeMetaFor("/perp").title, "Perps — Nexus Trading Labs");
   assert.equal(routeMetaFor("/perp").url, "https://trade.nexustradinglabs.com/perp");
   assert.equal(routeMetaFor("/leaderboard").title, "Leaderboard — Nexus Trading Labs");
-  assert.match(routeMetaFor("/lab").image, /\/og-lab-v3\.png$/);
+  assert.match(routeMetaFor("/lab").image, /\/og-lab-v4\.png$/);
   for (const r of ["/", "/proof", "/leaderboard", "/lab", "/perp", "/token"]) {
     const m = routeMetaFor(r);
     assert.ok(!m.title.endsWith("."), `${r} title has no trailing period`);
@@ -96,7 +96,7 @@ test("edge route titles, root meta, og-default-v3.png, and dual manifests are co
   assert.ok(perpOut.includes(`<meta name="twitter:card" content="summary_large_image" />`));
   assert.ok(perpOut.includes(`<meta property="og:image" content="${EXPECTED_OG}" />`));
 
-  assert.deepEqual(pngSize(readBin("public/og-default-v3.png")), [1200, 630]);
+  assert.deepEqual(pngSize(readBin("public/og-default-v4.png")), [1200, 630]);
   assert.ok(existsSync(`${ROOT}public/manifest.webmanifest`));
   assert.equal(read("public/manifest.json"), read("public/manifest.webmanifest"));
   const manifest = JSON.parse(read("public/manifest.webmanifest"));

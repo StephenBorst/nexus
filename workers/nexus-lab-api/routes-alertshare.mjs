@@ -22,7 +22,7 @@ const when = (t) => {
 
 /** What the card says: verified, not on the tape, or unreadable. Pure. */
 export function alertCard(share, check, series) {
-  if (!share) return { ok: false, title: "Not a valid alert link.", sub: "Nothing to check.", series: [] };
+  if (!share) return { ok: false, title: "Not a valid alert link", sub: "Nothing to check.", series: [] };
   const word = share.dir === "above" ? "above" : "below";
   if (check?.ok) {
     return { ok: true, title: `${share.coin} moved ${word} ${alertPrice(share.level)}`,
