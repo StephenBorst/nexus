@@ -1293,9 +1293,8 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-spot-first .nx-spot-wait > :nth-child(5) { margin-bottom: 4px !important; }
   .nx-spot-first .nx-spot-wait > .nx-spot-cta { margin-top: auto !important; max-height: 48px; flex: 1 0 auto; }
   .nx-spot-first .nx-spot-wait > :last-child { margin: 6px 0 auto !important; }
-  /* A coin with no spot pool: its two buttons sit at the foot of the card. */
-  .nx-spot-first .nx-spot-nopool { flex: 1 0 auto; }
-  .nx-spot-first .nx-spot-nopool > .nx-spot-cta { margin-top: auto !important; }
+  /* A coin with no spot pool has two buttons and a line: stretched, the card is mostly empty. */
+  .nx-spot-first:has(.nx-spot-nopool) { min-height: 0; }
   .nx-spot-pref { align-items: center; height: 36px; margin: 4px 0; } /* 20 + 36 + 20: Markets starts at the fold */
   .nx-spot-fold #trade-ticket { padding: 8px 12px 13px !important; }
   .nx-spot-fold .nx-spot-hold { margin-bottom: 8px !important; }
