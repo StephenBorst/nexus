@@ -28,7 +28,7 @@ const COL = { rank: 48, handle: 140, closed: 780, win: 930, net: 1152 };
 const ROW_Y0 = 250, ROW_H = 60;
 
 // 1200×630, the record cards' grammar: bone on near-black, a bone top rule, mono type, hairline rules.
-export function buildXBoardCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
+export function buildXBoardCardSvg(card, { fontFamily = "'IBM Plex Mono'" } = {}) {
   const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const sub = card.state === "ranked"

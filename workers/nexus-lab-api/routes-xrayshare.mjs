@@ -56,8 +56,8 @@ export async function loadCardInputs(env, address, { hlInfo, now = Date.now(), i
 }
 
 // 1200×630, same grammar as the identity/thesis cards (colours from app/lib/brand.mjs): bone on
-// near-black, a bone top rule, green/red ONLY on numbers that mean profit/loss, JetBrains Mono.
-export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
+// near-black, a bone top rule, green/red ONLY on numbers that mean profit/loss, IBM Plex Mono.
+export function buildXrayCardSvg(card, { fontFamily = "'IBM Plex Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, win: POS, loss: NEG, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const toneColor = (t) => (t === "pos" ? POS : t === "neg" ? NEG : BRIGHT);
@@ -177,7 +177,7 @@ async function serveXrayShare(parts, request, env, deps, { isShare, isOg }) {
   const { card } = await loadCardInputs(env, raw, { hlInfo: deps.hlInfo, now, ip, limiter: deps.limiter });
   if (isPng && deps.renderPng) {
     try {
-      const png = await deps.renderPng(buildXrayCardSvg(card, { fontFamily: "'JetBrains Mono'" }));
+      const png = await deps.renderPng(buildXrayCardSvg(card, { fontFamily: "'IBM Plex Mono'" }));
       const res = new Response(png, {
         headers: {
           "Content-Type": "image/png",

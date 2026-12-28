@@ -1,6 +1,6 @@
 // ── Edge cache helper for /og/* share card PNGs & fonts ───────────────────────
 // Shared between workers/nexus-lab-api/index.js and tests.
-export const FONT_CACHE_URL = "https://og.nexustradinglabs.com/_internal/font/JetBrainsMono-Regular-v2.304.ttf";
+export const FONT_CACHE_URL = "https://og.nexustradinglabs.com/_internal/font/IBMPlexMono-Regular-v23.ttf";
 
 export function isOgPngRoute(method, pathname) {
   if (method !== "GET") return false;

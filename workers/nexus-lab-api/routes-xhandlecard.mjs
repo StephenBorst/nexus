@@ -24,7 +24,7 @@ const defaultCache = () => {
 };
 
 // 1200×630, the record card's grammar: bone on near-black, a bone top rule, mono type, the status as an outlined pill.
-export function buildXHandleCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
+export function buildXHandleCardSvg(card, { fontFamily = "'IBM Plex Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const size = monoSize(card.handle, 1104, 84);

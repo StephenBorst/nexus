@@ -313,7 +313,7 @@ async function ensureResvg() {
   }
 }
 
-// JetBrains Mono TTF — cached in edge cache (caches.default) + memory, fetched once on cold miss
+// IBM Plex Mono TTF — cached in edge cache (caches.default) + memory, fetched once on cold miss
 async function getMonoFont(ctx) {
   if (fontCache) return fontCache;
   const cache = typeof caches !== "undefined" ? caches.default : null;
@@ -328,7 +328,7 @@ async function getMonoFont(ctx) {
     } catch { /* edge cache match fail-soft */ }
   }
   const resp = await fetch(
-    "https://github.com/JetBrains/JetBrainsMono/raw/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf"
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n5ig.ttf"
   );
   if (!resp.ok) throw new Error("font fetch failed: " + resp.status);
   const buf = await resp.arrayBuffer();
@@ -369,7 +369,7 @@ async function renderHeroPng(svg) {
 async function renderMonoPng(svg, ctx) {
   await ensureResvg();
   const font = await getMonoFont(ctx);
-  return new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
+  return new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "IBM Plex Mono" } }).render().asPng();
 }
 
 // ── Agent key encryption at rest (AES-256-GCM via Web Crypto) ──────────────────
@@ -1490,8 +1490,8 @@ const worker = {
         try {
           await ensureResvg();
           const font = await getMonoFont(ctx);
-          const svg = buildBoardOgSvg(rows, asOf, { fontFamily: "'JetBrains Mono'" });
-          const png = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
+          const svg = buildBoardOgSvg(rows, asOf, { fontFamily: "'IBM Plex Mono'" });
+          const png = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "IBM Plex Mono" } }).render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
         } catch (e) { console.error("[og board png]", String(e)); }
       }
@@ -1544,7 +1544,7 @@ const worker = {
         try {
           await ensureResvg();
           const font = await getMonoFont(ctx);
-          const png = new Resvg(buildReadOgSvg(payload, { fontFamily: "'JetBrains Mono'" }), { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
+          const png = new Resvg(buildReadOgSvg(payload, { fontFamily: "'IBM Plex Mono'" }), { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "IBM Plex Mono" } }).render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
         } catch (e) { console.error("[og read png]", String(e)); }
       }
@@ -1789,7 +1789,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         renderPng: async (payload, thesis) => {
           const firstChart = (thesis.chartUrls && thesis.chartUrls[0]) || thesis.chartUrl;
           const chartDataUri = await fetchChartDataUri(firstChart);
-          return renderHeroPng(buildThesisOgSvg({ ...payload, chartDataUri, fontFamily: "'JetBrains Mono'" }));
+          return renderHeroPng(buildThesisOgSvg({ ...payload, chartDataUri, fontFamily: "'IBM Plex Mono'" }));
         },
       });
       if (ogThesisRes) return ogThesisRes;
@@ -1832,8 +1832,8 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         try {
           await ensureResvg();
           const font = await getMonoFont(ctx);
-          const svg = buildIdentitySvg({ profile, record, fontFamily: "'JetBrains Mono'" });
-          const resvg = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } });
+          const svg = buildIdentitySvg({ profile, record, fontFamily: "'IBM Plex Mono'" });
+          const resvg = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "IBM Plex Mono" } });
           const png = resvg.render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
         } catch (e) {
