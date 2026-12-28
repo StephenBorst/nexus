@@ -164,7 +164,7 @@ const router = createBrowserRouter([
     element: <App />,
     errorElement: <ErrorBoundary />,
     children: [
-      { index: true, element: <IndexPage /> },
+      { index: true, element: <><PageMeta route="/" /><IndexPage /></> },
 
       // ✅ LAB ROUTE ADDED
       {
@@ -238,7 +238,7 @@ const router = createBrowserRouter([
 
       {
         path: 'perp',
-        element: <PerpLayout />,
+        element: <><PageMeta route="/perp" /><PerpLayout /></>,
         children: [
           { index: true, element: <PerpIndex /> },
           { path: ':symbol', element: <PerpSymbol /> },
@@ -267,7 +267,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'leaderboard',
-        element: <LeaderboardLayout />,
+        element: <><PageMeta route="/leaderboard" /><LeaderboardLayout /></>,
         children: [
           { index: true, element: <LeaderboardIndex /> },
         ],

@@ -65,8 +65,8 @@ export default function PreflightPage() {
     <div style={{ maxWidth: 820, margin: "0 auto", padding: `${isMobile ? 24 : 40}px ${pad}px 64px`, fontFamily: UI, color: C.text.bright }}>
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: C.text.fog, marginBottom: 12 }}>Ops · Live preflight</div>
       <h1 style={{ margin: 0, fontSize: isMobile ? 26 : 34, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-        The $10 mechanics test.
-        <span style={{ display: "block", color: C.text.fog }}>Plumbing, not an edge.</span>
+        The $10 mechanics test
+        <span style={{ display: "block", color: C.text.fog }}>Plumbing, not an edge</span>
       </h1>
 
       {!valid && <p style={{ color: C.text.fog, fontSize: 15, marginTop: 18 }}>Connect the dedicated wallet, or open this page with ?wallet=0x… to read one.</p>}

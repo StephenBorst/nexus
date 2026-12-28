@@ -99,6 +99,13 @@ test("one Function per named route, each calling the shared gate; no Function fo
 test("the tab title comes from the same source: each route's PageMeta names its route", () => {
   const main = read("app/main.tsx");
   for (const r of ROUTES) assert.ok(main.includes(`<PageMeta route="${r}" />`), `main.tsx: ${r}`);
+  for (const r of ["/", "/perp", "/leaderboard"]) assert.ok(main.includes(`<PageMeta route="${r}" />`), `main.tsx: ${r}`);
+  const seo = read("app/utils/seo.ts");
+  assert.match(seo, /import \{ routeMetaFor \} from "..\/lib\/routeMeta\.mjs";/);
+  for (const [f, r] of [["app/pages/Index.tsx", "/"], ["app/pages/leaderboard/Index.tsx", "/leaderboard"], ["app/pages/token/Index.tsx", "/token"]]) {
+    assert.ok(read(f).includes(`getPageMeta("${r}")`), `${f}: getPageMeta("${r}")`);
+  }
+  assert.ok(read("app/pages/perp/Symbol.tsx").includes("getPageMeta(`/perp/${symbol}`)"), "perp symbol meta");
   const pm = read("app/components/PageMeta.tsx");
   assert.match(pm, /import \{ routeMetaFor \} from "@\/lib\/routeMeta\.mjs";/);
   assert.match(pm, /const full = rm \? rm\.title : generatePageTitle\(title \|\| ""\);/);

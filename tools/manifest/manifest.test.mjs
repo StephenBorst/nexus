@@ -31,15 +31,13 @@ test("the generator reads this module and holds no manifest of its own", () => {
   assert.doesNotMatch(src, /background_color|theme_color|icons:/);
 });
 
-test("a stable id, and colours = the page's canvas (theme.ts C.canvas, index.html theme-color)", () => {
+test("a stable id, and colours = the metadata theme #050608 (index.html theme-color, config.js)", () => {
   assert.equal(MANIFEST.id, "/");
-  const theme = read("app/config/theme.ts").toString("utf8");
-  const canvas = theme.match(/canvas:\s*"(#[0-9a-fA-F]{6})"/)?.[1];
-  assert.ok(canvas, "theme.ts has no canvas token");
-  assert.equal(MANIFEST.background_color, canvas);
-  assert.equal(MANIFEST.theme_color, canvas);
+  assert.equal(MANIFEST.background_color, "#050608");
+  assert.equal(MANIFEST.theme_color, "#050608");
   const metaTheme = read("index.html").toString("utf8").match(/name="theme-color" content="(#[0-9a-fA-F]{6})"/)?.[1];
-  assert.equal(metaTheme, canvas);
+  assert.equal(metaTheme, "#050608");
+  assert.match(read("public/config.js").toString("utf8"), /"VITE_SEO_THEME_COLOR": "#050608"/);
 });
 
 test("every icon is a real PNG of the size it claims", () => {

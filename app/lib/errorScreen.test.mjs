@@ -13,7 +13,7 @@ test("the error screen speaks to a person, not a developer", () => {
   assert.doesNotMatch(src, /Unexpected Application Error!/);
   assert.doesNotMatch(src, /Developer Information/);
   assert.doesNotMatch(src, /URL: \{window\.location\.href\}/, "the full URL (query and all) is not printed raw");
-  assert.match(src, /This page hit an error\./);
+  assert.match(src, /This page hit an error</);
   assert.match(src, /A screen error moves no money/);
   for (const b of [">Reload<", ">Go home<", ">Copy error details<"]) assert.ok(src.includes(b), b);
 });

@@ -123,8 +123,8 @@ export default function PaperRunPage() {
       {state === "ok" && run && !run.unread && (
         <>
           <h1 style={{ margin: 0, fontSize: isMobile ? 28 : 40, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-            {axis} on paper.
-            <span style={{ display: "block", color: FOG }}>{run.count} {run.count === 1 ? "trade" : "trades"} closed.</span>
+            {axis} on paper
+            <span style={{ display: "block", color: FOG }}>{run.count} {run.count === 1 ? "trade" : "trades"} closed</span>
           </h1>
 
           <p style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>

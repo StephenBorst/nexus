@@ -1603,7 +1603,7 @@ export default function TokenTerminal() {
   // inputs sellAmt/sellMax) so the modal never signs a plan that no longer matches the ticket.
   useEffect(() => { setSolModalOpen(false); setSolPlan(null); setSolErr(null); setSolDone(null); }, [pair?.baseAddress, solAmt, solPayWith, sellAmt, sellMax]);
 
-  const pageMeta = getPageMeta();
+  const pageMeta = getPageMeta("/token");
   const pageTitle = generatePageTitle(pair ? `${pair.baseSymbol} · Spot` : "Spot");
 
   // Reusable integrated Obsidian Mercury search / contract lookup (no harsh flat-white Search button).
@@ -2000,7 +2000,7 @@ export default function TokenTerminal() {
         {/* One padding string on phones, 12px sides like the header row above: a separate paddingLeft is lost when the shorthand next changes. */}
         <div style={{ ...readingShell(isMobile, { top: 32, bottom: 80 }), ...(isMobile ? { padding: `8px 12px ${pair ? 96 : 24}px` } : {}) }}>
         <div className={isLanding ? "nx-spot-deck" : undefined}>
-        <div className="nx-spot-head"><SectionHeader title="Trade any token." /></div>
+        <div className="nx-spot-head"><SectionHeader title="Trade any token" /></div>
 
         {/* Back to Spot home + quick Cross-chain switch on detail pages. */}
         {(query || (!isLanding && perpOnly)) && (

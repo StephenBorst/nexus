@@ -12,7 +12,7 @@
 // serves the page exactly as before (no injected tags).
 
 import { injectCallMeta } from "./callPageMeta.mjs";
-import { routeMetaFor, SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
+import { routeMetaFor, ROOT_META, SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { autopsyView } from "./shadowLane.mjs";
 import { paperRunLine, paperRunSnapshotHtml } from "./paperRun.mjs";
 import { proofSnapshotHtml } from "./proofSnapshot.mjs";
@@ -26,15 +26,7 @@ import { traderMeta } from "./traderMeta.mjs";
 export const LAB_API = "https://og.nexustradinglabs.com";
 export const LOOKUP_TIMEOUT_MS = 2500;
 
-export const ROOT_META = Object.freeze({
-  title: "Nexus Trading Labs",
-  headline: "Nexus Trading Labs",
-  description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
-  url: "https://trade.nexustradinglabs.com/",
-  image: DEFAULT_IMAGE,
-  type: "website",
-  publishedAt: null,
-});
+export { ROOT_META };
 
 export function is1200x630Png(imageUrl) {
   if (!imageUrl || typeof imageUrl !== "string") return false;
@@ -115,7 +107,7 @@ export async function gateThesisPage({ wallet, id, loadApp, fetchImpl = fetch, t
 // work on the app's HTML; anything unexpected serves the page exactly as before (fail open).
 export async function gateRoutePage({ pathname, loadApp }) {
   const page = await loadApp();
-  const meta = routeMetaFor(pathname) || (pathname === "/" || pathname === "" ? ROOT_META : null);
+  const meta = routeMetaFor(pathname === "" ? "/" : pathname);
   if (!meta || !page || page.status !== 200) return page;
   let html;
   try { html = await page.clone().text(); } catch { return withStatus(page, 200); }
@@ -248,7 +240,7 @@ export async function gateAnalyzePage({ pathname, search = "", loadApp }) {
   return new Response(out, { status: 200, headers });
 }
 
-// A cleared read's paper run (/proof/paper/:axis): the live count in the head, so a shared link reads
+// A registered read's paper run (/proof/paper/:axis): the live count in the head, so a shared link reads
 // "level_reclaim on paper: 5 of 30 trades. 2 TP · 3 SL." A read with no paper wallet = a real 404 (lab-api
 // answers 404). Anything else unexpected serves the page as before (fail open).
 export function paperRunMeta(axis, run) {

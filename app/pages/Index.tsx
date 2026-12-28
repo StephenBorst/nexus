@@ -16,7 +16,7 @@ export default function Index() {
     navigate(redirectPath);
   }, [navigate, searchParams]);
 
-  const pageMeta = getPageMeta();
+  const pageMeta = getPageMeta("/");
   const appName = getRuntimeConfig("VITE_APP_NAME");
   const appDescription = getRuntimeConfig("VITE_APP_DESCRIPTION");
 
