@@ -15,6 +15,7 @@ import { renderSEOTags } from "@/utils/seo-tags";
 import { useAccount, useWalletConnector } from "@orderly.network/hooks";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { SectionHeader } from "@/pages/lab/components";
+import { TradeDeskFirst } from "@/components/TradeDeskSwitch";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "@/pages/lab/briefing";
 import {
   searchToken, poolCandles, poolTrades, orderlyPerpSet, nexusSignal, swapQuote, chartOverlays,
@@ -1958,9 +1959,9 @@ export default function TokenTerminal() {
         <h1 className="nx-sr-only">Spot</h1>
         {/* Phone foot clearance is for the sticky Buy/Sell bar, which only mounts once a pair
             resolves; without one it is 96px of dead space above the dock (360px gate). */}
-        <div style={{ ...readingShell(isMobile, isMobile ? { top: 14, bottom: pair ? 96 : 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
+        <div style={{ ...readingShell(isMobile, isMobile ? { top: 8, bottom: pair ? 96 : 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
         <div className={isLanding ? "nx-spot-deck" : undefined}>
-        <SectionHeader title="Trade any token." />
+        <div className="nx-spot-head"><SectionHeader title="Trade any token." /></div>
 
         {/* Back to Spot home + quick Cross-chain switch on detail pages. */}
         {(query || (!isLanding && perpOnly)) && (
@@ -2126,6 +2127,8 @@ export default function TokenTerminal() {
                 </>
               )}
             </section>
+
+            <div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" /></div>
 
             {/* Compact tabbed Obsidian Mercury discovery below the ticket (zero pill clouds). */}
             <MarketDiscovery activeSym={pair?.baseSymbol || perpOnly || (loading ? "SOL" : null)} onPick={loadIntoTicket} onPost={() => navigate("/lab?tab=thesis")} />
@@ -2594,6 +2597,7 @@ export default function TokenTerminal() {
             </div>
           </>
         )}
+        {!isLanding && <div className="nx-spot-pref"><TradeDeskFirst lead="Trade tab opens" /></div>}
         </div>
         </div>
       </div>
