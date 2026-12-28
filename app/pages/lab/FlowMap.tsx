@@ -197,7 +197,7 @@ export function FlowMap() {
   const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
   return (
-    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, borderRadius: 16 }}>
+    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, borderRadius: 18 }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
@@ -298,7 +298,7 @@ export function FlowMap() {
           <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
             {story.segments.map((s) => (
               <span key={s.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
+                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
                 {s.count} {s.label}
               </span>
             ))}
@@ -325,7 +325,7 @@ export function FlowMap() {
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
                 {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, maxWidth: "100%" }}>
                   <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-pill-dark" onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
-                  <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
+                  <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin}</button>
                   {(() => {
                     const b = flowBracketOffer(p);
                     return b ? (

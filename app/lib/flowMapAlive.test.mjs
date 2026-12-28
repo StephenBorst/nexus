@@ -87,7 +87,7 @@ test("Mercury HUD: obsidian card with a sheen, silver active filter + Bracket, s
 
 test("handoff: a roomier dot target, and the pinned readout's two buttons keep their one-tap wiring; tap again still unpins", () => {
   assert.match(tsx, /const hit = phone \? 11 : 16;/);
-  assert.match(tsx, /onClick=\{\(\) => openMarket\(p\.coin\)\} style=\{handoffBtn\}>Open \{p\.coin\} →<\/button>/);
+  assert.match(tsx, /onClick=\{\(\) => openMarket\(p\.coin\)\} style=\{handoffBtn\}>Open \{p\.coin\}<\/button>/);
   assert.match(tsx, /className="nx-pill-silver" onClick=\{\(\) => openBracket\(b\.coin, b\.read\)\} style=\{handoffSilver\}/);
   const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
   assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "both handoff buttons are a 40px target");

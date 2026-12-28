@@ -55,7 +55,7 @@ export const WIRE_GUTTER = 44;
 /** The only type sizes in the section. */
 export const WIRE_TYPE = Object.freeze({ lead: 17, title: 15, body: 13, small: 12, label: 10 });
 /** The one card: Coming up, Paper trades open now, Latest paper trades, the pipeline bar. */
-export const wireCard: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: `12px ${WIRE_INSET - 1}px` }; // + its 1px border = the inset
+export const wireCard: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 18, background: C.surfaceAlt, padding: `12px ${WIRE_INSET - 1}px` }; // + its 1px border = the inset
 /** A card's label (and every mono label in the section): one unbreakable unit, never shrunk by its row. */
 export const wireLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted };
 /** A card's action and every text action: 12px, with a 44px touch target that doesn't add to the row's height. */

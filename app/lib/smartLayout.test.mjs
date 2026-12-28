@@ -89,7 +89,7 @@ test("the page: copy through edgeGate, score never green or alone, stage sort, b
   assert.match(confirm, /edgeGate\(\{ watched: track && !track\.building \? track : null \}\)/);
   assert.match(confirm, /disabled=\{!gate\?\.pass\}/);
   assert.match(confirm, /if \(gate\?\.pass\) onConfirm\(\)/, "the click is gated too, not just the look");
-  assert.match(confirm, /Open its X-Ray →/);
+  assert.match(confirm, /Open its X-Ray/);
   assert.doesNotMatch(v, /color: "#3ecf8e", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px", flexShrink: 0, cursor: "pointer" \}\}>\{tk\.tier\.glyph\} \{tk\.operatorScore\}/, "the old green score chip is gone");
   assert.match(v, /sortWallets\(board, trackMap\)/);
   assert.match(v, /score \{mark\.score\} · bars \{TIER_BARS\.POSITIVE\.score\} \/ \{TIER_BARS\.CONSISTENT\.score\}/, "the score sits with both bars");

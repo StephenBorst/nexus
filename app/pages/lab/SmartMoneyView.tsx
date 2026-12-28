@@ -33,11 +33,11 @@ import { openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { bracketOffer } from "@/lib/bracketHandoff.mjs";
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
-const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
+const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: 18, boxShadow: undefined };
 
 // Sides in ink (borst 2026-12-05, brand: green / red is money and price only). The same neutral pill The Feed uses.
 const SIDE_INK = C.text.bright;
-const SIDE_PILL: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px", flexShrink: 0, whiteSpace: "nowrap" };
+const SIDE_PILL: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0, whiteSpace: "nowrap" };
 
 interface SmConsensus { sym: string; side: "LONG" | "SHORT"; count: number; netUsd: number; refPrice: number; against: number; tracked: number; }
 
@@ -50,7 +50,6 @@ interface SmTrader { source: "orderly" | "hl"; address: string; accountId?: stri
 interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; lossWindows?: number; gapNet?: number; netWatched?: number; maxDrawdown?: number; }
 // Graded "tracked signal" — a wallet crossing an Operator-tier boundary.
 interface XrayEvent { wallet: string; kind: "TIER_UP" | "TIER_DOWN"; fromTier: string | null; toTier: string | null; operatorScore: number | null; netRealized: number; ts: number; }
-const TIER_GLYPH: Record<string, string> = { TRACKED: "▪", POSITIVE: "◆", CONSISTENT: "✦" };
 
 const WATCH_KEY = "nexus_sm_watchlist";
 const loadWatch = (): string[] => { try { return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); } catch { return []; } };
@@ -158,7 +157,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
   const gate: Gate | null = loading ? null : (edgeGate({ watched: track && !track.building ? track : null }) as Gate);
   return (
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }} style={{ position: "fixed", inset: 0, zIndex: 9100, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div className="nx-fade-in" role="dialog" aria-modal="true" aria-label="Copy this move" style={{ width: "min(420px, 96vw)", background: SURFACE.raised, border: "1px solid #33333a", borderRadius: 10, padding: 18 }}>
+      <div className="nx-fade-in" role="dialog" aria-modal="true" aria-label="Copy this move" style={{ width: "min(420px, 96vw)", background: SURFACE.raised, border: "1px solid #33333a", borderRadius: 18, padding: 18 }}>
         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 8 }}>Copy this move</div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: smart ? 6 : 14 }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{coinLabel(sym)}</span>
@@ -176,7 +175,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
           </div>
         )}
         {/* The GRADED, WATCHED record — the number that can't be faked, not lifetime PnL. */}
-        <div style={{ border: "1px solid #232327", borderRadius: 8, padding: "10px 12px", marginBottom: 14, background: "#121417" }}>
+        <div style={{ border: "1px solid #232327", borderRadius: 12, padding: "10px 12px", marginBottom: 14, background: "#121417" }}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 6 }}>What you’re tracking</div>
           {loading ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>reading public record…</div>
@@ -193,7 +192,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
         </div>
         {/* The copy gate: what clears it, or why it's locked, in the X-Ray's own words. */}
         {gate && (
-          <div style={{ border: `1px solid ${gate.pass ? "#33333a" : "#232327"}`, borderRadius: 8, padding: "10px 12px", marginBottom: 14 }}>
+          <div style={{ border: `1px solid ${gate.pass ? "#33333a" : "#232327"}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 6 }}>Copy gate</div>
             {gate.pass
               ? gate.evidence.map((e, i) => <div key={i} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0", lineHeight: 1.5 }}>Clears: {e.label}</div>)
@@ -202,7 +201,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
                   {gate.reasons.map((r, i) => <div key={i} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.5 }}>Locked: {r}</div>)}
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginTop: 6 }}>
                     {source === "hl" ? "Its X-Ray reads its last 30 days of trades too, and may unlock the copy. " : ""}
-                    <a href={`/analyze?address=${leader}`} style={{ color: "#ededf0" }}>Open its X-Ray →</a>
+                    <a href={`/analyze?address=${leader}`} style={{ color: "#ededf0" }}>Open its X-Ray</a>
                   </div>
                 </>
               )}
@@ -210,11 +209,11 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
         )}
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginBottom: 14 }}>The agent enters your direction and manages the exit, on paper first. You set the levels next. Not financial advice.</div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onCancel} style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 4, padding: "9px 0", cursor: "pointer" }}>Cancel</button>
+          <button onClick={onCancel} style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 999, padding: "9px 0", cursor: "pointer" }}>Cancel</button>
           <button onClick={() => { if (gate?.pass) onConfirm(); }} disabled={!gate?.pass}
             title={gate?.pass ? undefined : "Locked by the copy gate. See why above."}
-            style={{ flex: 2, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#08090b", background: "#ededf0", border: "none", borderRadius: 4, padding: "9px 0", cursor: gate?.pass ? "pointer" : "not-allowed", opacity: gate?.pass ? 1 : 0.35 }}>
-            {gate ? (gate.pass ? `⚡ Copy ${side} ${sym} →` : "Copy locked") : "Reading the record…"}
+            style={{ flex: 2, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#08090b", background: "#ededf0", border: "none", borderRadius: 999, padding: "9px 0", cursor: gate?.pass ? "pointer" : "not-allowed", opacity: gate?.pass ? 1 : 0.35 }}>
+            {gate ? (gate.pass ? `⚡ Copy ${side} ${sym}` : "Copy locked") : "Reading the record…"}
           </button>
         </div>
       </div>
@@ -258,7 +257,7 @@ function WalletStrip({ counts }: { counts: StripCounts }) {
         <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#71717a" }}>wallets watched · Orderly {counts.orderly} · Hyperliquid {counts.hl}</span>
       </div>
       <div role="img" aria-label={segments.map((g) => `${g.count} ${g.word}`).join(", ")} style={{ display: "flex", gap: 2, height: 6, width: "100%", maxWidth: 520 }}>
-        {segments.map((g) => <span key={g.stage} title={`${g.word}: ${g.count}`} style={{ flex: `${g.count} 1 0`, minWidth: 3, height: "100%", borderRadius: 3, background: STAGE_TONE[g.stage].color, opacity: STAGE_TONE[g.stage].opacity }} />)}
+        {segments.map((g) => <span key={g.stage} title={`${g.word}: ${g.count}`} style={{ flex: `${g.count} 1 0`, minWidth: 3, height: "100%", borderRadius: 999, background: STAGE_TONE[g.stage].color, opacity: STAGE_TONE[g.stage].opacity }} />)}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
         {order.map((st) => (
@@ -493,14 +492,14 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
   const tradeBtn = (onClick: () => void, fullWidth?: boolean) => (
     <button onClick={onClick} title="Copy this move. The agent enters your direction and manages the exit, on paper first."
-      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: fullWidth ? "6px 8px" : "3px 8px", cursor: "pointer", flex: fullWidth ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 999, padding: fullWidth ? "6px 8px" : "3px 8px", cursor: "pointer", flex: fullWidth ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
       ⚡ Trade
     </button>
   );
 
   const thesisBtn = (onClick: () => void) => (
     <button type="button" onClick={onClick} title="Draft a call in the Thesis Engine: this side outlined, you pick it; settled from public price"
-      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 999, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
       Draft a call
     </button>
   );
@@ -509,7 +508,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   // alive surface). Consensus cards carry the trader count.
   const shareBtn = (d: PosterData) => (
     <button onClick={() => setPoster(d)} title="Share this signal"
-      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", background: "none", border: "1px solid #232327", borderRadius: 999, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
       <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> share
     </button>
   );
@@ -527,7 +526,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           onConfirm={() => { const c = pendingCopy; setPendingCopy(null); doCopy(c.sym, c.side, c.refPrice, c.lev, c.leader); }} />
       )}
       {toast && (
-        <div className="nx-fade-in" style={{ position: "fixed", bottom: "calc(20px + var(--nx-nav-offset, 0px))", left: 20, zIndex: 8000, background: SURFACE.raised, border: "1px solid #33333a", borderLeft: `3px solid ${TRACKED}`, borderRadius: 6, padding: "10px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: TRACKED, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
+        <div className="nx-fade-in" style={{ position: "fixed", bottom: "calc(20px + var(--nx-nav-offset, 0px))", left: 20, zIndex: 8000, background: SURFACE.raised, border: "1px solid #33333a", borderLeft: `3px solid ${TRACKED}`, borderRadius: 18, padding: "10px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: TRACKED, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
           {toast}
         </div>
       )}
@@ -566,7 +565,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                 color: C.text.bright,
                 background: C.surface,
                 border: "1px solid #232327",
-                borderRadius: 4,
+                borderRadius: 999,
                 padding: "3px 8px",
                 cursor: "pointer",
                 display: "inline-flex",
@@ -607,7 +606,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           <div style={agentLabelStyle}>◎ YOU vs SMART MONEY <span style={{ color: "#71717a" }}>— your open positions vs where the smart money sits</span></div>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
             {alignment.map((a) => (
-              <div key={a.coin} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", borderRadius: 4, border: `1px solid ${a.aligned ? "#33333a" : "#4a1e22"}`, background: a.aligned ? "#121417" : "#121417", flexWrap: "wrap" }}>
+              <div key={a.coin} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", borderRadius: 12, border: `1px solid ${a.aligned ? "#33333a" : "#4a1e22"}`, background: a.aligned ? "#121417" : "#121417", flexWrap: "wrap" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", width: 56, flexShrink: 0 }}>{a.coin}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>you <span style={{ color: SIDE_INK }}>{a.yourSide}</span></span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>smart money <span style={{ color: SIDE_INK }}>{a.smartSide}</span> <span style={{ color: "#71717a" }}>({a.traders})</span></span>
@@ -646,11 +645,11 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           // positions as coin · side · size with Trade. The record's detail (the score with its facts and bars, or the
           // "building a record" count), the last move, account size, entries and uPnL sit behind Details.
           return (
-              <div key={t.address} style={{ border: "1px solid #1a1a1e", borderRadius: 8, background: "#121417", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div key={t.address} style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span role="button" tabIndex={0} onClick={() => openDetail(t.address, t.source, t.accountId)} onKeyDown={pressKey(() => openDetail(t.address, t.source, t.accountId))} title="View trader detail" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(t.address)}</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: t.source === "orderly" ? "#a1a1aa" : "#71717a", border: "1px solid #232327", borderRadius: 3, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "◆ ORDERLY" : "HL"}</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 6px", borderRadius: 3, border: `1px solid ${STAGE_INK[stage].border}`, color: STAGE_INK[stage].text, flexShrink: 0 }}>{tk?.tier?.glyph ? `${tk.tier.glyph} ` : ""}{STAGE_WORD[stage]}</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: t.source === "orderly" ? "#a1a1aa" : "#71717a", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "ORDERLY" : "HL"}</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 6px", borderRadius: 999, border: `1px solid ${STAGE_INK[stage].border}`, color: STAGE_INK[stage].text, flexShrink: 0 }}>{tk?.tier?.glyph ? `${tk.tier.glyph} ` : ""}{STAGE_WORD[stage]}</span>
                   <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
                     <button onClick={() => toggleWatch(t.address)} aria-label={starred ? "Unwatch" : "Watch"} title={starred ? "Unwatch: no more move notes" : "Watch: a note when their Orderly positions open or close"}
                       style={{ background: "none", border: "none", cursor: "pointer", padding: "4px 6px", minWidth: 28, minHeight: 28, fontSize: 12, color: starred ? TRACKED : "#52525b", lineHeight: 1 }}>
@@ -681,7 +680,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                           <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, width: isMobile ? "100%" : "auto" }}>
                             {b ? (
                               <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin)}
-                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: isMobile ? "6px 8px" : "2px 6px", cursor: "pointer", flex: isMobile ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
+                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 999, padding: isMobile ? "6px 8px" : "2px 6px", cursor: "pointer", flex: isMobile ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
                                 {b.label}
                               </button>
                             ) : null}
@@ -703,7 +702,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                       style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 220px) minmax(0, 1fr)", gap: isMobile ? 4 : 14, alignItems: "center" }}>
                       <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                         <span style={{ position: "relative", display: "block", height: 12 }}>
-                          <span style={{ position: "absolute", left: 0, right: 0, top: 5, height: 2, borderRadius: 1, background: "#232327" }} />
+                          <span style={{ position: "absolute", left: 0, right: 0, top: 5, height: 2, borderRadius: 999, background: "#232327" }} />
                           {mark.ticks.map((x) => <span key={x} style={{ position: "absolute", left: `${x}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "#71717a" }} />)}
                           <span style={{ position: "absolute", top: "50%", left: `${mark.pos}%`, width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: STAGE_INK[stage].dot, boxShadow: "0 0 0 2px #08090b" }} />
                         </span>
@@ -754,7 +753,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         return (
         <div className="nx-obsidian" style={{ ...MERC_CARD, marginBottom: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <div style={agentLabelStyle}>THE WALLETS <span style={{ color: C.text.fog }}>— by stage, then days watched · ◆ Orderly + Hyperliquid</span></div>
+            <div style={agentLabelStyle}>THE WALLETS <span style={{ color: C.text.fog }}>— by stage, then days watched · Orderly + Hyperliquid</span></div>
             <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0} aria-pressed={watchOnly} className={watchOnly ? "nx-pill-silver" : "nx-pill-dark"}
               title={watch.length === 0 ? "Star traders below to build a watchlist" : "Show only your watchlist"}
               style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: watchOnly ? 600 : 500, color: watchOnly ? TRACKED : C.text.fog, minHeight: 30, padding: "0 11px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
@@ -787,7 +786,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             </>
           )}
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 10, lineHeight: 1.5 }}>
-            ◆ Orderly traders (public settlement indexer) copy natively; Hyperliquid traders copy directionally on Nexus. Every single-wallet copy goes through the X-Ray’s copy gate. Not financial advice.
+            Orderly traders (public settlement indexer) copy natively; Hyperliquid traders copy directionally on Nexus. Every single-wallet copy goes through the X-Ray’s copy gate. Not financial advice.
           </div>
         </div>
         );
@@ -839,7 +838,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           )}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
             Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a strategy. Tap a coin for its panel.{" "}
-            <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, biggest fee first →</Link>
+            <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, biggest fee first</Link>
           </div>
         </div>
       )}
@@ -876,7 +875,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                     {priceUsd(e.price) ? <span style={{ color: "#71717a" }}>@ {priceUsd(e.price)} {isOpen ? "entry" : "price"}</span> : null}
                     {e.closedPnl != null && <span style={{ color: e.closedPnl >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 700 }}>{e.closedPnl >= 0 ? "+" : ""}{usd(e.closedPnl)}</span>}
                     <span style={{ color: "#3f3f46" }}>·</span>
-                    <span title={e.source === "orderly" ? "Orderly (native)" : "Hyperliquid"} style={{ color: e.source === "orderly" ? "#a1a1aa" : "#52525b" }}>{e.source === "orderly" ? "◆ Orderly" : "Hyperliquid"}</span>
+                    <span title={e.source === "orderly" ? "Orderly (native)" : "Hyperliquid"} style={{ color: e.source === "orderly" ? "#a1a1aa" : "#52525b" }}>{e.source === "orderly" ? "Orderly" : "Hyperliquid"}</span>
                     <span style={{ color: "#3f3f46" }}>·</span>
                     <span>{ago(e.ts)} ago</span>
                   </div>
@@ -906,7 +905,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           )}
           {(feed.more > 0 || feedAll) && (
             <button onClick={() => setFeedAll((v) => !v)}
-              style={{ marginTop: 8, width: "100%", background: "none", border: "1px solid #232327", borderRadius: 4, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 0", cursor: "pointer" }}>
+              style={{ marginTop: 8, width: "100%", background: "none", border: "1px solid #232327", borderRadius: 999, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 0", cursor: "pointer" }}>
               {feedAll ? "▲ show less" : `▼ show ${feed.more} more`}
             </button>
           )}
@@ -925,7 +924,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           {/* The stretched-funding scan moved to ONE home (borst 2026-12-11): Every market, and per coin the
               coin panel. A link, not a third copy. */}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, marginBottom: 12 }}>
-            Stretched funding across every market: <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, by fee →</Link>
+            Stretched funding across every market: <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, by fee</Link>
           </div>
 
       {/* ── Tier changes (low-noise, ~daily) ── */}
@@ -941,7 +940,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: up ? "#ededf0" : "#71717a", width: 16, flexShrink: 0 }}>{up ? "▲" : "▽"}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", flexShrink: 0, textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(s.wallet)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>
-                    {up ? "earned" : "dropped to"} {s.toTier ? `${TIER_GLYPH[s.toTier] ?? ""} ${s.toTier}` : "no tier"}
+                    {up ? "earned" : "dropped to"} {s.toTier ? s.toTier : "no tier"}
                     {s.operatorScore != null && up ? <span style={{ color: "#71717a" }}> · score {s.operatorScore}</span> : null}
                   </span>
                   <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>{ago(s.ts)}</span>

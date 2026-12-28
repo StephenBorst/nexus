@@ -366,7 +366,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
               <div style={{ fontSize: "10px", color: C.text.muted, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "6px" }}>
                 Market Intel · Live Signals
               </div>
-              <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 400, color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+              <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 600, color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
                 Market Terminal
               </h1>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, lineHeight: 1.5, marginTop: "6px" }}>

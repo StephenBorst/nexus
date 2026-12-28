@@ -29,7 +29,7 @@ export default function NexusPageHeader({
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>
         {eyebrow}
       </div>
-      <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 400, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+      <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
         {title}
       </h1>
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, marginTop: 6 }}>

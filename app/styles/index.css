@@ -886,12 +886,7 @@ html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: va
   /* Orderly's fixed widths (150 + 100 + 100) are wider than a 360px phone: the last column was cut off */
   .nx-markets-shell table :is(th, td) { width: auto !important; }
 }
-/* Global footer "Operational" status indicator is not money/PnL — keep it monochrome per docs/brand.md. */
-.oui-scaffold-footer .oui-text-success-light,
-.oui-scaffold-footer .oui-fill-success-light {
-  color: var(--nx-fog) !important;
-  fill: var(--nx-fog) !important;
-}
+/* Footer Operational status keeps its green: status color is information, Stephen 2026-12-27. */
 
 /* Diagonal silver light for a hero panel: 4 to 7% white, fades out before the content; the panel keeps its own background. */
 .nx-sheen-panel {
@@ -2182,3 +2177,20 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
     mask-image: none !important;
   }
 }
+
+/* Obsidian pass 2C: Arena card radius, route-scoped. */
+html.nx-arena-route :is(.nx-obsidian, .nx-obsidian-card) { border-radius: 18px; }
+
+/* Obsidian pass 2C polish: Ranks breathing room on phones. */
+@media (max-width: 767px) {
+  .nx-ranks-row { padding-right: 22px; }
+}
+
+/* Obsidian pass 2C polish: /leaderboard (Orderly widget), route-scoped. */
+html.nx-leaderboard-route :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard { background: var(--nx-canvas) !important; border: 1px solid var(--nx-border); border-radius: 18px !important; padding-block: 12px; overflow: hidden; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard :is(.oui-bg-base-9, .oui-table-root) { background-color: transparent !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard div:has(> input) { border: 1px solid var(--nx-border); border-radius: 999px !important; background: var(--nx-inset) !important; min-height: 36px; padding-inline: 12px; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard button { border-radius: 999px !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger { padding-inline: 12px; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger[data-state="active"] { background: var(--nx-raised); }
