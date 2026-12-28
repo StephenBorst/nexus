@@ -101,8 +101,8 @@ def card(title, lines, url, out):
 
 if __name__ == "__main__":
     card("Nexus Trading Labs",
-         ["Where The Lab meets the order book",
-          "More depth when you want it"],
+         ["Trade spot and leveraged crypto, RWAs,",
+          "indices, and commodities"],
          "trade.nexustradinglabs.com",
          "og-default-v4.png")
     # Lab card: title block sits higher (name line under "The Lab")
