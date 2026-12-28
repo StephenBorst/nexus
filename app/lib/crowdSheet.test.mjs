@@ -46,7 +46,7 @@ test("it never picks a side: a high fee is a suggestion, anything else asks", ()
   assert.match(wired, /handOffCall\(r\.symbol, fade, navigate, "crowd-smart", \{ chosen: false, facts \}\)/);
 });
 
-test("no verdict words; green and red only on the price's own move", () => {
+test("no verdict words; green and red only on the price's own move and on a named side", () => {
   assert.doesNotMatch(sheet, /confluence|conviction|\bedge\b|\bscore\b|better odds|smart money|proven/i);
   assert.deepEqual(sheet.match(/[^?:{]*\? C\.(pos|neg)/g).map((x) => x.trim()), ["change24hPct > 0 ? C.pos", "change24hPct < 0 ? C.neg"]);
   assert.doesNotMatch(sheet, /"#3ecf8e"|"#f7525f"/);

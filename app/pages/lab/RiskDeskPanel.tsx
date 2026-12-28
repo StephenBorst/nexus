@@ -4,7 +4,8 @@
 // a day, then the totals against the account. Rules app/lib/riskDesk.mjs (tested); read app/hooks/useRiskDesk.ts.
 // Computed in this browser from the SDK; nothing leaves it. Facts, not advice. A coin name opens its drawer.
 import { useAccount } from "@orderly.network/hooks";
-import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL, sideColor } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { useIsMobile } from "./useIsMobile";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useRiskDesk, type RiskPosition, type RiskDesk } from "@/hooks/useRiskDesk";
@@ -55,7 +56,7 @@ export function RiskDeskView({ desk }: { desk: RiskDesk }) {
           <div key={p.symbol} style={{ padding: "10px 0", borderTop: `1px solid ${C.border}` }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
               <b style={{ fontFamily: UI, fontSize: 14, fontWeight: 700, color: C.text.bright }}><CoinLink coin={p.coin}>{p.coin}</CoinLink></b>
-              <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.08em", color: C.text.fog }}>{p.side}</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.08em", color: sideColor(p.side) }}>{p.side}</span>
               <span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.fog }}>{usd(p.notional)}</span>
               {p.shareOfEquity != null && <span style={small}>{p.shareOfEquity.toFixed(1)}× the account</span>}
             </div>
@@ -81,7 +82,7 @@ export function RiskDeskView({ desk }: { desk: RiskDesk }) {
       <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, minmax(0, 1fr))", gap: 10 }}>
         <Stat k="Account" v={desk.equity == null ? "unread" : usd(desk.equity)} />
         <Stat k="Exposure" v={desk.leverage == null ? usd(desk.gross) : `${usd(desk.gross)} · ${desk.leverage.toFixed(1)}×`} />
-        <Stat k="Net" v={desk.net === 0 ? "flat" : `${usd(Math.abs(desk.net))} ${desk.net > 0 ? "long" : "short"}`} />
+        <Stat k="Net" v={desk.net === 0 ? "flat" : <SideWords text={`${usd(Math.abs(desk.net))} ${desk.net > 0 ? "long" : "short"}`} />} />
         <Stat k="At your stops" v={desk.atStopsPct == null ? (desk.unstopped.length ? "no working stop" : "—") : `${usd(desk.atStops)} · ${desk.atStopsPct.toFixed(1)}%`}
           sub={desk.atStopsPct != null && desk.unstopped.length ? `+ ${desk.unstopped.join(", ")} uncapped` : undefined} />
       </div>
@@ -90,7 +91,7 @@ export function RiskDeskView({ desk }: { desk: RiskDesk }) {
   );
 }
 
-function Stat({ k, v, sub }: { k: string; v: string; sub?: string }) {
+function Stat({ k, v, sub }: { k: string; v: React.ReactNode; sub?: string }) {
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted }}>{k}</div>

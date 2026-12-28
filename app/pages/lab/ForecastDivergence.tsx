@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CoinLink } from "@/components/CoinLink";
 import { useNavigate } from "react-router-dom";
-import { L as C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL, sideColor } from "@/config/theme";
 import { handOffCall } from "@/lib/callHandoff";
 import { ProjectionBand } from "@/components/ProjectionBand";
 import { SectionHeader } from "./components";
@@ -19,7 +19,7 @@ const AGENT_API = "https://og.nexustradinglabs.com";
 // Palette repointed to the canonical design tokens (app/config/theme.ts) — collapses
 // the local-hex drift so this corner matches the Mispriced Board + the rest of the Lab.
 const BONE = C.text.bright, DIM = C.text.muted, FAINT = C.text.faint;
-// Amber = caution (SIGNAL.watch), the only flag colour here. Leans are directions, not money: ink, never green/red.
+// Amber = caution (SIGNAL.watch), the only flag colour here. A lean wears its direction (sideColor); YES / NO odds stay ink.
 const WATCH = SIGNAL.watch;
 const SURFACE = C.surface, BORDER = C.border, BORDER_STRONG = C.borderStrong, FOG = C.text.fog;
 
@@ -63,8 +63,8 @@ function fmtEnds(iso: string | null): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-// A lean is a direction, not money: ink only (brand rule; it used to be green/red).
-const leanColor = (l: string | null) => (l ? FOG : DIM);
+// Up = green, down = red (docs/brand.md rule 5, borst 2026-12-28).
+const leanColor = (l: string | null) => sideColor(l, DIM);
 const leanWord = (l: string | null) => (l === "UP" ? "up" : l === "DOWN" ? "down" : "none");
 
 // The floor on how much of the plot the PRICE series is guaranteed. A forecast target joins
@@ -312,7 +312,7 @@ function CallPick({ m, compact = false }: { m: ForecastMarket; compact?: boolean
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
       {!compact && <span style={{ color: FAINT, fontFamily: "var(--nx-font-ui)", fontSize: 11.5 }}>Your side:</span>}
       {(["LONG", "SHORT"] as const).map((side) => (
-        <button key={side} type="button" className="nx-press" style={btn} onClick={() => handOffCall(m.symbol || coin, side, navigate, "forecast-divergence", { facts })}>{side === "LONG" ? "Long" : "Short"}</button>
+        <button key={side} type="button" className="nx-press" style={{ ...btn, color: sideColor(side) }} onClick={() => handOffCall(m.symbol || coin, side, navigate, "forecast-divergence", { facts })}>{side === "LONG" ? "Long" : "Short"}</button>
       ))}
       <button type="button" onClick={() => setOpen(false)} style={{ ...btn, border: "none", color: DIM }}>Cancel</button>
     </span>

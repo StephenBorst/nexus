@@ -50,7 +50,18 @@ for the app, every share card and every link preview.
    base rate. There is no teaching blue and no indigo: a Coachmark wears bone and silver.
    No gold or bronze: a rank is a silver scale (bone → silver → fog), and the follow star is silver-white
    when followed, a muted outline when not.
-5. **Green `#3ecf8e` and red `#f7525f` mean money, price, and live status, nothing else:**
+5. **Green `#3ecf8e` and red `#f7525f` mean money, price, a trade's side, and live status, nothing else:**
+   - **a side, everywhere (borst 2026-12-28; it reverses the old "a side is not money" greying):** long / buy / bull = green,
+     short / sell / bear = red. Reference: Simple on /perp's selected pill. Code: `sideColor()` in `theme.ts`, `<SideWords>` for a
+     finished sentence, never a typed hex (`app/lib/sideWords.test.mjs`). How it is worn:
+     - only the word that names the side is coloured ("Copy **LONG** SOL"), never the button, the card or its border;
+     - a picker: the selected side in its colour, the other in fog with no tint. A side a board only suggests is silver with a
+       dashed rim, never green / red (that is a committed side) and never amber;
+     - the colour follows the side literally named. "Crowd over-long" is green on the same card as a red "FADE SHORT": they
+       name opposite sides, and that is right;
+     - **neutral still:** who pays the funding ("longs pay"), YES / NO, text on a bone-filled button (green / red fail contrast
+       there), the pressure words of a liquidation, and Flow's two exit quadrants (short covering amber, long liquidation silver).
+       An "against" or conflict warning keeps its amber;
    - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;
    - a price move (24h %, up/down ticks);
@@ -63,7 +74,7 @@ for the app, every share card and every link preview.
      Long / Short pill, and the button that places the order is `.nx-pill-silver` and names the order in words
      ("Confirm Long ETH · $250"). While it waits for the second tap those words wear the side's colour too.
 
-   Everything else is monochrome: a LONG / SHORT label on a call, an entry / stop / take-profit
+   Everything else is monochrome: an entry / stop / take-profit
    level, a count, a rate, a score, a status like ACTIVE, a live dot, an "agrees / against" stance.
 
 6. **Buttons speak in the UI face, sentence case.** Mono caps are for labels (eyebrows, table heads),

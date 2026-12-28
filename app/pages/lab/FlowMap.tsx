@@ -77,8 +77,8 @@ const pill: React.CSSProperties = { minHeight: 30, padding: "3px 10px", borderRa
 // A paper-read link in the pinned readout: a secondary obsidian glass pill beside the two handoffs (never silver).
 const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 9999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 
-// Distinct quadrant tokens, all from theme.ts. Green / red = price up with new positions; soft amber = short covering;
-// silver = long liquidation (no indigo).
+// Distinct quadrant tokens, all from theme.ts. New longs = green, new shorts = red (a side wears its colour);
+// the two exits keep their own identity: soft amber = short covering, silver = long liquidation (no indigo).
 const SILVER = C.text.fog;
 const QUAD_COLOR: Record<string, { dot: string; bg: string }> = {
   NEW_LONGS: { dot: C.pos, bg: C.pos },
@@ -299,7 +299,7 @@ export function FlowMap() {
             {story.segments.map((s) => (
               <span key={s.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
-                {s.count} {s.label}
+                {s.count} <span style={{ color: SEG_COLOR[s.id] }}>{s.label}</span>
               </span>
             ))}
           </div>
@@ -391,7 +391,7 @@ function QuadCell({ g }: { g: Group }) {
   const compact = useIsMobile() && g.coins.length === 0;
   return (
     <div className="nx-obsidian-card" style={{ padding: compact ? "8px 12px" : "10px 12px", minWidth: 0, ...(compact ? { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" } : {}) }}>
-      <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
+      <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}>{g.label}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
           ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>
@@ -407,7 +407,7 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : `repeat(${groups.length > 4 ? 5 : 4}, minmax(0, 1fr))`, gap: 8 }}>
       {groups.map((g) => (
         <div key={g.id} className="nx-obsidian-card" style={{ padding: "10px 12px", minWidth: 0 }}>
-          <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
+          <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}>{g.label}</div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
             {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>}
             {(g.members ?? []).map((m) => (

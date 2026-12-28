@@ -22,7 +22,7 @@ test("the day's P&L: green / red only when it moved, ink at zero, sign printed",
 });
 
 // borst 2026-12-04 phone check: the caption under DAILY P&L was missing on an INACTIVE agent, and the current-position card
-// coloured its border by side. The caption is now always said; the border is neutral ink (a side is not money).
+// coloured its border by side. The caption is now always said; the border stays neutral, the word LONG / SHORT wears its side (borst 2026-12-28).
 import { dayWindowCaption } from "./agentStory.mjs";
 test("the DAILY P&L caption is always said, in every agent state", () => {
   const now = Date.UTC(2026, 11, 4, 19), fmt = (ms) => new Date(ms).toISOString().slice(11, 16);
@@ -39,7 +39,8 @@ test("the current-position card: neutral border, P&L tone only from money that m
   const pos = src.slice(src.indexOf("{hasPosition && agentState?.current_position && ("), src.indexOf("{isActive && !hasPosition && ("));
   assert.ok(pos.length > 500);
   assert.match(pos, /borderColor: C\.borderStrong/);
-  assert.doesNotMatch(pos, /direction === "LONG" \?/, "no colour by side");
+  assert.match(pos, /color: sideColor\(agentState\.current_position\.direction\)/, "long green, short red, on the word");
+  assert.doesNotMatch(pos, /borderColor: sideColor/, "never the border");
   assert.deepEqual(pos.match(/["'`]#[0-9a-fA-F]{3,8}/g) || [], []);
   assert.match(pos, /color: pnlTone\(agentState\.current_position\.pnl_percent \?\? 0\)/);
 });

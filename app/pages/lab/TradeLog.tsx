@@ -2,14 +2,14 @@
 // (app/components/PnlCalendar.tsx, the same one /portfolio shows: Sun → Sat + a WEEK rollup); a tapped day
 // opens TradeLogView below (also /portfolio's day view). Extracted from index.tsx.
 // Rules (win = P&L > 0 everywhere, the month's own numbers, prices, search, hold time, the 500 cap) live in
-// app/lib/tradeLog.mjs (tested). Green/red only on P&L; direction is ink.
+// app/lib/tradeLog.mjs (tested). Green/red = P&L and the side of the trade (long green, short red).
 import { useState, useMemo } from "react";
 import type { DayGroup } from "./types";
 import { cardStyle, labelStyle, navBtnStyle, inputStyle } from "./styles";
 import { formatPnl } from "./helpers";
 import { EmptyState } from "./components";
 import { useIsMobile } from "./useIsMobile";
-import { L as C } from "@/config/theme";
+import { L as C, sideColor } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { PnlCalendarView, type YearMonth, type CalendarStatus } from "@/components/PnlCalendar";
@@ -279,7 +279,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
             <div>
               <div style={{ fontSize: 16, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{bareTicker(trade.symbol)}</div>
               <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 3, fontFamily: "var(--nx-font-ui)" }}>
-                {trade.direction === "SHORT" ? "↓" : "↑"} {trade.direction} {trade.leverage ? `${trade.leverage}x` : ""}
+                <span style={{ color: sideColor(trade.direction) }}>{trade.direction === "SHORT" ? "↓" : "↑"} {trade.direction}</span> {trade.leverage ? `${trade.leverage}x` : ""}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>

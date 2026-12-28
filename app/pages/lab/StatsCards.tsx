@@ -6,6 +6,7 @@ import { cardStyle, labelStyle } from "./styles";
 import { useIsMobile } from "./useIsMobile";
 import { useClosedUnit } from "./closedUnit";
 import { L as C, MONO, UI } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from "@/lib/tradeStats.mjs";
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
 import type { ThesisTrade } from "./types";
@@ -96,7 +97,7 @@ function SliceRow({ s, side }: { s: ReturnType<typeof moneyLeaks>["leaks"][numbe
   return (
     <div style={{ padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-        <span style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</span>
+        <span style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><SideWords text={s.label} /></span>
         <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 14, fontWeight: 700, color: side === "neg" ? C.neg : C.pos, fontVariantNumeric: "tabular-nums" }}>{signedUsd(s.net)}</span>
       </div>
       <div style={{ ...hint, marginTop: 2 }}>{sliceLine(s, unit.many)}</div>

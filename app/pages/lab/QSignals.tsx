@@ -2,7 +2,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWalletConnector } from "@orderly.network/hooks";
-import { L as C } from "@/config/theme";
+import { L as C, sideColor } from "@/config/theme";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -117,7 +117,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
         <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: BONE, fontFamily: MF, fontSize: 10, fontWeight: 700, letterSpacing: "0.06em" }}>
             <span style={{ color: FAINT }}>◆</span>{s.perp.coin}
-            <b style={{ color: BONE }}>{s.perp.direction}</b>
+            <b style={{ color: sideColor(s.perp.direction) }}>{s.perp.direction}</b>
           </span>
           <span style={{ color: FAINT, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.08em" }}>Q READ → PERP</span>
           <div style={{ display: "flex", gap: 6, marginLeft: "auto", width: isMobile ? "100%" : "auto", marginTop: isMobile ? 6 : 0 }}>

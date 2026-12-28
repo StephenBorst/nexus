@@ -268,7 +268,7 @@ export function sinceLookCell(s, now = Date.now()) {
 export const TABLE_INTRO = "One row per coin. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin; ☆ there keeps it at the top. An amber number is past its stated limit. Nothing here adds up to a call.";
 
 /**
- * Top wallets as a point on a track (borst 2026-12-04, "ink, not red/green": a side is not money). 0 = every tracked
+ * Top wallets as a point on a track (borst 2026-12-04; the leaning dot wears its side's colour since 2026-12-28). 0 = every tracked
  * wallet short, 1 = every one long, 0.5 = even. `side` is the 2× rule's (smartLean), so the mark reads as leaning only
  * where the column already says so. null = no tracked wallet on it.
  */

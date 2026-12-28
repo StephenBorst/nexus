@@ -8,7 +8,8 @@ import { fetchDeribitTerm } from "@/lib/deribit.mjs";
 import { Simulate } from "./Simulate";
 import { useIsMobile } from "./useIsMobile";
 import type { ProcessedTrade } from "./types";
-import { L as C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 // ── THE READ — the pre-trade inputs panel ────────────────────────────────────
@@ -242,19 +243,19 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.5 }}>No inputs on {coin} right now. No funding stretch, no smart-money position, no record here yet.</div>
       ) : (
         <>
-          {/* THE INPUTS — one grid, every read with its number and the side it points to, all in
-              the same ink. Your direction is stated once; the comparing is yours to do. */}
+          {/* THE INPUTS — one grid, every read with its number and the side it points to, each side in
+              its own colour (docs/brand.md rule 5). Your direction is stated once; the comparing is yours to do. */}
           {reads.length > 0 && (
             <>
               <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5, marginBottom: 8 }}>
-                Drafting {direction}. {reads.length} {reads.length === 1 ? "input" : "inputs"}. → is the side an input points to.
+                Drafting <SideWords text={direction} />. {reads.length} {reads.length === 1 ? "input" : "inputs"}. → is the side an input points to.
               </div>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 6, marginBottom: 10 }}>
                 {reads.map((r) => (
                   <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, border: `1px solid ${BORDER}`, borderRadius: 5, padding: "6px 9px", background: INSET }}>
-                    <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}>{r.label}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}><SideWords text={r.label} /></span>
                     <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: BONE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.val}</span>
-                    {r.side && <span style={{ fontFamily: MONO, fontSize: 9, color: FOG }}>→ {r.side}</span>}
+                    {r.side && <span style={{ fontFamily: MONO, fontSize: 9, color: sideColor(r.side) }}>→ {r.side}</span>}
                   </div>
                 ))}
               </div>
@@ -319,9 +320,9 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           {breadth && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
               <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>MARKET BACKDROP · </span>
-              {breadth.crowdLong >= breadth.crowdShort ? breadth.crowdLong : breadth.crowdShort} of {breadth.total} markets have crowds leaning <b style={{ color: BONE }}>{breadth.crowdLong >= breadth.crowdShort ? "long" : "short"}</b>
+              {breadth.crowdLong >= breadth.crowdShort ? breadth.crowdLong : breadth.crowdShort} of {breadth.total} markets have crowds leaning <b><SideWords text={breadth.crowdLong >= breadth.crowdShort ? "long" : "short"} /></b>
               {breadth.lean
-                ? <>. <b style={{ color: BONE }}>{breadth.lean === "SHORT" ? "Risk-on froth" : "Broad capitulation"}</b>, a market-wide fade-{breadth.lean.toLowerCase()} backdrop. <span style={{ color: MUTED }}>Your {direction.toLowerCase()} runs {breadth.lean === direction ? "with" : "against"} it.</span></>
+                ? <>. <b style={{ color: BONE }}>{breadth.lean === "SHORT" ? "Risk-on froth" : "Broad capitulation"}</b>, a market-wide <SideWords text={`fade-${breadth.lean.toLowerCase()}`} /> backdrop. <span style={{ color: MUTED }}>Your <SideWords text={direction.toLowerCase()} /> runs {breadth.lean === direction ? "with" : "against"} it.</span></>
                 : <span style={{ color: MUTED }}>. Mixed, no broad tilt.</span>}
             </div>
           )}
@@ -333,7 +334,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>BTC BETA · </span>
               {coin}’s move is <b style={{ color: BONE }}>{beta.drivenPct}% BTC-driven</b> (β {beta.beta}).{" "}
               <span style={{ color: MUTED }}>{beta.verdict === "BTC_DRIVEN"
-                ? `A ${direction.toLowerCase()} here is largely a BTC bet. Check BTC first.`
+                ? <SideWords text={`A ${direction.toLowerCase()} here is largely a BTC bet. Check BTC first.`} />
                 : beta.verdict === "IDIOSYNCRATIC"
                 ? "Moving on its own, not with BTC."
                 : "Part market beta, part its own move."}</span>
@@ -348,7 +349,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               {advice.regime && coinRegimeLine(coin, advice.regime) && (
                 <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5 }}>
                   {coinRegimeLine(coin, advice.regime)}
-                  {advice.alignment === "AGAINST_TREND" ? <span> Your {direction.toLowerCase()} runs against it.</span> : advice.alignment === "WITH_TREND" ? <span> Your {direction.toLowerCase()} runs with it.</span> : null}
+                  {advice.alignment === "AGAINST_TREND" ? <span> Your <SideWords text={direction.toLowerCase()} /> runs against it.</span> : advice.alignment === "WITH_TREND" ? <span> Your <SideWords text={direction.toLowerCase()} /> runs with it.</span> : null}
                   {coinRecordLine(coin, advice.regime, advice.yourRecord?.trend) ? <span style={{ color: MUTED }}> {coinRecordLine(coin, advice.regime, advice.yourRecord?.trend)}</span> : null}
                 </div>
               )}

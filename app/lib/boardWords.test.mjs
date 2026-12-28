@@ -42,14 +42,15 @@ test("the Board's phone rows use the plain words", () => {
   assert.doesNotMatch(src, /confluence/i);
   assert.doesNotMatch(src, /RISK-OFF|RISK-ON|computeTape/, "no risk-on / risk-off score");
   assert.doesNotMatch(src, /independent reads confirm/, "no machine claim written into a drafted call");
-  assert.doesNotMatch(src, /d === "LONG" \? C\.pos : d === "SHORT" \? C\.neg/, "a side is not money");
+  assert.match(src, /const dirColor = \(d: Dir \| null\) => sideColor\(d, C\.text\.faint\)/, "your call / position marks wear their side (borst 2026-12-28)");
+  assert.equal((src.match(/fadePill, color: sideColor\(r\.play\.dir, C\.accent\)/g) || []).length, 2, "FADE LONG green, FADE SHORT red, phone + desktop");
   assert.match(src, /trendWords\(r\.trend, r\.trendMove\)/);
 });
 
-test("call side pickers are ink, not money colours (market table, Thesis Engine)", () => {
-  const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(table, /side === "LONG" \? C\.pos : C\.neg/);
+test("call side pickers wear their side through the token, never a typed hex (borst 2026-12-28)", () => {
   const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(thesis, /d === "LONG" \? "#3ecf8e" : "#f7525f"/);
-  assert.doesNotMatch(thesis, /form\.direction === "LONG" \? "#3ecf8e" : "#f7525f"/);
+  assert.match(thesis, /color: on \? sideColor\(d\) :/);
+  assert.doesNotMatch(thesis, /=== "LONG" \? "#3ecf8e"/);
+  const sheet = readFileSync(new URL("../pages/lab/CrowdSheet.tsx", import.meta.url), "utf8");
+  for (const side of ["LONG", "SHORT"]) assert.ok(sheet.includes(`onSide("${side}")} style={{ ...pill, color: sideColor("${side}") }}`), side);
 });

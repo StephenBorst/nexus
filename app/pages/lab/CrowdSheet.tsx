@@ -8,7 +8,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
-import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, SIGNAL, sideColor } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 import { CoinLogo } from "@/components/CoinLogo";
 import { OiVenues } from "@/components/OiVenues";
 import { ProjectionBand } from "@/components/ProjectionBand";
@@ -157,10 +158,11 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, tur
             {onCall && <button type="button" className="nx-pill-dark" aria-expanded={r.high ? undefined : asking} onClick={() => (r.high ? onCall() : setAsking((v) => !v))} style={pill}>Call</button>}
           </div>
           {full10 && <p role="status" style={{ fontFamily: UI, fontSize: 12, color: FOG, margin: "8px 0 0" }}>Your watchlist holds {WATCH_MAX} coins. Unwatch one first.</p>}
+          {/* Each one commits the side and opens the Thesis Engine: an action that names a side, so the word wears its colour. */}
           {asking && (
             <div className="nx-fade-in" style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <button type="button" className="nx-pill-dark" onClick={() => onSide("LONG")} style={pill}>↑ Long</button>
-              <button type="button" className="nx-pill-dark" onClick={() => onSide("SHORT")} style={pill}>↓ Short</button>
+              <button type="button" className="nx-pill-dark" onClick={() => onSide("LONG")} style={{ ...pill, color: sideColor("LONG") }}>↑ Long</button>
+              <button type="button" className="nx-pill-dark" onClick={() => onSide("SHORT")} style={{ ...pill, color: sideColor("SHORT") }}>↓ Short</button>
             </div>
           )}
           <div role="group" aria-label="What to show" className="nx-seg" style={{ display: "flex", marginTop: 12 }}>
@@ -175,7 +177,7 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, tur
             <Suspense fallback={<div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED }}>Loading the board…</div>}><FundingRead coin={full} onBack={() => show("summary")} embedded /></Suspense>
           ) : (
             <>
-              {why && <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.45, margin: "0 0 14px" }}>{why}</p>}
+              {why && <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.45, margin: "0 0 14px" }}><SideWords text={why} /></p>}
               <h3 style={head}>Expected range</h3>
               <ProjectionBand symbol={r.symbol} showLean={false} height={200} />
               <p style={{ fontFamily: UI, fontSize: 12, color: MUTED, lineHeight: 1.45, margin: "8px 0 18px" }}>{RANGE_NOTE}</p>
@@ -184,7 +186,7 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, tur
                 {lines.map((l) => (
                   <div key={l.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
                     <dt style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, flexShrink: 0 }}>{l.label}</dt>
-                    <dd style={{ margin: 0, fontFamily: MONO, fontSize: 12, color: FOG, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{l.value}</dd>
+                    <dd style={{ margin: 0, fontFamily: MONO, fontSize: 12, color: FOG, textAlign: "right", fontVariantNumeric: "tabular-nums" }}><SideWords text={l.value} /></dd>
                   </div>
                 ))}
               </dl>

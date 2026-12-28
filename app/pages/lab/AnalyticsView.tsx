@@ -1,7 +1,7 @@
 // Analytics tab + its charts/sections (your record, where the money goes, breakdowns,
 // top assets, performance). Extracted from index.tsx (god-file split).
 // Rules (oldest → newest rows, signed dollars, peak hours gated by sample, weekday/weekend, the 500 cap) live in
-// app/lib/analyticsRules.mjs + app/lib/tradeLog.mjs (tested). Green/red only on money that won or lost.
+// app/lib/analyticsRules.mjs + app/lib/tradeLog.mjs (tested). Green/red = money that won or lost, and the side of a trade.
 import { useMemo } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
@@ -14,6 +14,7 @@ import { PnlChart, PnlBars, EmptyState, CountUp, SectionHeader } from "./compone
 import { YourRecordCard, MoneyGoesCard, LensRecordCard } from "./StatsCards";
 import { Collapsible } from "./Collapsible";
 import { useIsMobile } from "./useIsMobile";
+import { SideWords } from "@/components/SideWords";
 import { ClosedUnitContext, useClosedUnit, type ClosedUnit } from "./closedUnit";
 import { computeEdge } from "@/config/edge";
 import { bucketBars } from "@/lib/chartThin.mjs";
@@ -300,7 +301,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
     const on = better_side === label && se.trades > 0;
     return (
       <div style={{ flex: 1, minWidth: 0, border: `1px solid ${on ? "#33333a" : "#232327"}`, borderRadius: 12, padding: "10px 12px", background: on ? "rgba(237,237,240,0.03)" : "transparent" }}>
-        <div style={{ fontSize: 9, color: on ? "#ededf0" : "#52525b", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}>{label}{on ? " ◂ stronger" : ""}</div>
+        <div style={{ fontSize: 9, color: "#ededf0", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}><SideWords text={label} />{on ? " ◂ stronger" : ""}</div>
         <div style={{ fontSize: 18, color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{se.trades ? `${se.winRatePct}%` : "—"}</div>
         <div style={{ fontSize: 11, color: se.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{se.trades ? `${formatPnlCompact(se.pnl)} · ${unit.n(se.trades)}` : "no data"}</div>
       </div>

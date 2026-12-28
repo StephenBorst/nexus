@@ -10,7 +10,7 @@
 // GRADED after the fact like every call. No fabricated edge, no fake score.
 //
 // 2026-11-28 (Lab pass): no count of the other reads (it printed "3 of 4" and ranked by it, with a sort and a
-// highlight for 3+, and wrote a line saying the other reads confirmed the play into a drafted call), no tape-mood tag, no side in money colours. The other reads are
+// highlight for 3+, and wrote a line saying the other reads confirmed the play into a drafted call), no tape-mood tag. The other reads are
 // listed in words (boardWords.mjs otherReadsLine), your own record on the side is a count (sideRecordLine).
 //
 // Sits between the Briefing (the narrative read) and Market Intel (the deep detail):
@@ -19,9 +19,10 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { CoinLink } from "@/components/CoinLink";
+import { SideWords } from "@/components/SideWords";
 import { fundingWords, otherReadsLine, sideRecordLine, trendWords } from "@/lib/boardWords.mjs";
 import { Link, useSearchParams } from "react-router-dom";
-import { L as C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS, SIGNAL, sideColor } from "@/config/theme";
 import { cleanEventSlug } from "@/config/displayLabels";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
@@ -410,8 +411,8 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   // never VANISHES (was `return null`, which left a guest on the manifesto with nothing) and
   // never HANGS. Its identity/header stays; the row area carries the honest empty message.
 
-  // A side is not money: your live call / position marks are ink (green/red is P&L and price only).
-  const dirColor = (d: Dir | null) => (d ? C.text.fog : C.text.faint);
+  // Your live call / position marks wear their side: long green, short red (docs/brand.md rule 5, borst 2026-12-28).
+  const dirColor = (d: Dir | null) => sideColor(d, C.text.faint);
   const sortBtn = (mode: SortMode, label: string) => (
     <button onClick={() => setSort(mode)} aria-pressed={sort === mode} className={sort === mode ? "nx-pill-silver" : undefined} style={{
       ...(sort === mode ? {} : { background: "none", border: `1px solid ${C.border}` }),
@@ -579,7 +580,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                     <span style={{ fontSize: 11, color: fundHot ? SIGNAL.watch : C.text.muted, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
                     {dot}
                     {r.play.klass === "FADE"
-                      ? <span style={fadePill}>{r.play.label}</span>
+                      ? <span style={{ ...fadePill, color: sideColor(r.play.dir, C.accent) }}>{r.play.label}</span>
                       : r.play.klass === "WATCH"
                       ? <span style={{ fontSize: 12, fontWeight: 600, color: C.text.muted, letterSpacing: "0.05em" }}>WATCH</span>
                       : <span style={{ fontSize: 12, color: C.text.muted }}>—</span>}
@@ -595,8 +596,8 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                 {/* Line 2 — trend, then the other reads in their own words, then your record on the side. */}
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontFamily: MONO, fontSize: 11 }}>
                   {trendEl}
-                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not measured: listed, never counted" style={{ color: C.text.muted }}>{otherReadsLine(r.lens)}</span></>}
-                  {r.mine && <>{dot}<span style={{ color: C.text.fog, fontSize: 10 }}>{r.mine}</span></>}
+                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not measured: listed, never counted" style={{ color: C.text.muted }}><SideWords text={otherReadsLine(r.lens)} /></span></>}
+                  {r.mine && <>{dot}<span style={{ color: C.text.fog, fontSize: 10 }}><SideWords text={r.mine} /></span></>}
                 </div>
               </div>
             );
@@ -618,7 +619,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             </div>
             {rows.map((r) => {
               const fundHot = r.funding != null && Math.abs(r.funding) >= CROWDED;
-              const pc = C.accent; // FADE highlight = bone accent (matches the ticket; green stays profit-only)
+              const pc = C.accent; // the row a shared card landed on, in bone
               const deepHit = !!deepCoin && r.sym === deepCoin;   // arrived from a shared verdict card
               return (
                 <div key={r.sym} ref={(el: HTMLDivElement | null) => { rowRefs.current[r.sym] = el; }}
@@ -649,15 +650,15 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   {/* OTHER READS — each lean in its own words (callers / smart money / catalysts / forecasts). Not graded,
                       so never counted (it used to print "2/4" and rank by it). */}
                   <div style={{ ...cell, gap: 6, flexWrap: "wrap", color: C.text.muted, fontSize: 10, lineHeight: 1.4 }}>
-                    {otherReadsLine(r.lens) ?? <span style={{ color: C.text.muted }}>—</span>}
+                    {otherReadsLine(r.lens) ? <SideWords text={otherReadsLine(r.lens)} /> : <span style={{ color: C.text.muted }}>—</span>}
                   </div>
                   {/* THE PLAY — the ONE verdict word (Grok): FADE SHORT / FADE LONG / WATCH — the
-                      SAME object as the ticket + share card. FADE in bone; when smart money is
+                      SAME object as the ticket + share card. FADE wears the side it names; when smart money is
                       offside the fade, name it (·SMART LONG) rather than pretend it's the play. */}
                   <div style={{ ...cell, flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
                     {r.play.klass === "FADE"
                       ? <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-                          <span style={fadePill}>{r.play.label}</span>
+                          <span style={{ ...fadePill, color: sideColor(r.play.dir, C.accent) }}>{r.play.label}</span>
                           {r.lens.smart && r.play.dir && r.lens.smart !== r.play.dir && (
                             <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: SIGNAL.watch, fontWeight: 600 }}>· SMART {r.lens.smart}</span>
                           )}
@@ -666,7 +667,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       ? <span style={{ color: C.text.muted, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>WATCH</span>
                       : <span style={{ color: C.text.muted, fontSize: 11 }}>—</span>}
                     {r.mine ? (
-                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.fog }}>{r.mine}</span>
+                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.fog }}><SideWords text={r.mine} /></span>
                     ) : r.record ? (
                       <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         your record <b style={{ color: r.record.net >= 0 ? C.pos : C.neg }}>{r.record.net >= 0 ? "+" : "−"}${Math.abs(r.record.net) >= 1000 ? `${(Math.abs(r.record.net) / 1000).toFixed(1)}k` : Math.abs(r.record.net).toFixed(0)}</b>
