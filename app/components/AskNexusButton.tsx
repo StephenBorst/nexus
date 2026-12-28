@@ -9,7 +9,7 @@ function openAssistant() {
 export function AskNexusButton({ className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" aria-label="Ask Nexus" title="Ask Nexus" onClick={openAssistant} {...rest} className={`nx-ask nx-hit ${className}`.trim()}>
-      Ask
+      Ask <span aria-hidden="true">◆</span>
     </button>
   );
 }
