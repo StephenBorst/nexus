@@ -228,7 +228,7 @@ export function simpleTicket(o) {
   const sizeText = sizeUsd(notional);
   // this order's own: what it closes stops costing, and an open position's own line is on its card
   const cost = tooBig || !(opening > 0) ? FUNDING_UNREAD : fundingLine({ side, notional: opening, funding: o.funding });
-  const blank = !(qty > 0);
+  const blank = !(qty > 0), sized = !blank && leverage >= 1;
   const rate = (bps) => (bps == null ? null : `${+(bps / 100).toFixed(4)}%`);
   const clock = o.clock ?? null;
   // the account under the button: always three rows, so nothing moves when a balance lands
@@ -255,7 +255,14 @@ export function simpleTicket(o) {
     // the box follows a % chip as the price moves; what was typed is never rewritten
     sizeShown: pct != null ? (notional > 0 ? notional.toFixed(2) : "") : null,
     qtyText: qty > 0 ? `${qty.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}` : null,
-    // the order preview: the same five rows with or without a wallet or a size
+    // under 1024px: what the order takes, each once. Before a size a connected account sees its own balance and dashes, a preview nothing
+    compact: preview && blank ? [] : [
+      ...(preview ? [] : [{ label: "Avail", value: num(o.free) == null ? "—" : sizeUsd(Math.max(0, num(o.free))) }]),
+      { label: tooBig ? "Needs" : "Margin", value: !sized ? "—" : usd(margin) },
+      { label: "Est. liq", value: blank || tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—" },
+      { label: "Fee", value: blank || fee == null ? "—" : `${preview && fee >= 0.01 ? "about " : ""}${feeUsd(fee)}` },
+    ],
+    // from 1024px, the order preview: the same five rows with or without a wallet or a size
     facts: [
       { label: "Est. entry", value: fillPx > 0 ? pxText(fillPx) : "—" },
       { label: tooBig ? "Needs" : "Margin required", value: !(leverage >= 1) || (blank && typed > 0 && !info) ? "—" : usd(margin) },
@@ -266,7 +273,6 @@ export function simpleTicket(o) {
       { label: clock?.periodH ? `${clock.periodH}h funding` : "Funding", value: !clock?.periodH ? "—" : clock.left ? `${clock.rate} · ${clock.left}` : clock.rate, wide: true },
     ],
     summary,
-    idle: preview && blank, // a phone folds the preview away until there is something to price
     // the line under them: a day of funding, or that the order closes what is open (then no new funding is worth a line)
     note: blank ? null : closing === 0 ? cost : opening <= 0 ? `Closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
       : `Closes your ${coin} ${sideWord(held)}, then opens a ${long ? "long" : "short"}`,

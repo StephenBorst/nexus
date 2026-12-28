@@ -1,6 +1,6 @@
 // The ticket on Simple (borst 2026-12-23, PR 2): side, market or limit, size, leverage, one folded TP / SL row, one button.
 // Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   useAccount, useAccountInfo, useCollateral, useHoldingStream, useLocalStorage, useMarginModeBySymbol, usePositions, useRwaSymbolsInfoStore, useSymbolLeverageMap, useWsStatus,
 } from "@orderly.network/hooks";
@@ -23,6 +23,11 @@ import {
 } from "@/lib/simpleTicket.mjs";
 import { decimalsOf, inputPrice } from "@/lib/tickPrice.mjs";
 import { TONE } from "./tone";
+
+// From 1024px the ticket is a card as tall as the chart, so it carries more rows. A phone and a tablet keep the short list.
+const WIDE = "(min-width: 1024px)";
+const watchWide = (cb: () => void) => { const m = window.matchMedia(WIDE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
+const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
 
 type Side = "LONG" | "SHORT";
 type OrderType = "MARKET" | "LIMIT";
@@ -49,6 +54,7 @@ export type StagedHandoff = { key: string; src: string; label: string; side: Sid
 export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, clock = null, handoff = null, onClearHandoff, onLines }: {
   symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; onClearHandoff?: () => void; onLines: OnLines;
 }) {
+  const wide = useWide();
   const [side, setSide] = useState<Side>(() => handoff?.side ?? "LONG");
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
@@ -200,7 +206,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
           right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(mid.text))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>{mid.label}</button>} />
       )}
       <Field label="Size (USD)" unit={null} value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
-        right={<span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}`}</span>} />
+        right={<span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{wide ? t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}` : t.qtyText ?? t.maxText}</span>} />
       <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
         {SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
@@ -220,14 +226,21 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
         </div>
       )}
 
-      {/* what happened takes the preview's place, right above the button just tapped: under it a phone's bottom bar covers it */}
+      {/* what happened takes these rows' place, right above the button just tapped: under it a phone's bottom bar covers it */}
       {orders.line
         ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : "nx-ticket-said"}
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
-        : (
-          <div className="nx-ticket-said nx-ticket-preview" data-idle={t.idle || undefined}>
+        : !wide ? t.compact.length > 0 && (
+          <div className="nx-ticket-said">
+            <dl className="nx-ticket-facts" style={quiet}>
+              {t.compact.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
+            </dl>
+            <p style={{ ...quiet, textAlign: "center" }}>{t.note}</p>
+          </div>
+        ) : (
+          <div className="nx-ticket-said nx-ticket-preview">
             <dl aria-label="Order preview" className="nx-ticket-facts" style={quiet}>
-              {t.facts.map((f) => <div key={f.label} className={f.wide ? "nx-wide" : undefined}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}{f.then && <span className="nx-ticket-then" style={{ color: C.text.fog }}> · {f.then}</span>}</dd></div>)}
+              {t.facts.map((f) => <div key={f.label} className={f.wide ? "nx-wide" : undefined}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}{f.then && <span style={{ color: C.text.fog }}> · {f.then}</span>}</dd></div>)}
             </dl>
             {t.note && <p style={{ ...quiet, textAlign: "center" }}>{t.note}</p>}
           </div>
@@ -238,11 +251,13 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
         </Button>
       </AuthGuard>
       <p className="nx-ticket-how" style={{ ...quiet, textAlign: "center" }}>{t.how}</p>
-      {/* desktop: the spacer that docks the account rows to the chart card's bottom edge (index.css) */}
-      <div aria-hidden className="nx-ticket-spacer" />
-      <dl aria-label={canTrade ? "Account" : "Contract"} className="nx-ticket-summary" style={quiet}>
-        {t.summary.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
-      </dl>
+      {wide && (<>
+        {/* desktop: the spacer that docks the account rows to the chart card's bottom edge (index.css) */}
+        <div aria-hidden className="nx-ticket-spacer" />
+        <dl aria-label={canTrade ? "Account" : "Contract"} className="nx-ticket-summary" style={quiet}>
+          {t.summary.map((f) => <div key={f.label}><dt>{f.label}</dt><dd style={{ fontFamily: MONO, color: f.value === "—" ? C.text.fog : C.text.bright }}>{f.value}</dd></div>)}
+        </dl>
+      </>)}
     </section>
   );
 }
