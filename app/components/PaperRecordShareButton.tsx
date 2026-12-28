@@ -13,7 +13,7 @@ type Card = NonNullable<ReturnType<typeof paperRecordShare>>;
 
 const W = 1200, H = 630, PAD = 64;
 const MONO = "\"IBM Plex Mono\", ui-monospace, monospace";
-const SERIF = "\"Libre Baskerville\", Georgia, \"Times New Roman\", serif";
+const UI_FONT = "\"Manrope\", system-ui, sans-serif";
 
 export async function drawPaperCard(card: Card): Promise<HTMLCanvasElement> {
   const cv = document.createElement("canvas");
@@ -21,7 +21,7 @@ export async function drawPaperCard(card: Card): Promise<HTMLCanvasElement> {
   const g = cv.getContext("2d");
   if (!g) throw new Error("canvas unavailable");
   await Promise.all([
-    document.fonts?.load(`400 80px ${SERIF}`).catch(() => null),
+    document.fonts?.load(`400 80px ${UI_FONT}`).catch(() => null),
     document.fonts?.load(`600 48px ${MONO}`).catch(() => null),
   ]);
   const mark = await loadMark();
@@ -36,9 +36,9 @@ export async function drawPaperCard(card: Card): Promise<HTMLCanvasElement> {
   g.fillStyle = C.text.fog; g.font = `600 22px ${MONO}`; g.fillText(card.brand, mark ? PAD + 58 : PAD, 77);
   g.fillStyle = C.text.muted; g.font = `500 18px ${MONO}`; g.textAlign = "right"; g.fillText(`as of ${card.asOf}`, W - PAD, 77); g.textAlign = "left";
 
-  // Title in the serif, then which slice this is
+  // Title in Manrope, then which slice this is
   g.fillStyle = C.text.bright;
-  fitText(g, card.title, PAD, 192, max, (px) => `400 ${px}px ${SERIF}`, 80, 40);
+  fitText(g, card.title, PAD, 192, max, (px) => `400 ${px}px ${UI_FONT}`, 80, 40);
   g.fillStyle = C.text.muted; g.font = `500 17px ${MONO}`; g.fillText(card.slice, PAD, 236);
 
   // Four stats

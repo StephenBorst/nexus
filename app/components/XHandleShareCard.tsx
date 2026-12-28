@@ -1,6 +1,6 @@
 // Share card for an X handle's record (/feed/x/:handle, borst 2026-12-18). Text + rules: handleShareCard in
 // app/lib/xHandle.mjs (tested). Drawn in the browser from the record the page already read: no new request, no URL that
-// claims it. Matte black, the Nexus mark, the handle in the serif, the numbers in mono; colour only on Net R.
+// claims it. Matte black, the Nexus mark, the handle in Manrope, the numbers in mono; colour only on Net R.
 
 import { useState } from "react";
 import { C } from "@/config/theme";
@@ -13,7 +13,7 @@ type Card = NonNullable<ReturnType<typeof handleShareCard>>;
 
 const W = 1200, H = 630, PAD = 64;
 const MONO = "\"IBM Plex Mono\", ui-monospace, monospace";
-const SERIF = "\"Libre Baskerville\", Georgia, \"Times New Roman\", serif";
+const UI_FONT = "\"Manrope\", system-ui, sans-serif";
 
 export function loadMark(): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
@@ -39,7 +39,7 @@ export async function drawHandleCard(card: Card): Promise<HTMLCanvasElement> {
   const g = cv.getContext("2d");
   if (!g) throw new Error("canvas unavailable");
   await Promise.all([
-    document.fonts?.load(`400 88px ${SERIF}`).catch(() => null),
+    document.fonts?.load(`400 88px ${UI_FONT}`).catch(() => null),
     document.fonts?.load(`600 52px ${MONO}`).catch(() => null),
   ]);
   const mark = await loadMark();
@@ -54,9 +54,9 @@ export async function drawHandleCard(card: Card): Promise<HTMLCanvasElement> {
   g.fillStyle = C.text.fog; g.font = `600 22px ${MONO}`; g.fillText(card.brand, mark ? PAD + 58 : PAD, 77);
   g.fillStyle = C.text.muted; g.font = `500 18px ${MONO}`; g.textAlign = "right"; g.fillText(`as of ${card.asOf}`, W - PAD, 77); g.textAlign = "left";
 
-  // Handle in the serif
+  // Handle in Manrope
   g.fillStyle = C.text.bright;
-  fitText(g, card.handle, PAD, 196, max, (px) => `400 ${px}px ${SERIF}`, 88, 40);
+  fitText(g, card.handle, PAD, 196, max, (px) => `400 ${px}px ${UI_FONT}`, 88, 40);
 
   // Badge: verified = bone on a strong edge; unverified = fog on the plain border
   g.font = `600 20px ${MONO}`;

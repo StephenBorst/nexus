@@ -453,8 +453,8 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, ...tokenMenu, { name: "Intel", 
       orderlyAppProvider: {
         appIcons: {
           // The Nexus brand lockup — permanent + prominent top-left (it read as generic/
-          // borrowed before, and was gated behind an env flag). Mark + serif wordmark,
-          // matching the editorial design system so it feels owned, not bolted on.
+          // borrowed before, and was gated behind an env flag). Mark + Manrope wordmark,
+          // matching the design system so it feels owned, not bolted on.
           main: {
             component: (
               // Congruent lockup (Definitive's △ DEFINITIVE): the mark and the wordmark read as

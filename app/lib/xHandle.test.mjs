@@ -250,7 +250,8 @@ test("share card: never says onchain, proven or edge; the page mounts the button
   const comp = await readFile(new URL("../components/XHandleShareCard.tsx", import.meta.url), "utf8");
   assert.match(comp, /handleShareCard\(/, "the card's words come from the tested rules");
   assert.match(comp, /logo-mark\.png/, "the real Nexus mark");
-  assert.match(comp, /Libre Baskerville/, "the handle in the serif");
+  assert.match(comp, /Manrope/, "the handle in Manrope");
+  assert.doesNotMatch(comp, /Libre Baskerville|SERIF/, "no serif on the card");
   assert.doesNotMatch(comp, /#[0-9a-fA-F]{6}\b/, "theme tokens only");
 });
 

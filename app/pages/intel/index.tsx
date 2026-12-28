@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
 import { Sparkline } from "@/pages/lab/components";
-import { C, SIGNAL, SERIF } from "@/config/theme";
+import { C, SIGNAL, UI } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
@@ -350,7 +350,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
     <div className="nx-stagger" style={page}>
 
       {/* ── Header ─────────────────────────────────────────── */}
-      {/* Standalone: an editorial header (eyebrow → serif), matching the rest of the Lab.
+      {/* Standalone: an editorial header (eyebrow → headline), matching the rest of the Lab.
           Embedded in the Lab, MarketIntelView already provides the header — so we show only
           a thin live-status line here (no duplicate title). */}
       <div style={{ marginBottom: "16px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
@@ -366,7 +366,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
               <div style={{ fontSize: "10px", color: C.text.muted, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "6px" }}>
                 Market Intel · Live Signals
               </div>
-              <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 400, color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+              <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 400, color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
                 Market Terminal
               </h1>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, lineHeight: 1.5, marginTop: "6px" }}>
