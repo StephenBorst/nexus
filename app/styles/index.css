@@ -2195,6 +2195,7 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-simple .nx-ticket { margin-top: 8px; }
   /* A typed size adds the preview: set it closer so the order button stays over the bar at 360x800. */
   .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.15 !important; }
-  /* Real scroll room under the ticket card so its full bottom border clears the floating dock. */
-  .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; }
+  /* Clean black between the ticket card and the dock on load: Read starts below the fold
+     instead of peeking out sliced behind the floating nav. */
+  .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; margin-top: 72px; }
 }
