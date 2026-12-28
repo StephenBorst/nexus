@@ -2185,14 +2185,16 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-simple .nx-simple-tfs { height: 24px; }
   .nx-simple .nx-simple-stats { height: 14px; }
   .nx-simple .nx-ticket { padding: 4px 10px; gap: 2px; margin-bottom: 0; }
-  .nx-simple .nx-ticket-field { height: 33px; }
+  .nx-simple .nx-ticket-field { height: 31px; }
   .nx-simple .nx-ticket-sides button { height: 30px; }
   .nx-simple .nx-ticket-pcts button { height: 24px; }
   .nx-simple .nx-ticket-fold { min-height: 20px; }
   /* The shared rows sit above the fold, so a screen-tall fold with the ticket pinned to its end left a
      dead band over the card and pushed its bottom under the dock. The card now follows the chart. */
   .nx-simple-fold { min-height: 0; }
-  .nx-simple .nx-ticket { margin-top: 10px; }
+  .nx-simple .nx-ticket { margin-top: 8px; }
+  /* A typed size adds the preview: set it closer so the order button stays over the bar at 360x800. */
+  .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.15 !important; }
   /* Real scroll room under the ticket card so its full bottom border clears the floating dock. */
   .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; }
 }
