@@ -109,7 +109,7 @@ export default function StudiesPage() {
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · Studies
       </div>
-      <h1 style={{ margin: 0, fontSize: isMobile ? 28 : 40, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1 }}>Studies.</h1>
+      <h1 style={{ margin: 0, fontSize: isMobile ? 28 : 40, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.1 }}>Studies</h1>
       <p style={{ margin: "12px 0 0", fontSize: 15, lineHeight: 1.6, color: FOG, maxWidth: 680 }}>{STUDIES_LINE}</p>
 
       {state === "loading" && <p style={{ marginTop: 24, color: FOG, fontSize: 15 }}>Reading the board…</p>}

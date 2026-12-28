@@ -37,7 +37,7 @@ test("index.html matches the unified brand SEO contract", () => {
   assert.equal((html.match(/property="og:site_name"/g) || []).length, 1);
   assert.ok(html.includes(`<meta name="twitter:card" content="summary_large_image" />`));
   assert.ok(html.includes(`<meta name="twitter:site" content="@nexustradinglab" />`));
-  assert.ok(html.includes(`<meta name="theme-color" content="#0a0a0b" />`));
+  assert.ok(html.includes(`<meta name="theme-color" content="#050608" />`));
   assert.ok(html.includes(`<link rel="manifest" href="/manifest.webmanifest" />`));
   assert.doesNotMatch(html, /embed-mini\.png/i);
   assert.doesNotMatch(html, /discord\.gg|discord\.com|t\.me\//i);
@@ -63,6 +63,17 @@ test("edge route titles, root meta, og-default-v3.png, and dual manifests are co
   assert.equal(routeMetaFor("/proof").title, "Proof — Nexus Trading Labs");
   assert.equal(routeMetaFor("/lab").title, "Lab — Nexus Trading Labs");
   assert.equal(routeMetaFor("/token").title, "Spot — Nexus Trading Labs");
+  assert.equal(routeMetaFor("/").title, "Nexus Trading Labs");
+  assert.equal(routeMetaFor("/").url, "https://trade.nexustradinglabs.com/");
+  assert.equal(routeMetaFor("/perp").title, "Perps — Nexus Trading Labs");
+  assert.equal(routeMetaFor("/perp").url, "https://trade.nexustradinglabs.com/perp");
+  assert.equal(routeMetaFor("/leaderboard").title, "Leaderboard — Nexus Trading Labs");
+  assert.match(routeMetaFor("/lab").image, /\/og-lab-v3\.png$/);
+  for (const r of ["/", "/proof", "/leaderboard", "/lab", "/perp", "/token"]) {
+    const m = routeMetaFor(r);
+    assert.ok(!m.title.endsWith("."), `${r} title has no trailing period`);
+    assert.doesNotMatch(`${m.title} ${m.description}`, /\b(bot|bots|graded|CLEARED|PROVED)\b/i, r);
+  }
 
   const html = read("index.html");
   const res = await gateRoutePage({ pathname: "/token", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
@@ -77,20 +88,27 @@ test("edge route titles, root meta, og-default-v3.png, and dual manifests are co
   assert.ok(out.includes(`<meta property="og:image:alt" content="Spot" />`));
   assert.ok(out.includes(`<meta name="twitter:image:alt" content="Spot" />`));
   assert.equal((out.match(/twitter:image:alt/g) || []).length, 1, "one twitter:image:alt, the route one");
+  const perpRes = await gateRoutePage({ pathname: "/perp", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
+  const perpOut = await perpRes.text();
+  assert.match(perpOut, /<title>Perps — Nexus Trading Labs<\/title>/);
+  assert.ok(perpOut.includes(`<link rel="canonical" href="https://trade.nexustradinglabs.com/perp" />`));
+  assert.ok(perpOut.includes(`<meta property="og:title" content="Perps — Nexus Trading Labs" />`));
+  assert.ok(perpOut.includes(`<meta name="twitter:card" content="summary_large_image" />`));
+  assert.ok(perpOut.includes(`<meta property="og:image" content="${EXPECTED_OG}" />`));
 
   assert.deepEqual(pngSize(readBin("public/og-default-v3.png")), [1200, 630]);
   assert.ok(existsSync(`${ROOT}public/manifest.webmanifest`));
   assert.equal(read("public/manifest.json"), read("public/manifest.webmanifest"));
   const manifest = JSON.parse(read("public/manifest.webmanifest"));
   assert.equal(manifest.description, EXPECTED_DESC);
-  assert.equal(manifest.theme_color, "#0a0a0b");
-  assert.equal(manifest.background_color, "#0a0a0b");
+  assert.equal(manifest.theme_color, "#050608");
+  assert.equal(manifest.background_color, "#050608");
 });
 
 test("runtime config points at trade.nexustradinglabs.com with Obsidian theme-color", () => {
   const cfg = read("public/config.js");
   assert.ok(cfg.includes(`"VITE_SEO_SITE_URL": "https://trade.nexustradinglabs.com"`));
-  assert.ok(cfg.includes(`"VITE_SEO_THEME_COLOR": "#0a0a0b"`));
+  assert.ok(cfg.includes(`"VITE_SEO_THEME_COLOR": "#050608"`));
   assert.ok(cfg.includes(`"VITE_SEO_SITE_DESCRIPTION": "${EXPECTED_DESC}"`));
   assert.ok(cfg.includes(`"VITE_APP_DESCRIPTION": "${EXPECTED_DESC}"`));
 });

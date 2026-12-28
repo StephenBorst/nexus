@@ -35,7 +35,7 @@ window.__RUNTIME_CONFIG__ = {
   "VITE_SEO_SITE_LANGUAGE": "en",
   "VITE_SEO_SITE_LOCALE": "en_US",
   "VITE_SEO_TWITTER_HANDLE": "@nexustradinglab",
-  "VITE_SEO_THEME_COLOR": "#0a0a0b",
+  "VITE_SEO_THEME_COLOR": "#050608",
   "VITE_SEO_KEYWORDS": "dex, trade, perps",
   "VITE_AVAILABLE_LANGUAGES": "en,zh,tc,ja,es,ko,vi,de,fr,ru,id,tr,it,pt,uk,pl,nl",
   "VITE_SOL_INAPP_BUY": "true",

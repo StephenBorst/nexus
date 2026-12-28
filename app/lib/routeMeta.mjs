@@ -22,6 +22,17 @@ export const LAB_IMAGE = `${SITE}/og-lab-v3.png`;
  */
 export const dailyImage = (url, now = Date.now()) => `${url}${String(url).includes("?") ? "&" : "?"}v=${new Date(now).toISOString().slice(0, 10)}`;
 
+/** The site root: index.html carries this statically; seoGate re-exports it as ROOT_META. */
+export const ROOT_META = Object.freeze({
+  title: SITE_TITLE,
+  headline: SITE_TITLE,
+  description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
+  url: `${SITE}/`,
+  image: DEFAULT_IMAGE,
+  type: "website",
+  publishedAt: null,
+});
+
 export const ROUTE_META = Object.freeze({
   "/proof": {
     name: "Proof",
@@ -80,6 +91,10 @@ export const SHARE_META = Object.freeze({
     name: "Markets",
     description: "Live marks, 24h change, funding and open interest across every Orderly market on Nexus. Read the tape before you connect.",
   },
+  "/perp": {
+    name: "Perps",
+    description: "Trade perpetuals non-custodial on Nexus, with the plan, stop and target set before entry. Raw records kept, wins and losses.",
+  },
   "/leaderboard": {
     name: "Leaderboard",
     description: "Traders ranked by their public record on Nexus. Wins and losses both count, and the raw record stays public.",
@@ -106,6 +121,7 @@ const norm = (p) => {
 /** The full meta for a route (injectCallMeta's shape), or null for a route this file doesn't name. */
 export function routeMetaFor(pathname, now = Date.now()) {
   const path = norm(pathname);
+  if (path === "/") return ROOT_META;
   const perp = path.match(/^\/perp\/(?:PERP_)?([A-Z0-9]+)(?:_USDC)?$/i);
   if (perp) {
     const sym = perp[1].toUpperCase();
@@ -123,7 +139,7 @@ export function routeTitle(pathname) {
   return routeMetaFor(pathname)?.title || SITE_TITLE;
 }
 
-/** Each cleared read's paper run page (/proof/paper/:axis): every registration that names a paper wallet. */
+/** Each registered read's paper run page (/proof/paper/:axis): every registration that names a paper wallet. */
 export const paperRunPaths = () => REGISTERED_READS.filter((r) => r.paperWallet).map((r) => `/proof/paper/${r.axis}`);
 
 /** The public sitemap: the site root, every route above, and each paper run page. */

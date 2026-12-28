@@ -121,7 +121,7 @@ export function ErrorBoundary() {
     }}>
       <div style={{ maxWidth: 520, width: '100%', boxSizing: 'border-box', background: '#141416', border: '1px solid #232327', borderRadius: 10, padding: '24px 20px', overflowWrap: 'anywhere' }}>
         <div aria-hidden style={{ fontSize: 20, color: '#a1a1aa', marginBottom: 10 }}>◆</div>
-        <h1 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 8px', color: '#ededf0' }}>This page hit an error.</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 8px', color: '#ededf0' }}>This page hit an error</h1>
         <p style={{ margin: '0 0 6px', fontSize: 14, lineHeight: 1.55, color: '#a1a1aa' }}>
           A screen error moves no money. Your balance and positions live on Orderly, untouched.
         </p>

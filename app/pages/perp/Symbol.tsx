@@ -19,7 +19,7 @@ export default function PerpSymbol() {
   }, [mode]);
   return (
     <>
-      {renderSEOTags(getPageMeta(), generatePageTitle(formatSymbol(symbol)))}
+      {renderSEOTags(getPageMeta(`/perp/${symbol}`), generatePageTitle(formatSymbol(symbol)))}
       <h1 className="nx-sr-only">Trade {formatSymbol(symbol)}</h1>
       <div ref={top} style={{ scrollMarginTop: 200 }} />
       {/* its own boundary, a screen tall: a late view never blanks the header or lets the footer jump */}

@@ -1,4 +1,5 @@
 import { getRuntimeConfig, getRuntimeConfigArray } from "./runtime-config";
+import { routeMetaFor } from "../lib/routeMeta.mjs";
 
 export interface SEOConfig {
   siteName?: string;
@@ -118,17 +119,20 @@ function generateHrefLangLinks(path: string): LinkTag[] {
   return links;
 }
 
-export function getPageMeta(): (MetaTag | LinkTag)[] {
+export function getPageMeta(pathname?: string): (MetaTag | LinkTag)[] {
   const config = getSEOConfig();
   const siteName = config.siteName;
-  const siteDescription = config.siteDescription;
   const siteUrl = config.siteUrl;
+  // A named route keeps its own title, description, canonical and card after JS runs too
+  // (routeMeta.mjs, one source with the edge head); no route = the site-wide tags as before.
+  const route = pathname ? routeMetaFor(pathname) : null;
+  const siteDescription = route?.description || config.siteDescription;
 
-  const fullTitle = siteName;
-  const fullUrl = siteUrl || "";
+  const fullTitle = route?.title || siteName;
+  const fullUrl = route?.url || siteUrl || "";
 
-  let metaImage;
-  if (siteUrl) {
+  let metaImage = route?.image;
+  if (!metaImage && siteUrl) {
     const baseUrl = siteUrl.endsWith("/") ? siteUrl.slice(0, -1) : siteUrl;
     metaImage = `${baseUrl}/og-default-v3.png`; // the unified X-banner-layout link preview
   }
@@ -139,6 +143,10 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
 
   if (fullTitle) {
     tags.push({ title: fullTitle });
+  }
+
+  if (route) {
+    tags.push({ rel: "canonical", href: route.url });
   }
 
   if (siteDescription) {
@@ -172,7 +180,7 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
         { property: "og:image:type", content: "image/png" },
-        { property: "og:image:alt", content: siteName || "Nexus Trading Labs" }
+        { property: "og:image:alt", content: route?.headline || siteName || "Nexus Trading Labs" }
       );
     }
 
@@ -203,12 +211,12 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
     if (metaImage) {
       tags.push(
         { name: "twitter:image", content: metaImage },
-        { name: "twitter:image:alt", content: fullTitle || siteName || "Nexus Trading Labs" }
+        { name: "twitter:image:alt", content: route?.headline || fullTitle || siteName || "Nexus Trading Labs" }
       );
     }
   }
 
-  const hrefLangLinks = generateHrefLangLinks("");
+  const hrefLangLinks = generateHrefLangLinks(pathname || "");
   tags.push(...hrefLangLinks);
   return tags;
 }

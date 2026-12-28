@@ -4,7 +4,6 @@
 // hand edit of the JSON. Hand edits used to be overwritten on deploy: production lost `id`, kept the
 // off-brand #0a0e0a and named the plain icon as the maskable one. manifest.test.mjs pins the committed
 // file to this object, the colours to the brand canvas, and every icon to a real PNG of its stated size.
-import { BRAND } from "../../app/lib/brand.mjs";
 
 const icon = (src, size, purpose) => ({ src, sizes: `${size}x${size}`, type: "image/png", ...(purpose ? { purpose } : {}) });
 const shortcut = (name, short_name, description, url) => ({ name, short_name, description, url, icons: [icon("/icon-192.png", 192)] });
@@ -18,9 +17,9 @@ export const MANIFEST = Object.freeze({
   start_url: "/",
   scope: "/",
   display: "standalone",
-  // The page's own canvas (index.html theme-color, theme.ts C.canvas), so launch doesn't flash.
-  background_color: BRAND.canvas,
-  theme_color: BRAND.canvas,
+  // The metadata theme (index.html theme-color, config.js VITE_SEO_THEME_COLOR): dense obsidian.
+  background_color: "#050608",
+  theme_color: "#050608",
   orientation: "any",
   icons: [
     icon("/icon-192.png", 192, "any"),
