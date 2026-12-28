@@ -1,8 +1,9 @@
 // SocialBar — the native, inline social layer for a call (thesis), used on the feed,
 // trader profiles, and call permalinks so engagement looks/behaves identically. Real-
 // feed behaviour (X / Instagram / Slack), no pop-ups:
-//   • 🔥 Like is a ONE-TAP optimistic toggle. Extra reactions (💎 📉 ✅ ❌) live as
-//     Slack-style inline chips + a 😀 add-picker — one tap each, no panel.
+//   • Like is a ONE-TAP optimistic toggle. Extra reactions live as inline word chips
+//     (Moon, Up, Down, Hold, Called, Rekt) + an add-picker — one tap each, no panel.
+//     Words and line marks only, no emoji (app/lib/socialReactions.mjs).
 //   • Comments are INLINE — a "view N comments" expander + an "Add a comment…" line.
 //     Your own comment appears INSTANTLY (optimistic) before the round-trip.
 //   • A "· N new" nudge pulses on the Comment action when the count rises while you're
@@ -14,12 +15,7 @@ import { X as LxX } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { fetchComments, fetchReactions, addComment, deleteComment, toggleReaction, type Comment } from "@/hooks/useComments";
 import { useLabWallet } from "@/hooks/useLabAuth";
-
-const LIKE = "🔥";
-// Curated trading-flavoured palette for the 😀 add-picker (the 🔥 like has its own
-// button). Any emoji that already has reactions still renders as a chip — including
-// legacy ✅ ❌ — so nothing is lost when the palette changes.
-const PALETTE = ["🚀", "📈", "📉", "💎", "🎯", "💀"];
+import { LIKE_REACTION, REACTION_PICKER, reactionLabel } from "@/lib/socialReactions.mjs";
 
 function relTime(ts: number): string {
   const m = Math.floor((Date.now() - ts) / 60000);
@@ -31,16 +27,39 @@ function relTime(ts: number): string {
 }
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
-// Line icons for the action bar (same stroke as the top-nav envelope). The stored reaction
-// behind Like is still 🔥; only the button's artwork is a line glyph.
+// Line icons for the action bar (same stroke as the top-nav envelope). A reaction's stored
+// key is never its artwork: every button and chip wears a line mark plus its word.
 const ICON_PATHS: Record<string, React.ReactNode> = {
   like: <path d="M12 21c-4 0-7-2.7-7-6.6 0-3.4 2.6-5.4 3.7-8.4.3 1.8 1.4 2.9 2.3 3.4C11.3 6.3 12.8 4 15 3c-.3 2.6.8 4.5 2 6 1.2 1.5 2 3 2 5.3C19 18.3 16 21 12 21z" />,
   comment: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />,
   share: <><path d="M7 17 17 7" /><path d="M8 7h9v9" /></>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   message: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
-  react: <><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.9 1.1 2.1 1.7 3.5 1.7s2.6-.6 3.5-1.7" /><path d="M9 9.5h.01M15 9.5h.01" /></>,
+  react: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
 };
+
+// One flat silver line mark per reaction word (Smoky Obsidian Mercury: obsidian chip,
+// white/silver stroke, no colour). Keyed by the word reactionLabel returns; an unknown
+// stored key falls back to the plain diamond under the word "React".
+const REACTION_MARKS: Record<string, React.ReactNode> = {
+  Moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />,
+  Up: <><path d="M3 17l6-6 4 4 7-8" /><path d="M15 7h5v5" /></>,
+  Down: <><path d="M3 7l6 6 4-4 7 8" /><path d="M15 17h5v-5" /></>,
+  Hold: <><path d="M12 3l7 9-7 9-7-9z" /><path d="M5 12h14" /></>,
+  Called: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /></>,
+  Rekt: <><path d="M7 21v-4a7 7 0 1 1 10 0v4" /><path d="M7 21h10" /><path d="M10 21v-3M14 21v-3" /><path d="M9.5 12h.01M14.5 12h.01" /></>,
+  Hit: <path d="M4 12.5l5 5L20 6.5" />,
+  Miss: <><path d="M6 6l12 12" /><path d="M18 6L6 18" /></>,
+  React: <path d="M12 3l7 9-7 9-7-9z" />,
+};
+
+function ReactionMark({ label }: { label: string }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
+      {REACTION_MARKS[label] ?? REACTION_MARKS.React}
+    </svg>
+  );
+}
 
 function Action({ icon, label, onClick, active, href }: {
   icon: keyof typeof ICON_PATHS; label: string; onClick?: () => void; active?: boolean; href?: string;
@@ -101,7 +120,7 @@ export function SocialBar({
   const [loading, setLoading] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [palette, setPalette] = useState(false);
+  const [picker, setPicker] = useState(false);
   const [seen, setSeen] = useState(initialCommentCount);
 
   const walletLower = walletAddress?.toLowerCase() ?? "";
@@ -129,10 +148,10 @@ export function SocialBar({
       setComments(c); setCount(c.length); setSeen(c.length); setLoaded(true);
       if (interacted.current) return;
       const counts: Record<string, number> = {}; const you: string[] = [];
-      for (const [emoji, list] of Object.entries(r)) {
+      for (const [key, list] of Object.entries(r)) {
         const arr = Array.isArray(list) ? list : [];
-        if (arr.length) counts[emoji] = arr.length;
-        if (walletLower && arr.some((w) => String(w).toLowerCase() === walletLower)) you.push(emoji);
+        if (arr.length) counts[key] = arr.length;
+        if (walletLower && arr.some((w) => String(w).toLowerCase() === walletLower)) you.push(key);
       }
       setReactions(counts); setYouReacted(you);
     }).catch(() => { /* ignore */ });
@@ -150,17 +169,17 @@ export function SocialBar({
     return () => clearInterval(iv);
   }, [open, thesisId]);
 
-  async function react(emoji: string) {
+  async function react(key: string) {
     if (!walletAddress) return;
     interacted.current = true;
-    setPalette(false);
-    const has = youReacted.includes(emoji);
-    setYouReacted((y) => (has ? y.filter((e) => e !== emoji) : [...y, emoji]));       // optimistic
-    setReactions((r) => ({ ...r, [emoji]: Math.max(0, (r[emoji] || 0) + (has ? -1 : 1)) }));
-    try { await toggleReaction(thesisId, emoji, walletAddress, labWallet, ref); }
+    setPicker(false);
+    const has = youReacted.includes(key);
+    setYouReacted((y) => (has ? y.filter((e) => e !== key) : [...y, key]));       // optimistic
+    setReactions((r) => ({ ...r, [key]: Math.max(0, (r[key] || 0) + (has ? -1 : 1)) }));
+    try { await toggleReaction(thesisId, key, walletAddress, labWallet, ref); }
     catch {
-      setYouReacted((y) => (has ? [...y, emoji] : y.filter((e) => e !== emoji)));
-      setReactions((r) => ({ ...r, [emoji]: Math.max(0, (r[emoji] || 0) + (has ? 1 : -1)) }));
+      setYouReacted((y) => (has ? [...y, key] : y.filter((e) => e !== key)));
+      setReactions((r) => ({ ...r, [key]: Math.max(0, (r[key] || 0) + (has ? 1 : -1)) }));
     }
   }
 
@@ -193,40 +212,49 @@ export function SocialBar({
     catch { /* ignore */ }
   }
 
-  const likeCount = reactions[LIKE] || 0;
-  // Any reacted emoji except the primary 🔥 renders as a chip (legacy emojis included).
-  const chips = Object.keys(reactions).filter((e) => e !== LIKE && (reactions[e] || 0) > 0);
+  const likeCount = reactions[LIKE_REACTION] || 0;
+  // Any stored reaction except Like renders as a word chip (legacy Hit / Miss included),
+  // so no existing count is lost when the picker changes.
+  const chips = Object.keys(reactions).filter((k) => k !== LIKE_REACTION && (reactions[k] || 0) > 0);
 
   return (
     <div style={{ borderTop: "1px solid #232327", marginTop: 8 }}>
       {/* Action bar — labelled, native, always visible */}
       <div style={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", padding: "6px 2px" }}>
-        <Action icon="like" label={`Like${likeCount ? ` ${likeCount}` : ""}`} onClick={() => react(LIKE)} active={youReacted.includes(LIKE)} />
+        <Action icon="like" label={`Like${likeCount ? ` ${likeCount}` : ""}`} onClick={() => react(LIKE_REACTION)} active={youReacted.includes(LIKE_REACTION)} />
         <Action icon="comment" label={`Comment${count ? ` ${count}` : ""}${newN ? ` · ${newN} new` : ""}`} onClick={toggleThread} active={open || newN > 0} />
         {shareHref && <Action icon="share" label="Share" href={shareHref} />}
         {canCopy && onCopy && <Action icon="copy" label="Copy" onClick={onCopy} />}
         {canMessage && onMessage && <Action icon="message" label="Message" onClick={onMessage} />}
-        {walletAddress && <Action icon="react" label="React" onClick={() => setPalette((p) => !p)} active={palette} />}
+        {walletAddress && <Action icon="react" label="React" onClick={() => setPicker((p) => !p)} active={picker} />}
       </div>
 
-      {/* Reaction chips (Slack-style) + the add-a-reaction palette */}
-      {(chips.length > 0 || palette) && (
+      {/* Reaction word chips + the add-a-reaction picker. Flat obsidian chips, silver
+          line mark and word in the UI face, count in mono; the row wraps, so at 360px
+          the six picker words simply take a second line instead of scrolling sideways. */}
+      {(chips.length > 0 || picker) && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", padding: "0 4px 6px" }}>
-          {chips.map((e) => {
-            const mine = youReacted.includes(e);
+          {chips.map((k) => {
+            const mine = youReacted.includes(k);
+            const label = reactionLabel(k);
             return (
-              <button key={e} onClick={(ev) => { ev.stopPropagation(); react(e); }} title={mine ? "Remove reaction" : "React"}
-                style={{ display: "inline-flex", alignItems: "center", gap: 4, background: mine ? "#1a1a1e" : "#0a0a0b", border: `1px solid ${mine ? "#ededf0" : "#232327"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 9px", cursor: "pointer" }}>
-                {e}<span style={{ fontSize: 10 }}>{reactions[e]}</span>
+              <button key={k} onClick={(ev) => { ev.stopPropagation(); react(k); }} title={mine ? `Remove ${label}` : label}
+                aria-label={mine ? `Remove ${label} reaction` : `${label} reaction`} aria-pressed={mine}
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#0a0a0b", border: `1px solid ${mine ? "#ededf0" : "#232327"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+                <ReactionMark label={label} />{label}<span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>{reactions[k]}</span>
               </button>
             );
           })}
-          {palette && PALETTE.map((e) => (
-            <button key={e} onClick={(ev) => { ev.stopPropagation(); react(e); }} title="React"
-              style={{ background: "none", border: "1px dashed #33333a", borderRadius: 20, fontSize: 14, padding: "2px 8px", cursor: "pointer", opacity: youReacted.includes(e) ? 1 : 0.7 }}>
-              {e}
-            </button>
-          ))}
+          {picker && REACTION_PICKER.map(({ key, label }) => {
+            const mine = youReacted.includes(key);
+            return (
+              <button key={key} onClick={(ev) => { ev.stopPropagation(); react(key); }} title={label}
+                aria-label={`${label} reaction`} aria-pressed={mine}
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#0a0a0b", border: `1px dashed ${mine ? "#ededf0" : "#33333a"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+                <ReactionMark label={label} />{label}
+              </button>
+            );
+          })}
         </div>
       )}
 
