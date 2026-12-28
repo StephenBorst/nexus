@@ -1,4 +1,33 @@
-# The Nexus brand — the rule every surface follows
+# The Nexus brand — Smoky Obsidian Mercury
+
+Named direction (borst, 2026-12-27): **Smoky Obsidian Mercury** — Sovereign Quantitative
+Luxury. A deliberate, high-stakes aesthetic that feels like multi-billion-dollar proprietary
+trading infrastructure or an institutional cryptographic vault. It rejects the traps of both
+Web3 and traditional fintech, relying on heavy, physical, elemental mechanics.
+
+1. **Dense Obsidian foundation (#000000 to #0A0D12).** Not just dark mode: light-absorbing
+   volcanic glass, fine-pebbled micro-grain, matte carbon, brushed graphite. Bead-blasted
+   anodized steel, machined slate, obsidian stone. Physical, tactile weight.
+2. **Liquid Mercury kinetic energy.** Viscous metallic silver-white light ribbons and caustics
+   flowing like liquid mercury or molten platinum. Never laser beams, never neon glow. Material
+   luster and specular highlights, kinetic without feeling cheap or sci-fi.
+3. **Micro-precision telemetry.** Hair-thin 0.5px coordinate ticks, corner bracket notches,
+   monospace data lines, subtle horizontal dividers. The Quant DNA anchoring the fluid mercury
+   with rigid mathematical structure.
+4. **Uncompromising flat typography.** Pure flat white geometric neo-grotesque with wide-tracked
+   institutional monospace. No gradient fills, no bevels, no drop shadows on letters.
+
+Anti-crypto thesis: no neon blue/purple, no glowing cyber grids, no floating polygons, no space
+horizons. That screams retail speculation. Smoky Obsidian Mercury signals sovereignty,
+permanence, and capital gravity: silent high-performance machinery, not a speculative play.
+
+Standing rules: master logo exact and untouched, never redrawn or sent through image
+generation. Slogan retired, no replacement, dark canvas plus mark/name only. No gold, no grids,
+no invented logos. Say "strategies," not "bot." AI Lab graphics show TESTING, never
+CLEARED/PROVED. Litmus test for every surface: dense obsidian and liquid mercury, not retail
+crypto.
+
+## The rule every surface follows
 
 Decided 2026-09-28 (borst, via Ember): the whole DEX wears the black landing brand. One rule
 for the app, every share card and every link preview.
