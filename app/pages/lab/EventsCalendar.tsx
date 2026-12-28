@@ -68,7 +68,7 @@ export function EventsCalendar() {
       )}
       {days.length === 0 && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>Nothing scheduled in the sources read.</div>}
       {days.map((d) => (
-        <div key={d.label} style={{ marginBottom: 6 }}>
+        <div key={d.label} style={{ marginBottom: 10, border: `1px solid ${C.border}`, borderRadius: 18, padding: isMobile ? "4px 12px" : "4px 16px" }}>
           <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, padding: "8px 0 4px" }}>{d.label}</div>
           {d.rows.map((e, i) => {
             const past = e.at <= now;

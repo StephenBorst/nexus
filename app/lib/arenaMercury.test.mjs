@@ -24,7 +24,7 @@ test("obsidian panels: credentials, register form, deploy accordion trigger, thr
 
 test("silver pills: Register your agent CTA and registration submit button; secondary Copy uses nx-pill-dark", () => {
   assert.equal(count(src, /className="nx-pill-silver"/g), 2);
-  assert.match(src, /Register your agent →/);
+  assert.match(src, /Register your agent/);
   assert.match(src, /className="nx-pill-dark nx-press"/);
 });
 

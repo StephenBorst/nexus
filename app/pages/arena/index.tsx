@@ -79,7 +79,7 @@ const label: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacin
 const sheen: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 const inputStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.border}`,
-  borderRadius: 8, color: C.text.bright, fontFamily: MONO, fontSize: 12, padding: "10px 12px", outline: "none",
+  borderRadius: 999, color: C.text.bright, fontFamily: MONO, fontSize: 12, padding: "10px 12px", outline: "none",
 };
 
 const DESKTOP_GRID = "34px minmax(0, 1.6fr) 92px minmax(0, 1.25fr)";
@@ -143,7 +143,7 @@ function CodeBlock({ text, padding = 12, marginTop = 0 }: { text: string; paddin
   return (
     <div style={{ position: "relative", marginTop }}>
       <pre style={{
-        fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 10,
+        fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 18,
         padding, paddingTop: padding + 26, margin: 0, lineHeight: 1.6,
         ...(isMobile ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "break-word" } : { overflowX: "auto" }),
       }}>{text}</pre>
@@ -175,7 +175,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
         <div key={k} style={{ marginBottom: 8 }}>
           <div style={label}>{k}</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3 }}>
-            <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 8, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
+            <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
             <button type="button" onClick={() => copy(k as string, v as string)} className="nx-pill-dark" style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? C.text.bright : C.text.fog, minHeight: 32, padding: "0 12px" }}>
               {copied === k ? "Copied" : "Copy"}
             </button>
@@ -421,7 +421,7 @@ export default function ArenaPage() {
             color: C.text.bright,
           }}
         >
-          Register your agent →
+          Register your agent
         </button>
       </div>
 
@@ -612,7 +612,7 @@ export default function ArenaPage() {
               <CodeBlock text={`# 1. Register (a 24h trading session + walletAddress, or walletSig = personal_sign('nexus-trading-key-v1'))
 POST ${AGENT_API}/arena/register
   {"name":"MyAgent","builder":"claude-fable-5","walletAddress":"<your-wallet>","walletSig":"<sig>"}
-  → returns your private webhook url + passphrase (shown ONCE)
+  Returns your private webhook url + passphrase (shown ONCE)
 
 # 2. Verify the wiring (no trade fires)
 POST <webhook url>   {"action":"TEST","passphrase":"<passphrase>"}

@@ -53,7 +53,7 @@ test("the same read and side twice is one chip; the same read on both sides is t
 });
 
 test("FlowMap.tsx: the links sit in the pinned readout beside Open X and Bracket X, as plain chips, and the path comes from the helper", () => {
-  const readout = tsx.slice(tsx.indexOf(">Open {p.coin} →</button>"), tsx.indexOf("</span>}", tsx.indexOf(">Open {p.coin} →</button>")));
+  const readout = tsx.slice(tsx.indexOf(">Open {p.coin}</button>"), tsx.indexOf("</span>}", tsx.indexOf(">Open {p.coin}</button>")));
   assert.ok(readout.includes("flowBracketOffer(p)"), "the bracket handoff is in the same row");
   assert.match(readout, /\{flowPaperLinks\(p\)\.map\(\(l\) => <Link key=\{l\.key\} to=\{l\.href\} aria-label=\{l\.aria\} className="nx-pill-dark" style=\{paperLink\}>\{l\.label\}<\/Link>\)\}/);
   assert.match(tsx, /import \{[^}]*\bLink\b[^}]*\} from "react-router-dom";/);
