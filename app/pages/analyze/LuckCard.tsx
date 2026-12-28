@@ -40,7 +40,7 @@ export function LuckCard({ view, isMobile }: { view: View; isMobile: boolean }) 
   return (
     <section aria-label="Is it luck?" className="nx-obsidian nx-fade-in" style={{ padding: isMobile ? "16px 16px 8px" : "18px 20px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
-      <div style={{ ...label, marginBottom: 12 }}>◆ IS IT LUCK?</div>
+      <div style={{ ...label, marginBottom: 12 }}>IS IT LUCK?</div>
       <div style={{ display: "grid", gridTemplateColumns: !isMobile && view.bars.length ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gap: 28, alignItems: "start" }}>
         <div aria-live="polite">
           <div style={{ fontFamily: UI, fontSize: 22, lineHeight: 1.25, fontWeight: 700, letterSpacing: "-0.01em", color: view.state === "reading" || view.state === "unread" ? FOG : BRIGHT }}>{view.title}</div>

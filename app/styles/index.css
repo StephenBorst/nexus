@@ -837,7 +837,7 @@ html .nx-ask-float::after { min-height: 44px; }
 .nx-markets-shell .oui-bg-primary-darken.oui-text-primary-contrast {
   background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0) 38%), linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.22)), var(--nx-surface-alt) !important;
   border: 1px solid var(--nx-border) !important;
-  border-radius: var(--nx-r-lg) !important;
+  border-radius: 18px !important;
   color: var(--nx-bright) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 1px 0 rgba(0,0,0,0.4);
 }
@@ -2149,4 +2149,12 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
 
 @media (max-width: 767px) {
   .nx-pro-top { border-bottom: 1px solid var(--nx-border); }
+}
+
+/* Obsidian pass 2B: card radius on the Markets and Portfolio widgets only. */
+.nx-markets-shell .oui-rounded-xl,
+.nx-markets-shell .oui-rounded-2xl,
+.oui-portfolio-page .oui-rounded-xl,
+.oui-portfolio-page .oui-rounded-2xl {
+  border-radius: 18px !important;
 }

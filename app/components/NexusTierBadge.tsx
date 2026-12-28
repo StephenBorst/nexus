@@ -41,7 +41,7 @@ export function NexusTierBadge({ address, tier, size = "sm" }: NexusTierBadgePro
         color: meta.color,
         border: `1px solid ${meta.color}44`,
         background: `${meta.color}11`,
-        borderRadius: 3,
+        borderRadius: 12,
         padding: pad,
         verticalAlign: "middle",
         whiteSpace: "nowrap",

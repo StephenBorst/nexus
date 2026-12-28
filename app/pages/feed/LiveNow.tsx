@@ -75,13 +75,13 @@ export default function LiveNow() {
               style={{
                 flex: "1 1 132px", minWidth: 132, background: "#08090b",
                 border: `1px solid ${pct == null ? "#232327" : up ? "#33333a" : "#4a1e22"}`,
-                borderRadius: 5, padding: "8px 10px", fontFamily: "var(--nx-font-mono)",
+                borderRadius: 12, padding: "8px 10px", fontFamily: "var(--nx-font-mono)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: "bold", color: "#fff" }}>{tk(p.symbol)}</span>
                 <span style={{ fontSize: 9, color: "#ededf0" }}>{long ? "↑ LONG" : "↓ SHORT"}</span>
-                <span style={{ marginLeft: "auto", fontSize: 8, color: p.agent ? "#d4d4d8" : "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "0 4px" }}>{p.agent ? "AGENT" : "HUMAN"}</span>
+                <span style={{ marginLeft: "auto", fontSize: 8, color: p.agent ? "#d4d4d8" : "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{p.agent ? "AGENT" : "HUMAN"}</span>
               </div>
               <div style={{ fontSize: 15, fontWeight: "bold", color: pnlColor, marginTop: 5 }}>
                 {pct == null ? "—" : `${up ? "+" : ""}${pct.toFixed(2)}%`}

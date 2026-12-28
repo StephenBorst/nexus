@@ -146,7 +146,7 @@ function PreviewSparkline({ data, net }: { data: number[] | null; net: number | 
   const w = 480, h = 68, pad = 5;
   if (!data || data.length < 2) {
     return (
-      <div style={{ height: h, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.border}`, borderRadius: 6, background: C.inset, fontFamily: MONO, fontSize: 11, color: MUTED }}>
+      <div style={{ height: h, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.border}`, borderRadius: 12, background: C.inset, fontFamily: MONO, fontSize: 11, color: MUTED }}>
         {data === null ? "loading equity curve…" : "curve starts after 2 daily snapshots"}
       </div>
     );
@@ -160,7 +160,7 @@ function PreviewSparkline({ data, net }: { data: number[] | null; net: number | 
   const isFlat = net == null || Math.round(net) === 0;
   const stroke = isFlat ? FOG : net > 0 ? POS : NEG;
   return (
-    <div style={{ height: h, border: `1px solid ${C.border}`, borderRadius: 6, background: C.inset, overflow: "hidden" }}>
+    <div style={{ height: h, border: `1px solid ${C.border}`, borderRadius: 12, background: C.inset, overflow: "hidden" }}>
       <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: h }}>
         <line x1={pad} x2={w - pad} y1={zeroY} y2={zeroY} stroke={C.borderStrong} strokeWidth="1" strokeDasharray="3 4" />
         <path d={path} fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
@@ -331,7 +331,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
             fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, cursor: "pointer", whiteSpace: "nowrap",
           }}
         >
-          Open full X-Ray →
+          Open full X-Ray
         </button>
       </div>
     </section>
