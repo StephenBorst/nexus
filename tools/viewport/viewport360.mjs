@@ -336,6 +336,11 @@ async function checkSimplePhone(route) {
     const b800 = await chart.boundingBox();
     const first = await page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver").boundingBox(), dock = await page.locator(".nx-bottom-nav").boundingBox();
     if (first.y + first.height > dock.y) problems.push(`the order button ends ${Math.round(first.y + first.height - dock.y)}px under the bottom bar at 360x800`);
+    const under = await page.locator(".nx-simple-stats").boundingBox(), card = await page.locator(".nx-ticket").boundingBox();
+    const band = Math.round(card.y - (under.y + under.height)), clear = Math.round(dock.y - (card.y + card.height));
+    if (band < 8 || band > 12) problems.push(`${band}px between the stats row and the ticket card (8 to 12)`);
+    if (clear < 8) problems.push(`the ticket card ends ${clear}px above the bottom bar at 360x800 (8 or more)`);
+    if (await page.locator(".nx-ticket-summary").isVisible()) problems.push("the desktop account rows show on a phone");
     // with a size in, margin + liquidation + fee + funding stand over the button (a connected account sees that block at all times)
     if (await page.locator(".nx-ticket-facts").isVisible()) problems.push("the ticket prints margin and fee before there is a size or an account");
     const size = page.locator(".nx-ticket").getByLabel("Size (USD)", { exact: true }), button = page.locator(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
