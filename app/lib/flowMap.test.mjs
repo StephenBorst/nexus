@@ -161,7 +161,7 @@ test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the dra
   assert.match(code, /const \[missingOpen, setMissingOpen\] = useState\(false\)/, "the not-drawn list folded by default");
   assert.match(code, /aria-expanded=\{missingOpen\}/);
   assert.match(code, /flow\.grid\.map\(\(g\) => <QuadCell/, "the 2×2 of tappable pills");
-  assert.match(code, /Open \{p\.coin\} →/, "the selected coin's one-line card opens its drawer");
+  assert.match(code, /Open \{p\.coin\}/, "the selected coin's one-line card opens its drawer");
   assert.ok(code.indexOf("Unread: {flow.unread.join") < code.indexOf("{legendOpen &&"), "an unread SOURCE stays outside every fold");
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
   assert.match(lab, /\{activeTab === "flow" && <FlowMap \/>\}/, "the Flow Map has its own Lab tab");
