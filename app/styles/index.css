@@ -2165,7 +2165,10 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-simple { padding-left: 0; padding-right: 0; }
   .nx-simple-shared { display: block; }
   .nx-desk-row.nx-simple-shared { display: flex; }
-  .nx-simple-fold { padding: 0 12px; box-sizing: border-box; }
+  /* Spot's content inset is 14px; match it so the ticket card edge lines up with Spot's card. */
+  .nx-simple-fold { padding: 0 14px; box-sizing: border-box; }
+  /* Zero overrides on the shared rows: Perps first keeps Spot's exact padding, no margin. */
+  .nx-simple-shared .nx-desk-first { padding: 0 4px; margin-top: 0; }
   /* Coin/price row: Simple | Pro right-aligned on it; the head's own Perps | Spot hides (the shared row carries it). */
   .nx-simple-head { height: 42px; }
   .nx-simple-head .nx-desk-switch { display: none; }
@@ -2197,5 +2200,5 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   .nx-simple .nx-ticket-facts, .nx-simple .nx-ticket-preview p { line-height: 1.15 !important; }
   /* Clean black between the ticket card and the dock on load: Read starts below the fold
      instead of peeking out sliced behind the floating nav. */
-  .nx-simple-book { padding: 0 12px 16px; box-sizing: border-box; margin-top: 72px; }
+  .nx-simple-book { padding: 0 14px 16px; box-sizing: border-box; margin-top: 72px; }
 }
