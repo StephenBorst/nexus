@@ -1111,7 +1111,6 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
         return (
           <div key={trader.wallet} className="nx-obsidian-card nx-obsidian-interactive" style={{
             borderColor: rank === 1 ? C.borderStrong : undefined,
-            borderRadius: 18,
             overflow: "hidden",
           }}>
             {/* Verified caller row */}
@@ -1139,7 +1138,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 5 }}>
                   <span className="nx-proof-pill nx-proof-pill-live" title="Closed calls, settled from public price.">✓ Verified</span>
-                  {g.meritRank && <span className="nx-proof-pill" title={`${g.meritRank.title}. Earned from closed calls. Not bought.`}>{g.meritRank.glyph} {g.meritRank.title}</span>}
+                  {g.meritRank && <span className="nx-proof-pill" title={`${g.meritRank.title}. Earned from closed calls. Not bought.`}>{g.meritRank.title}</span>}
                   {g.calibration?.calibrated && <span className="nx-proof-pill" title="Their calls split at the median of their own stated size or R:R. A small sample, not a rating.">Bigger calls +{g.calibration.gap}R vs smaller</span>}
                   {g.contrarian && g.contrarian.avgR > 0 && (
                     <span
@@ -1256,7 +1255,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   return (
                     <div key={t.id} style={{
                       background: "#08090b", border: `1px solid ${cfg.border}`,
-                      borderRadius: 18, padding: "10px 12px",
+                      borderRadius: 12, padding: "10px 12px",
                       display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
                     }}>
                       <div style={{ flex: 1, minWidth: isMobile ? 180 : 120 }}>
@@ -1278,7 +1277,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                       </div>
                       <div style={{
                         fontFamily: "var(--nx-font-mono)", fontSize: 8, padding: "2px 6px",
-                        borderRadius: 999, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color,
+                        borderRadius: 2, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color,
                       }}>{cfg.label}</div>
                       {walletAddress && !isOwn && (
                         <button
@@ -1300,7 +1299,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
       })}
     </div>
     {emergingRows.length > 0 && (
-      <div style={{ marginTop: 10, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 18, overflow: "hidden" }}>
+      <div style={{ marginTop: 10, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
         <button
           type="button"
           className="nx-ranks-emerging-btn"
@@ -1380,7 +1379,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
   return (
     <div style={{ textAlign: "center", padding: "48px 16px", maxWidth: 620, margin: "0 auto" }}>
       <div style={{ fontSize: 30, color: "#ededf0", marginBottom: 12, textShadow: "0 0 16px rgba(237,237,240,0.4)" }}>
-        {isRanks ? null : "⬡"}
+        {isRanks ? "◆" : "⬡"}
       </div>
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 20, color: "#fff", fontWeight: "bold", marginBottom: 8, letterSpacing: "0.02em" }}>
         {isRanks ? "No verified callers yet." : "No public calls yet."}

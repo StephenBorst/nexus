@@ -211,8 +211,6 @@ html, body {
   --nx-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   /* Phase C: reading/UI font (de-codify). Mono stays for numbers/tickers/addresses. */
   --nx-font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Editorial serif display (docs/design.md hero; index.html loads Libre Baskerville). SERIF / TYPE.displaySerif read it. */
-  --nx-font-serif: 'Libre Baskerville', Georgia, Cambria, 'Times New Roman', serif;
   /* Orderly's announcements card height + clearance, published live by BannerHeightProbe
      (app/hooks/useBannerHeight.ts); 0 when the card is hidden. */
   --nx-banner-height: 0px;
@@ -2185,5 +2183,17 @@ html, body, .oui-scaffold-root { background-color: var(--nx-canvas) !important; 
   }
 }
 
-/* Obsidian pass 2C: Arena card radius, route-scoped. */
-html.nx-arena-route :is(.nx-obsidian, .nx-obsidian-card) { border-radius: 18px; }
+/* Obsidian pass 2C polish: Ranks breathing room and phone dock clearance. */
+@media (max-width: 767px) {
+  .nx-ranks-row { padding-right: 22px; }
+  html.nx-feed-route .oui-scaffold-root { padding-bottom: 24px; }
+}
+
+/* Obsidian pass 2C polish: /leaderboard (Orderly widget), route-scoped. */
+html.nx-leaderboard-route :is(.oui-scaffold-root, body) { background-color: var(--nx-canvas) !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard { background: var(--nx-canvas) !important; border: 1px solid var(--nx-border); border-radius: 18px !important; padding-block: 12px; overflow: hidden; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard :is(.oui-bg-base-9, .oui-table-root) { background-color: transparent !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard div:has(> input) { border: 1px solid var(--nx-border); border-radius: 999px !important; background: var(--nx-inset) !important; min-height: 36px; padding-inline: 12px; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard button { border-radius: 999px !important; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger { padding-inline: 12px; }
+html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger[data-state="active"] { background: var(--nx-raised); }
