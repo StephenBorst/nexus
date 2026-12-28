@@ -6,6 +6,7 @@ import { C, MONO, UI } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { STORY_TOTAL } from "@/lib/storyWords.mjs";
 import { STORY_URL, STORY_COPY, STORY_EVERY_MS, storyOk } from "@/lib/feedSources.mjs";
+import { SideWords } from "@/components/SideWords";
 
 export type Tone = "pos" | "neg" | "flat";
 export type Cell = { usd: string; tone: Tone; closed: number; closedText: string; rate: string };
@@ -51,8 +52,8 @@ export function StoryNumbers({ story, big = false }: { story: Story | null | und
     <div role="table" aria-label={`${STORY_TOTAL}, after fees and funding`} style={{ display: "grid", gridTemplateColumns: "max-content max-content max-content", columnGap: big ? 24 : 16, alignItems: "baseline" }}>
       <div role="row" style={{ display: "contents" }}>
         <span role="columnheader" style={head}>Total</span>
-        <span role="columnheader" style={{ ...head, textAlign: "right" }}>Longs</span>
-        <span role="columnheader" style={{ ...head, textAlign: "right" }}>Shorts</span>
+        <span role="columnheader" style={{ ...head, textAlign: "right" }}><SideWords text={"Longs"} /></span>
+        <span role="columnheader" style={{ ...head, textAlign: "right" }}><SideWords text={"Shorts"} /></span>
       </div>
       {rows.map((w) => (
         <div role="row" key={w.key} style={{ display: "contents" }}>

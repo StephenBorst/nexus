@@ -20,6 +20,7 @@ import { WideStopSection } from "@/components/WideStopSection";
 import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { LAUNCHER_CLEAR_DESKTOP, LAUNCHER_CLEAR_PHONE } from "@/lib/pageShell.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 
@@ -129,7 +130,7 @@ export default function PaperRunPage() {
           <p style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
             {run.tally.win} hit the target · {run.tally.loss} hit the stop · {run.tally.time} closed at the time stop
             {run.tally.other ? ` · ${run.tally.other} other` : ""}
-            {run.open ? <span style={{ color: FOG }}>{` · 1 open: ${run.open.coin} ${run.open.side}, since ${fmtDay(run.open.openedAt)}`}</span> : null}
+            {run.open ? <span style={{ color: FOG }}><SideWords text={` · 1 open: ${run.open.coin} ${run.open.side}, since ${fmtDay(run.open.openedAt)}`} /></span> : null}
           </p>
           {/* Run this on paper (borst 2026-12-04): the visitor's OWN paper agent on this exact rule, one tap + one signature.
               This page's run stays the read's record. */}
@@ -148,7 +149,7 @@ export default function PaperRunPage() {
           {/* Flat and waiting: why, from the brain's last check (app/lib/quietLine.mjs). Not a grade, not a forecast. */}
           {!run.open && run.quiet && (
             <p style={{ margin: "8px 0 0", fontFamily: MONO, fontSize: 12, lineHeight: 1.6, color: FOG, maxWidth: 680 }}>
-              Waiting for the read: {run.quiet.text} · {quietAgeText(run.quiet)}.
+              Waiting for the read: <SideWords text={run.quiet.text} /> · {quietAgeText(run.quiet)}.
             </p>
           )}
 
@@ -157,7 +158,7 @@ export default function PaperRunPage() {
               <span style={{ fontSize: 9 }}>▶</span> Rules &amp; contract · fixed before the first trade
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
-              <li>Every entry comes from the registered read, as measured, on {coinWords(axis)}. Paper only. Nothing is armed.</li>
+              <li>Every entry comes from the registered read, as measured, on <SideWords text={coinWords(axis)} />. Paper only. Nothing is armed.</li>
               <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>
               <li>R = the price move in the trade’s direction ÷ its stop. +{exit.rMultiple.toFixed(2)}R is a full target. −1.00R is a full stop.</li>
               <li>This page shows the price moves in R, before costs. The dollar total after fees and funding is on the <Link to="/proof" style={{ color: BRIGHT }}>proof table</Link>.</li>
@@ -192,7 +193,7 @@ export default function PaperRunPage() {
                       <tr style={{ color: BRIGHT }}>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.n ?? run.count + 1}</td>
                         <td style={{ padding: "9px 10px 9px 0" }}>{run.open.coin}</td>
-                        <td style={{ padding: "9px 10px 9px 0" }}>{run.open.side}</td>
+                        <td style={{ padding: "9px 10px 9px 0" }}><SideWords text={run.open.side} /></td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{fmtDay(run.open.openedAt)}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.openedAt ? `${fmtHold((Date.now() - Date.parse(run.open.openedAt)) / 3600000)} so far` : "—"}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.entry ?? "—"} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> open</td>
@@ -215,7 +216,7 @@ export default function PaperRunPage() {
                       <tr key={t.n} style={{ color: BRIGHT }}>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{t.n}</td>
                         <td style={{ padding: "9px 10px 9px 0" }}>{t.coin}</td>
-                        <td style={{ padding: "9px 10px 9px 0" }}>{t.side}</td>
+                        <td style={{ padding: "9px 10px 9px 0" }}><SideWords text={t.side} /></td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{fmtDay(t.openedAt)}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{fmtHold(t.holdH)}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{t.entry ?? "—"} → {t.exit ?? "—"}</td>

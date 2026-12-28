@@ -30,6 +30,7 @@ import { bareTicker } from "@/utils/utils";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { PageMeta } from "@/components/PageMeta";
 import { C, SIGNAL } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const OG_BASE  = "https://og.nexustradinglabs.com";
@@ -430,7 +431,7 @@ export default function ThesisPage() {
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 20 }}>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 36, fontWeight: "bold", color: "#fff" }}>{ticker}</span>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 16, color: "#a1a1aa" }}>
-              {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction}{leverageSuffix(thesis.leverage)}
+              <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />{leverageSuffix(thesis.leverage)}
             </span>
           </div>
 
@@ -465,7 +466,7 @@ export default function ThesisPage() {
           {/* MAE / MFE while open (app/lib/excursion.mjs): a measurement of the path, not a grade. */}
           {excursionLine(thesis) && (
             <div style={{ marginTop: -8, marginBottom: 16, padding: "0 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", lineHeight: 1.6 }}>
-              <span style={{ color: "#71717a" }}>PATH </span>{excursionLine(thesis)}<span style={{ color: "#71717a" }}> · from the public bars after the fill</span>
+              <span style={{ color: "#71717a" }}>PATH </span><SideWords text={excursionLine(thesis)} /><span style={{ color: "#71717a" }}> · from the public bars after the fill</span>
             </div>
           )}
 
@@ -477,7 +478,7 @@ export default function ThesisPage() {
               <div style={{ marginTop: -8, marginBottom: 16, padding: "8px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", lineHeight: 1.6 }}>
                 <span style={{ color: "#52525b" }}>MARKET AT POST </span>
                 <span style={{ color: "#a1a1aa" }}>{pm.markText}</span>
-                <span> · Orderly mark, read by the server when this was published. {pm.line}</span>
+                <span> · Orderly mark, read by the server when this was published. <SideWords text={pm.line} /></span>
               </div>
             );
           })()}

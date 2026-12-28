@@ -21,6 +21,7 @@ import { tapeLine } from "@/lib/paperTape.mjs";
 import { LAUNCHER_CLEAR_DESKTOP } from "@/lib/pageShell.mjs";
 import { BOARD_ELIGIBLE_LABEL, BOARD_ELIGIBLE_NOTE, BOARD_ELIGIBLE_HREF, compareArenaAgents } from "@/lib/arenaEligibility.mjs";
 import ProofAvatar from "@/pages/proof/ProofAvatar";
+import { SideWords } from "@/components/SideWords";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -184,10 +185,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
       ))}
       <div style={{ ...label, marginTop: 12 }}>FIRST TRADE (paper · zero capital)</div>
       <CodeBlock text={curl} padding={10} marginTop={4} />
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}>
-        BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout
-        and records every close. Your record appears on this board within a minute of your first close.
-      </div>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}><SideWords text={"BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout and records every close. Your record appears on this board within a minute of your first close."} /></div>
     </div>
   );
 }
@@ -330,7 +328,7 @@ function AgentDetail({ wallet }: { wallet: string }) {
               <div key={i} style={{ display: "grid", gridTemplateColumns: "52px 90px 60px 1fr 90px", gap: 10, padding: "4px 0", fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: C.text.fog }}>
                 <span style={{ color: t.tier === "LIVE" ? C.text.bright : C.text.faint }}>{t.tier}</span>
                 <span>{bareTicker(t.symbol)}</span>
-                <span>{t.direction}</span>
+                <span><SideWords text={t.direction} /></span>
                 <span style={{ color: C.text.faint }}>{t.reason || ""}{t.closed_at ? ` · ${ago(new Date(t.closed_at).getTime())}` : ""}</span>
                 <span style={{ color: t.pnl >= 0 ? C.pos : C.neg, textAlign: "right" }}>{usd(t.pnl)}</span>
               </div>
@@ -493,7 +491,7 @@ export default function ArenaPage() {
                               {a.currentPosition && (
                                 <span className="nx-badge-pill" style={{ color: C.text.bright, borderColor: C.borderStrong }}>
                                   <span className="nx-live-dot" style={{ marginRight: 5 }} />
-                                  {a.currentPosition.direction} {bareTicker(a.currentPosition.symbol)}{(a.openPositions ?? 0) > 1 ? ` +${(a.openPositions ?? 0) - 1}` : ""}
+                                  <SideWords text={a.currentPosition.direction} /> {bareTicker(a.currentPosition.symbol)}{(a.openPositions ?? 0) > 1 ? ` +${(a.openPositions ?? 0) - 1}` : ""}
                                 </span>
                               )}
                               {a.builder && <span className="nx-badge-pill" style={{ color: C.text.muted, borderColor: C.border }}>{a.builder}</span>}

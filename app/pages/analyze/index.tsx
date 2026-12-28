@@ -41,6 +41,7 @@ import { XrayHome, XrayCompare, type CompareSide } from "./XrayExtras";
 import { parseWalletInput, pushRecent, readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
 import { resolveEnsName, primaryEnsName } from "./ens";
 import { WindowGradeCard, EdgeGateCard, PositionsPanel, LiveOrderlyBookPanel, type OrderlyBook, type WindowKey, type WindowGrade, type WatchedWin, type DecayCell, type Gate, type PosRow, WINDOW_KEYS, ShareXrayButton } from "./XrayPanels";
+import { SideWords } from "@/components/SideWords";
 
 // Shared design tokens — same set the Arena uses, so the two pages read as one system.
 const MONO = "var(--nx-font-mono)";
@@ -668,7 +669,7 @@ export default function AnalyzePage() {
                 <button onClick={() => copyRow(topCopy)} className="nx-btn nx-btn-primary nx-tap"
                   title="Load this position into your agent as a directive. You review and arm it. Nothing executes from here."
                   style={{ padding: "10px 18px" }}>
-                  ⚡ Copy {topCopy.side.toLowerCase()} {topCopy.copySym} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+                  ⚡ Copy <SideWords text={topCopy.side.toLowerCase()} /> {topCopy.copySym} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
               )}
               {gate.pass && !topCopy && (
@@ -807,7 +808,7 @@ export default function AnalyzePage() {
                     <span style={{ color: BRIGHT, flex: "1 1 70px", minWidth: 70 }}>{s.sym}</span>
                     <span style={{ color: s.realized >= 0 ? POS : NEG, flex: "1 1 90px", minWidth: 90, textAlign: "right" }}>{usd(s.realized)}</span>
                     <span style={{ color: MUTED, flex: "1 1 120px", minWidth: 120, textAlign: "right" }}>
-                      {s.open && s.side ? `${s.side === "LONG" ? "↑" : "↓"} ${usd(s.szUsd)} open` : ""}
+                      {s.open && s.side ? <><span style={{ color: s.side === "LONG" ? POS : NEG }} title={s.side}>{s.side === "LONG" ? "↑" : "↓"}</span>{` ${usd(s.szUsd)} open`}</> : ""}
                     </span>
                     <span style={{ color: s.open ? (s.unrealized >= 0 ? POS : NEG) : FAINT, flex: "1 1 90px", minWidth: 90, textAlign: "right" }}>
                       {s.open && s.unrealized ? `${s.unrealized >= 0 ? "+" : ""}${usd(s.unrealized)}` : ""}

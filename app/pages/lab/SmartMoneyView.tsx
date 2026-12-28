@@ -210,10 +210,10 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginBottom: 14 }}>The agent enters your direction and manages the exit, on paper first. You set the levels next. Not financial advice.</div>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={onCancel} style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 999, padding: "9px 0", cursor: "pointer" }}>Cancel</button>
-          <button onClick={() => { if (gate?.pass) onConfirm(); }} disabled={!gate?.pass}
+          <button className="nx-pill-silver" onClick={() => { if (gate?.pass) onConfirm(); }} disabled={!gate?.pass}
             title={gate?.pass ? undefined : "Locked by the copy gate. See why above."}
-            style={{ flex: 2, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#08090b", background: "#ededf0", border: "none", borderRadius: 999, padding: "9px 0", cursor: gate?.pass ? "pointer" : "not-allowed", opacity: gate?.pass ? 1 : 0.35 }}>
-            {gate ? (gate.pass ? `⚡ Copy ${side} ${sym}` : "Copy locked") : "Reading the record…"}
+            style={{ flex: 2, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: C.text.bright, padding: "9px 0", cursor: gate?.pass ? "pointer" : "not-allowed", opacity: gate?.pass ? 1 : 0.5 }}>
+            <SideWords text={gate ? (gate.pass ? `⚡ Copy ${side} ${sym}` : "Copy locked") : "Reading the record…"} />
           </button>
         </div>
       </div>
@@ -527,7 +527,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       )}
       {toast && (
         <div className="nx-fade-in" style={{ position: "fixed", bottom: "calc(20px + var(--nx-nav-offset, 0px))", left: 20, zIndex: 8000, background: SURFACE.raised, border: "1px solid #33333a", borderLeft: `3px solid ${TRACKED}`, borderRadius: 18, padding: "10px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: TRACKED, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
-          <SideWords text={toast} caps />
+          <SideWords text={toast} />
         </div>
       )}
       </>, document.body)}

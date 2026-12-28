@@ -28,8 +28,8 @@ test("the button renders only for a pinned read that has a paper config (canRunO
 });
 
 test("it sits under the Rule line, full width, at least 44px tall", () => {
-  assert.ok(pinned.indexOf("Rule: {r.rule}") > 0);
-  assert.ok(pinned.indexOf("Rule: {r.rule}") < pinned.indexOf("Clone to Paper"), "under the Rule line");
+  assert.ok(pinned.indexOf("Rule: <SideWords text={r.rule} />") > 0);
+  assert.ok(pinned.indexOf("Rule: <SideWords text={r.rule} />") < pinned.indexOf("Clone to Paper"), "under the Rule line");
   assert.match(pinned, /width: "100%"/);
   assert.match(pinned, /minHeight: 44/);
 });

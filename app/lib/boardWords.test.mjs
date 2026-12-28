@@ -49,7 +49,7 @@ test("the Board's phone rows use the plain words", () => {
 
 test("call side pickers wear their side through the token, never a typed hex (borst 2026-12-28)", () => {
   const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
-  assert.match(thesis, /color: on \? sideColor\(d\) :/);
+  assert.match(thesis, /color: sideColor\(d\), fontWeight: on \? 700 : 500/);
   assert.doesNotMatch(thesis, /=== "LONG" \? "#3ecf8e"/);
   const sheet = readFileSync(new URL("../pages/lab/CrowdSheet.tsx", import.meta.url), "utf8");
   for (const side of ["LONG", "SHORT"]) assert.ok(sheet.includes(`onSide("${side}")} style={{ ...pill, color: sideColor("${side}") }}`), side);

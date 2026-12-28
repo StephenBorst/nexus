@@ -4,6 +4,7 @@ import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { tideOf, btcRegime, fmtR } from "@/lib/engineOverview.mjs";
 import type { Scorecard } from "./scorecardTypes";
+import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -15,7 +16,7 @@ const day = (iso?: string | null) => { if (!iso) return ""; const d = new Date(i
 const stat = (big: React.ReactNode, cap: string) => (
   <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
     <span style={{ fontFamily: MONO, fontSize: 22, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{big}</span>
-    <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, lineHeight: 1.4 }}>{cap}</span>
+    <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, lineHeight: 1.4 }}><SideWords text={cap} /></span>
   </div>
 );
 

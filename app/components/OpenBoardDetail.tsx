@@ -10,6 +10,7 @@ import { YARDSTICK_IDS } from "@/lib/housePaper.mjs";
 import { paperHref, callHref, bracketHref, regimeFacts } from "@/lib/callLink.mjs";
 import { useRegime } from "@/pages/lab/RegimeLine";
 import { canRunOnPaper } from "@/utils/agentPrefill";
+import { SideWords } from "@/components/SideWords";
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 const btn: React.CSSProperties = { display: "inline-flex", alignItems: "center", boxSizing: "border-box", minHeight: 36, padding: "0 14px", fontFamily: UI, fontSize: 13, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6 };
@@ -25,7 +26,7 @@ export default function OpenBoardDetail({ r, isMobile, notes = [] }: { r: BoardR
   const facts = [r.what, ...r.sides, r.book?.line, [r.perTrade, r.since].filter(Boolean).join(" · "), r.leftOut, ...notes].filter(Boolean);
   return (
     <div style={{ display: "grid", gap: 10, padding: isMobile ? "2px 12px 14px" : "2px 14px 16px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>
-      <div>{facts.map((f) => <div key={f}>{f}</div>)}</div>
+      <div>{facts.map((f) => <div key={f}><SideWords text={f} /></div>)}</div>
       {(call || bracket) && (
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <span style={{ flexBasis: isMobile ? "100%" : undefined }}>Start from its open {r.openCoin} trade. You pick the side.</span>

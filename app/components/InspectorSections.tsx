@@ -24,6 +24,7 @@ import { STRATEGY_PRESETS } from "@/config/strategyPresets";
 import { useSubscription } from "@/hooks/useSubscription";
 import { ProLockNote } from "@/pages/lab/ProLockNote";
 import { deployToAgent, EXPERIMENTAL_FILTERS_OFF, canRunOnPaper, openPaperLink } from "@/utils/agentPrefill";
+import { SideWords } from "@/components/SideWords";
 
 
 type Raw = { label: string; value: string; past: boolean };
@@ -77,9 +78,9 @@ function PinnedRead({ data, pinned, onLeave }: { data: Inspect | null | undefine
   if (!r) return null;
   return (
     <section style={{ ...block, borderLeft: `2px solid ${C.accent}`, paddingLeft: 10 }} aria-label="The row you tapped">
-      <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name} · the row you tapped</div>
-      <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.style} · {r.line}</div>
-      {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
+      <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}><SideWords text={r.name} /> · the row you tapped</div>
+      <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}><SideWords text={r.style} /> · <SideWords text={r.line} /></div>
+      {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: <SideWords text={r.rule} /></div>}
       {canRunOnPaper(r.axis) && (
         <button type="button"
           onClick={() => { if (openPaperLink(r.axis, navigate) && onLeave) onLeave(); }}
@@ -106,7 +107,7 @@ function RawNumbers({ coin, data, entry, tableRead }: { coin: string; data: Insp
           {data.raw.map((x) => (
             <div key={x.label} style={{ display: "contents" }}>
               <dt style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{x.label}</dt>
-              <dd style={{ margin: 0, fontFamily: MONO, fontSize: 12.5, color: x.past ? SIGNAL.watch : C.text.bright, textAlign: "right" }}>{x.value}</dd>
+              <dd style={{ margin: 0, fontFamily: MONO, fontSize: 12.5, color: x.past ? SIGNAL.watch : C.text.bright, textAlign: "right" }}><SideWords text={x.value} /></dd>
             </div>
           ))}
         </dl>
@@ -137,8 +138,8 @@ function ProPresets({ onLeave }: { onLeave?: () => void }) {
               if (onLeave) onLeave();
             }}
             style={{ textAlign: "left", minHeight: 44, padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}` }}>
-            <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{p.name}{isPro ? "" : " ◆"}</span>
-            <span style={{ display: "block", fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{p.blurb}</span>
+            <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}><SideWords text={p.name} />{isPro ? "" : " ◆"}</span>
+            <span style={{ display: "block", fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}><SideWords text={p.blurb} /></span>
           </button>
         ))}
       </div>
@@ -156,14 +157,14 @@ function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined;
       {runs.map((r) => (
         <div key={r.axis} style={{ padding: "8px 0", borderTop: `1px solid ${C.border}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-            <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name}{r.axis === pinned ? " · the row you tapped" : ""}</span>
-            <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, flexShrink: 0 }}>{r.style}</span>
+            <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}><SideWords text={r.name} />{r.axis === pinned ? " · the row you tapped" : ""}</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, flexShrink: 0 }}><SideWords text={r.style} /></span>
           </div>
-          {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
-          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.line}</div>
+          {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: <SideWords text={r.rule} /></div>}
+          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}><SideWords text={r.line} /></div>
         </div>
       ))}
-      {data && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>{data.contract}</div>}
+      {data && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}><SideWords text={data.contract} /></div>}
       <button type="button" className="nx-text-action"
         onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "agent" } })); } catch { /* non-browser */ } navigate("/lab?tab=agent"); if (onLeave) onLeave(); }}
         style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
@@ -189,12 +190,12 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
       {shown.map((f, i) => (
         <div key={`${f.axis}-${f.kind}-${f.at}-${i}`} style={{ padding: "7px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-            <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}>{f.name}{f.axis === pinned ? " · the row you tapped" : ""}</span>
+            <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}><SideWords text={f.name} />{f.axis === pinned ? " · the row you tapped" : ""}</span>
             <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
           </div>
-          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}>{f.line}</div>
-          {f.wrap && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}>{f.wrap}</div>}
-          {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>{f.path}</div>}
+          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}><SideWords text={f.line} /></div>
+          {f.wrap && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}><SideWords text={f.wrap} /></div>}
+          {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}><SideWords text={f.path} /></div>}
           {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>Tape: {f.tape}</div>}
         </div>
       ))}

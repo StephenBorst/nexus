@@ -13,6 +13,7 @@ import { L as C, SIGNAL } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "./useIsMobile";
+import { SideWords } from "@/components/SideWords";
 
 // Per-symbol recorded-OI coverage. A bare "0/14d" hid WHICH market was short — and since
 // the brain only records OI for core BTC/ETH/SOL + watchlisted symbols, that was usually a
@@ -82,7 +83,7 @@ export function AgentBacktestCard({
           <div style={agentLabelStyle}>BACKTEST</div>
           {/* Name the COMPOSITION, not just signalMode — an inverted config takes the
               OPPOSITE trade, so "CONFLUENCE" described a trade we aren't making. */}
-          <span title="What this config actually trades" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 3, padding: "2px 8px" }}>{strategyLabel(config)}</span>
+          <span title="What this config actually trades" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 3, padding: "2px 8px" }}><SideWords text={strategyLabel(config)} /></span>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>◆ PRO</span>
         </div>
         {isPro && (
@@ -213,7 +214,7 @@ export function AgentBacktestCard({
           {validation && (
             <div style={{ marginTop: 14 }}>
               <div style={{ ...agentLabelStyle, fontSize: 9, marginBottom: 6 }}>
-                WALK-FORWARD — {validation.strategyLabel ?? strategyLabel(config)} · {validation.totalSymbols} symbols · {validation.folds} time folds · {validation.days}d · fees on
+                WALK-FORWARD — <SideWords text={validation.strategyLabel ?? strategyLabel(config)} /> · {validation.totalSymbols} symbols · {validation.folds} time folds · {validation.days}d · fees on
               </div>
               {validation.untestable ? (
                 <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
@@ -296,7 +297,7 @@ export function AgentBacktestCard({
                     <div role="button" tabIndex={0} key={i} onClick={() => r.config && applySweepConfig(r.config)} onKeyDown={pressKey(() => r.config && applySweepConfig(r.config))} title="Apply this config to the editor above" style={{ display: "grid", gridTemplateColumns: sweepCols, gap: 6, fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "5px 4px", borderBottom: "1px solid #121417", color: "#a1a1aa", cursor: r.config ? "pointer" : "default", borderRadius: 3 }}
                       onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "#121417"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}>
-                      <span style={nameCell}>{i === 0 ? "★ " : ""}{r.name}</span>
+                      <span style={nameCell}>{i === 0 ? "★ " : ""}<SideWords text={r.name} /></span>
                       <span title={Number.isFinite(r.indepNetUsd) ? `One position at a time across ${sweep.symbols.length} markets, daily caps. Each market on its own: ${(r.indepNetUsd ?? 0) >= 0 ? "+" : ""}$${r.indepNetUsd} over ${r.indepTrades} trades.` : undefined}
                         style={{ textAlign: "right", color: r.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{r.netUsd >= 0 ? "+" : ""}{r.netUsd}</span>
                       {hasMkts && <span style={{ textAlign: "right", color: (r.posSymbols ?? 0) * 2 > (r.totalSymbols ?? 0) ? "#d4d4d8" : "#71717a" }}>{r.posSymbols}/{r.totalSymbols}</span>}

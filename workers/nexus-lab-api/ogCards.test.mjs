@@ -1,8 +1,8 @@
 // The brand rule, enforced on every share card (docs/brand.md):
-//   black surfaces · bone type · a bone accent mark · green/red ONLY on money.
+//   black surfaces · bone type · a bone accent mark · green/red ONLY on money and a trade's side.
 // Each card is rendered with fixtures that exercise its branches; any colour outside
 // app/lib/brand.mjs fails, a card without the bone top rule fails, and green/red on a
-// card that shows no money figure fails. Three cards drifted back to the retired neon
+// card that shows no money figure and names no side fails. Three cards drifted back to the retired neon
 // palette because nothing checked them — this is the check.
 // Run: node --test workers/nexus-lab-api/ogCards.test.mjs
 import test from "node:test";
@@ -65,7 +65,7 @@ for (const [name, svg] of Object.entries(CARDS)) {
 }
 
 // Cards that show no money figure must not paint green or red anywhere.
-const moneyFree = ["board · rows", "board · empty", "read · FADE with smart money", "read · WATCH against", "identity · cold start", "thesis · active long", "thesis · long notes", "thesis · invalidated", "xray · accruing"];
+const moneyFree = ["board · empty", "identity · cold start", "xray · accruing"];
 for (const name of moneyFree) {
   test(`${name}: no green/red (it shows no money)`, () => {
     const c = colours(CARDS[name]);
@@ -83,10 +83,15 @@ test("green/red land on the money when there is money", () => {
   assert.doesNotMatch(id, new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>3<`));
 });
 
-test("a thesis level or a direction is never coloured (only the graded outcome is)", () => {
-  const svg = CARDS["thesis · active long"];
-  assert.doesNotMatch(svg, new RegExp(`fill="${BRAND.win}"[^>]*>↑ LONG`));
-  assert.doesNotMatch(svg, new RegExp(`fill="${BRAND.loss}"[^>]*>\\$14\\.96`));
+// Every green / red text on a card, as [text, "long" | "short"] (borst 2026-12-28: a side wears its colour, brand rule 5).
+const painted = (svg) => [...svg.matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => [m[2].trim(), m[1] === BRAND.win ? "green" : "red"]);
+
+test("a side wears its colour on every card that names one, and a level never does", () => {
+  assert.deepEqual(painted(CARDS["thesis · active long"]), [["Long", "green"], ["↑ LONG", "green"]]);
+  assert.deepEqual(painted(CARDS["board · rows"]), [["LONG", "green"], ["L", "green"], ["L", "green"], ["L", "green"], ["SHORT", "red"], ["S", "red"], ["L", "green"]]);
+  // the colour is the side named: the crowd's long is green beside a red FADE SHORT
+  assert.deepEqual(painted(CARDS["read · FADE with smart money"]), [["SHORT", "red"], ["over-long", "green"], ["long", "green"], ["long", "green"], ["SHORT", "red"], ["SHORT", "red"]]);
+  assert.deepEqual(painted(CARDS["read · WATCH against"]), [["over-short", "red"], ["short", "red"], ["SHORT", "red"]]);
 });
 
 test("moneyColor: green above zero, red below, bone at zero / unknown", () => {
@@ -186,16 +191,10 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
   assert.match(up, /<text[^>]*>Ada</);
 });
 
-test("thesis: green/red only on the graded outcome", () => {
-  for (const [name, r] of [["thesis · won", "+2R"], ["thesis · lost, invalidated chart layout", "-1R"]]) {
-    const coloured = [...CARDS[name].matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => m[2]);
-    // Two coloured texts: the headline stat (the graded R) and the outcome row (WIN/LOSS —
-    // the R itself lives only in the headline, Stephen Dec 8). The pill stays bone;
-    // nothing else is coloured.
-    assert.deepEqual(coloured, [r, (name.includes("won") ? "✓ WIN" : "✗ LOSS")]);
-  }
-  // The headline is the plan: never coloured.
-  assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.fog}">Short </tspan>BTC<`));
+test("thesis: green/red on the side and the graded outcome, nothing else", () => {
+  assert.deepEqual(painted(CARDS["thesis · won"]), [["Short", "red"], ["+2R", "green"], ["↓ SHORT", "red"], ["✓ WIN", "green"]]);
+  assert.deepEqual(painted(CARDS["thesis · lost, invalidated chart layout"]), [["Long", "green"], ["-1R", "red"], ["↑ LONG", "green"], ["✗ LOSS", "red"]]);
+  assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.loss}">Short </tspan>BTC<`), "the ticker stays bone");
 });
 
 test("thesis notes: two lines at most, broken between words, ending in “…” when cut", () => {
@@ -275,7 +274,7 @@ test("read: the reversion record in plain words, with its sample count", () => {
   assert.match(svg, />HISTORIC WIN RATE: 97% · n=400</);
   assert.ok(!/HIST /.test(svg), "HIST says nothing to a stranger");
   assert.match(svg, />SMART MONEY</);
-  assert.match(svg, />3 SHARP TRADERS SHORT</);
+  assert.match(svg, new RegExp(`>3 SHARP TRADERS <tspan fill="${BRAND.loss}">SHORT</tspan></`));
   // Framed like the other five (grok3).
   assert.match(svg, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
 });

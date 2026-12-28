@@ -1,5 +1,5 @@
 // The long / short colour (borst 2026-12-28, docs/brand.md rule 5): long / buy / bull = green, short / sell / bear = red, on every
-// side named in the Lab. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
+// side named, picked or not, payers too. No grey sides anywhere. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { sideParts } from "./sideWords.mjs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const code = (p) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const lab = (f) => code(`../pages/lab/${f}.tsx`);
-const sides = (t, o) => sideParts(t, o).filter((p) => p.side).map((p) => [p.text, p.side]);
+const sides = (t) => sideParts(t).filter((p) => p.side).map((p) => [p.text, p.side]);
 
 test("the colour is the side named, and the sentence is never changed", () => {
   for (const [t, want] of [
@@ -20,19 +20,22 @@ test("the colour is the side named, and the sentence is never changed", () => {
     ["callers long · smart money short", [["long", "LONG"], ["short", "SHORT"]]],
     ["your shorts: 3 of 5 won", [["shorts", "SHORT"]]],
     ["▲ LONG", [["▲ LONG", "LONG"]]],
+    ["2S · 7L", [["2S", "SHORT"], ["7L", "LONG"]]],
+    ["longs pay 12%/yr", [["longs", "LONG"]]],
+    ["shorts pay longs", [["shorts", "SHORT"], ["longs", "LONG"]]],
+    ["paying 40%/yr to stay long BTC, so the play is FADE SHORT.", [["long", "LONG"], ["SHORT", "SHORT"]]],
+    ["Short covering", [["Short", "SHORT"]]],
+    ["BUY / SELL", [["BUY", "LONG"], ["SELL", "SHORT"]]],
+    ["the bull case, the bear case", [["bull", "LONG"], ["bear", "SHORT"]]],
     ["along the shortlist, 30s ago", []],
+    ["buy-and-hold, how long, a short streak of days, cutting them short", []],
+    ["as long as it holds, in short: a short record, 3 points short", []],
     ["Crowd balanced", []],
   ]) {
     assert.deepEqual(sides(t), want, t);
     assert.equal(sideParts(t).map((p) => p.text).join(""), t, "word for word");
   }
   assert.deepEqual(sideParts(null), []);
-});
-
-test("who pays the funding stays neutral; the side beside it doesn't", () => {
-  for (const t of ["longs pay 12%/yr", "shorts pay longs".replace(" longs", ""), "a long pays about 3 cents a day"]) assert.deepEqual(sides(t), [], t);
-  assert.deepEqual(sides("Longs pay 40%/yr, the top wallets sit short"), [["short", "SHORT"]]);
-  assert.deepEqual(sides("Traders are paying 40%/yr to stay long BTC, so the play is FADE SHORT.", { caps: true }), [["SHORT", "SHORT"]]);
 });
 
 test("one rule for the colour: theme.ts sideColor, long / buy / up = pos, short / sell / down = neg, anything else = the ink around it", () => {
@@ -43,21 +46,33 @@ test("one rule for the colour: theme.ts sideColor, long / buy / up = pos, short 
   assert.match(read("../components/SideWords.tsx"), /color: sideColor\(p\.side\)/);
 });
 
-test("every Lab core surface wears it (don't grey these again)", () => {
+test("every surface that names a side wears it (don't grey these again)", () => {
   for (const f of ["ThesisView", "CrowdSheet", "ForecastDivergence", "SmartMoneyView", "AgentView", "DecisionBoard", "CatalystBoard", "QSignals", "LiveRead",
-    "FundingRead", "TradeLog", "CopiesView", "TraderDetail", "RiskDeskPanel", "AnalyticsView", "marketMarks", "AgentPanels", "FlashBracketButton"]) {
+    "FundingRead", "TradeLog", "CopiesView", "TraderDetail", "RiskDeskPanel", "AnalyticsView", "marketMarks", "AgentPanels", "FlashBracketButton",
+    "HeroTable", "WatchlistPanel", "PaperToasts", "TheWire", "NexusBriefing", "FlowMap", "FundingVenues", "CallStarts", "ThesisAdvisor", "MarketTable", "SimComposer"]) {
     assert.match(lab(f), /sideColor\(|<SideWords /, f);
   }
-  assert.match(lab("MarketTable"), /<SmartCount text=\{smartCell\(r\)\} side=\{f\.side\} \/>/, "Every market: the leaning side's count, nothing when they don't lean");
+  for (const f of ["components/HoldersRoom", "components/CoinCrowd", "components/MarketDrawer", "components/InspectorSections", "components/CoinPaperRuns", "components/BracketTicket",
+    "components/OpenBoard", "components/OpenBoardDetail", "components/MarketStory", "components/ReadBlock", "components/SignalsNavButton", "components/XImportDialog", "components/LiveAlerts",
+    "components/TimeStopReminder", "components/AwaitingFill", "pages/feed/index", "pages/feed/Contested", "pages/feed/LiveNow", "pages/feed/Resolved", "pages/feed/TakesStrip", "pages/feed/ArenaStrip",
+    "pages/feed/XHandle", "pages/trader/index", "pages/trader/ProfileSynthesis", "pages/thesis/index", "pages/proof/index", "pages/proof/PaperRun", "pages/proof/ReadTable", "pages/proof/EngineOverview",
+    "pages/proof/WeeklyScorecard", "pages/proof/Autopsy", "pages/proof/ShadowLane", "pages/proof/Studies", "pages/arena/index", "pages/analyze/index", "pages/intel/index", "pages/intel/IntelVisuals"]) {
+    assert.match(code(`../${f}.tsx`), /sideColor\(|<SideWords /, f);
+  }
+  assert.match(lab("MarketTable"), /<SideWords text=\{smartCell\(r\)\} \/>/, "Every market: both counts, whichever side they lean to");
+  assert.match(lab("TheWire"), /\{plain \? u : <SideWords text=\{u\} \/>\}/);
+  assert.equal((lab("TheWire").match(/plain=\{r\.kind === "NEWS"\}/g) || []).length, 4, "only an outlet's own headline is printed as it wrote it");
   assert.match(read("../components/ProjectionBand.tsx"), /<SideWords text=\{dir === "SHORT" \? "funding fade: short"/);
   assert.match(lab("StatsCards"), /<SideWords text=\{s\.label\} \/>/, "a side slice (\"Longs\") in where the money goes");
 });
 
-test("selectors: the committed side in colour, the other one fog, a suggestion in silver (never amber)", () => {
+test("selectors: both sides always in colour; the pick is the bright pill, a suggestion a dashed rim", () => {
   const t = lab("ThesisView");
-  assert.equal((t.match(/color: on \? sideColor\(d\) : suggested \? SUGGESTED_SIDE\.color : C\.text\.fog/g) || []).length, 2, "Quick Call + Fine-tune, one rule");
-  assert.match(t, /const SUGGESTED_SIDE = \{ color: C\.info, borderColor: C\.text\.fog, borderStyle: "dashed" \} as const;/);
-  assert.doesNotMatch(t, /suggestedDir === d \? "#e0a458"/, "no amber on a suggested side");
+  assert.equal((t.match(/color: sideColor\(d\), fontWeight: on \? 700 : 500/g) || []).length, 2, "Quick Call + Fine-tune, one rule");
+  assert.match(t, /const SUGGESTED_SIDE = \{ borderColor: C\.text\.fog, borderStyle: "dashed" \} as const;/, "the rim says suggested, the word keeps its colour");
+  assert.match(lab("SimComposer"), /color: col,/);
+  assert.match(code("../components/BracketTicket.tsx"), /const sideChip = \(on: boolean, s: Side\)[^\n]*color: sideColor\(s\)/);
+  assert.match(code("../components/XImportDialog.tsx"), /<SideWords text=\{s === "LONG" \? "↑ Long" : "↓ Short"\} \/>/);
 });
 
 test("Funding read: the crowd's side and the fade's side are named side by side and never share a colour", () => {
@@ -65,7 +80,9 @@ test("Funding read: the crowd's side and the fade's side are named side by side 
   assert.match(f, /<SideWords text=\{stanceLabel\(m\.direction\)\} \/>/, "Crowd over-long = green");
   assert.match(f, /const verdictColor = isFade \? sideColor\(m\.direction\)/, "FADE SHORT = red");
   assert.match(f, /dir === "SHORT" \? "Crowd over-long" : dir === "LONG" \? "Crowd over-short"/);
-  assert.match(f, /paying to be \{crowdSide\}/, "who pays stays plain text");
+  assert.match(f, /paying to be <SideWords text=\{crowdSide\} \/>/, "who pays is a side too");
+  assert.match(f, /color: sideColor\("LONG"\)[^\n]*◄ FADE LONG/, "both poles, always");
+  assert.match(f, /color: sideColor\("SHORT"\)[^\n]*FADE SHORT ►/);
 });
 
 test("Flash express link: Buy green, Sell red, same treatment", () => {
@@ -73,15 +90,22 @@ test("Flash express link: Buy green, Sell red, same treatment", () => {
   assert.doesNotMatch(lab("FlashBracketButton"), /#3ecf8e/);
 });
 
-test("bone-filled buttons stay monochrome: green / red fails contrast on bone", () => {
-  assert.match(lab("SmartMoneyView"), /background: "#ededf0"[^\n]*\n\s*\{gate \? \(gate\.pass \? `⚡ Copy \$\{side\} \$\{sym\}`/, "⚡ Copy LONG SOL is one plain string on bone");
+// Green on bone is 1.7:1 and red on bone 2.8:1: unreadable. So a button that names a side is dark, never bone.
+test("a button that names a side is dark, so the side can wear its colour", () => {
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const side of ["#3ecf8e", "#f7525f"]) { assert.ok(ratio(side, "#ededf0") < 3, "fails on bone"); assert.ok(ratio(side, "#181b20") >= 4.5, "passes on the raised step"); }
+  const s = lab("SmartMoneyView");
+  assert.match(s, /className="nx-pill-silver" onClick=\{\(\) => \{ if \(gate\?\.pass\) onConfirm\(\); \}\}/, "⚡ Copy LONG SOL");
+  assert.match(s, /<SideWords text=\{gate \? \(gate\.pass \? `⚡ Copy \$\{side\} \$\{sym\}`/);
 });
 
-test("what stays neutral: YES / NO, and Flow's two exit quadrants keep their own colour", () => {
+test("what stays neutral: YES / NO. Flow's two exit quadrants keep their dots, and the side word in the name its colour", () => {
   assert.match(lab("QSignals"), /\{s\.side \? <span style=\{\{ color: BONE/);
   const flow = lab("FlowMap");
   assert.match(flow, /SHORT_COVERING: SIGNAL\.watch,/);
   assert.match(flow, /LONG_LIQUIDATION: SILVER,/);
+  assert.match(flow, /<SideWords svg text=\{q\.label\} \/>/);
 });
 
 test("the poster and the agent blotter read their green / red from the tokens", () => {

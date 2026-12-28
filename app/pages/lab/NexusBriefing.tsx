@@ -20,6 +20,7 @@ import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavi
 import { computeEdge } from "@/config/edge";
 import { bareTicker } from "@/utils/utils";
 import { L as C, SIGNAL } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 // Bare ticker for the briefing's symbol dedup (BTC, not PERP_BTC_USDC).
 
@@ -59,12 +60,12 @@ function HeroSignal({ ins, onSelectTab }: { ins: Insight; onSelectTab: (t: TabId
           {head ? (
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 20, fontWeight: 700, color: C.text.bright, letterSpacing: "0.02em" }}>{head.symbol}</span>
-              <span style={head.actionable ? PILL_ACTION : PILL_WATCH}>{head.action}</span>
+              <span style={head.actionable ? PILL_ACTION : PILL_WATCH}><SideWords text={head.action} /></span>
             </div>
           ) : (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 700, color: C.text.bright, lineHeight: 1.3 }}>{ins.title}</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 700, color: C.text.bright, lineHeight: 1.3 }}><SideWords text={ins.title} /></div>
           )}
-          <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, color: C.text.fog, lineHeight: 1.5, marginTop: 6 }}>{heroSubtitle(ins.detail)}</div>
+          <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, color: C.text.fog, lineHeight: 1.5, marginTop: 6 }}><SideWords text={heroSubtitle(ins.detail)} /></div>
         </div>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, flexShrink: 0 }}>
           {head?.value && (
@@ -74,7 +75,7 @@ function HeroSignal({ ins, onSelectTab }: { ins: Insight; onSelectTab: (t: TabId
           )}
           {ins.action?.tab && (
             <button onClick={() => onSelectTab(ins.action!.tab as TabId)} className="nx-btn"
-              style={{ fontSize: 12, padding: "6px 14px", color: C.text.bright, borderColor: C.borderStrong, whiteSpace: "nowrap" }}>{ins.action.label}{ARROW}</button>
+              style={{ fontSize: 12, padding: "6px 14px", color: C.text.bright, borderColor: C.borderStrong, whiteSpace: "nowrap" }}><SideWords text={ins.action.label} />{ARROW}</button>
           )}
         </div>
       </div>
@@ -86,11 +87,11 @@ function HeroSignal({ ins, onSelectTab }: { ins: Insight; onSelectTab: (t: TabId
 function SignalTile({ ins, onSelectTab, showLink }: { ins: Insight; onSelectTab: (t: TabId) => void; showLink: boolean }) {
   return (
     <div className="nx-obsidian" style={{ minWidth: 0, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, color: C.text.bright, lineHeight: 1.3 }}>{ins.title}</div>
-      <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.fog, lineHeight: 1.5 }}>{ins.detail}</div>
+      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, color: C.text.bright, lineHeight: 1.3 }}><SideWords text={ins.title} /></div>
+      <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.fog, lineHeight: 1.5 }}><SideWords text={ins.detail} /></div>
       {showLink && ins.action?.tab && (
         <button onClick={() => onSelectTab(ins.action!.tab as TabId)} className="nx-text-action"
-          style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>{ins.action.label}{ARROW}</button>
+          style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}><SideWords text={ins.action.label} />{ARROW}</button>
       )}
     </div>
   );
@@ -294,7 +295,7 @@ export function NexusBriefing({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "8px 14px" }}>
             {shared && (
               <button onClick={() => onSelectTab(shared.tab as TabId)} className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>
-                {shared.label}{ARROW}
+                <SideWords text={shared.label} />{ARROW}
               </button>
             )}
             <button onClick={askAi} className="nx-text-action" style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#a1a1aa", background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>

@@ -31,6 +31,7 @@ import { savedCoins, watchCoin, pushSupported } from "@/lib/pushAlerts";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
 import { resolvePerpSymbol } from "@/lib/ticker.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Lens = { id: string; label: string; line: string; detail?: string; graded?: string; tone: "plain" | "faint" | "watch" };
@@ -210,8 +211,8 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
             <div className="nx-fade-in" style={{ marginTop: 10 }}>
               <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginBottom: 8 }}>Your call on {coin}. Which way? Levels build from live price; you post it.</div>
               <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("LONG")}>↑ Long {coin}</button>
-                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("SHORT")}>↓ Short {coin}</button>
+                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("LONG")}><SideWords text={"↑ Long "} />{coin}</button>
+                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("SHORT")}><SideWords text={"↓ Short "} />{coin}</button>
               </div>
             </div>
           )}
@@ -237,9 +238,9 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
               {data?.lenses.map((l) => (
                 <div key={l.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.border }}>
                   <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 4 }}>{l.label}</div>
-                  <div style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.5, color: l.tone === "faint" ? C.text.muted : C.text.bright }}>{l.line}</div>
-                  {l.detail && <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: SIGNAL.watch, marginTop: 3 }}>{l.detail}</div>}
-                  {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
+                  <div style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.5, color: l.tone === "faint" ? C.text.muted : C.text.bright }}><SideWords text={l.line} /></div>
+                  {l.detail && <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: SIGNAL.watch, marginTop: 3 }}><SideWords text={l.detail} /></div>}
+                  {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}><SideWords text={l.graded} /></div>}
                 </div>
               ))}
               {data && (
@@ -272,7 +273,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
                     style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", color: watched ? C.accent : C.text.fog, ...(watched ? {} : { background: "transparent", border: "1px solid " + C.borderStrong }) }}>
                     {alertBusy ? "…" : watched ? "Alerts on · " + coin : "Alert me on " + coin}
                   </button>
-                  {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>{alertNote}</div>}
+                  {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}><SideWords text={alertNote} /></div>}
                 </div>
               )}
             </div>

@@ -2,8 +2,9 @@
 // Moved out of index.js unchanged in shape so the brand test can render every card with
 // fixtures and fail any colour that isn't the brand's (brand.test.mjs). Colours come from
 // app/lib/brand.mjs — the rule is in docs/brand.md: black surfaces, bone type, a bone
-// accent mark, and green/red ONLY on money (P&L, WIN/LOSS, price moves, Buy/Sell).
+// accent mark, and green/red ONLY on money (P&L, WIN/LOSS, price moves) and on a trade's side (long / short).
 import { BRAND } from "../../app/lib/brand.mjs";
+import { sideParts } from "../../app/lib/sideWords.mjs";
 import { identityCardModel } from "../../app/lib/identityCard.mjs";
 import { MARK_PNG, MARK_W, MARK_H } from "./ogMark.mjs";
 
@@ -15,6 +16,11 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
+/** The green / red of a side (borst 2026-12-28, docs/brand.md rule 5), as the app's `sideColor`. */
+const sideFill = (side, rest) => (side === "LONG" ? BRAND.win : side === "SHORT" ? BRAND.loss : rest);
+/** Escaped text with its side words in the side's colour, for inside a <text>. */
+const escSides = (str) => sideParts(String(str)).map((p) => (p.side ? `<tspan fill="${sideFill(p.side)}">${esc(p.text)}</tspan>` : esc(p.text))).join("");
+
 export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
   const { bone: BONE, bright: BRIGHT, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, borderStrong: BORD2, brand: MARK, panel: PANEL } = BRAND;
   const light = heroLight();
@@ -22,12 +28,12 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
   // Headline stat: how many of the shown rows are live FADE plays.
   const fades = shown.filter((r) => r.play?.klass === "FADE").length;
   const fadesTxt = `${fades} FADE${fades === 1 ? "" : "S"}`;
-  // A play is a direction, not money, so it reads monochrome: a real FADE in bone, anything
-  // else muted (a WATCH row must LOOK like WATCH). The direction is in the words ("FADE LONG").
+  // A real FADE in bone with its side in the side's colour ("FADE LONG"), anything else muted
+  // (a WATCH row must LOOK like WATCH).
   const playCol = (play) => (play.klass === "FADE" ? BRIGHT : MUT);
   // Each lens cell says its side as a letter; an empty lens is an empty outline.
   const lensCell = (v, x, y) => (v === "LONG" || v === "SHORT")
-    ? `<rect x="${x}" y="${y - 17}" width="22" height="22" rx="4" fill="${BORD2}"/><text x="${x + 11}" y="${y}" fill="${BONE}" font-size="14" font-weight="bold" text-anchor="middle">${v === "LONG" ? "L" : "S"}</text>`
+    ? `<rect x="${x}" y="${y - 17}" width="22" height="22" rx="4" fill="${BORD2}"/><text x="${x + 11}" y="${y}" fill="${sideFill(v, BONE)}" font-size="14" font-weight="bold" text-anchor="middle">${v === "LONG" ? "L" : "S"}</text>`
     : `<rect x="${x + 0.5}" y="${y - 16.5}" width="21" height="21" rx="4" fill="none" stroke="${BORD}"/>`;
   const lensCols = [{ k: "smart", x: 636 }, { k: "catalyst", x: 706 }, { k: "forecast", x: 776 }];
   // Lens headers in plain words, as on the Grok design: SENTIMENT / CATALYST / FLOW.
@@ -43,7 +49,7 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
     return `${accent}
     <text x="60" y="${y}" fill="${BONE}" font-size="28" font-weight="bold">${esc(r.coin)}</text>
     <circle cx="234" cy="${y - 9}" r="6" fill="${dc}"/>
-    <text x="250" y="${y}" fill="${dc}" font-size="23" font-weight="bold">${esc(r.play.label)}</text>
+    <text x="250" y="${y}" fill="${dc}" font-size="23" font-weight="bold">${escSides(r.play.label)}</text>
     ${rects}
     <text x="1044" y="${y}" fill="${strong ? BRIGHT : r.agree >= 1 ? BONE : FAINT}" font-size="23" font-weight="bold">${r.play.dir ? `${r.agree}/3` : "—"}</text>`;
   }).join("");
@@ -74,8 +80,8 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
 // ── FUNDING-TICKET share card — one coin's frozen verdict, as a branded image ──
 // Grok's rules: shows the READ ONLY (verdict · funding %/yr · in-band vs stretched · crowd
 // stance · lens states), NEVER E[R]/stops/edge (Draft doesn't write a real thesis yet). A
-// WATCH card must LOOK like WATCH (muted), not a soft fade. Green stays profit-only, so the
-// FADE accent is BONE, not green. Server-computed from the same p25–p75 pierce test as the
+// WATCH card must LOOK like WATCH (muted), not a soft fade. The FADE accent is BONE; only the
+// side words wear green / red (long / short). Server-computed from the same p25–p75 pierce test as the
 // ticket → the card can't drift from what the user sees.
 export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
   const { bone: BONE, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, surface: SURF, panel: PANEL, brand: MARK } = BRAND;
@@ -98,8 +104,8 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
   const lensCell = (x, label, val, tag, tagCol) => `
     <rect x="${x}" y="404" width="510" height="96" rx="8" fill="${SURF}" stroke="${BORD}"/>
     <text x="${x + 22}" y="438" fill="${FAINT}" font-size="14" letter-spacing="2">${esc(label)}</text>
-    <text x="${x + 22}" y="474" fill="${BONE}" font-size="24" font-weight="bold">${esc(val)}</text>
-    ${tag ? `<text x="${x + 488}" y="438" fill="${tagCol}" font-size="14" font-weight="bold" text-anchor="end">${esc(tag)}</text>` : ""}`;
+    <text x="${x + 22}" y="474" fill="${BONE}" font-size="24" font-weight="bold">${escSides(val)}</text>
+    ${tag ? `<text x="${x + 488}" y="438" fill="${tagCol}" font-size="14" font-weight="bold" text-anchor="end">${escSides(tag)}</text>` : ""}`;
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
   <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BG}"/>
@@ -111,12 +117,12 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
   <text x="60" y="150" fill="${BONE}" font-size="64" font-weight="bold">${esc(p.coin)}</text>
   <text x="${60 + String(p.coin).length * 42 + 20}" y="150" fill="${FOG}" font-size="30">$${esc(p.markPrice)}</text>
   <rect x="60" y="188" width="${16 + verdictLabel.length * 20}" height="46" rx="8" fill="${SURF}" stroke="${accent}" stroke-opacity="0.5"/>
-  <text x="80" y="219" fill="${accent}" font-size="26" font-weight="bold" letter-spacing="1">${esc(verdictLabel)}</text>
-  <text x="${96 + verdictLabel.length * 20}" y="219" fill="${MUT}" font-size="20">${esc(stanceLabel)}</text>
+  <text x="80" y="219" fill="${accent}" font-size="26" font-weight="bold" letter-spacing="1">${escSides(verdictLabel)}</text>
+  <text x="${96 + verdictLabel.length * 20}" y="219" fill="${MUT}" font-size="20">${escSides(stanceLabel)}</text>
   <text x="60" y="290" fill="${MUT}" font-size="16" letter-spacing="4">FUNDING EDGE</text>
   <text x="60" y="340" fill="${BONE}" font-size="44" font-weight="bold">${esc(fundingTxt)}</text>
   ${p.hist ? `<text x="1140" y="340" fill="${FOG}" font-size="24" text-anchor="end">HISTORIC WIN RATE: ${esc(String(p.hist.pct))}% · n=${esc(String(p.hist.n))}</text>` : ""}
-  <text x="60" y="376" fill="${FOG}" font-size="17">${esc(stretchSub)}</text>
+  <text x="60" y="376" fill="${FOG}" font-size="17">${escSides(stretchSub)}</text>
   ${lensCell(60, "CROWD (FUNDING)", `paying to be ${crowdSide || "balanced"}`, isFade && fadeDir ? `FADE ${fadeDir}` : "", accent)}
   ${lensCell(630, "SMART MONEY", smSide ? `${p.smartMoney.count} SHARP TRADER${p.smartMoney.count === 1 ? "" : "S"} ${smSide}` : "no read", smWith == null ? "" : (smWith ? "WITH THE FADE" : "AGAINST"), smWith ? BONE : MUT)}
   <line x1="60" y1="560" x2="1140" y2="560" stroke="${BORD}" stroke-width="1"/>
@@ -188,8 +194,8 @@ export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mon
 // The two cards people share most now match the brand hero (public/embed-mini.png, tools/brand/previews.html):
 // black canvas, the silk-light streak top right drawn with SVG gradients only (no grain: it bloats the PNG),
 // the Nexus mark + "NEXUS TRADING LABS" on top, headline and numbers all in mono (JetBrains Mono).
-// Every stop colour is a brand colour; light is opacity only. Green/red stay on money: the graded WIN/LOSS
-// and the Arena net P&L.
+// Every stop colour is a brand colour; light is opacity only. Green/red stay on money (the graded WIN/LOSS,
+// the Arena net P&L) and on the call's side.
 // The board and record cards keep the mono data look (borst: "stay mono for now").
 // (Dec 8, 2026: the serif headline + serif quote were dropped — Stephen called the mixed serif/mono
 // share card a mess. All og cards are mono-only now.)
@@ -299,8 +305,8 @@ export function cardPrice(v) {
 
 // ── Ph22: Thesis OG SVG ───────────────────────────────────────────────────────
 // The card that unfurls when a call is shared to X. Hero look since 2026-11-23 (above); before that a mono
-// data card. Direction, levels, R:R and an open status are a PLAN, not money → monochrome. Only the graded
-// outcome (WIN / LOSS, its R, HIT TP / STOPPED OUT) carries green / red.
+// data card. Levels, R:R and an open status are a PLAN, not money → monochrome. Green / red sits on the
+// graded outcome (WIN / LOSS, its R) and on the side (Long / Short, borst 2026-12-28).
 //
 // `chartDataUri` is optional and already SSRF-gated + size-capped by fetchChartDataUri(). With a chart the
 // levels sit 2×2 on the left and the chart panel on the right; without one the levels run in one row.
@@ -385,9 +391,9 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   return heroSvg({
     fontFamily,
     body: `<text x="64" y="150" fill="${muted}" font-size="13" letter-spacing="2.6">${esc(kicker)}</text>
-  <text x="60" y="242" fill="${bright}" font-size="${hSize}" letter-spacing="-1"><tspan fill="${fog}">${esc(dirWord)} </tspan>${esc(ticker)}</text>
+  <text x="60" y="242" fill="${bright}" font-size="${hSize}" letter-spacing="-1"><tspan fill="${sideFill(direction, fog)}">${esc(dirWord)} </tspan>${esc(ticker)}</text>
   <text x="1136" y="242" fill="${headStatColor}" font-size="44" font-weight="bold" text-anchor="end">${esc(rTxt)}</text>
-  <text x="1136" y="150" fill="${muted}" font-size="13" text-anchor="end" letter-spacing="2.6">${dirArrow} ${esc(direction)}</text>
+  <text x="1136" y="150" fill="${sideFill(direction, muted)}" font-size="13" text-anchor="end" letter-spacing="2.6">${dirArrow} ${esc(direction)}</text>
   ${outcome}
   ${levels}
   ${chartPanel}

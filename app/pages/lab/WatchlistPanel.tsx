@@ -11,6 +11,7 @@ import { watchRow, markSeen, WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { readWatch, writeWatch, type WatchState } from "@/lib/watchStore";
 import { agoShort } from "@/lib/callPulse.mjs";
 import { pressKey } from "@/utils/a11y";
+import { SideWords } from "@/components/SideWords";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const REFRESH_MS = 60_000;
@@ -102,7 +103,7 @@ export function WatchlistPanel() {
                 : <>Since you looked {r.sinceAt ? `${agoShort(r.sinceAt, now)} ago` : ""}{r.sincePct != null && (Math.abs(r.sincePct) < 0.005 ? ": price flat" : <>: price <span style={{ fontFamily: MONO, color: r.sincePct >= 0 ? C.pos : C.neg }}>{signed(r.sincePct)}</span></>)}{r.changes.length ? "" : ". Nothing else changed."}</>}
             </div>
             {r.changes.map((c, i) => (
-              <div key={i} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 3, lineHeight: 1.45 }}>· {c}</div>
+              <div key={i} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 3, lineHeight: 1.45 }}>· <SideWords text={c} /></div>
             ))}
           </div>
         ))}

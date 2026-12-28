@@ -5,11 +5,12 @@
 // on a row; what real money would take is one tap inside. Order and filters: openBoardView.mjs. Row heights are exact
 // (labReserve.mjs) and the reading state holds the same room, so nothing under the board moves when it lands.
 import { lazy, Suspense, useMemo, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { C, MONO, UI, sideColor } from "@/config/theme";
 import { useStory, toneInk, type BoardRow, type Tone } from "@/components/MarketStory";
 import { pressKey } from "@/utils/a11y";
 import { BOARD_COLUMNS, BOARD_FIRST, BOARD_NOTE, BOARD_TITLE, DIRECTIONS, YARDSTICK_NOTE, YARDSTICK_TITLE, filterBoard, sortBoard } from "@/lib/openBoardView.mjs";
 import { BOARD_HEAD_H, BOARD_ROW_H, YARD_TITLE_H, openBoardMinHeight } from "@/lib/labReserve.mjs";
+import { SideWords } from "@/components/SideWords";
 
 // Read only when a row opens: it carries the real-money rules, which a first screen never needs.
 const OpenBoardDetail = lazy(() => import("./OpenBoardDetail"));
@@ -23,15 +24,15 @@ const Usd = ({ m, size = 13, weight = 500 }: { m: Money; size?: number; weight?:
 function Pick({ label, value, options, onChange }: { label: string; value: string; options: readonly { id: string; label: string }[]; onChange: (v: string) => void }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
-      style={{ flex: "0 1 auto", minWidth: 0, height: 36, padding: "0 8px", borderRadius: 6, border: `1px solid ${C.borderStrong}`, background: C.inset, color: BRIGHT, fontFamily: UI, fontSize: 12.5 }}>
-      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      style={{ flex: "0 1 auto", minWidth: 0, height: 36, padding: "0 8px", borderRadius: 6, border: `1px solid ${C.borderStrong}`, background: C.inset, color: sideColor(value, BRIGHT), fontFamily: UI, fontSize: 12.5 }}>
+      {options.map((o) => <option key={o.id} value={o.id} style={{ color: sideColor(o.id, BRIGHT) }}>{o.label}</option>)}
     </select>
   );
 }
 
 function Row({ r, isMobile, open, onToggle }: { r: BoardRow; isMobile: boolean; open: boolean; onToggle: () => void }) {
   const h = isMobile ? BOARD_ROW_H.mobile : BOARD_ROW_H.desktop;
-  const name = <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "18px", fontWeight: 600, color: BRIGHT, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: isMobile ? 2 : 1, WebkitBoxOrient: "vertical" }} title={r.name}>{r.name}</div>;
+  const name = <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "18px", fontWeight: 600, color: BRIGHT, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: isMobile ? 2 : 1, WebkitBoxOrient: "vertical" }} title={r.name}><SideWords text={r.name} /></div>;
   const rate = r.unread ? "unread right now" : r.rate;
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, background: open ? C.surfaceAlt : undefined }}>
@@ -39,21 +40,21 @@ function Row({ r, isMobile, open, onToggle }: { r: BoardRow; isMobile: boolean; 
         style={{ cursor: "pointer", height: h, boxSizing: "border-box", padding: isMobile ? "10px 12px" : "0 14px", ...(isMobile ? { display: "grid", alignContent: "space-between" } : { display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center" }) }}>
         {isMobile ? (
           <>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, height: 36 }}>{name}<Usd m={r.d7} size={16} weight={600} /></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, height: 36 }}><SideWords text={name} /><Usd m={r.d7} size={16} weight={600} /></div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: UI, fontSize: 12, lineHeight: "18px", color: MUTED, whiteSpace: "nowrap" }}>
               <span>30 days <Usd m={r.d30} size={12} /></span><span>all time <Usd m={r.all} size={12} /></span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, ...num, fontSize: 11, lineHeight: "18px", color: FOG, overflow: "hidden" }}>
-              <span>{rate}{r.closed ? ` · ${r.closed} trade${r.closed === 1 ? "" : "s"}` : ""}</span><span style={{ color: MUTED }}>{r.open}</span>
+              <span>{rate}{r.closed ? ` · ${r.closed} trade${r.closed === 1 ? "" : "s"}` : ""}</span><span style={{ color: MUTED }}><SideWords text={r.open} /></span>
             </div>
           </>
         ) : (
           <>
-            <div role="rowheader" style={{ minWidth: 0 }}>{name}<div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}>{r.style ?? "To compare against"}</div></div>
+            <div role="rowheader" style={{ minWidth: 0 }}><SideWords text={name} /><div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}><SideWords text={r.style ?? "To compare against"} /></div></div>
             {[r.d7, r.d30, r.all].map((m, i) => <div role="cell" key={i} style={{ textAlign: "right" }}><Usd m={m} weight={i ? 500 : 600} /></div>)}
             <div role="cell" style={{ ...num, textAlign: "right", fontSize: 11.5, color: FOG }}>{rate}</div>
             <div role="cell" style={{ ...num, textAlign: "right", fontSize: 12, color: FOG }}>{r.closed ?? "—"}</div>
-            <div role="cell" style={{ ...num, textAlign: "right", fontSize: 11.5, color: r.open ? BRIGHT : MUTED }}>{r.open ?? "flat"}</div>
+            <div role="cell" style={{ ...num, textAlign: "right", fontSize: 11.5, color: r.open ? BRIGHT : MUTED }}><SideWords text={r.open ?? "flat"} /></div>
           </>
         )}
       </div>

@@ -107,7 +107,7 @@ test("colour stays rationed: money colours only on your P&L, the 24h mcap change
   const lines = page.split("\n").filter((l) => /\bC\.pos\b|\bC\.neg\b/.test(l) && !l.trim().startsWith("//") && !/^const (GREEN|RED)/.test(l.trim()));
   assert.equal(lines.length, 2, `mcap tone + the mover sparkline: ${lines.join(" | ")}`);
   assert.ok(lines.some((l) => /mcapTone/.test(l)) && lines.some((l) => /Sparkline/.test(l)));
-  assert.doesNotMatch(vis, /C\.pos|C\.neg/, "the visuals file stays ink");
+  assert.doesNotMatch(vis, /C\.pos|C\.neg/, "no money colours by hand in the visuals: a side goes through sideColor");
   assert.doesNotMatch(page, /#141416|#ededf0/);
   assert.match(page, /className="nx-obsidian nx-spotlight"/, "the shared Card is obsidian");
 });

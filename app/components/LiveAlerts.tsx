@@ -19,11 +19,9 @@ import { useEffect, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { bareTicker } from "@/utils/utils";
-import { C, SURFACE } from "@/config/theme";
+import { C, SURFACE, sideColor } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
-const green = "#ededf0";
-const red = "#f7525f";
 const star = C.text.bright; // someone you follow: silver-white, never gold
 const NOTIF_KEY = "nexus_live_notif"; // "on" once the user enables OS notifications
 const CALL_FRESH_MS = 15 * 60 * 1000; // only alert on a call posted within this window (guards feed reordering)
@@ -151,7 +149,7 @@ export default function LiveAlerts() {
       {showEnable && (
         <div style={{ background: "#141416", border: `1px solid ${SURFACE.hairline}`, borderRadius: 14, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
           <span>Alerts when callers you follow open or call.</span>
-          <button onClick={enableNotif} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 9999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>ON</button>
+          <button onClick={enableNotif} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: "#ededf0", border: "1px solid #33333a", borderRadius: 9999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>ON</button>
           <button aria-label="Dismiss" onClick={() => { setShowEnable(false); window.localStorage.setItem(NOTIF_KEY, "off"); }} style={{ flexShrink: 0, background: "none", border: "none", color: "#71717a", cursor: "pointer", fontSize: 12 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
         </div>
       )}
@@ -159,13 +157,13 @@ export default function LiveAlerts() {
         <a
           key={t.id}
           href={t.href}
-          style={{ textDecoration: "none", background: "#141416", border: `1px solid ${t.followed ? `${star}66` : t.direction === "LONG" ? "#33333a" : "#4a1e22"}`, borderRadius: 14, padding: "9px 11px", fontFamily: "var(--nx-font-ui)", display: "flex", alignItems: "center", gap: 8, boxShadow: t.followed ? `0 4px 16px ${star}2e` : "0 4px 16px rgba(0,0,0,0.5)" }}
+          style={{ textDecoration: "none", background: "#141416", border: `1px solid ${t.followed ? `${star}66` : "#33333a"}`, borderRadius: 14, padding: "9px 11px", fontFamily: "var(--nx-font-ui)", display: "flex", alignItems: "center", gap: 8, boxShadow: t.followed ? `0 4px 16px ${star}2e` : "0 4px 16px rgba(0,0,0,0.5)" }}
         >
           <span style={{ fontSize: 13 }}>{t.kind === "call" ? "◆" : t.followed ? "★" : "●"}</span>
           <span style={{ fontSize: 11, color: "#f4f4f5" }}>
             <b style={{ color: t.followed ? star : "#fff" }}>{t.who}</b>
             {t.followed && <span style={{ color: "#71717a" }}> · following</span>} {t.kind === "call" ? "called" : "opened"}{" "}
-            <b style={{ color: t.direction === "LONG" ? green : red }}>{t.direction === "LONG" ? "↑" : "↓"} {t.direction} {tk(t.symbol)}</b>
+            <b style={{ color: "#fff" }}><span style={{ color: sideColor(t.direction) }}>{t.direction === "LONG" ? "↑" : "↓"} {t.direction}</span> {tk(t.symbol)}</b>
           </span>
         </a>
       ))}

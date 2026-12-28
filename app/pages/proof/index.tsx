@@ -29,6 +29,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import ProofAvatar from "./ProofAvatar";
+import { SideWords } from "@/components/SideWords";
 
 // Runs folded into Proof (borst 2026-12-22): the runs board and the Wire, one tap away, lazily loaded.
 const RunsBoard = lazy(() => import("@/pages/lab/RunsBoard").then((m) => ({ default: m.RunsBoard })));
@@ -112,8 +113,8 @@ const fmtDate = (ms?: number | null) => ms ? new Date(ms).toLocaleDateString(und
 
 // ── PROOF OF EDGE card — one resolved call, traced through the public record ──
 // Borrowed framing (Quotient): the thesis → the levels → the first-touch outcome,
-// none of it self-reported. Directional chips stay monochrome (positioning, not P&L);
-// only the WIN/LOSS outcome + R carry the pos/neg chroma.
+// none of it self-reported. The side wears its colour (brand rule 5), and so do the
+// WIN/LOSS outcome + R.
 function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
   const win = c.outcome === "WIN";
   const tone = win ? POS : NEG;
@@ -134,7 +135,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
       {/* Market line */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: BONE }}>{c.coin}</span>
-        <span style={chip}>{c.direction}</span>
+        <span style={chip}><SideWords text={c.direction} /></span>
         {c.regimeTrend && <span style={{ fontFamily: MONO, fontSize: 8, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px" }}>{c.regimeTrend.replace("TREND_", "").replace("_", " ")}</span>}
         {c.gradedAt && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>{fmtDate(c.createdAt)} → {fmtDate(c.gradedAt)}</span>}
       </div>
@@ -358,7 +359,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
                         {engineBeat(e, Date.now()).state === "QUIET" ? <>{" · "}<span style={{ whiteSpace: "nowrap", color: BONE }}>quiet: no call in {engineBeat(e, Date.now()).quietAfter}+</span></> : null}
                       </span>
                       {/* What it trades, in plain words (ENGINE_NOTES, proofCopy.mjs). */}
-                      {note && <span style={{ order: 20, flexBasis: "100%", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.45, whiteSpace: "normal" }}>{note}</span>}
+                      {note && <span style={{ order: 20, flexBasis: "100%", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.45, whiteSpace: "normal" }}><SideWords text={note} /></span>}
                       <EngineRuleCheck wallet={e.wallet} />
                     </div>
                   );
@@ -474,8 +475,8 @@ function PlainWords({ isMobile }: { isMobile: boolean }) {
       <dl style={{ margin: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: isMobile ? "6px 0" : "8px 22px" }}>
         {PLAIN_WORDS.map((w) => (
           <div key={w.term} style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.45 }}>
-            <dt style={{ display: "inline", fontFamily: MONO, fontSize: 11.5, fontWeight: 600, color: BRIGHT, letterSpacing: "0.04em" }}>{w.term}</dt>
-            <dd style={{ display: "inline", margin: 0 }}> · {w.text}</dd>
+            <dt style={{ display: "inline", fontFamily: MONO, fontSize: 11.5, fontWeight: 600, color: BRIGHT, letterSpacing: "0.04em" }}><SideWords text={w.term} /></dt>
+            <dd style={{ display: "inline", margin: 0 }}> · <SideWords text={w.text} /></dd>
           </div>
         ))}
       </dl>

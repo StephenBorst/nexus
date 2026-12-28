@@ -75,7 +75,8 @@ export const C = {
 /**
  * The colour of a side (borst 2026-12-28, docs/brand.md rule 5): long / buy / bull = green, short / sell / bear = red, everywhere.
  * It follows the side literally NAMED ("Crowd over-long" is green beside a red "FADE SHORT"). `rest` = no side: SPLIT, NONE, unread.
- * Never for who pays the funding, YES / NO, or text on a bone-filled button. A finished sentence goes through <SideWords>.
+ * No grey sides: both sides of a picker, both counts, and who pays the funding ("longs pay") too. Never YES / NO, and never on a
+ * bone-filled button (it fails contrast: use a dark one). A finished sentence goes through <SideWords>.
  */
 export const sideColor = (side: string | null | undefined, rest: string = C.text.fog): string => {
   const s = side ?? "";

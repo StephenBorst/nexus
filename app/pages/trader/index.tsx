@@ -32,6 +32,7 @@ import { pressKey } from "@/utils/a11y";
 import { useEscapeKey } from "@/utils/a11y";
 import { xShareHref } from "@/lib/xShare.mjs";
 import type { SavedStrategy } from "@/pages/lab/agentTypes";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 
@@ -179,10 +180,10 @@ function ThesisRow({
         style={{ padding: "12px 16px", cursor: "pointer", display: "flex", flexDirection: "column", gap: 10 }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", rowGap: 6 }}>
-          {/* Ticker + side. The side is a label, not money: monochrome (docs/brand.md). */}
+          {/* Ticker + side. The side wears its colour (docs/brand.md rule 5). */}
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 15, fontWeight: "bold", color: "#f4f4f5" }}>{ticker}</span>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.04em", color: "#a1a1aa" }}>
-            {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction}
+            <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
           </span>
           {(thesis.copyCount ?? 0) > 0 && (
             <span title={`Copied ${thesis.copyCount} time${thesis.copyCount === 1 ? "" : "s"}`} style={{
@@ -400,7 +401,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
           <div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 15, fontWeight: "bold", color: "#fff" }}>
-              {ticker} <span style={{ fontSize: 11, color: "#ededf0" }}>{thesis.direction}</span>
+              {ticker} <span style={{ fontSize: 11, color: "#ededf0" }}><SideWords text={thesis.direction} /></span>
             </div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 2 }}>copying from {traderName}</div>
           </div>

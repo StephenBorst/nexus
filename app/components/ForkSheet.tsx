@@ -13,6 +13,7 @@ import { openForkLink } from "@/utils/forkAgent";
 import { DRY_RUN, DRY_RUN_DESC, DRY_RUN_LIMITS } from "@/lib/dryRun.mjs";
 import { EXIT_STYLES, FORK_SIZE_LIMITS, RUN_AS, defaultPicks, exitLine, fixedExits, forkAgentConfig, forkCoins, originalHold, picksProblem, strategyName, styleExit, styleOf } from "@/lib/forkConfig.mjs";
 import { FORK_EXIT_LIMITS } from "@/lib/forkExit.mjs";
+import { SideWords } from "@/components/SideWords";
 
 type Exit = { stopAtr: number; targetR: number; halfAtR: number; beAtR: number; trailR: number };
 export type ForkPicks = { coins: string[]; margin: number; leverage: number; exit: Exit; hold: number; mode: string };
@@ -89,9 +90,9 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
         style={{ position: "fixed", zIndex: 99998, display: "flex", flexDirection: "column", overflow: "hidden", boxSizing: "border-box", outline: "none", background: "var(--nx-raised, #181b20)", ...frame }}>
         <div style={{ flexShrink: 0, padding: `14px ${pad}px 12px`, display: "flex", alignItems: "flex-start", gap: 12 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h2 style={{ margin: 0, fontFamily: UI, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: BRIGHT }}>{name}</h2>
+            <h2 style={{ margin: 0, fontFamily: UI, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: BRIGHT }}><SideWords text={name} /></h2>
             <p style={{ ...note, marginTop: 2 }}>Risk-free paper copy you can tweak — no real money at risk.</p>
-            {record && <p style={{ ...note, fontSize: 11.5, color: MUTED, marginTop: 2 }}>{record}</p>}
+            {record && <p style={{ ...note, fontSize: 11.5, color: MUTED, marginTop: 2 }}><SideWords text={record} /></p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="nx-hit" style={{ flexShrink: 0, width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: FOG, cursor: "pointer" }}><LxX size={18} strokeWidth={2} aria-hidden="true" /></button>
         </div>

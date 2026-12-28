@@ -34,7 +34,7 @@ export function FlashBracketButton({ symbol, direction, stopLoss, takeProfit1 }:
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#71717a", display: "inline-flex", alignItems: "center", minHeight: 36, padding: "6px 4px", whiteSpace: "nowrap", lineHeight: 1.3 }}>
-          Flash is spot-long — this fade is <SideWords text="SHORT" /> → Orderly
+          <SideWords text="Flash is spot-long — this fade is SHORT" /> → Orderly
         </span>
         {express}
       </span>

@@ -31,11 +31,12 @@ import { TABLE_URL, TABLE_COPY, tableOk, statusUrl, statusOk } from "@/lib/feedS
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
-import { EveryTag, LeanMark, SmartCount } from "./marketMarks";
+import { EveryTag, LeanMark } from "./marketMarks";
 import { coinLabel } from "@/lib/ticker.mjs";
 import type { CrowdRow } from "./CrowdSheet";
 import type { MarketRow as Row } from "./CoinSheet";
 import { useRailFade } from "@/hooks/useRailFade";
+import { SideWords } from "@/components/SideWords";
 
 // One coin, opened: loaded on the first tap. /markets opens the same one.
 const CoinSheet = lazy(() => import("./CoinSheet"));
@@ -161,12 +162,12 @@ export function MarketTable() {
         </span>
         <span style={num}>
           <EveryTag every={f.every} /><span style={{ color: f.past ? SIGNAL.watch : f.high ? BRIGHT : FOG, fontWeight: f.high ? 600 : 400 }}>{f.feeText}</span>
-          {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}>{f.paysText}</span>
+          {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}><SideWords text={f.paysText} /></span>
             : <span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span>}
         </span>
         <span className="nx-mkt-desk" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}</span>
         <span className="nx-mkt-desk" style={num}>{volCell(r)}</span>
-        <span style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SmartCount text={smartCell(r)} side={f.side} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /></span>
+        <span style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SideWords text={smartCell(r)} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /></span>
         <span className="nx-mkt-wide" style={{ ...num, color: r.reads?.length ? BRIGHT : MUTED }}>{readsCell(r)}</span>
         <span className="nx-mkt-wide" style={num}>{usdShort(r.oiUsd)}</span>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" style={{ color: MUTED }} />
@@ -222,8 +223,8 @@ export function MarketTable() {
       )}
       {help && (
         <div style={{ marginTop: 4, maxWidth: 760, fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: MUTED }}>
-          <p style={{ margin: 0 }}>{TABLE_INTRO}</p>
-          {TABLE_COLUMNS.filter((c) => HELP.includes(c.id)).map((c) => <p key={c.id} style={{ margin: "6px 0 0" }}><span style={{ color: FOG }}>{c.id === "coin" ? c.label : nameOf(c.id)}.</span> {c.help}</p>)}
+          <p style={{ margin: 0 }}><SideWords text={TABLE_INTRO} /></p>
+          {TABLE_COLUMNS.filter((c) => HELP.includes(c.id)).map((c) => <p key={c.id} style={{ margin: "6px 0 0" }}><span style={{ color: FOG }}>{c.id === "coin" ? c.label : nameOf(c.id)}.</span> <SideWords text={c.help} /></p>)}
         </div>
       )}
 

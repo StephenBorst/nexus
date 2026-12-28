@@ -7,6 +7,7 @@ import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { VENUE_NOTE, venueColumns, unreadVenueNames } from "@/lib/crossFunding.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Row = { coin: string; orderly: number; hyperliquid: number | null; okx: number | null; gap: number | null };
@@ -41,9 +42,7 @@ export function FundingVenues() {
 
   return (
     <div className="nx-obsidian-card" style={{ padding: isMobile ? "12px" : "14px 16px" }}>
-      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}>
-        Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average.
-        {board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
+      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}><SideWords text={"Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average."} />{board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", padding: "0 0 6px", borderBottom: `1px solid ${C.border}` }}>
         <span style={head}>Coin</span>
@@ -66,7 +65,7 @@ export function FundingVenues() {
           {all ? "Show fewer" : `Show all ${compared.length}`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}>{VENUE_NOTE} Not measured.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}><SideWords text={VENUE_NOTE} /> Not measured.</div>
     </div>
   );
 }

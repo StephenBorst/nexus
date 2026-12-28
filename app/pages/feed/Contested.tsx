@@ -5,6 +5,7 @@
 // (green/red is money). Pinned by app/lib/feedHonesty.test.mjs.
 import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 
@@ -31,7 +32,7 @@ function Camp({ side, parties, count, record }: { side: "LONG" | "SHORT"; partie
   return (
     <div style={{ flex: "1 1 0", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 2 }}>
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, color: tone, letterSpacing: "0.08em" }}>{side}</span>
+        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, color: tone, letterSpacing: "0.08em" }}><SideWords text={side} /></span>
         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{count}</span>
       </div>
       {/* This side's combined graded record — who's actually been right */}

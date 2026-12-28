@@ -4,6 +4,7 @@
 // on the P&L above it. A dot on a track with ticks, never a filling bar.
 import { agentExitMap } from "@/lib/agentExitMap.mjs";
 import { L as C, SIGNAL } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 type Props = {
   position: Record<string, unknown> | null | undefined;
@@ -48,7 +49,7 @@ export function AgentExitMap({ position, config, isMobile }: Props) {
       {map.rows.map((r) => (
         <div key={r.k} style={{ display: "flex", gap: 10, padding: "5px 0", borderTop: `1px solid ${C.border}`, alignItems: "baseline" }}>
           <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, textTransform: "uppercase", width: isMobile ? 66 : 80, flexShrink: 0 }}>{r.k}</span>
-          <span style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: "tone" in r && r.tone === "watch" ? SIGNAL.watch : C.text.fog, minWidth: 0 }}>{r.text}</span>
+          <span style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: "tone" in r && r.tone === "watch" ? SIGNAL.watch : C.text.fog, minWidth: 0 }}><SideWords text={r.text} /></span>
         </div>
       ))}
     </div>

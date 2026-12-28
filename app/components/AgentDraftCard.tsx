@@ -2,6 +2,7 @@
 // and why, and one button that opens the fork sheet filled in. Every line is written by app/lib/agentDraft.mjs, never by the AI, so
 // the card is right even when the prose above it isn't. Nothing here starts an agent.
 import { UI, C, SIGNAL } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 export type AgentDraft = {
   leftOut: string[]; ask: { said: string; earlier: string[]; args: Record<string, unknown> | null };
@@ -17,9 +18,9 @@ function Lines({ title, lines }: { title: string; lines: string[] }) {
   if (!lines.length) return null;
   return (
     <div style={{ display: "grid", gap: 4 }}>
-      <p style={{ ...small, fontSize: 12, fontWeight: 600, color: BRIGHT }}>{title}</p>
+      <p style={{ ...small, fontSize: 12, fontWeight: 600, color: BRIGHT }}><SideWords text={title} /></p>
       <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 3 }}>
-        {lines.map((l) => <li key={l} style={small}>{l}</li>)}
+        {lines.map((l) => <li key={l} style={small}><SideWords text={l} /></li>)}
       </ul>
     </div>
   );
@@ -33,16 +34,16 @@ export function AgentDraftCard({ draft, onReview, onPick }: { draft: AgentDraft;
           <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 14, rowGap: 6 }}>
             {draft.rows.map(([k, v]) => [
               <dt key={k} style={{ ...small, color: MUTED }}>{k}</dt>,
-              <dd key={`${k}-v`} style={{ ...small, color: BRIGHT }}>{v}</dd>,
+              <dd key={`${k}-v`} style={{ ...small, color: BRIGHT }}><SideWords text={v} /></dd>,
             ])}
           </dl>
-          {draft.notes.map((n) => <p key={n} style={{ ...small, color: SIGNAL.watch }}>{n}</p>)}
+          {draft.notes.map((n) => <p key={n} style={{ ...small, color: SIGNAL.watch }}><SideWords text={n} /></p>)}
           <Lines title="You didn’t say, so" lines={draft.assumed} />
         </>
       ) : draft.options.length > 0 && (
         <div role="group" aria-label="Pick a strategy" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {draft.options.map((o) => (
-            <button key={o.id} type="button" className="nx-pill-dark" onClick={() => onPick(o.id)} style={{ minHeight: 44, padding: "0 14px", fontFamily: UI, fontSize: 13, color: BRIGHT }}>{o.name}</button>
+            <button key={o.id} type="button" className="nx-pill-dark" onClick={() => onPick(o.id)} style={{ minHeight: 44, padding: "0 14px", fontFamily: UI, fontSize: 13, color: BRIGHT }}><SideWords text={o.name} /></button>
           ))}
         </div>
       )}

@@ -10,6 +10,7 @@ import { StripHead } from "@/components/ui/StripHead";
 import { useNavigate } from "react-router-dom";
 import { L as C, MONO } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
+import { SideWords } from "@/components/SideWords";
 
 export type ResolutionEvent = {
   kind: "RESOLUTION";
@@ -59,7 +60,7 @@ export default function Resolved({ events }: { events: ResolutionEvent[] }) {
                 <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, color: C.text.bright }}>
                   {e.symbol}
                 </span>
-                <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{e.direction === "LONG" ? "↑ long" : "↓ short"}</span>
+                <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}><SideWords text={e.direction === "LONG" ? "↑ long" : "↓ short"} /></span>
                 <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, minWidth: 0 }}>
                   {e.outcome === "WIN" ? "hit target" : "stopped out"}
                 </span>

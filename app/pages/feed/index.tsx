@@ -49,13 +49,14 @@ import { showXBoardPill } from "@/lib/xBoardPromo.mjs";
 import ProofAvatar from "@/pages/proof/ProofAvatar";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
-import { L as C, LINE, SIGNAL, SURFACE } from "@/config/theme";
+import { L as C, LINE, SIGNAL, SURFACE, sideColor } from "@/config/theme";
 import { Button, Pill, SortPill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
 import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
 import { shareImportFromSearch } from "@/lib/shareImport.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 // Reading, or not loaded: one line in a block as tall as the list's first screen, so nothing under it jumps and no void is left.
@@ -366,7 +367,7 @@ function CopyModal({
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: "bold", color: "#fff" }}>
               {ticker}
               <span style={{ fontSize: 11, marginLeft: 8, color: "#ededf0" }}>
-                {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction}
+                <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
               </span>
             </div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 2 }}>
@@ -630,7 +631,7 @@ function FeedCard({
         className="nx-card-interactive"
         style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: isMobile ? "11px 12px" : "12px 20px", cursor: "pointer" }}>
         <span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
-        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}>{thesis.direction === "LONG" ? "↑" : "↓"}{isMobile ? "" : thesis.direction === "LONG" ? " LONG" : " SHORT"}</span>
+        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}><span style={{ color: sideColor(thesis.direction) }}>{thesis.direction === "LONG" ? "↑" : "↓"}{isMobile ? "" : ` ${thesis.direction}`}</span></span>
         <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap", flex: "1 1 0", lineHeight: 1.35 }}>{isMobile ? <><span style={{ display: "block" }}>{who}</span><span style={{ display: "block", fontSize: 11.5 }}>{timeAgo}</span></> : <>{who} · {timeAgo}</>}</span>
         <span style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: 26, display: "inline-flex", alignItems: "center", borderRadius: 999, border: `1px solid ${pill.border}`, color: pill.color, flexShrink: 0 }}>{pill.label}</span>
         <span aria-hidden style={{ color: C.text.faint, fontSize: 14, flexShrink: 0 }}>›</span>
@@ -730,7 +731,7 @@ function FeedCard({
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         <span style={{ fontFamily: UI, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1 }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
         <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 7px" }}>
-          {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction}
+          <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
         </span>
         {(Number(thesis.leverage) || 0) > 0 && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>{thesis.leverage.toFixed(1)}x</span>}
         {size && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>· {size} size</span>}
@@ -848,7 +849,7 @@ function FeedCard({
             {recent.map((u: { at: number; kind: string; note?: string }, i: number) => (
               <div key={`${u.at}-${i}`} style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2 }}>
                 <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{updateKind(u.kind)?.glyph}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#d4d4d8" }}>{describeUpdate(u)}</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#d4d4d8" }}><SideWords text={describeUpdate(u)} /></span>
                 {u.note && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>— {u.note}</span>}
               </div>
             ))}
@@ -1262,7 +1263,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                       <div style={{ flex: 1, minWidth: isMobile ? 180 : 120 }}>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#fff" }}>{ticker}</span>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, marginLeft: 8, color: C.text.fog }}>
-                          {t.direction === "LONG" ? "↑" : "↓"} {t.direction}
+                          <SideWords text={`${t.direction === "LONG" ? "↑" : "↓"} ${t.direction}`} />
                         </span>
                       </div>
                       <div style={{ display: "flex", gap: 16 }}>
@@ -1921,7 +1922,7 @@ export default function FeedPage() {
                       title={filtersOpen ? "Hide filters" : "Filter by status or direction"}
                       style={{ ...navBtnStyle(activeBits.length > 0 || filtersOpen), flexShrink: 0 }}
                     >
-                      {activeBits.length > 0 ? activeBits.join(" · ") : "Filters"} {filtersOpen ? "−" : "+"}
+                      <SideWords text={activeBits.length > 0 ? activeBits.join(" · ") : "Filters"} /> {filtersOpen ? "−" : "+"}
                     </button>
                     {askHere && askButton}
                   </div>
@@ -1943,7 +1944,7 @@ export default function FeedPage() {
                             ...navBtnStyle(dirFilter === d),
                           }}
                         >
-                          {d === "ALL" ? "Both sides" : d === "LONG" ? "↑ Long" : "↓ Short"}
+                          <SideWords text={d === "ALL" ? "Both sides" : d === "LONG" ? "↑ Long" : "↓ Short"} />
                         </button>
                       ))}
                       {activeBits.length > 0 && (

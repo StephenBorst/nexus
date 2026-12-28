@@ -127,7 +127,7 @@ function ticketVerdict(m: Market, stretched: boolean | null) {
 
 // SIDES (docs/brand.md rule 5, borst 2026-12-28): the colour follows the side the words NAME. Long is green, short is red,
 // never flipped between the crowd and the fade. So "Crowd over-long" (green) sits on the same card as "FADE SHORT" (red):
-// they name opposite sides, and that is right. Don't "fix" it. Who pays the fee ("paying to be long") stays neutral.
+// they name opposite sides, and that is right. Don't "fix" it. Who pays the fee is a side too ("paying to be long" = green).
 const dirChip = (dir: string): React.CSSProperties => ({
   fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em",
   padding: "2px 6px", borderRadius: 999, whiteSpace: "nowrap",
@@ -152,8 +152,8 @@ function PositionBar({ m, maxEdge, big }: { m: Market; maxEdge: number; big?: bo
         )}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: big ? 8 : 6, fontFamily: MONO, fontSize: big ? 10 : 8.5, letterSpacing: "0.05em" }}>
-        <span style={{ color: crowdShort ? sideColor("LONG") : C.text.faint }}>◄ FADE LONG</span>
-        <span style={{ color: crowdLong ? sideColor("SHORT") : C.text.faint }}>FADE SHORT ►</span>
+        <span style={{ color: sideColor("LONG"), fontWeight: crowdShort ? 700 : 400 }}>◄ FADE LONG</span>
+        <span style={{ color: sideColor("SHORT"), fontWeight: crowdLong ? 700 : 400 }}>FADE SHORT ►</span>
       </div>
     </div>
   );
@@ -269,7 +269,7 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
   const fundBody = (<>{/* ── FUNDING PANEL ── */}
         {hasFunding && <>
           <text x={padL} y={fundTop - 4} fill={C.text.faint} fontFamily={MF} fontSize="7.5" letterSpacing="1.4">FUNDING</text>
-          <text x={padL + 48} y={fundTop - 4} fill={direction === "SHORT" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">{direction === "SHORT" ? <><tspan fill={sideColor("SHORT")}>▲ fade short</tspan> · <tspan fill={sideColor("LONG")}>crowd long</tspan></> : "▲ fade short · crowd long"}</text>
+          <text x={padL + 48} y={fundTop - 4} fill={direction === "SHORT" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">▲ <SideWords svg text="fade short · crowd long" /></text>
           {/* adaptive TYPICAL band (p25–p75) — the current reading pierces out of it */}
           <rect x={padL} y={bandTop} width={plotW} height={bandH} fill={C.text.bright} opacity="0.05" />
           <text x={plotW - 2} y={bandTop - 2} textAnchor="end" fill={C.text.faint} fontFamily={MF} fontSize="6.5" letterSpacing="0.5">TYPICAL</text>
@@ -282,7 +282,7 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
           <line x1={lastFx} y1={lastFy} x2={VB_W - gutterR} y2={lastFy} stroke={stretchedEnough ? C.accent : C.borderStrong} strokeWidth="0.5" strokeDasharray="2 2" />
           <rect x={VB_W - gutterR} y={lastFy - 8} width={boxW} height={16} rx="2" fill={C.surface} stroke={stretchedEnough ? C.accent : C.borderStrong} />
           <text x={gx} y={lastFy + 3.4} fill={stretchedEnough ? C.accent : C.text.bright} fontFamily={MF} fontSize="8.5" fontWeight="700">{fundingAnnualPct >= 0 ? "+" : ""}{fundingAnnualPct}%</text>
-          <text x={padL + 48} y={fundBot - 1} fill={direction === "LONG" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">{direction === "LONG" ? <><tspan fill={sideColor("LONG")}>▼ fade long</tspan> · <tspan fill={sideColor("SHORT")}>crowd short</tspan></> : "▼ fade long · crowd short"}</text>
+          <text x={padL + 48} y={fundBot - 1} fill={direction === "LONG" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">▼ <SideWords svg text="fade long · crowd short" /></text>
         </>}
       </>);
   const caption = (<>{/* the read the chart is making, one line */}
@@ -411,7 +411,7 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
         <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted }}>The read · three lenses</span>
         {!active && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>current positioning · no fade yet</span>}
       </div>
-      <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be {crowdSide}</>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? sideColor(fadeDir) : C.text.faint} />
+      <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be <SideWords text={crowdSide} /></>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? sideColor(fadeDir) : C.text.faint} />
       <LensRow label="Smart $"
         value={<SideWords text={sm?.side ? `${sm.count} sharp${sm.count === 1 ? "" : "s"} ${sm.side}${sm.long != null && sm.short != null ? ` · ${sm.long}L/${sm.short}S` : ""}` : "no read"} />}
         tag={active && sm?.side ? (sm.side === fadeDir ? withTag : againstTag) : undefined}
@@ -576,7 +576,7 @@ export function FundingRead({ coin: openCoin, onBack, embedded = false }: { coin
     const projection = isMobile ? <ProjectionBand symbol={perpSymbolOf(m)} /> : <ProjectionBand symbol={perpSymbolOf(m)} height={PROJECTION_H} />;
     const plainReadEl = (
       <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 12 }}>
-              <SideWords text={plainRead(m, weakEdge, tooSmall, stretched)} caps />
+              <SideWords text={plainRead(m, weakEdge, tooSmall, stretched)} />
             </p>
     );
     const reversionEl = (<>

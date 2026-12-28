@@ -19,10 +19,3 @@ export function LeanMark({ p }: { p: { pos: number; side: string } | null }) {
     </span>
   );
 }
-
-/** "2S · 7L": only the count on the side they lean to wears that side's colour. No lean = both stay neutral. */
-export function SmartCount({ text, side }: { text: string; side: string | null }) {
-  const parts = text.split(" · ");
-  if (parts.length !== 2 || (side !== "LONG" && side !== "SHORT")) return <>{text}</>;
-  return <><span style={{ color: side === "SHORT" ? sideColor("SHORT") : undefined }}>{parts[0]}</span> · <span style={{ color: side === "LONG" ? sideColor("LONG") : undefined }}>{parts[1]}</span></>;
-}

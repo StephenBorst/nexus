@@ -660,7 +660,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       ? <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
                           <span style={{ ...fadePill, color: sideColor(r.play.dir, C.accent) }}>{r.play.label}</span>
                           {r.lens.smart && r.play.dir && r.lens.smart !== r.play.dir && (
-                            <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: SIGNAL.watch, fontWeight: 600 }}>· SMART {r.lens.smart}</span>
+                            <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: SIGNAL.watch, fontWeight: 600 }}>· SMART <SideWords text={r.lens.smart} /></span>
                           )}
                         </span>
                       : r.play.klass === "WATCH"

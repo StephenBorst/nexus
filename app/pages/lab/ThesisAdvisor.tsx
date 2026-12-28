@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { L as C, MONO, RADIUS, SIGNAL, LINE } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { coinRegimeLine } from "@/lib/coinRegime.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 
@@ -124,7 +125,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
                 {w.severity === "high" ? "⚠" : "·"}
               </span>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: w.severity === "high" ? C.text.fog : C.text.muted, lineHeight: 1.5 }}>
-                {w.text}
+                <SideWords text={w.text} />
               </span>
             </div>
           ))}

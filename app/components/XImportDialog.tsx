@@ -18,6 +18,7 @@ import {
   parseXUrl, extractXStatusUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
 } from "@/lib/xCallImport.mjs";
 import { lookupVerified, importBadge, postedRecordLine, SHARE_TIP } from "@/lib/xHandle.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 
@@ -163,7 +164,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
       <button type="button" aria-pressed={on} onClick={() => setFields((f) => ({ ...f, side: s }))} className={on ? "nx-press nx-pill-silver" : "nx-press"}
         style={{ flex: 1, minHeight: 44, borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: 14, fontWeight: 600,
           ...(on ? { color: C.text.bright } : { background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` }) }}>
-        {s === "LONG" ? "↑ Long" : "↓ Short"}
+        <SideWords text={s === "LONG" ? "↑ Long" : "↓ Short"} />
       </button>
     );
   };
@@ -188,7 +189,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
         {posted ? (
           <div style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, lineHeight: 1.6 }}>
-            <div style={{ marginBottom: 6 }}>Posted. Your {coin} {fields.side?.toLowerCase()} is live and counts from now.</div>
+            <div style={{ marginBottom: 6 }}>Posted. Your {coin} <SideWords text={fields.side?.toLowerCase()} /> is live and counts from now.</div>
             <div style={{ fontSize: 12.5, color: C.text.muted, marginBottom: recordLine ? 6 : 14 }}>It shows on the feed with a “From X” link to the post.</div>
             {recordLine && source && (
               <div style={{ fontSize: 13, color: recordLine.verified ? C.text.bright : C.text.fog, marginBottom: 14 }}>
@@ -273,7 +274,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
             {lines.length > 0 && (
               <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
-                {lines.map((l) => <li key={l} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, lineHeight: 1.5 }}>{l}</li>)}
+                {lines.map((l) => <li key={l} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, lineHeight: 1.5 }}><SideWords text={l} /></li>)}
               </ul>
             )}
 
@@ -285,7 +286,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
             {problems.length > 0 && (fields.coin || fields.entry || source) && (
               <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
-                {problems.map((p) => <li key={p} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, lineHeight: 1.5 }}>· {p}</li>)}
+                {problems.map((p) => <li key={p} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, lineHeight: 1.5 }}>· <SideWords text={p} /></li>)}
               </ul>
             )}
             {postErr && <div role="alert" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, marginTop: 10 }}>{postErr}</div>}

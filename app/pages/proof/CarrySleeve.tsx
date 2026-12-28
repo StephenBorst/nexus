@@ -9,6 +9,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useMemo } from "react";
 import { useFeed } from "@/hooks/useLabFeed";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
+import { SideWords } from "@/components/SideWords";
 
 const CARRY_API = "https://nexus-carry-engine.stephenpatrick24.workers.dev";
 const MONO = "var(--nx-font-mono)";
@@ -100,8 +101,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
         ) : null}
       </div>
 
-      <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, maxWidth: 620, marginBottom: 14 }}>
-        Long the cheapest-funding perp and short the richest <i>within each sector</i>, so most of the market move cancels
+      <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, maxWidth: 620, marginBottom: 14 }}><SideWords text={"Long the cheapest-funding perp and short the richest "} /><i>within each sector</i>, so most of the market move cancels
         and what is left is mostly funding. It runs on <b style={{ color: BRIGHT }}>paper</b> with an assumed trading cost on every
         fill, the curve open, losers included. It restarted{started ? ` on ${new Date(started).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""};{" "}
         <a href={`${CARRY_API}/carry/archive`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>the earlier record</a>{" "}

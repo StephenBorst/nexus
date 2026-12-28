@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { takesForCoin, crowdLine, callerRow, CROWD_ROWS } from "@/lib/coinCrowd.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const API = "https://og.nexustradinglabs.com";
 type Caller = { wallet: string; displayName: string | null; direction: string; meritRank: { glyph: string; title: string } | null; record: { calls: number; winRate: number; avgR: number } | null };
@@ -41,13 +42,13 @@ export function CoinCrowd({ coin }: { coin: string }) {
 
   return (
     <div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, margin: "2px 0 8px" }}>{crowdLine(callers, takes)}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, margin: "2px 0 8px" }}><SideWords text={crowdLine(callers, takes)} /></div>
       {shown.map((r) => (
         <Link key={r.wallet} to={`/feed/trader/${r.wallet}`} style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "6px 0", textDecoration: "none", borderTop: `1px solid ${C.border}` }}>
           <span style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 120 }}>{r.who}</span>
           {r.glyph && <span title={`${r.title} caller`} style={{ ...label, color: C.text.fog, fontWeight: 700 }}>{r.glyph}</span>}
           <span title="Settled from public price: closed public calls, win rate, average R" style={{ ...label, whiteSpace: "nowrap" }}>{r.record}</span>
-          <span style={{ ...label, marginLeft: "auto", color: C.text.fog, fontWeight: 700 }}>{r.side}</span>
+          <span style={{ ...label, marginLeft: "auto", color: C.text.fog, fontWeight: 700 }}><SideWords text={r.side} /></span>
         </Link>
       ))}
       {rows.length > CROWD_ROWS && (
@@ -62,7 +63,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
           {takes.slice(0, 3).map((t) => (
             <div key={t.id} style={{ padding: "6px 0", borderTop: `1px solid ${C.border}` }}>
               <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                <span style={{ ...label, color: C.text.fog, fontWeight: 700 }}>{t.direction}</span>
+                <span style={{ ...label, color: C.text.fog, fontWeight: 700 }}><SideWords text={t.direction} /></span>
                 <span style={label}>{t.displayName || `${t.wallet.slice(0, 6)}…${t.wallet.slice(-4)}`}</span>
                 <span style={{ ...label, marginLeft: "auto" }}>{ago(t.createdAt)}</span>
               </div>

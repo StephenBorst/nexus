@@ -9,6 +9,7 @@ import { forkChanges, picksOf } from "@/lib/forkConfig.mjs";
 import { shortName } from "@/lib/strategyNames.mjs";
 import type { AgentConfig } from "@/pages/lab/types";
 import type { ForkPicks } from "./ForkSheet";
+import { SideWords } from "@/components/SideWords";
 
 const ForkSheet = lazy(() => import("./ForkSheet"));
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
@@ -56,12 +57,12 @@ export default function ForkCard({ config, wallet, refresh }: { config: AgentCon
     <section aria-label={`Your fork of ${name}`} className="nx-obsidian" style={{ marginBottom: 12, padding: "14px 16px", display: "grid", gap: 10, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <h3 style={{ margin: 0, minWidth: 0, fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>
-          Forked from <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: BRIGHT, textDecorationColor: MUTED, textUnderlineOffset: 3 }}>{name}</Link>
+          Forked from <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: BRIGHT, textDecorationColor: MUTED, textUnderlineOffset: 3 }}><SideWords text={name} /></Link>
         </h3>
         <button type="button" className="nx-pill-dark" onClick={() => setEditing(true)} style={{ flexShrink: 0, minHeight: 36, padding: "0 14px", fontFamily: UI, fontSize: 12.5, color: BRIGHT }}>Change</button>
       </div>
       <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 4, fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>
-        {changes.map((c) => <li key={c}>{c}</li>)}
+        {changes.map((c) => <li key={c}><SideWords text={c} /></li>)}
       </ul>
       {fork === undefined || fork === null || fork === "unread" ? (
         <p role="status" style={{ margin: 0, fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: MUTED }}>

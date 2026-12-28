@@ -118,5 +118,5 @@ test("smart money: fetching, effects and colour literals do not grow past main",
   assert.equal(count(smart, /useEffect\(/g), 7);
   assert.ok(count(smart, HEX) <= 168, "hex");
   assert.ok(count(smart, /rgba\(/g) <= 2, "rgba");
-  assert.equal(count(smart, /nx-pill-silver/g), 2);
+  assert.equal(count(smart, /nx-pill-silver/g), 3, "the copy dialog's button is dark, so its side reads");
 });

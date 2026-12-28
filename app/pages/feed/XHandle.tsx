@@ -21,6 +21,7 @@ import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText, clai
 import {
   normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine, BIO_CODE_REMINDER, outcomeWords,
 } from "@/lib/xHandle.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -160,7 +161,7 @@ export default function XHandlePage() {
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
                       <a href={`/feed/thesis/${c.wallet}/${c.id}`} onClick={(e) => { e.preventDefault(); navigate(`/feed/thesis/${c.wallet}/${c.id}`); }}
                         style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none" }}>
-                        <span style={{ fontFamily: MONO }}>{bareTicker(c.symbol)}</span> {c.direction === "LONG" ? "↑ Long" : "↓ Short"}
+                        <span style={{ fontFamily: MONO }}>{bareTicker(c.symbol)}</span> <SideWords text={c.direction === "LONG" ? "↑ Long" : "↓ Short"} />
                       </a>
                       <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: c.r == null ? C.text.fog : c.r > 0 ? C.pos : c.r < 0 ? C.neg : C.text.fog }}>
                         {outcomeWords(c)}{c.r != null ? ` ${c.r > 0 ? "+" : ""}${c.r.toFixed(2)}R` : ""}

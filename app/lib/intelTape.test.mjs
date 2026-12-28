@@ -138,10 +138,10 @@ test("ratioMark + fundingPast: the table's OI ÷ volume dot with both lines as t
   assert.equal(fundingPast({ funding: 0.01, oi: 4e6, volume: 2e6 }), false, "an OI flag doesn't colour the funding number");
 });
 
-test("the visual pass: no green/red on the market inputs, no progress fill, funding beside its percentile, nothing summed", () => {
+test("the visual pass: green/red on a named side only, no progress fill, funding beside its percentile, nothing summed", () => {
   const vis = read("../pages/intel/IntelVisuals.tsx");
   const page = read("../pages/intel/index.tsx");
-  assert.doesNotMatch(vis, /C\.pos|C\.neg|POS\b|NEG\b/, "the visuals carry no money colours");
+  assert.doesNotMatch(vis, /C\.pos|C\.neg|POS\b|NEG\b/, "no money colours by hand: a side goes through sideColor (borst 2026-12-28)");
   assert.doesNotMatch(vis, /width: `\$\{/, "marks are dots and ticks, never a bar that fills");
   // Green/red only on the viewer's own unrealised P&L (an outcome).
   const greenRed = page.split("\n").filter((l) => /\bGREEN\b|\bRED\b/.test(l) && !l.trim().startsWith("//") && !/^const (GREEN|RED)/.test(l.trim()));
