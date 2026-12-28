@@ -10,6 +10,7 @@ import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useStory, toneInk } from "@/components/MarketStory";
 import { paperRows, publicShowcaseRows, haltLine, liveLine, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";
 import { useIsMobile } from "./useIsMobile";
+import { SideWords } from "@/components/SideWords";
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
@@ -47,7 +48,7 @@ export function AgentShowcase() {
         {shown.map((r) => (
           <Link key={r.id} to={`/proof/paper/${r.id}`} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 12, padding: "9px 0", borderTop: `1px solid ${C.border}`, textDecoration: "none", minHeight: 44 }}>
             <span style={{ minWidth: 0, display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: UI, fontSize: 13.5, color: BRIGHT, overflowWrap: "anywhere" }}>{r.title}</span>
+              <span style={{ fontFamily: UI, fontSize: 13.5, color: BRIGHT, overflowWrap: "anywhere" }}><SideWords text={r.title} /></span>
               {r.open && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: BRIGHT, border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "1px 5px", whiteSpace: "nowrap" }}>TRADE OPEN</span>}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>

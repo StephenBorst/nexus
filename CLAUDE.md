@@ -1768,7 +1768,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Contrarians = average R against the crowd's lean + the gap vs their with-crowd calls (no "edge"); trader cards show
   "Against the crowd +XR · N", "Bigger calls +XR vs smaller" and the best market-state slice WITH its average and count
   (no Fader / Calibrated badges, no "Plan N" 0–100 score); no desk score or profile BOARD SCORE (`ORDER_LINES`); the
-  sort is "Most copied" (was "Trending"); sides, takes and low leverage in ink.
+  sort is "Most copied" (was "Trending"); low leverage in ink (sides and takes wear their colour since 2026-12-28).
 - **Ranks:** only graded callers, in the grader's order, then emerging unranked. No self-scored REP anywhere; Rep Score
   code is deleted. Merit ranks (`rankCaller`): Signal / Sharp / Apex. Identity card = `app/lib/identityCard.mjs` on
   `loadIdentity`; no badge unless the grader gave one.
@@ -1877,7 +1877,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   60 s (`feed:holders:v1`). The room (`HoldersRoom.tsx`, rules holdersRoom.mjs, tested) signs with the CONNECTED
   wallet's provider (`useLabWallet`), an unread balance says so (never "LOCKED"), the lock names your balance + what's
   left, and each row shows levels, the note and "The author marks it: …. Not graded." (holders calls are private, so
-  the grader never grades them); direction + R:R in ink.
+  the grader never grades them); R:R in ink.
 - **appkv (Bankr) is not private:** no credential of any kind goes there. Tracker plan = `docs/bankr-tracker-spec.md`
   (positions from public `/smart/xray`; orders refreshed on demand in chat). `/order-history` answers a refused Orderly
   read with 502 `orderly_error`, never an empty book.
@@ -3258,11 +3258,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - Black surfaces, bone type, **bone `#ededf0` is the accent mark** (card top rule, active nav/tab, PREDICTIVE chip).
   Don't re-open the accent. **Green/red = money, price and a trade's side.** Amber `SIGNAL.watch` = caution; `C.warn` = danger.
   A new colour gets a named job in theme.ts or isn't used. Not neon green.
-- **Long = green, short = red, everywhere** (borst 2026-12-28; wins over every older line here that says sides are in ink; `docs/brand.md` rule 5, tested
-  `sideWords.test.mjs`). `sideColor()` (theme.ts) or `<SideWords>` for a finished sentence, never a typed hex. Only the side WORD is coloured. A picker: selected side in
-  colour, the other fog; a side a board only suggests is silver + dashed (`SUGGESTED_SIDE`), never amber. The colour follows the side NAMED: a green "Crowd over-long"
-  beside a red "FADE SHORT" is right, don't "fix" it. Neutral still: who pays the funding, YES / NO, text on a bone-filled button, Flow's two exit quadrants. The Lab wears it
-  since PR 1; Feed, Proof, the call page and trader profiles follow in PR 2 (`feed/LiveNow.tsx` has a local const named `green` that is bone).
+- **Long = green, short = red, everywhere, no grey sides** (borst 2026-12-28; wins over every older line here that says sides are in ink; `docs/brand.md` rule 5,
+  tested `sideWords.test.mjs`). `sideColor()` (theme.ts) or `<SideWords>` for a finished sentence, never a typed hex. Every side word: both sides of a picker (the pick = the bright
+  pill), both counts, payers ("longs pay") and the share-link cards. Only the WORD is coloured, never the button or card. A button that names a side is dark: green / red fail on bone.
+  The colour follows the side NAMED: a green "Crowd over-long" beside a red "FADE SHORT" is right, don't "fix" it. Not sides: YES / NO, a news headline, what a person typed (notes,
+  takes, comments), Ask Nexus's prose. Flow's two exit quadrants keep their dots. /perp and /spot have their own (`MarketStripBar`, `LabPulseChip`, `PositionRiskLine` untouched).
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
 - Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).

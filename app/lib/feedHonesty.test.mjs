@@ -1,5 +1,5 @@
 // Feed honesty pass (borst 2026-11-28, after /proof): no ungraded scores, no side tallies or crowns, no advice or
-// "edge" words, sides in ink (green/red is money). Source checks on what the Feed renders.
+// "edge" words. A side wears its colour (borst 2026-12-28, docs/brand.md rule 5), always through sideColor / SideWords. Source checks on what the Feed renders.
 // Run: node --test app/lib/feedHonesty.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,8 @@ test("Contested: who is on each side and each side's record, no weighted split, 
   const src = visible(page("Contested.tsx"));
   assert.doesNotMatch(src, /longPct|% split|wt \{weight\}/, "no weighted split bar or % split");
   assert.doesNotMatch(src, /have the record here|avg-R edge/, "no side crowned from callers' records");
-  assert.doesNotMatch(src, MONEY, "sides are not money");
+  assert.doesNotMatch(src, MONEY, "no colour by hand");
+  assert.match(src, /<SideWords text=\{side\} \/>/, "LONG green, SHORT red");
   assert.doesNotMatch(src, /sharp callers disagree/);
 });
 
@@ -39,13 +40,19 @@ test("no composite score on desk rows; the order is said in words", () => {
   assert.match(src, /ORDER_LINES\.desks/);
 });
 
-test("sides in ink everywhere on the Feed's strips and the copy modal", () => {
-  assert.doesNotMatch(visible(page("TakesStrip.tsx")), MONEY, "a take's BULL/BEAR is a side, not money");
-  assert.doesNotMatch(visible(page("LiveNow.tsx")), /long \? green : red/);
+test("sides wear their colour on the Feed's cards, strips, filters and copy dialog, through the token", () => {
+  assert.match(visible(page("TakesStrip.tsx")), /color: sideColor\(t\.direction\)/, "BULL green, BEAR red");
+  assert.doesNotMatch(visible(page("TakesStrip.tsx")), MONEY);
+  assert.match(visible(page("LiveNow.tsx")), /<SideWords text=\{long \? "↑ LONG" : "↓ SHORT"\} \/>/);
+  assert.doesNotMatch(visible(page("LiveNow.tsx")), /const green/, "its bone const isn't called green any more");
+  assert.match(visible(page("Resolved.tsx")), /<SideWords text=\{e\.direction/);
+  assert.match(visible(page("ArenaStrip.tsx")), /<SideWords text=\{a\.currentPosition\.direction\} \/>/);
+  assert.match(visible(page("XHandle.tsx")), /<SideWords text=\{c\.direction/);
+  assert.match(visible(page("index.tsx")), /<SideWords text=\{d === "ALL" \? "Both sides"/, "the filter's Long / Short, picked or not");
   assert.doesNotMatch(visible(page("index.tsx")), /thesis\.direction === "LONG" \? "#3ecf8e"/);
 });
 
-test("trader profile: no board score, sides and leverage not in money colours", () => {
+test("trader profile: no board score, sides through the token, leverage not in money colours", () => {
   const src = visible(readFileSync(new URL("../pages/trader/index.tsx", import.meta.url), "utf8"));
   assert.doesNotMatch(src, /BOARD SCORE/, "agentScore is an ordering blend, not a grade");
   assert.doesNotMatch(src, /thesis\.direction === "LONG" \? "#3ecf8e"/);

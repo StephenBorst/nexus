@@ -9,6 +9,7 @@
  */
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 const NEXUS_TOKEN = "0x3D958634ab725B627919EF8F2Ed59227309fDba3";
 // In-app Spot page for $NEXUS (venue=spot is explicit; a non-perp is spot-only regardless).
@@ -37,7 +38,7 @@ export function BuyNexusButton({ size = "md" }: { size?: "sm" | "md" }) {
         whiteSpace: "nowrap",
       }}
     >
-      Buy $NEXUS
+      <SideWords text="Buy $NEXUS" />
     </Link>
   );
 }

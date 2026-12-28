@@ -42,6 +42,7 @@ import { wireBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { useFeed } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk, statusUrl, statusOk } from "@/lib/feedSources.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const REFRESH_MS = 60_000;
 const LAST_KEY = WIRE_COPY; // the last Wire this device read: drawn at once on the next visit, with its own age
@@ -101,10 +102,11 @@ function Marker({ text, separator }: { text: string; separator?: boolean }) {
 const rowFrame: React.CSSProperties = { ...timedRow, padding: `12px ${WIRE_INSET}px`, borderTop: `1px solid ${C.border}` };
 
 /** Text for a narrow column (borst 2026-12-04): fitUnits' pieces, each unbreakable, so no value lands alone on a line
- *  and no stat splits across two; the spaces between pieces are the only breaks. */
-export function Fit({ text }: { text: string | null | undefined }) {
+ *  and no stat splits across two; the spaces between pieces are the only breaks. A side wears its colour; `plain` = an
+ *  outlet's own headline, printed as it wrote it. */
+export function Fit({ text, plain = false }: { text: string | null | undefined; plain?: boolean }) {
   const parts = fitUnits(text) as string[];
-  return <>{parts.map((u, i) => <Fragment key={i}>{i > 0 ? " " : null}<span style={{ whiteSpace: "nowrap" }}>{u}</span></Fragment>)}</>;
+  return <>{parts.map((u, i) => <Fragment key={i}>{i > 0 ? " " : null}<span style={{ whiteSpace: "nowrap" }}>{plain ? u : <SideWords text={u} />}</span></Fragment>)}</>;
 }
 /** Paragraph-level balance: the last line never holds one short word where the browser supports it. */
 const pretty = { textWrap: "pretty" } as React.CSSProperties;
@@ -349,13 +351,13 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                   })()}
                 </div>
                 {r.link ? (
-                  <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}><Fit text={r.title} /></a>
+                  <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}><Fit text={r.title} plain={r.kind === "NEWS"} /></a>
                 ) : r.path ? (
-                  <Link to={r.path} style={titleStyle}><Fit text={r.title} /></Link>
+                  <Link to={r.path} style={titleStyle}><Fit text={r.title} plain={r.kind === "NEWS"} /></Link>
                 ) : (
-                  <div style={titleStyle}><Fit text={r.title} /></div>
+                  <div style={titleStyle}><Fit text={r.title} plain={r.kind === "NEWS"} /></div>
                 )}
-                {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog, ...pretty }}><Fit text={r.detail} /></div>}
+                {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog, ...pretty }}><Fit text={r.detail} plain={r.kind === "NEWS"} /></div>}
                 {/* Where it came from, then how it was graded: one line, the same order on every row. */}
                 {(r.source || r.graded) && (
                   <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.muted, overflowWrap: "break-word" }}>

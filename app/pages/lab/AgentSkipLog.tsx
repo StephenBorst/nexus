@@ -1,10 +1,11 @@
 // The skip log on the Agent tab (borst 2026-12-26, Agent Tier 2 #1): why the agent didn't trade, newest first, and in a dry run
-// what it would have done. Every string comes finished from app/lib/skipLog.mjs; this lays them out and formats nothing. Ink
-// only: green / red is the P&L of a dry run's close.
+// what it would have done. Every string comes finished from app/lib/skipLog.mjs; this lays them out and formats nothing. Ink,
+// but the P&L of a dry run's close and the side words (long green, short red).
 import { useState } from "react";
 import { skipLogRows } from "@/lib/skipLog.mjs";
 import { isDryRunMode } from "@/lib/dryRun.mjs";
 import { L as C } from "@/config/theme";
+import { SideWords } from "@/components/SideWords";
 
 type Props = {
   /** `agentState?.skip_log`, as GET /agent/:address serves it. */
@@ -38,8 +39,8 @@ export function AgentSkipLog({ log, mode, loading = false, unread = false }: Pro
             <li key={r.id} style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
               <time title={r.at} style={{ width: 30, flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{r.when}</time>
               <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: r.kind === "skip" ? C.text.fog : C.text.bright }}>{r.text}</div>
-                {r.detail && <div style={{ marginTop: 2, fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{r.detail.split(" · ").map((part: string, i: number) => <span key={i} style={/\d/.test(part) ? { fontFamily: MONO, fontSize: 11 } : undefined}>{i > 0 ? " · " : ""}{part}</span>)}</div>}
+                <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: r.kind === "skip" ? C.text.fog : C.text.bright }}><SideWords text={r.text} /></div>
+                {r.detail && <div style={{ marginTop: 2, fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{r.detail.split(" · ").map((part: string, i: number) => <span key={i} style={/\d/.test(part) ? { fontFamily: MONO, fontSize: 11 } : undefined}>{i > 0 ? " · " : ""}<SideWords text={part} /></span>)}</div>}
               </div>
               {r.pnl && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, color: r.tone === "pos" ? C.pos : r.tone === "neg" ? C.neg : C.text.fog }}>{r.pnl}</span>}
             </li>

@@ -26,7 +26,7 @@ test("at most two at once, and they leave by themselves", () => {
   assert.match(ui, /setTimeout\(/, "auto-dismiss");
   assert.match(ui, /openMarket\(e\.coin, e\.axis\)/, "a tap opens the Inspector on that read");
   assert.match(ui, /paperEventLine\(e\)/, "one trade's own line, never a sum");
-  assert.match(ui, /Paper · \{shortName\(e\.axis, e\.name\)\}/, "the shared short name, not its rule in full or its id in words");
+  assert.match(ui, /Paper · <SideWords text=\{shortName\(e\.axis, e\.name\)\} \/>/, "the shared short name, not its rule in full or its id in words");
   assert.doesNotMatch(ui, /readTitle/, "one name table: strategyNames.mjs");
   assert.match(ui, /touchAction: "pan-y"/, "the page still scrolls under a swipe");
   assert.match(ui, /aria-label="Dismiss"/, "and a × for everyone else");

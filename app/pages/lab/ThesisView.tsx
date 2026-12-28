@@ -55,7 +55,7 @@ const statLabel: React.CSSProperties = { ...labelStyle, fontFamily: "var(--nx-fo
 const smokedTile: React.CSSProperties = { background: "rgba(8,8,10,0.55)", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", borderRadius: 12 };
 const pill = (on = false) => (on ? "nx-pill-silver" : "nx-pill-dark");
 // A side a draft or a board suggests: silver, dashed, never the side's colour (that is the committed side) and never amber.
-const SUGGESTED_SIDE = { color: C.info, borderColor: C.text.fog, borderStyle: "dashed" } as const;
+const SUGGESTED_SIDE = { borderColor: C.text.fog, borderStyle: "dashed" } as const;
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -1645,7 +1645,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         return (
                         <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} className={pill(on)} style={{
                           flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                          color: on ? sideColor(d) : suggested ? SUGGESTED_SIDE.color : C.text.fog,
+                          color: sideColor(d), fontWeight: on ? 700 : 500,
                           ...(suggested ? SUGGESTED_SIDE : {}),
                         }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
                         );
@@ -1678,7 +1678,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     overrides a bad setup on purpose, not by our pre-check. Direction stays visible. */}
                 {!dirArmed && weakSetup && (
                   <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 16, border: `1px solid ${SIGNAL.watch}55`, background: SIGNAL.watchBg, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: SIGNAL.watch, lineHeight: 1.55 }}>
-                    ⚠ WATCH — fading {form.symbol.toUpperCase()} has historically underperformed{weakSetup.histPct != null ? ` (reverted only ${weakSetup.histPct}% of recent stretched-funding instances)` : ""}. The {form.direction.toLowerCase()} side is shown, not pre-selected — tap it to commit.
+                    ⚠ WATCH — fading {form.symbol.toUpperCase()} has historically underperformed{weakSetup.histPct != null ? ` (reverted only ${weakSetup.histPct}% of recent stretched-funding instances)` : ""}. The <SideWords text={form.direction.toLowerCase()} /> side is shown, not pre-selected — tap it to commit.
                   </div>
                 )}
 
@@ -1772,7 +1772,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         leverage={calc?.leverage ?? null} symbol={form.symbol} myCalls={trades} />
                       {planWarnings.length > 0 && (
                         <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 3 }}>
-                          {planWarnings.map((msg, i) => <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: SIGNAL.watch, lineHeight: 1.4 }}>⚠ {msg}</div>)}
+                          {planWarnings.map((msg, i) => <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: SIGNAL.watch, lineHeight: 1.4 }}>⚠ <SideWords text={msg} /></div>)}
                         </div>
                       )}
                       {/* The fill band, live (borst 2026-11-29): the grader's 0.3% around Orderly's mark, and the button says what
@@ -1885,7 +1885,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     const suggested = !dirArmed && suggestedDir === d;
                     return <button key={d} aria-pressed={on} onClick={() => pickSide(d)} className={pill(on)} style={{
                       flex: 1, minWidth: 0, padding: "8px 0", minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                      color: on ? sideColor(d) : suggested ? SUGGESTED_SIDE.color : C.text.fog,
+                      color: sideColor(d), fontWeight: on ? 700 : 500,
                       ...(suggested ? SUGGESTED_SIDE : {}),
                     }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>;
                   })}
@@ -1976,7 +1976,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             {planWarnings.length > 0 && (
               <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
                 {planWarnings.map((msg, i) => (
-                  <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, lineHeight: 1.45 }}>⚠ {msg}</div>
+                  <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, lineHeight: 1.45 }}>⚠ <SideWords text={msg} /></div>
                 ))}
               </div>
             )}
@@ -2011,7 +2011,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
                   <span style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", minWidth: 0 }}>
-                    {formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"}
+                    <SideWords text={formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"} />
                     {formFunding.youPay === true ? " · you pay" : formFunding.youPay === false ? " · you collect" : ""}
                   </span>
                   <button onClick={fillFundingFromLive} disabled={!form.symbol || fundingBusy}
@@ -2186,7 +2186,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 8 }}>
                     {formFunding.youPay === false ? "FUNDING YOU COLLECT" : formFunding.youPay === true ? "FUNDING YOU PAY" : "FUNDING"}
-                    {formFunding.payer ? ` (${formFunding.payer === "LONG" ? "longs" : "shorts"} pay)` : ""}
+                    <SideWords text={formFunding.payer ? ` (${formFunding.payer === "LONG" ? "longs" : "shorts"} pay)` : ""} />
                   </div>
                   {[
                     { label: "8h", val: calc.fundingCost8h },

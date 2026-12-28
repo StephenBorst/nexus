@@ -21,6 +21,7 @@ import { fmtPx } from "@/components/AwaitingFill";
 import { openIdentityShare } from "@/utils/shareIdentity";
 import { bareTicker } from "@/utils/utils";
 import { sharedJson } from "@/lib/sharedJson.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 
@@ -77,7 +78,7 @@ export function PublicOperatorProfile({ wallet, isOwn = false }: { wallet: strin
         </div>
       )}
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, color: C.text.fog, lineHeight: 1.6, marginTop: 8 }}>
-        {narrative}
+        <SideWords text={narrative} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: 12, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
         {profile.headline
@@ -86,9 +87,9 @@ export function PublicOperatorProfile({ wallet, isOwn = false }: { wallet: strin
             <div key={h.key}>
               <div style={eyebrow}>{h.label}</div>
               <div style={{ fontFamily: MONO, fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums", marginTop: 2, color: h.tone === "pos" ? C.pos : h.tone === "neg" ? C.neg : C.text.bright }}>
-                {h.value ?? "—"}
+                <SideWords text={h.value ?? "—"} />
               </div>
-              <div style={{ ...eyebrow, letterSpacing: 0, textTransform: "none", marginTop: 1 }}>{isOwn ? h.sub : h.sub.replace(/\byour\b/gi, "their")}</div>
+              <div style={{ ...eyebrow, letterSpacing: 0, textTransform: "none", marginTop: 1 }}><SideWords text={isOwn ? h.sub : h.sub.replace(/\byour\b/gi, "their")} /></div>
             </div>
           ))}
       </div>
@@ -154,7 +155,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0 }}>
                   <strong style={{ color: C.text.bright }}>{bareTicker(t.symbol)}</strong>{" "}
-                  <span style={{ color: C.text.faint }}>{t.direction}</span>
+                  <span style={{ color: C.text.faint }}><SideWords text={t.direction} /></span>
                 </span>
                 <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: tone, fontVariantNumeric: "tabular-nums" }}>
                   {p.r > 0 ? "+" : ""}{p.r}R <span style={{ color: C.text.faint }}>{PROGRESS_LABEL[p.state as keyof typeof PROGRESS_LABEL]}</span>
@@ -180,7 +181,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0 }}>
                   <strong style={{ color: C.text.bright }}>{bareTicker(t.symbol)}</strong>{" "}
-                  <span style={{ color: C.text.faint }}>{t.direction}</span>
+                  <span style={{ color: C.text.faint }}><SideWords text={t.direction} /></span>
                 </span>
                 <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>
                   {working ? `awaiting fill at $${fmtPx(t.entryPrice)}` : "fill not checked yet"}
@@ -189,7 +190,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               {/* No position: a hollow track, nothing filled, no marker. */}
               <div style={{ height: 4, border: `1px dashed ${C.borderStrong}`, borderRadius: 2, boxSizing: "border-box" }} />
               <div style={{ marginTop: 2, fontSize: 8, color: C.text.faint, fontFamily: MONO }}>
-                {mark != null ? workingLine(t, mark) : "no position until price reaches the entry"}
+                <SideWords text={mark != null ? workingLine(t, mark) : "no position until price reaches the entry"} />
               </div>
             </div>
           );
@@ -271,8 +272,8 @@ export function VenueEvidence({ wallet, openCalls }: { wallet: string | null; op
           {conflicts.map((c) => (
             <div key={c.symbol} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, lineHeight: 1.55 }}>
               <span style={{ color: SIGNAL.watch, fontFamily: MONO }}>⚠</span>{" "}
-              Called <strong style={{ color: C.text.bright }}>{c.says}</strong> on {c.symbol}, currently holds{" "}
-              <strong style={{ color: C.text.bright }}>{c.holds}</strong>.
+              Called <strong style={{ color: C.text.bright }}><SideWords text={c.says} /></strong> on {c.symbol}, currently holds{" "}
+              <strong style={{ color: C.text.bright }}><SideWords text={c.holds} /></strong>.
             </div>
           ))}
           <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>

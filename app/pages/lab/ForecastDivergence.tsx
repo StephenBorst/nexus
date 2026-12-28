@@ -7,6 +7,7 @@ import { ProjectionBand } from "@/components/ProjectionBand";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { forecastRead, forecastChip } from "@/lib/forecastRead.mjs";
+import { SideWords } from "@/components/SideWords";
 
 // ── Forecast Divergence card (the prediction-market lens) ────────────────────
 // Reads the FORECASTING crowd (Polymarket) and puts each price-target market next to the coin's OWN history: how
@@ -343,7 +344,7 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
       <OddsTrack crowd={yes} history={m.history ? m.history.pct : null} />
       {/* The read, in plain words (app/lib/forecastRead.mjs). */}
       <div style={{ background: C.inset, border: `1px solid ${BORDER}`, borderRadius: 2, padding: "9px 11px", marginBottom: 10 }}>
-        <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}>{read.read}</div>
+        <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}><SideWords text={read.read} /></div>
         {read.caveat && <div style={{ color: WATCH, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{read.caveat}</div>}
       </div>
     </>

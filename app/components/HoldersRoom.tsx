@@ -29,6 +29,7 @@ import { TreasuryInventory } from "@/components/TreasuryInventory";
 import { GuestPanel } from "@/components/GuestPanel";
 import { BuyNexusButton } from "@/components/BuyNexusButton";
 import { PRO_HOLDER_TIER } from "@/config/subscription";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 
@@ -243,9 +244,9 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
                 <NexusTierBadge address={t.wallet} />
               </button>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: "bold", color: "#fff" }}>{ticker}</span>
-              {/* Direction and R:R in ink: green/red is money only, and a low R:R isn't a warning. */}
+              {/* The side in its colour (brand rule 5); R:R in ink: a low R:R isn't a warning. */}
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0" }}>
-                {t.direction === "LONG" ? "↑" : "↓"} {t.direction}
+                <SideWords text={`${t.direction === "LONG" ? "↑" : "↓"} ${t.direction}`} />
               </span>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>{fmtRR(callRR(t))}</span>
               {t.createdAt > 0 && <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>{ago(t.createdAt)}</span>}
@@ -260,7 +261,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
                 {t.notes.trim().slice(0, 400)}{t.notes.trim().length > 400 ? "…" : ""}
               </div>
             )}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#71717a" }}>{st.line}{st.graded ? "" : " Not on the public record."}</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#71717a" }}><SideWords text={st.line} />{st.graded ? "" : " Not on the public record."}</div>
           </div>
         );
       })}

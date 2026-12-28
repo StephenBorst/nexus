@@ -7,9 +7,10 @@
 import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
 import { bareTicker } from "@/utils/utils";
+import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
-const green = "#ededf0";
+const BONE = "#ededf0";
 const red = "#f7525f";
 
 type LivePos = {
@@ -68,7 +69,7 @@ export default function LiveNow() {
           const long = p.direction === "LONG";
           const pct = p.unrealized_pnl_pct;
           const up = pct != null && pct >= 0;
-          const pnlColor = pct == null ? "#a1a1aa" : up ? green : red;
+          const pnlColor = pct == null ? "#a1a1aa" : up ? BONE : red;
           return (
             <div
               key={`${p.wallet}-${p.symbol}-${i}`}
@@ -80,7 +81,7 @@ export default function LiveNow() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: "bold", color: "#fff" }}>{tk(p.symbol)}</span>
-                <span style={{ fontSize: 9, color: "#ededf0" }}>{long ? "↑ LONG" : "↓ SHORT"}</span>
+                <span style={{ fontSize: 9, color: "#ededf0" }}><SideWords text={long ? "↑ LONG" : "↓ SHORT"} /></span>
                 <span style={{ marginLeft: "auto", fontSize: 8, color: p.agent ? "#d4d4d8" : "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{p.agent ? "AGENT" : "HUMAN"}</span>
               </div>
               <div style={{ fontSize: 15, fontWeight: "bold", color: pnlColor, marginTop: 5 }}>

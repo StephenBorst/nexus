@@ -11,6 +11,7 @@ import { C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { autopsyView } from "@/lib/shadowLane.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -32,8 +33,8 @@ function Block({ label, text, pad }: { label: string; text: string | null | unde
   if (!text) return null;
   return (
     <section style={{ ...card, padding: pad }}>
-      <div style={kickerStyle}>{label}</div>
-      <p style={{ margin: 0, fontFamily: UI, fontSize: 14.5, color: BRIGHT, lineHeight: 1.6 }}>{text}</p>
+      <div style={kickerStyle}><SideWords text={label} /></div>
+      <p style={{ margin: 0, fontFamily: UI, fontSize: 14.5, color: BRIGHT, lineHeight: 1.6 }}><SideWords text={text} /></p>
     </section>
   );
 }
@@ -77,8 +78,8 @@ export default function AutopsyPage() {
 
       {v.state === "ok" && (
         <>
-          <h1 style={{ margin: 0, fontSize: isMobile ? 24 : 34, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.2, overflowWrap: "anywhere" }}>{v.title}</h1>
-          {v.kicker && <div style={{ marginTop: 8, fontFamily: MONO, fontSize: 12, color: FOG }}>{v.kicker}</div>}
+          <h1 style={{ margin: 0, fontSize: isMobile ? 24 : 34, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.2, overflowWrap: "anywhere" }}><SideWords text={v.title} /></h1>
+          {v.kicker && <div style={{ marginTop: 8, fontFamily: MONO, fontSize: 12, color: FOG }}><SideWords text={v.kicker} /></div>}
           <p style={{ margin: "10px 0 0", fontSize: 14, color: FOG, lineHeight: 1.6, maxWidth: 680 }}>{v.note}</p>
 
           <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "1fr", gap: 10 }}>
@@ -88,24 +89,24 @@ export default function AutopsyPage() {
           </div>
 
           <h2 style={{ margin: "28px 0 4px", fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em" }}>Five fixed checks</h2>
-          {v.looksLine && <p style={{ margin: "0 0 12px", fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 680 }}>{v.looksLine}</p>}
+          {v.looksLine && <p style={{ margin: "0 0 12px", fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 680 }}><SideWords text={v.looksLine} /></p>}
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             {(v.checks || []).map((c) => (
               <section key={c.key} style={{ ...card, padding: pad }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                  <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 600, color: BRIGHT, minWidth: 0 }}>{c.title}</h3>
+                  <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 600, color: BRIGHT, minWidth: 0 }}><SideWords text={c.title} /></h3>
                   {c.moved && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: BRIGHT, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "2px 6px" }}>Moved to shadow</span>}
                 </div>
                 <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                   {c.groups.map((g) => (
                     <div key={g.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: isMobile ? 6 : 8, alignItems: "baseline", padding: isMobile ? "5px 7px" : "6px 8px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, minWidth: 0, overflow: "hidden" }}>
-                      <span style={{ fontSize: 13, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}>{g.label}</span>
+                      <span style={{ fontSize: 13, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}><SideWords text={g.label} /></span>
                       <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap", flexShrink: 0 }}>{g.trades}</span>
                       <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, whiteSpace: "nowrap", flexShrink: 0 }}>{g.avg}</span>
                     </div>
                   ))}
                 </div>
-                <p style={{ margin: "8px 0 0", fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>Averages after costs. {c.shuffleLine}</p>
+                <p style={{ margin: "8px 0 0", fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>Averages after costs. <SideWords text={c.shuffleLine} /></p>
                 {c.unreadLine && <p style={{ margin: "4px 0 0", fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{c.unreadLine}</p>}
               </section>
             ))}
@@ -113,17 +114,17 @@ export default function AutopsyPage() {
 
           <section style={{ ...card, padding: pad, marginTop: 20 }}>
             <div style={kickerStyle}>Moved to shadow</div>
-            {v.candidatesLine && <p style={{ margin: "0 0 8px", fontSize: 14, color: BRIGHT, lineHeight: 1.5 }}>{v.candidatesLine}</p>}
+            {v.candidatesLine && <p style={{ margin: "0 0 8px", fontSize: 14, color: BRIGHT, lineHeight: 1.5 }}><SideWords text={v.candidatesLine} /></p>}
             {(v.candidates || []).map((c) => (
               <div key={c.key} style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", alignItems: "baseline", padding: "6px 0", borderTop: `1px solid ${C.border}` }}>
-                <span style={{ fontSize: 14, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}>{readTitle(c.name)}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}><SideWords text={readTitle(c.name)} /></span>
                 {c.started && <span style={{ fontSize: 12.5, color: FOG }}>{c.started}</span>}
               </div>
             ))}
             {(v.candidates || []).length > 0 && (
               <Link to="/proof#in-shadow" style={{ display: "inline-block", marginTop: 6, fontSize: 13, color: FOG }}>Their forward counts, in shadow on the proof <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
             )}
-            <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 12, color: BRIGHT, lineHeight: 1.5 }}>{v.line}</p>
+            <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 12, color: BRIGHT, lineHeight: 1.5 }}><SideWords text={v.line} /></p>
           </section>
         </>
       )}

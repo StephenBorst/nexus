@@ -17,6 +17,7 @@ import { C } from "@/config/theme";
 import { callLifecycle, workingLine, provisionalTouch } from "@/lib/callLifecycle.mjs";
 import { graderCadence, gradeBar, isMinuteGraded } from "@/lib/minuteGrade.mjs";
 import { callInvalidReason, expiredLabel } from "@/lib/callMath.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 
@@ -57,7 +58,7 @@ function TouchConfirming({ thesis, touch, style }: { thesis: Call; touch: "TARGE
         {touch === "TARGET" ? "TARGET REACHED ON THE MARK · CONFIRMING" : "STOP REACHED ON THE MARK · CONFIRMING"}
       </div>
       <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
-        {"The mark is an index, not a trade. "}{confirmLine(thesis)}
+        {"The mark is an index, not a trade. "}<SideWords text={confirmLine(thesis)} />
       </div>
     </div>
   );
@@ -71,7 +72,7 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
     return (
       <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
         <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>NOT COUNTED</div>
-        <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>This call can’t be settled: {callInvalidReason(thesis)}.</div>
+        <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>This call can’t be settled: <SideWords text={callInvalidReason(thesis)} />.</div>
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
           It stays published and counts nowhere: not a win, not a loss, not open.
         </div>
@@ -89,7 +90,7 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
       </div>
       {hasMark && (
         <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>
-          Mark ${fmtPx(markPrice)} · {workingLine(thesis, markPrice)}
+          Mark ${fmtPx(markPrice)} · <SideWords text={workingLine(thesis, markPrice)} />
         </div>
       )}
       <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>

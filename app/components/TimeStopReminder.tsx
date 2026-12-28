@@ -14,6 +14,7 @@ import { statusUrl, statusOk } from "@/lib/feedSources.mjs";
 import { timeStopReminders, hideUntil, HIDE_KEY } from "@/lib/timeStopReminder.mjs";
 import { closeOrder, closeResult } from "@/lib/bracketExec.mjs";
 import { tradingOn } from "@/lib/simpleTrade.mjs";
+import { SideWords } from "@/components/SideWords";
 
 type Reply = { success?: boolean; message?: string };
 type Reminder = { id: string; coin: string; side: string; symbol: string; phase: string; title: string; lines: string[]; qty: number; closeLabel: string; confirmLabel: string; tradeHref: string };
@@ -76,14 +77,14 @@ export function TimeStopReminder() {
       {reminders.map((r) => (
         <div key={r.id} role={r.phase === "due" ? "alert" : "status"}
           style={{ padding: "10px 12px", borderRadius: RADIUS.md, background: C.inset, border: r.phase === "due" ? `2px solid ${C.text.bright}` : `1px solid ${C.borderStrong}` }}>
-          <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}>{r.title}</div>
-          {r.lines.map((l) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}>{l}</div>)}
+          <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}><SideWords text={r.title} /></div>
+          {r.lines.map((l) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}><SideWords text={l} /></div>)}
           {done[r.id] ? (
             <div role="status" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}>{done[r.id]}</div>
           ) : (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
               <button type="button" onClick={() => close(r)} disabled={busy === r.id} style={{ ...btn(true), flex: "1 1 180px" }}>
-                {busy === r.id ? "Closing…" : armed === r.id ? r.confirmLabel : r.closeLabel}
+                <SideWords text={busy === r.id ? "Closing…" : armed === r.id ? r.confirmLabel : r.closeLabel} />
               </button>
               <Link to={r.tradeHref} style={{ ...btn(false), flex: "1 1 120px", textAlign: "center", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                 Open {r.coin} on Trade
@@ -94,7 +95,7 @@ export function TimeStopReminder() {
         </div>
       ))}
       {notes.map((n) => (
-        <div key={n} role="status" style={{ padding: "8px 12px", borderRadius: RADIUS.md, border: `1px solid ${C.border}`, fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog }}>{n}</div>
+        <div key={n} role="status" style={{ padding: "8px 12px", borderRadius: RADIUS.md, border: `1px solid ${C.border}`, fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog }}><SideWords text={n} /></div>
       ))}
     </section>
   );

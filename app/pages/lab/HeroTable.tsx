@@ -16,6 +16,7 @@ import { useIsMobile } from "./useIsMobile";
 import { LAB_WIDE_PX, heroReadingMinHeight } from "@/lib/labReserve.mjs";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 import { CoinLogo } from "@/components/CoinLogo";
+import { SideWords } from "@/components/SideWords";
 
 // The one saved table (Spine S2): the raw market table and the Inspector draw the same copy.
 const LAST_KEY = TABLE_COPY;
@@ -178,7 +179,7 @@ function GroupRow({ g, isMobile, open, onToggle, members }: { g: HeroGroup; isMo
       <CoinLogo coin={g.coin} size={18} />
       <span style={{ minWidth: 0, overflow: "hidden" }}>
         <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>{g.asset}</span>
-        {g.sub && <span title={g.sub} style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.sub}</span>}
+        {g.sub && <span title={g.sub} style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><SideWords text={g.sub} /></span>}
       </span>
     </span>
   );
@@ -200,14 +201,14 @@ function GroupRow({ g, isMobile, open, onToggle, members }: { g: HeroGroup; isMo
               {chevron}
               <CoinLogo coin={g.coin} size={18} />
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>
-                {g.asset}{g.sub && <span style={{ fontWeight: 400, fontSize: WIRE_TYPE.small, color: C.text.fog }}> · {g.sub}</span>}
+                {g.asset}{g.sub && <span style={{ fontWeight: 400, fontSize: WIRE_TYPE.small, color: C.text.fog }}> · <SideWords text={g.sub} /></span>}
               </span>
             </span>
             <BracketButton r={g} />
           </div>
-          <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.4 }}>{g.reads}</div>
-          {g.detail && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: SIGNAL.watch }}>{g.detail}</div>}
-          {g.cardLine && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.cardLine}</div>}
+          <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.4 }}><SideWords text={g.reads} /></div>
+          {g.detail && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: SIGNAL.watch }}><SideWords text={g.detail} /></div>}
+          {g.cardLine && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={g.cardLine} /></div>}
         </div>
         {body}
       </div>
@@ -218,10 +219,10 @@ function GroupRow({ g, isMobile, open, onToggle, members }: { g: HeroGroup; isMo
       <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "8px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
         <span role="cell" style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>{chevron}{asset}</span>
         <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45 }}>
-          {g.reads}{g.detail && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: SIGNAL.watch, marginTop: 2 }}>{g.detail}</span>}
+          <SideWords text={g.reads} />{g.detail && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: SIGNAL.watch, marginTop: 2 }}><SideWords text={g.detail} /></span>}
         </span>
-        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.style}</span>
-        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.paper}</span>
+        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={g.style} /></span>
+        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={g.paper} /></span>
         <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10 }}><BracketButton r={g} /></span>
       </div>
       {body}
@@ -237,7 +238,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
       <CoinLogo coin={r.coin} size={18} />
       <span style={{ minWidth: 0, overflow: "hidden" }}>
         <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>{r.asset}</span>
-        {r.engine && <span title={r.engine} style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.engine}</span>}
+        {r.engine && <span title={r.engine} style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><SideWords text={r.engine} /></span>}
       </span>
     </span>
   );
@@ -254,23 +255,23 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
           <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             <CoinLogo coin={r.coin} size={18} />
             <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>
-              {r.asset}{r.engine && <span style={{ fontWeight: 400, fontSize: WIRE_TYPE.small, color: C.text.fog }}> · {r.engine}</span>}
+              {r.asset}{r.engine && <span style={{ fontWeight: 400, fontSize: WIRE_TYPE.small, color: C.text.fog }}> · <SideWords text={r.engine} /></span>}
             </span>
           </span>
           <BracketButton r={r} />
         </div>
-        <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.4, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
-        {r.confluence && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
-        {r.cardLine && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.cardLine}</div>}
+        <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.4, textWrap: "pretty" } as React.CSSProperties}><SideWords text={r.read} /></div>
+        {r.confluence && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={r.confluence} /></div>}
+        {r.cardLine && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={r.cardLine} /></div>}
       </div>
     );
   }
   return (
     <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "8px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
       <span role="cell" style={{ minWidth: 0 }}>{asset}</span>
-      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.style}</span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
+      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}><SideWords text={r.read} />{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}><SideWords text={r.confluence} /></span>}</span>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={r.style} /></span>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><SideWords text={r.paper} /></span>
       <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
         <BracketButton r={r} />
       </span>

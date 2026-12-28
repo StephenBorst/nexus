@@ -15,6 +15,7 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { shortName } from "@/lib/strategyNames.mjs";
 import { newToasts, swipeAway, toastKey, SWIPE_SLOP, TOAST_MS, TOAST_MAX } from "@/lib/paperToasts.mjs";
+import { SideWords } from "@/components/SideWords";
 
 type Ev = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
 
@@ -79,8 +80,8 @@ function Toast({ e, onGone }: { e: Ev; onGone: (key: string) => void }) {
         style={{ display: "flex", alignItems: "stretch", touchAction: "pan-y", userSelect: "none", borderRadius: 12, background: SURFACE.raised, border: `1px solid ${C.borderStrong}`, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>
         <button type="button" onClick={() => { if (moved.current) return; openMarket(e.coin, e.axis); onGone(key); }}
           style={{ flex: 1, minWidth: 0, textAlign: "left", cursor: "pointer", padding: "9px 0 9px 12px", background: "none", border: "none" }}>
-          <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paper · {shortName(e.axis, e.name)}</span>
-          <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, color: C.text.bright, marginTop: 2 }}>{paperEventLine(e)}</span>
+          <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paper · <SideWords text={shortName(e.axis, e.name)} /></span>
+          <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, color: C.text.bright, marginTop: 2 }}><SideWords text={paperEventLine(e)} /></span>
         </button>
         <button type="button" aria-label="Dismiss" onClick={() => { if (!moved.current) leave(-1); }}
           style={{ flexShrink: 0, width: 44, minHeight: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", background: "none", border: "none", color: C.text.muted }}>

@@ -8,7 +8,7 @@
 // entry left without its stop/target is an alert box, never a quiet line, with a one-tap reduce-only close. Ink only
 // (no green / red: nothing here is P&L), one column so it fits a 360 px phone.
 import { useEffect, useRef, useState } from "react";
-import { C, MONO, UI, RADIUS } from "@/config/theme";
+import { C, MONO, UI, RADIUS, sideColor } from "@/config/theme";
 import { useBracketTicket } from "@/hooks/useBracketTicket";
 import { useBracketExec, type BracketPlan } from "@/hooks/useBracketExec";
 import { useReadBlock } from "@/components/ReadBlock";
@@ -26,6 +26,7 @@ import { errText } from "@/pages/lab/helpers";
 import { AgentExitMap } from "@/pages/lab/AgentExitMap";
 import { exitMapProps } from "@/lib/bracketExitMap.mjs";
 import { useRegime } from "@/pages/lab/RegimeLine";
+import { SideWords } from "@/components/SideWords";
 
 type Outcome = { tone: "ok" | "alarm" | "info"; title: string; lines: string[]; close: { qty: number; label: string } | null };
 type RunResult = { side: "LONG" | "SHORT"; coin: string } & Record<string, unknown>;
@@ -36,6 +37,8 @@ type Side = "LONG" | "SHORT";
 type Line = { label: string; value: string; note?: string };
 
 const label: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted };
+// A side pick stays dark, so its green / red reads (green on a bone fill fails contrast): the pick is the bright rim.
+const sideChip = (on: boolean, s: Side): React.CSSProperties => ({ ...chip(false), flex: 1, color: sideColor(s), fontWeight: on ? 700 : 500, background: on ? C.surface : "transparent", border: `1px solid ${on ? C.accent : C.borderStrong}` });
 const chip = (on: boolean): React.CSSProperties => ({
   minHeight: 40, minWidth: 48, padding: "8px 12px", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: UI, fontSize: 13.5, fontWeight: 600,
   background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.bright, border: `1px solid ${on ? C.accent : C.borderStrong}`,
@@ -46,10 +49,10 @@ function Rows({ rows }: { rows: Line[] }) {
     <div>
       {rows.map((r) => (
         <div key={r.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "6px 0", borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
-          <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{r.label}</span>
+          <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}><SideWords text={r.label} /></span>
           <span style={{ textAlign: "right", marginLeft: "auto" }}>
-            <span style={{ display: "block", fontFamily: MONO, fontSize: 14, color: C.text.bright }}>{r.value}</span>
-            {r.note && <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: C.text.muted }}>{r.note}</span>}
+            <span style={{ display: "block", fontFamily: MONO, fontSize: 14, color: C.text.bright }}><SideWords text={r.value} /></span>
+            {r.note && <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: C.text.muted }}><SideWords text={r.note} /></span>}
           </span>
         </div>
       ))}
@@ -164,20 +167,20 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
       style={{ padding: "12px 0 14px", borderBottom: `1px solid ${C.border}` }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
         <span style={label}>Bracket ticket</span>
-        <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{v.heading.title}</span>
+        <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 700, color: C.text.bright }}><SideWords text={v.heading.title} /></span>
         {v.heading.chip && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.canvas, background: C.accent, borderRadius: RADIUS.sm, padding: "2px 6px" }}>{v.heading.chip}</span>}
         {onClose && <button type="button" onClick={onClose} disabled={inFlight} aria-label="Close the ticket" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontFamily: UI, fontSize: 13, cursor: inFlight ? "not-allowed" : "pointer", minHeight: 32 }}>Close</button>}
       </div>
-      <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}>{v.heading.line}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}><SideWords text={v.heading.line} /></div>
       {v.macro && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{v.macro}</div>}
-      {exhaustion && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{exhaustion}</div>}
+      {exhaustion && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}><SideWords text={exhaustion} /></div>}
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Side</div>
       <div role="group" aria-label="Side" style={{ display: "flex", gap: 8 }}>
-        <button type="button" aria-pressed={side === "LONG"} onClick={() => setSide("LONG")} style={{ ...chip(side === "LONG"), flex: 1 }}>Long {v.coin}</button>
-        <button type="button" aria-pressed={side === "SHORT"} onClick={() => setSide("SHORT")} style={{ ...chip(side === "SHORT"), flex: 1 }}>Short {v.coin}</button>
+        <button type="button" aria-pressed={side === "LONG"} onClick={() => setSide("LONG")} style={sideChip(side === "LONG", "LONG")}><SideWords text={`Long ${v.coin}`} /></button>
+        <button type="button" aria-pressed={side === "SHORT"} onClick={() => setSide("SHORT")} style={sideChip(side === "SHORT", "SHORT")}><SideWords text={`Short ${v.coin}`} /></button>
       </div>
-      {v.sidePrompt && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 6 }}>{v.sidePrompt}</div>}
+      {v.sidePrompt && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 6 }}><SideWords text={v.sidePrompt} /></div>}
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Dollars you’re willing to lose</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -204,8 +207,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <button key={n} type="button" aria-pressed={leverage === n} onClick={() => setLevText(String(n))} style={chip(leverage === n)}>{n}×</button>
         ))}
       </div>
-      {lv.helper && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 4 }}>{lv.helper}</div>}
-      {lv.note && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{lv.note}</div>}
+      {lv.helper && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 4 }}><SideWords text={lv.helper} /></div>}
+      {lv.note && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}><SideWords text={lv.note} /></div>}
 
       {v.levels.length > 0 && (
         <>
@@ -223,18 +226,18 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
         <>
           <div style={{ ...label, marginTop: 14, marginBottom: 2 }}>After fees</div>
           <Rows rows={[v.fees.row]} />
-          {v.fees.warn && <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{v.fees.warn}</div>}
+          {v.fees.warn && <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}><SideWords text={v.fees.warn} /></div>}
         </>
       )}
-      {v.liqNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}>{v.liqNote}</div>}
+      {v.liqNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}><SideWords text={v.liqNote} /></div>}
       {v.impact && (
         <>
           <div style={{ ...label, marginTop: 14, marginBottom: 4 }}>Your book after this trade</div>
-          {v.impact.lines.map((l: string) => <div key={l} style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.55, color: C.text.bright, overflowWrap: "anywhere" }}>{l}</div>)}
-          {v.impact.flags.map((f: string) => <div key={f} style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{f}</div>)}
+          {v.impact.lines.map((l: string) => <div key={l} style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.55, color: C.text.bright, overflowWrap: "anywhere" }}><SideWords text={l} /></div>)}
+          {v.impact.flags.map((f: string) => <div key={f} style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}><SideWords text={f} /></div>)}
         </>
       )}
-      {v.impactNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 8 }}>{v.impactNote}</div>}
+      {v.impactNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 8 }}><SideWords text={v.impactNote} /></div>}
       {(v.plan || v.previewPlan) && (() => {
         const exitProps = exitMapProps(v.plan || v.previewPlan, r.mark);
         return (
@@ -259,8 +262,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           {v.reading && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, lineHeight: 1.5 }}>{v.reading}</div>}
           {v.unread && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>{v.unread}</div>}
           {v.stale && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: v.unread ? 4 : 0 }}>{v.stale}</div>}
-          {v.accountNote && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: v.unread ? 4 : 0 }}>{v.accountNote}</div>}
-          {v.blockers.map((b: string) => <div key={b} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: 4 }}>{b}</div>)}
+          {v.accountNote && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: v.unread ? 4 : 0 }}><SideWords text={v.accountNote} /></div>}
+          {v.blockers.map((b: string) => <div key={b} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: 4 }}><SideWords text={b} /></div>)}
         </div>
       )}
 
@@ -273,17 +276,17 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           {v.button.label}
         </button>
       )}
-      {!done && !confirm && !inFlight && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 6 }}>{v.live}</div>}
+      {!done && !confirm && !inFlight && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 6 }}><SideWords text={v.live} /></div>}
 
       {confirm && conf && (
         <div role="group" aria-label="Confirm the bracket" style={{ marginTop: 12, padding: "12px 12px 10px", border: `1px solid ${C.text.bright}`, borderRadius: RADIUS.md, background: C.inset }}>
           <div style={{ ...label, color: C.text.bright, marginBottom: 6 }}>Confirm · this places real orders</div>
           <ol style={{ margin: 0, paddingLeft: 18 }}>
-            {conf.lines.map((l: string) => <li key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright, marginBottom: 4 }}>{l}</li>)}
+            {conf.lines.map((l: string) => <li key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright, marginBottom: 4 }}><SideWords text={l} /></li>)}
           </ol>
-          <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 6 }}>{conf.liq}</div>
+          <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 6 }}><SideWords text={conf.liq} /></div>
           <RiskWarning warn={v.riskWarn} confirm ack={ack} onAck={setAck} />
-          {conf.blocked && <div role="alert" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{conf.blocked}</div>}
+          {conf.blocked && <div role="alert" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}><SideWords text={conf.blocked} /></div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready || needAck}
               className={conf.blocked || !v.ready || needAck ? undefined : "nx-pill-silver"}
@@ -309,15 +312,15 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
         <div role={done.view.tone === "alarm" ? "alert" : "status"}
           style={{ marginTop: 12, padding: "12px 12px 10px", borderRadius: RADIUS.md, background: C.inset,
             border: done.view.tone === "alarm" ? `2px solid ${C.text.bright}` : `1px solid ${C.borderStrong}` }}>
-          <div style={{ fontFamily: UI, fontSize: done.view.tone === "alarm" ? 15 : 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}>{done.view.title}</div>
-          {done.view.lines.map((l: string) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: done.view.tone === "alarm" ? C.text.bright : C.text.fog, marginTop: 6 }}>{l}</div>)}
+          <div style={{ fontFamily: UI, fontSize: done.view.tone === "alarm" ? 15 : 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}><SideWords text={done.view.title} /></div>
+          {done.view.lines.map((l: string) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: done.view.tone === "alarm" ? C.text.bright : C.text.fog, marginTop: 6 }}><SideWords text={l} /></div>)}
           {done.view.close && !closeMsg && (
             <button type="button" className="nx-pill-silver" onClick={closeNow} disabled={closing}
               style={{ width: "100%", marginTop: 10, minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: closing ? "not-allowed" : "pointer", color: C.text.bright }}>
-              {closing ? "Closing…" : done.view.close.label}
+              <SideWords text={closing ? "Closing…" : done.view.close.label} />
             </button>
           )}
-          {closeMsg && <div role="status" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}>{closeMsg}</div>}
+          {closeMsg && <div role="status" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}><SideWords text={closeMsg} /></div>}
           <button type="button" onClick={startOver}
             style={{ width: "100%", marginTop: 10, minHeight: 40, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 13, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` }}>
             {done.view.tone === "alarm" ? "I’ve handled it · start a new ticket" : "Start a new ticket"}

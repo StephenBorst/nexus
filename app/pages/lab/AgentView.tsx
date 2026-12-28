@@ -1102,7 +1102,7 @@ function AgentPanel() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 18, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 13, color: sideColor(directiveDraft.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+              <span style={{ fontSize: 13, color: sideColor(directiveDraft.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"LONG"} /></> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"SHORT"} /></>}</span>
               {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveLeverage(directiveDraft)}x{directiveDraft.leverage > config.leverage ? " (your agent’s limit)" : ""}</span> : null}
               <span style={{ fontSize: 12, color: C.text.bright }}>R:R 1:{rr.toFixed(2)}</span>
             </div>
@@ -1201,7 +1201,7 @@ function AgentPanel() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 16, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 12, color: sideColor(activeDirective.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
+              <span style={{ fontSize: 12, color: sideColor(activeDirective.direction), fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"LONG"} /></> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"SHORT"} /></>}</span>
               {activeDirective.leverage ? <span style={{ fontSize: 11, color: "#a1a1aa" }}>{activeDirective.leverage}x</span> : null}
               {activeDirective.filledPrice ? <span style={{ fontSize: 11, color: "#ededf0" }}>filled {num(activeDirective.filledPrice)}</span> : null}
             </div>
@@ -1304,14 +1304,12 @@ function AgentPanel() {
                     borderColor: active ? C.text.bright : undefined, borderRadius: 10, padding: "12px 14px",
                   }}>
                     <div style={{ color: active ? C.text.bright : C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600 }}>{p.label}{active ? " ✓" : ""}</div>
-                    <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, marginTop: 4, lineHeight: 1.45 }}>{p.blurb}</div>
+                    <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, marginTop: 4, lineHeight: 1.45 }}><SideWords text={p.blurb} /></div>
                   </button>
                 );
               })}
             </div>
-            <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
-              The agent works day to swing. Scalping needs sub-minute data it doesn’t use. Position trading is buy-and-hold. Neither fits, so we don’t fake them.
-            </div>
+            <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}><SideWords text={"The agent works day to swing. Scalping needs sub-minute data it doesn’t use. Position trading is buy-and-hold. Neither fits, so we don’t fake them."} /></div>
           </div>
 
           {/* Quick-start preset templates: crisp 2-line Obsidian Mercury grid (no mobile right-edge clipping).
@@ -1355,7 +1353,7 @@ function AgentPanel() {
                       <span style={{ fontSize: 13, color: locked ? C.text.muted : C.text.bright, fontFamily: "var(--nx-font-ui)", fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{locked ? " ◆" : ""}</span>
                       <span style={{ fontSize: 9.5, color: p.tag.includes("EXPERIMENTAL") || p.tag.includes("LOSING") ? SIGNAL.watch : C.text.muted, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.04em", flexShrink: 0, whiteSpace: "nowrap" }}>{p.pro ? "PRO" : p.tag.includes("PAPER") ? "Paper" : p.tag.charAt(0) + p.tag.slice(1).toLowerCase()}</span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.text.fog, fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.blurb}</div>
+                    <div style={{ fontSize: 11.5, color: C.text.fog, fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}><SideWords text={p.blurb} /></div>
                   </button>
                 );
               })}
@@ -1507,7 +1505,7 @@ function AgentPanel() {
             </div>
             {proLock?.where === "mode" && <ProLockNote name={proLock.name} loading={subLoading} onClose={() => setProLock(null)} />}
             <div style={{ ...agentHelperStyle, marginTop: 8 }}>
-              {({
+              <SideWords text={({
                 CONFLUENCE: "Strictest filter. Acts only when the crowd is offside two ways at once: paying to hold one side (funding) and piling into it (open interest). Fewest trades.",
                 FUNDING_ONLY: "Acts when traders pay an extreme rate to hold one side. The agent fades the crowded book. More trades than Confluence.",
                 OI_ONLY: "Acts on open interest alone. A fast pile-in of new positions. Funding ignored.",
@@ -1517,7 +1515,7 @@ function AgentPanel() {
                 REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). Paper & Dry run only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
                 OI_DIV_4H: `The registered ${shortName("oi_div_reversal_4h")} read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper & Dry run only. Pick another mode above to leave it.`,
                 BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Paper & Dry run only.",
-              } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
+              } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]} />
             </div>
           </div>
 
@@ -1565,7 +1563,7 @@ function AgentPanel() {
               before it is trusted (CLAUDE.md: BELOW_RANDOM is never a licence to invert). */}
           <AgentToggleCard
             label="INVERT SIGNAL — trade the opposite side"
-            description={<>Flip every entry. Short when the signal says long, and the reverse. A config that loses is not a fade that wins: the inverted rule is a new rule. <b style={{ color: "#ededf0" }}>Test it first:</b> run Test / Sweep with this on and compare the net R against it off. Off by default.</>}
+            description={<><SideWords text={"Flip every entry. Short when the signal says long, and the reverse. A config that loses is not a fade that wins: the inverted rule is a new rule. "} /><b style={{ color: "#ededf0" }}>Test it first:</b> run Test / Sweep with this on and compare the net R against it off. Off by default.</>}
             on={!!config.invertSignal}
             onToggle={() => setConfig({ ...config, invertSignal: !config.invertSignal })}
           />
@@ -1912,9 +1910,7 @@ function AgentPanel() {
                       <code style={{ display: "block", color: "#d4d4d8", background: "#08090b", border: "1px solid #232327", borderRadius: 3, padding: "8px", fontSize: 10, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
                         {`{ "action": "BUY", "symbol": "BTC", "passphrase": "${webhookInfo.passphrase}" }`}
                       </code>
-                      <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 6, lineHeight: 1.5 }}>
-                        action = BUY (long) · SELL (short) · CLOSE (flatten). symbol = any perp (BTC, ETH, SOL…). Webhook signals bypass the cooldown; while a position is open, a new OPEN is ignored (no stacking).
-                      </div>
+                      <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 6, lineHeight: 1.5 }}><SideWords text={"action = BUY (long) · SELL (short) · CLOSE (flatten). symbol = any perp (BTC, ETH, SOL…). Webhook signals bypass the cooldown; while a position is open, a new OPEN is ignored (no stacking)."} /></div>
                     </div>
                   </div>
                 ) : (

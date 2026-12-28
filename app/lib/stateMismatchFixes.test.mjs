@@ -65,7 +65,7 @@ test("#7 the thesis header, the Lab card, the Feed card and every share text go 
   const thesis = read("pages/thesis/index.tsx");
   const lab = read("pages/lab/ThesisView.tsx");
   const feed = read("pages/feed/index.tsx");
-  assert.match(thesis, /\{thesis\.direction\}\{leverageSuffix\(thesis\.leverage\)\}/, "thesis header");
+  assert.match(thesis, /\$\{thesis\.direction\}`\} \/>\{leverageSuffix\(thesis\.leverage\)\}/, "thesis header");
   assert.match(thesis, /\$\{thesis\.direction\}\$\{leverageInline\(thesis\.leverage\)\}\./, "thesis share text");
   assert.match(lab, /\{t\.direction\}<\/span>\{leverageSuffix\(t\.leverage\)\}/, "Lab card");
   assert.match(feed, /\$\{thesis\.direction\}\$\{leverageInline\(thesis\.leverage\)\}\./, "Feed share text");

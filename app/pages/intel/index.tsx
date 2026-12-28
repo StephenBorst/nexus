@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
 import { Sparkline } from "@/pages/lab/components";
-import { C, SIGNAL, UI } from "@/config/theme";
+import { C, SIGNAL, UI, sideColor } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
@@ -13,6 +13,7 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import Fold from "@/pages/proof/Fold";
 import { boardById } from "@/lib/intelLenses.mjs";
 import { IntelStrip, LineCard, MajorCard, RatioCell, FlagBadge, fmtOI } from "./IntelVisuals";
+import { SideWords } from "@/components/SideWords";
 
 // ─── Constants ────────────────────────────────────────────────
 // Palette is DERIVED from the shared design tokens, never re-typed as hex — that's
@@ -358,7 +359,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
           {embedded ? (
             <div style={{ minWidth: 0, flex: "1 1 300px" }}>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "17px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>{lens?.label ?? "Market snapshot"}</div>
-              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, marginTop: "4px" }}>{lens?.sub}</div>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, marginTop: "4px" }}><SideWords text={lens?.sub} /></div>
             </div>
           ) : (
             <div style={{ minWidth: 0, flex: "1 1 300px" }}>
@@ -430,12 +431,12 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
             <div style={{ marginBottom: "12px" }}>
               <div style={{ color: DIM, fontSize: "10px", marginBottom: "4px", letterSpacing: "0.06em" }}>NET EXPOSURE (NOTIONAL)</div>
               <div style={{ display: "flex", height: "8px", borderRadius: "2px", overflow: "hidden", gap: "1px", marginBottom: "4px" }}>
-                <div style={{ flex: netLong, background: "#d4d4d8", opacity: 0.75 }} />
-                <div style={{ flex: netShort, background: "#52525b", opacity: 0.9 }} />
+                <div style={{ flex: netLong, background: sideColor("LONG"), opacity: 0.8 }} />
+                <div style={{ flex: netShort, background: sideColor("SHORT"), opacity: 0.8 }} />
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
-                <span style={{ color: MUTED }}>LONG {netLong}%</span>
-                <span style={{ color: MUTED }}>SHORT {netShort}%</span>
+                <span style={{ color: MUTED }}><SideWords text={"LONG "} />{netLong}%</span>
+                <span style={{ color: MUTED }}><SideWords text={"SHORT "} />{netShort}%</span>
               </div>
             </div>
             <div style={{ fontSize: "12px", color: MUTED, lineHeight: 1.6 }}>
@@ -449,14 +450,14 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
                   <div key={p.symbol} style={{ padding: "4px 0", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                     <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
                       <span style={{ color: BRIGHT }}>{sym}</span>
-                      <span style={{ color: DIM, fontSize: "10px" }}>{dir}</span>
+                      <span style={{ color: DIM, fontSize: "10px" }}><SideWords text={dir} /></span>
                       <span style={{ marginLeft: "auto", color: upnl == null ? DIM : upnl >= 0 ? GREEN : RED }}>
                         {upnl == null ? "—" : `${upnl >= 0 ? "+" : "−"}${Math.abs(upnl).toFixed(2)} USDC`}
                       </span>
                     </div>
                     {mkt && side && (
                       <div style={{ color: DIM, fontSize: "11px" }}>
-                        {side === "pays" ? "pays" : "receives"} {fmtFunding(Math.abs(mkt.funding))}/8h funding{marketFlag(mkt).kind !== "NONE" ? ` · ${flagLabel(marketFlag(mkt).kind).toLowerCase()}` : ""}
+                        {side === "pays" ? "pays" : "receives"} {fmtFunding(Math.abs(mkt.funding))}/8h funding<SideWords text={marketFlag(mkt).kind !== "NONE" ? ` · ${flagLabel(marketFlag(mkt).kind).toLowerCase()}` : ""} />
                       </div>
                     )}
                   </div>
@@ -597,7 +598,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
               {notes && (
                 <div style={{ color: DIM, fontSize: "11px", lineHeight: 1.6, fontFamily: "var(--nx-font-ui, sans-serif)" }}>
                   <div>Lines: funding above +{FUNDING_LONGS_PCT}% or below {FUNDING_SHORTS_PCT}% per 8h · OI above {OI_CONC_X}× ({OI_ELEV_X}×) 24h volume on markets trading over $100K · majors’ funding percentile ticks at {PCT_LOW}th / {PCT_HIGH}th.</div>
-                  <div>More accounts long = ratio above {LS_HEAVY_LONG}; more accounts short = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not measured.</div>
+                  <div><SideWords text={"More accounts long = ratio above "} />{LS_HEAVY_LONG}<SideWords text={"; more accounts short = below "} />{LS_HEAVY_SHORT}. A count of accounts on OKX, not measured.</div>
                 </div>
               )}
             </div>

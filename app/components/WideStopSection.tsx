@@ -5,6 +5,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { C } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { wideView, wideJsonHref, WIDE_DOC_HREF } from "@/lib/wideStopView.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -28,7 +29,7 @@ export function WideStopSection({ read, compact = false }: { read: string; compa
       {!compact && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 14, lineHeight: 1.6, color: FOG }}>{v.intro}</p>}
       <p style={{ margin: "0 0 8px", fontFamily: UI, fontSize: compact ? 13.5 : 15, lineHeight: 1.6, color: BRIGHT }}>{v.run}</p>
       <ul style={{ margin: 0, paddingLeft: 18, color: FOG, fontFamily: UI, fontSize: compact ? 13 : 14, lineHeight: 1.7 }}>
-        {v.part1.map((l) => <li key={l}>{l}</li>)}
+        {v.part1.map((l) => <li key={l}><SideWords text={l} /></li>)}
       </ul>
       {!compact && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 13, lineHeight: 1.6, color: FOG }}>{v.apart}</p>}
       <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: 12.5, display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>

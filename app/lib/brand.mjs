@@ -8,8 +8,8 @@
 //   • surfaces black, type bone — the landing's canvas + greys, nothing tinted;
 //   • bone is the ACCENT MARK (the top rule on every card, a section marker, an active tab),
 //     never a button, never body text; buttons stay bone;
-//   • green/red mean money and price only: P&L, a WIN/LOSS result, a price move, the Buy/Sell
-//     sides. A LONG label, a take-profit level, a count, a live dot: monochrome.
+//   • green/red mean money, price and a trade's side: P&L, a WIN/LOSS result, a price move, and every
+//     long / buy (green) and short / sell (red) word. A take-profit level, a count, a live dot: monochrome.
 export const BRAND = Object.freeze({
   canvas: "#0a0a0b",
   surface: "#141416",
@@ -22,8 +22,8 @@ export const BRAND = Object.freeze({
   muted: "#71717a",
   faint: "#52525b",
   brand: "#ededf0",  // the accent mark (theme.ts C.brand = bone, the landing's --brand)
-  win: "#3ecf8e",    // money won / price up / Buy — nothing else
-  loss: "#f7525f",   // money lost / price down / Sell — nothing else
+  win: "#3ecf8e",    // money won / price up / long, buy — nothing else
+  loss: "#f7525f",   // money lost / price down / short, sell — nothing else
 });
 
 // Colour for a signed money figure: green above zero, red below, bone at zero or unknown.

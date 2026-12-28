@@ -26,6 +26,7 @@ import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 import { useIsMobile } from "./useIsMobile";
 import { useRailFade } from "@/hooks/useRailFade";
+import { SideWords } from "@/components/SideWords";
 
 type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
@@ -204,7 +205,7 @@ export function FlowMap() {
         <FeedAgeLine entry={feedShown.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
       </div>
       {story && (
-        <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{story.text}</div>
+        <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}><SideWords text={story.text} /></div>
       )}
       {flow && (
         <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap", overflowX: "auto", scrollbarWidth: "none" }}>
@@ -277,7 +278,7 @@ export function FlowMap() {
       )}
       {filterNote && (
         <div role="status" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
-          <span>{filterNote}</span>
+          <span><SideWords text={filterNote} /></span>
           <button type="button" className="nx-pill-dark" onClick={() => setFilter("all")} style={pill}>Show all markets</button>
         </div>
       )}
@@ -299,7 +300,7 @@ export function FlowMap() {
             {story.segments.map((s) => (
               <span key={s.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
-                {s.count} <span style={{ color: SEG_COLOR[s.id] }}>{s.label}</span>
+                {s.count} <span style={{ color: SEG_COLOR[s.id] }}><SideWords text={s.label} /></span>
               </span>
             ))}
           </div>
@@ -322,7 +323,7 @@ export function FlowMap() {
           {view === "chart" && <div aria-live={hp ? "off" : "polite"} style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             {shown ? (
               <>
-                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
+                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}><SideWords text={shown.detail ?? shown.line} /></span>
                 {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, maxWidth: "100%" }}>
                   <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-pill-dark" onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
                   <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin}</button>
@@ -335,7 +336,7 @@ export function FlowMap() {
                       </>
                     ) : null;
                   })()}
-                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}>{l.label}</Link>)}
+                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}><SideWords text={l.label} /></Link>)}
                 </span>}
               </>
             ) : null}
@@ -343,7 +344,7 @@ export function FlowMap() {
 
           {view === "chart" && traps && (
             <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
-              {(shown ? trapRead(shown, shownWin) : null) ?? trapsNote(flow.points).line}
+              <SideWords text={(shown ? trapRead(shown, shownWin) : null) ?? trapsNote(flow.points).line} />
             </div>
           )}
           {view === "chart" && !replayActive && flow.grid && (
@@ -366,7 +367,7 @@ export function FlowMap() {
           </div>
           {legendOpen && (
             <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
-              {flow.legend.map((l) => <div key={l} style={small}>{l}</div>)}
+              {flow.legend.map((l) => <div key={l} style={small}><SideWords text={l} /></div>)}
               {flow.scale && <div style={small}>{flow.scale}</div>}
               <div style={small}>Backdrop: {flow.regime.line}{flow.regime.stale ? " · stale" : ""} · {flow.regime.note}</div>
             </div>
@@ -391,7 +392,7 @@ function QuadCell({ g }: { g: Group }) {
   const compact = useIsMobile() && g.coins.length === 0;
   return (
     <div className="nx-obsidian-card" style={{ padding: compact ? "8px 12px" : "10px 12px", minWidth: 0, ...(compact ? { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" } : {}) }}>
-      <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}>{g.label}</div>
+      <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}><SideWords text={g.label} /></div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
           ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>
@@ -407,7 +408,7 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : `repeat(${groups.length > 4 ? 5 : 4}, minmax(0, 1fr))`, gap: 8 }}>
       {groups.map((g) => (
         <div key={g.id} className="nx-obsidian-card" style={{ padding: "10px 12px", minWidth: 0 }}>
-          <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}>{g.label}</div>
+          <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}><SideWords text={g.label} /></div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
             {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>}
             {(g.members ?? []).map((m) => (
@@ -512,7 +513,7 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
         const col = (q.id && QUAD_COLOR[q.id]?.bg) || W(0.6);
         return (
           <g key={q.id}>
-            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={col} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>{q.label}</text>
+            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={col} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}><SideWords svg text={q.label} /></text>
             {q.axes && <text x={c.x} y={c.y2} textAnchor={c.anchor} fill={W(0.4)} style={{ fontFamily: MONO, fontSize: 9 }}>{q.axes}</text>}
           </g>
         );

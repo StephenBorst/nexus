@@ -11,6 +11,7 @@ import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
 import { canRunOnPaper } from "@/utils/agentPrefill";
 import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, readRows, sortRows, filterRows, emptyLine } from "@/lib/readTable.mjs";
 import type { Scorecard } from "./scorecardTypes";
+import { SideWords } from "@/components/SideWords";
 
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
 const ForkSheet = lazy(() => import("@/components/ForkSheet"));
@@ -58,7 +59,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
   // Phone: one of the three numbers that lead the card, its name over it and its companion under it.
   const lead = (label: string, v: React.ReactNode, low: React.ReactNode, at: "start" | "center" | "end") => (
     <div style={{ display: "grid", justifyItems: at, alignContent: "start", textAlign: at, minWidth: 0 }}>
-      <span style={{ fontFamily: UI, fontSize: 11, lineHeight: "16px", color: MUTED }}>{label}</span>{v}{low && under(low)}
+      <span style={{ fontFamily: UI, fontSize: 11, lineHeight: "16px", color: MUTED }}><SideWords text={label} /></span>{v}{low && under(low)}
     </div>
   );
   return (
@@ -68,20 +69,20 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
         {isMobile ? (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-              <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</span><Status r={r} />
+              <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}><SideWords text={r.name} /></span><Status r={r} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.randomLine}</div>
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><SideWords text={r.footer} /></div>
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}><SideWords text={r.randomLine} /></div>
             {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book}{bookUnder ? <> · {bookUnder}</> : null} · {r.book.n} newer trades</div>}
             <ForkButton r={r} full onFork={onFork} />
           </>
         ) : (
           <>
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
-              <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
+              <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}><SideWords text={r.name} /></span><Status r={r} />
             </div>
             {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, bookUnder)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
             <span style={{ justifySelf: "end" }}><ForkButton r={r} onFork={onFork} /></span>
@@ -113,18 +114,18 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   const pill = (key: string, label: string, on: boolean, pick: () => void, n?: number) => (
     <button key={key} type="button" onClick={pick} aria-pressed={on} className={on ? "nx-pill-silver" : "nx-btn"}
       style={{ fontFamily: UI, fontSize: 12, color: on ? BRIGHT : FOG, background: on ? undefined : "transparent", border: on ? undefined : `1px solid ${C.border}`, borderRadius: 999, padding: "4px 10px", minHeight: 30, cursor: "pointer", whiteSpace: "nowrap" }}>
-      {label}{n != null && <span style={{ marginLeft: 5, fontFamily: MONO, fontSize: 11, color: on ? FOG : MUTED }}>{n}</span>}
+      <SideWords text={label} />{n != null && <span style={{ marginLeft: 5, fontFamily: MONO, fontSize: 11, color: on ? FOG : MUTED }}>{n}</span>}
     </button>
   );
   const group = (label: string, pills: React.ReactNode) => (
     <div role="group" aria-label={label} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>{pills}
+      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}><SideWords text={label} /></span>{pills}
     </div>
   );
   const head = (key: string, label: string, tip?: string, left = false, sub?: string | null) => (
     <div key={key} role="columnheader" aria-sort={sort.key === key ? (sort.dir === "desc" ? "descending" : "ascending") : "none"} style={{ textAlign: left ? "left" : "right" }}>
       <button type="button" title={tip} onClick={() => tap(key)} className="nx-btn" style={{ background: "none", border: "none", padding: sub ? "4px 0" : "6px 0", cursor: "pointer", fontFamily: UI, fontSize: 12, color: sort.key === key ? BRIGHT : MUTED, whiteSpace: "nowrap", display: sub ? "inline-grid" : undefined, justifyItems: sub ? (left ? "start" : "end") : undefined, lineHeight: sub ? 1.15 : undefined }}>
-        <span>{label}{mark(key)}</span>
+        <span><SideWords text={label} />{mark(key)}</span>
         {sub && <span style={{ fontSize: 10.5, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{sub}</span>}
       </button>
     </div>
@@ -133,14 +134,14 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
   return (
     <section id="proof-reads-table" style={{ marginTop: titled ? 4 : 8, scrollMarginTop: 96 }}>
       <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
-      {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>}
+      {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}><SideWords text={TABLE_NOTE} /></p>}
 
       {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
 
       {/* Lands in the same draw as the rows, so it moves nothing. Finished by the server (luckLine.mjs). */}
-      {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}>{story.luck.line}</p>}
-      {base && !!story?.book?.n && <p id="proof-slippage" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}>{story.book.line}</p>}
+      {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.luck.line} /></p>}
+      {base && !!story?.book?.n && <p id="proof-slippage" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.book.line} /></p>}
 
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
@@ -163,7 +164,7 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
           {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
-              <span>{emptyLine("all", direction)}</span>{pill("reset", "Show all", false, () => setDirection("all"))}
+              <span><SideWords text={emptyLine("all", direction)} /></span>{pill("reset", "Show all", false, () => setDirection("all"))}
             </div>
           )}
         </div>

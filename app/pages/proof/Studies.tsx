@@ -14,6 +14,7 @@ import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/li
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { readLabels, readTitle } from "@/lib/agentShowcase.mjs";
 import { calendarStudyView, stressStudyView, trendStudyView, STUDIES_LINE } from "@/lib/studiesView.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -34,26 +35,26 @@ const card = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.s
 const wrap = { overflowWrap: "anywhere" as const };
 
 function Badge({ text }: { text: string }) {
-  return <span style={{ display: "inline-block", fontFamily: MONO, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: FOG, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 8px" }}>{text}</span>;
+  return <span style={{ display: "inline-block", fontFamily: MONO, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: FOG, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 8px" }}><SideWords text={text} /></span>;
 }
 
 function PopBlock({ p, title }: { p: Pop; title?: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      {title ? <div style={{ fontSize: 14.5, fontWeight: 600, color: BRIGHT, ...wrap }}>{title}</div> : null}
-      <div style={{ fontFamily: MONO, fontSize: 12, color: FOG, marginTop: 4, ...wrap }}>{p.status}</div>
-      <div style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, marginTop: 6, ...wrap }}>{p.progress}</div>
-      {p.counts ? <div style={{ fontSize: 12.5, color: MUTED, marginTop: 4, ...wrap }}>{p.counts}</div> : null}
+      {title ? <div style={{ fontSize: 14.5, fontWeight: 600, color: BRIGHT, ...wrap }}><SideWords text={title} /></div> : null}
+      <div style={{ fontFamily: MONO, fontSize: 12, color: FOG, marginTop: 4, ...wrap }}><SideWords text={p.status} /></div>
+      <div style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, marginTop: 6, ...wrap }}><SideWords text={p.progress} /></div>
+      {p.counts ? <div style={{ fontSize: 12.5, color: MUTED, marginTop: 4, ...wrap }}><SideWords text={p.counts} /></div> : null}
       {p.stats ? (
         <dl style={{ margin: "8px 0 0", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "4px 12px", fontSize: 13 }}>
           {p.stats.map((s) => [
-            <dt key={`${s.k}-k`} style={{ color: FOG, ...wrap }}>{s.k}</dt>,
-            <dd key={`${s.k}-v`} style={{ margin: 0, fontFamily: MONO, color: BRIGHT, textAlign: "right" }}>{s.v}</dd>,
+            <dt key={`${s.k}-k`} style={{ color: FOG, ...wrap }}><SideWords text={s.k} /></dt>,
+            <dd key={`${s.k}-v`} style={{ margin: 0, fontFamily: MONO, color: BRIGHT, textAlign: "right" }}><SideWords text={s.v} /></dd>,
           ])}
         </dl>
       ) : null}
-      {p.note ? <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: MUTED, ...wrap }}>{p.note}</div> : null}
-      {p.verdict ? <div style={{ marginTop: 6, fontSize: 13.5, color: BRIGHT, ...wrap }}>{p.verdict}</div> : null}
+      {p.note ? <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: MUTED, ...wrap }}><SideWords text={p.note} /></div> : null}
+      {p.verdict ? <div style={{ marginTop: 6, fontSize: 13.5, color: BRIGHT, ...wrap }}><SideWords text={p.verdict} /></div> : null}
     </div>
   );
 }
@@ -79,7 +80,7 @@ function Header({ v }: { v: { title: string; badge: string; rules: string[]; doc
         <Badge text={v.badge} />
       </div>
       <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 4 }}>
-        {v.rules.map((r) => <li key={r} style={{ fontSize: 13.5, lineHeight: 1.5, color: FOG, ...wrap }}>{r}</li>)}
+        {v.rules.map((r) => <li key={r} style={{ fontSize: 13.5, lineHeight: 1.5, color: FOG, ...wrap }}><SideWords text={r} /></li>)}
       </ul>
       {v.doc ? <a href={`${GITHUB}${v.doc}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 6, fontSize: 13, color: FOG, ...wrap }}>The pre-registration page</a> : null}
     </>
@@ -137,7 +138,7 @@ export default function StudiesPage() {
           </section>
           {[trend, stress].map((v) => (
             <section key={v.title || v.line} style={{ marginTop: 40 }} aria-label={v.title || v.line}>
-              {v.unread ? <p style={{ margin: 0, fontSize: 14, color: FOG }}>{v.line}</p> : (
+              {v.unread ? <p style={{ margin: 0, fontSize: 14, color: FOG }}><SideWords text={v.line} /></p> : (
                 <>
                   <Header v={v} />
                   <div style={{ ...card, marginTop: 14 }}><ReadList reads={v.reads} /></div>

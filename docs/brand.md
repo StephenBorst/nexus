@@ -54,14 +54,18 @@ for the app, every share card and every link preview.
    - **a side, everywhere (borst 2026-12-28; it reverses the old "a side is not money" greying):** long / buy / bull = green,
      short / sell / bear = red. Reference: Simple on /perp's selected pill. Code: `sideColor()` in `theme.ts`, `<SideWords>` for a
      finished sentence, never a typed hex (`app/lib/sideWords.test.mjs`). How it is worn:
+     - **no grey sides anywhere:** every long / buy / bull word, label, pill and mark is green, every short / sell / bear one red,
+       chosen or not, leaning or not, payers too ("**longs** pay");
      - only the word that names the side is coloured ("Copy **LONG** SOL"), never the button, the card or its border;
-     - a picker: the selected side in its colour, the other in fog with no tint. A side a board only suggests is silver with a
-       dashed rim, never green / red (that is a committed side) and never amber;
+     - a picker: both sides in their colour. The pick is the bright pill and the heavier word; a side a board only suggests has a
+       dashed rim (never amber);
      - the colour follows the side literally named. "Crowd over-long" is green on the same card as a red "FADE SHORT": they
        name opposite sides, and that is right;
-     - **neutral still:** who pays the funding ("longs pay"), YES / NO, text on a bone-filled button (green / red fail contrast
-       there), the pressure words of a liquidation, and Flow's two exit quadrants (short covering amber, long liquidation silver).
-       An "against" or conflict warning keeps its amber;
+     - green / red fail contrast on a bone fill (1.7:1 and 2.8:1), so a button that names a side is dark (`.nx-pill-silver`), never bone;
+     - share-link cards too (`workers/nexus-lab-api/ogCards.mjs`, the same word rule);
+     - **not a side, so neutral:** YES / NO, a price level, an outlet's own headline, what a person typed (notes, takes, comments) and
+       Ask Nexus's prose. Flow's two exit quadrants keep their dots (short covering amber, long liquidation silver); the side word
+       in their name is coloured. An "against" or conflict warning keeps its amber;
    - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;
    - a price move (24h %, up/down ticks);

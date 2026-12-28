@@ -5,6 +5,7 @@ import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { startingPoints, prePostFacts } from "@/lib/callStart.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const API = "https://og.nexustradinglabs.com";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
@@ -38,7 +39,7 @@ export function CallStarts({ listed, onPick }: { listed: string[] | null; onPick
               <button key={c.coin} type="button" onClick={() => onPick(c.coin)} title={g.note}
                 style={{ display: "inline-flex", alignItems: "baseline", gap: 6, padding: "7px 11px", minHeight: 36, borderRadius: 999, border: `1px solid ${C.border}`, background: C.canvas, cursor: "pointer", fontFamily: UI }}>
                 <span style={{ fontSize: 13, color: BRIGHT, fontWeight: 600 }}>{c.coin}</span>
-                <span style={{ fontSize: 11.5, color: FOG }}>{c.fact}</span>
+                <span style={{ fontSize: 11.5, color: FOG }}><SideWords text={c.fact} /></span>
               </button>
             ))}
           </div>
@@ -58,7 +59,7 @@ export function PrePostFacts(p: Parameters<typeof prePostFacts>[0]) {
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: MUTED, marginBottom: 6 }}>BEFORE YOU POST · FACTS, NOT ADVICE</div>
       {facts.map((f) => (
         <div key={f.key} style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: f.watch ? SIGNAL.watch : FOG, padding: "2px 0" }}>
-          {f.watch ? "⚠ " : ""}{f.text}
+          {f.watch ? "⚠ " : ""}<SideWords text={f.text} />
         </div>
       ))}
     </div>

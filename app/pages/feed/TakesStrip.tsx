@@ -7,7 +7,7 @@ import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchCallerMerit, type CallerMerit } from "@/pages/token/data";
-import { SIGNAL } from "@/config/theme";
+import { SIGNAL, sideColor } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -70,7 +70,7 @@ export default function TakesStrip() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5 }}>
                 <span style={{ fontSize: 12, fontWeight: "bold", color: "#fff" }}>${t.sym || "—"}</span>
-                <span style={{ fontSize: 8.5, fontWeight: "bold", letterSpacing: "0.04em", color: "#ededf0" }}>{bull ? "↑ " : "↓ "}{t.direction}</span>
+                <span style={{ fontSize: 8.5, fontWeight: "bold", letterSpacing: "0.04em", color: sideColor(t.direction) }}>{bull ? "↑ " : "↓ "}{t.direction}</span>
                 <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
                   {t.fire ? <span style={{ fontSize: 8.5, color: SIGNAL.heat }}>🔥 {t.fire}</span> : null}
                   <span style={{ fontSize: 8, color: "#52525b" }}>{ago(t.createdAt)}</span>

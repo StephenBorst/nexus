@@ -7,6 +7,7 @@ import { C } from "@/config/theme";
 import { readBlock, blockView } from "@/lib/readBlock.mjs";
 import { useLabSnapshot } from "@/hooks/useLabSnapshot";
 import { useExecutionGap, type Gap } from "@/hooks/useExecutionGap";
+import { SideWords } from "@/components/SideWords";
 
 const UI = "var(--nx-font-ui)";
 const MONO = "var(--nx-font-mono)";
@@ -42,7 +43,7 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
   return (
     <div aria-label={label} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8, marginTop: 8, display: "grid", gap: 4 }}>
       <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.muted }}>{label}</span>
-      {mine.unread ? <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{mine.line}</span> : (
+      {mine.unread ? <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}><SideWords text={mine.line} /></span> : (
         <>
           {mine.runs && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>
@@ -50,10 +51,10 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
               <span>Its own run <span style={{ color: C.text.bright }}>{mine.runs.ref.count}</span> closed</span>
             </div>
           )}
-          {mine.line && <span style={{ fontFamily: UI, fontSize: compact ? 11.5 : 13, lineHeight: 1.5, color: compact ? C.text.fog : C.text.bright }}>{mine.line}</span>}
+          {mine.line && <span style={{ fontFamily: UI, fontSize: compact ? 11.5 : 13, lineHeight: 1.5, color: compact ? C.text.fog : C.text.bright }}><SideWords text={mine.line} /></span>}
           {!compact && (mine.pairs || []).map((p) => (
             <div key={`${p.coin}-${p.refOpenedAt}`} style={{ padding: "6px 0", borderTop: `1px solid ${C.border}`, fontFamily: MONO, fontSize: 11.5, lineHeight: 1.6, color: C.text.fog, overflowWrap: "anywhere" }}>
-              <div><span style={{ color: C.text.bright }}>{p.coin} {p.side}</span> · lag {signed(p.lagMin, " min")} · entry gap {fmtBps(p.entryBps)}</div>
+              <div><span style={{ color: C.text.bright }}>{p.coin} <SideWords text={p.side} /></span> · lag {signed(p.lagMin, " min")} · entry gap {fmtBps(p.entryBps)}</div>
               <div>its own run {fmtR(p.refR)} · yours {fmtR(p.myR)}</div>
             </div>
           ))}
@@ -79,7 +80,7 @@ export function ReadBlockView({ block, size = "full", showNone = false, title }:
     : { border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", background: C.surface };
   if (v.kind !== "read") {
     if (compact || (v.kind === "none" && !showNone)) return null;
-    return <div style={frame}><span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{v.line}</span></div>;
+    return <div style={frame}><span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}><SideWords text={v.line} /></span></div>;
   }
   return (
     <section aria-label="Where this strategy stands" style={{ ...frame, display: "grid", gap: 4, minWidth: 0 }}>
@@ -87,7 +88,7 @@ export function ReadBlockView({ block, size = "full", showNone = false, title }:
         <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.muted }}>{title || "EVERY SIGNAL SO FAR"}</span>
         {!compact && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.bright }}>{v.statusWord}</span>}
       </div>
-      <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}>{v.line}</span>
+      <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}><SideWords text={v.line} /></span>
       <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{v.money}</span>
       {v.mine && v.read && <Mine mine={v.mine} read={v.read} compact={compact} />}
     </section>

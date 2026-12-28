@@ -8,8 +8,9 @@
 // Placed in the highest-leverage decision spots: the Thesis Engine.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp } from "lucide-react";
 import { useState } from "react";
-import { L as C, SIGNAL } from "@/config/theme";
+import { L as C, SIGNAL, sideColor } from "@/config/theme";
 import { Simulate } from "./Simulate";
+import { SideWords } from "@/components/SideWords";
 
 const MF = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -54,7 +55,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
         <span style={{ marginLeft: "auto", fontFamily: MF, fontSize: 8.5, color: SIM.muted }}>powered by Miroshark</span>
       </div>
       <div style={{ fontFamily: UI, fontSize: 12, color: SIM.body, lineHeight: 1.55, marginBottom: 11 }}>
-        Set up <b style={{ color: SIM.text }}>any trade or scenario</b> and pressure-test it. A crowd of grounded AI agents debates and trades it across 10 rounds, surfacing the bull case, the bear case, the invalidation, and where consensus lands. <span style={{ color: SIM.muted }}>A thinking tool, never a signal.</span>
+        Set up <b style={{ color: SIM.text }}>any trade or scenario</b><SideWords text={" and pressure-test it. A crowd of grounded AI agents debates and trades it across 10 rounds, surfacing the bull case, the bear case, the invalidation, and where consensus lands. "} /><span style={{ color: SIM.muted }}>A thinking tool, never a signal.</span>
       </div>
 
       {/* Mode toggle: structured trade vs free-form scenario */}
@@ -82,12 +83,12 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
               <div style={{ display: "flex", gap: 6 }}>
                 {(["LONG", "SHORT"] as const).map((d) => {
                   const on = direction === d;
-                  const col = d === "LONG" ? C.pos : C.neg;
+                  const col = sideColor(d);
                   return (
                     <button key={d} onClick={() => setDirection(d)} style={{
                       flex: 1, background: on ? `${col}1e` : "transparent", border: `1px solid ${on ? col : SIM.border}`,
-                      borderRadius: 4, cursor: "pointer", color: on ? col : SIM.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: on ? 700 : 400, padding: "7px 0",
-                    }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
+                      borderRadius: 4, cursor: "pointer", color: col, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: on ? 700 : 400, padding: "7px 0",
+                    }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"Long"} /></> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"Short"} /></>}</button>
                   );
                 })}
               </div>

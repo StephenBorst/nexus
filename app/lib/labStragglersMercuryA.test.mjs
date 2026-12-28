@@ -110,9 +110,9 @@ test("exact obsidian + click-proof sheen counts on the three views", () => {
 });
 
 test("exact .nx-pill-silver counts: only selected chips and toggles, never links or action shortcuts", () => {
-  // Agent: the active preset chip (1). Smart Money: Watchlist-only toggle + Ask Nexus primary CTA (2).
+  // Agent: the active preset chip (1). Smart Money: Watchlist-only toggle + Ask Nexus primary CTA + the copy dialog's Copy LONG / SHORT (dark, so the side reads) (3).
   assert.equal(count(agent, /nx-pill-silver/g), 1);
-  assert.equal(count(smart, /nx-pill-silver/g), 2);
+  assert.equal(count(smart, /nx-pill-silver/g), 3);
   // Feed: one helper literal, 7 call sites (the sort chips became one pill 2026-12-25): Filters toggle (1), status chips (1), direction chips (1),
   // and the four mobile view pills (feed / ranks / coins / following, which only wear it on mobile).
   assert.equal(count(feed, /nx-pill-silver/g), 1);

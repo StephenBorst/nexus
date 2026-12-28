@@ -20,6 +20,7 @@ import { bellTone, inboxRows, unreadCount, ago } from "@/lib/inbox.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { useEscapeKey } from "@/utils/a11y";
+import { SideWords } from "@/components/SideWords";
 
 type InboxRow = ReturnType<typeof inboxRows>[number];
 
@@ -46,7 +47,7 @@ const R_TOKEN_RE = /([+\u2212-]\d+(?:\.\d+)?R)\b/g;
 
 function renderRealizedR(text: string) {
   const parts = text.split(R_TOKEN_RE);
-  if (parts.length === 1) return text;
+  if (parts.length === 1) return <SideWords text={text} />;
   return parts.map((part, i) => {
     if (i % 2 === 1) {
       const pos = part.startsWith("+");
@@ -56,7 +57,7 @@ function renderRealizedR(text: string) {
         </span>
       );
     }
-    return part;
+    return <SideWords key={i} text={part} />;
   });
 }
 
@@ -244,15 +245,15 @@ export default function SignalsNavButton() {
                         <div className="nx-bell-meta">
                           <span className="nx-bell-kind" style={{ color: r.unread ? C.text.bright : C.text.muted }}>
                             {r.unread && <span className="nx-bell-dot" style={{ background: C.accent }} aria-hidden="true" />}
-                            {r.label}
+                            <SideWords text={r.label} />
                           </span>
                           <span className="nx-bell-time">{ago(r.at)}</span>
                         </div>
                         {r.href ? (
                           <button type="button" onClick={() => { setOpen(false); navigate(r.href as string); }}
-                            style={{ appearance: "none", display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, minHeight: phone ? 44 : undefined, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}>{body}</button>
+                            style={{ appearance: "none", display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, minHeight: phone ? 44 : undefined, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></button>
                         ) : (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}>{body}</div>
+                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></div>
                         )}
                         {r.share && (
                           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
@@ -279,9 +280,9 @@ export default function SignalsNavButton() {
                       </span>
                       {s.ts > 0 && <span className="nx-bell-time">{ago(s.ts)}</span>}
                     </div>
-                    <div className="nx-bell-title">{s.kind === "READ" ? renderRealizedR(s.title) : s.title}</div>
-                    {s.detail && <div className="nx-bell-body">{s.detail}</div>}
-                    {s.graded && <div className="nx-bell-grade">{s.graded}</div>}
+                    <div className="nx-bell-title"><SideWords text={s.kind === "READ" ? renderRealizedR(s.title) : s.title} /></div>
+                    {s.detail && <div className="nx-bell-body"><SideWords text={s.detail} /></div>}
+                    {s.graded && <div className="nx-bell-grade"><SideWords text={s.graded} /></div>}
                   </button>
                 ))
               )}

@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { shadowLane } from "@/lib/shadowLane.mjs";
+import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -32,14 +33,14 @@ function GroupCol({ g, isMobile }: { g: Group; isMobile: boolean }) {
   return (
     <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, background: C.inset, padding: isMobile ? "10px" : "10px 12px", minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }}>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}>{g.title}</div>
-        <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>{g.sub}</div>
+        <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}><SideWords text={g.title} /></div>
+        <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}><SideWords text={g.sub} /></div>
       </div>
       {stat("Events", g.events)}
       {stat("Average", g.avgR)}
       {stat("Separate bets", g.bets)}
       {stat("Vs random", g.beat)}
-      {g.note && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}>{g.note}</div>}
+      {g.note && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}><SideWords text={g.note} /></div>}
     </div>
   );
 }
@@ -48,13 +49,13 @@ function LaneCard({ r, isMobile }: { r: Row; isMobile: boolean }) {
   return (
     <article style={card}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-        <h3 style={{ margin: 0, fontFamily: UI, fontSize: 15.5, fontWeight: 600, color: BRIGHT, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</h3>
+        <h3 style={{ margin: 0, fontFamily: UI, fontSize: 15.5, fontWeight: 600, color: BRIGHT, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}><SideWords text={r.name} /></h3>
         <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: FOG, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "2px 6px" }}>{r.status}</span>
       </div>
       <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: "2px 12px", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>
         {r.autopsyHref
-          ? <Link to={r.autopsyHref} style={{ color: FOG, textDecoration: "underline", textDecorationColor: MUTED, textUnderlineOffset: 3 }}>{r.from} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
-          : <span>{r.from}</span>}
+          ? <Link to={r.autopsyHref} style={{ color: FOG, textDecoration: "underline", textDecorationColor: MUTED, textUnderlineOffset: 3 }}><SideWords text={r.from} /> <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
+          : <span><SideWords text={r.from} /></span>}
         {r.started && <span>{r.started}</span>}
       </div>
 
@@ -62,18 +63,18 @@ function LaneCard({ r, isMobile }: { r: Row; isMobile: boolean }) {
         <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{r.message}</p>
       ) : (
         <>
-          {r.check && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Split by · {r.check}</div>}
+          {r.check && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Split by · <SideWords text={r.check} /></div>}
           {r.kept && r.removed && (
             <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: isMobile ? 6 : 10 }}>
               <GroupCol g={r.kept} isMobile={isMobile} />
               <GroupCol g={r.removed} isMobile={isMobile} />
             </div>
           )}
-          {r.statusLine && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{r.statusLine}</p>}
+          {r.statusLine && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}><SideWords text={r.statusLine} /></p>}
           {r.unreadLine && <p style={{ margin: "4px 0 0", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{r.unreadLine}</p>}
         </>
       )}
-      {r.line && <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 11.5, color: BRIGHT, lineHeight: 1.5 }}>{r.line}</p>}
+      {r.line && <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 11.5, color: BRIGHT, lineHeight: 1.5 }}><SideWords text={r.line} /></p>}
     </article>
   );
 }
@@ -90,7 +91,7 @@ export default function ShadowLane({ scorecard, isMobile }: { scorecard: object 
   return (
     <section ref={ref} id="in-shadow" aria-label={lane.title} style={{ marginTop: 28, scrollMarginTop: 120 }}>
       <h2 style={{ margin: 0, fontFamily: UI, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{lane.title}</h2>
-      <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 720 }}>{lane.intro}</p>
+      <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 720 }}><SideWords text={lane.intro} /></p>
       <p style={{ margin: "6px 0 12px", fontFamily: MONO, fontSize: 12, color: BRIGHT, lineHeight: 1.5 }}>{lane.line}</p>
 
       {lane.state === "ok" ? (

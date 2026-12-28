@@ -254,7 +254,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
                 {reads.map((r) => (
                   <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, border: `1px solid ${BORDER}`, borderRadius: 5, padding: "6px 9px", background: INSET }}>
                     <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}><SideWords text={r.label} /></span>
-                    <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: BONE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.val}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: BONE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><SideWords text={r.val} /></span>
                     {r.side && <span style={{ fontFamily: MONO, fontSize: 9, color: sideColor(r.side) }}>→ {r.side}</span>}
                   </div>
                 ))}
@@ -298,9 +298,9 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           {magnets && (magnets.below.length > 0 || magnets.above.length > 0) && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
               <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>LIQ MAGNETS · </span>
-              {magnets.below[0] && <>downside pull <b style={{ color: BONE }}>${magnets.below[0].price >= 1000 ? magnets.below[0].price.toLocaleString() : magnets.below[0].price}</b> <span style={{ color: MUTED }}>(long liqs)</span></>}
+              {magnets.below[0] && <>downside pull <b style={{ color: BONE }}>${magnets.below[0].price >= 1000 ? magnets.below[0].price.toLocaleString() : magnets.below[0].price}</b> <span style={{ color: MUTED }}><SideWords text={"(long liqs)"} /></span></>}
               {magnets.below[0] && magnets.above[0] ? " · " : ""}
-              {magnets.above[0] && <>upside pull <b style={{ color: BONE }}>${magnets.above[0].price >= 1000 ? magnets.above[0].price.toLocaleString() : magnets.above[0].price}</b> <span style={{ color: MUTED }}>(short liqs)</span></>}
+              {magnets.above[0] && <>upside pull <b style={{ color: BONE }}>${magnets.above[0].price >= 1000 ? magnets.above[0].price.toLocaleString() : magnets.above[0].price}</b> <span style={{ color: MUTED }}><SideWords text={"(short liqs)"} /></span></>}
               <span style={{ color: MUTED }}>. Estimated, where cascades sit.</span>
             </div>
           )}
