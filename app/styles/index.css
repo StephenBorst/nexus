@@ -722,7 +722,7 @@ html .nx-ask-float::after { min-height: 44px; }
 /* Desktop only (borst 2026-12-29): the board takes the shared page rails (.nx-page), its columns share the width, and the list sits in one
    hairline card on the page's own black. A phone and a tablet keep the bare rows. */
 @media (min-width: 1024px) {
-  .nx-mkt-card { margin-top: 10px; border: 1px solid var(--nx-border); border-radius: 18px; overflow: hidden; }
+  .nx-mkt-card { width: 100%; max-width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid var(--nx-border); border-radius: 18px; overflow: hidden; }
   .nx-mkt-card .nx-mkt-row { padding-inline: 18px; }
   .nx-mkt-card .nx-mkt-heads { min-height: 38px; margin-top: 0; }
   .nx-mkt-card .nx-mkt-line { padding-inline: 18px; }
@@ -2293,6 +2293,30 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-show-title { font-size: 17px !important; font-weight: 600; }
   .nx-show-win { font-size: 16px !important; }
   .nx-show-net { font-size: 14px !important; }
+}
+
+/* Auto + Boards desktop fix (borst 2026-12-29): #1140's X/rows only hit the disconnected hero + showcase.
+   Connected header intro dismisses too, library/community/preset/mode rows read flagship, market rows lock to rails. Desktop only. */
+.nx-agent-head-x { display: none; }
+@media (min-width: 1024px) {
+  [data-agent-head] { position: relative; padding-right: 48px; }
+  [data-agent-head="gone"] { display: none !important; }
+  .nx-agent-head-x { display: flex; position: absolute; top: 0; right: 0; z-index: 5; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--nx-border); border-radius: 9999px; background: #050608; color: var(--nx-bright); cursor: pointer; }
+  .nx-agent-head-x:hover { border-color: var(--nx-border-strong); }
+  .nx-agent-head-x:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 2px; }
+  .nx-agent-hero-x { z-index: 5; background: #050608; }
+  .nx-strat-list { gap: 10px !important; }
+  .nx-strat-row { padding: 20px 22px !important; gap: 20px !important; border-radius: 14px !important; background: #050608 !important; }
+  .nx-strat-name { font-family: var(--nx-font-ui) !important; font-size: 18px !important; font-weight: 650 !important; color: var(--nx-bright) !important; letter-spacing: -0.01em; }
+  .nx-strat-meta { font-size: 12.5px !important; margin-top: 6px !important; line-height: 1.5; }
+  .nx-strat-row button { font-size: 11px !important; padding: 10px 16px !important; min-height: 40px; }
+  .nx-mode-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px !important; }
+  .nx-mode-btn { min-height: 64px; padding: 16px 18px !important; border-radius: 14px !important; font-size: 15px !important; font-weight: 600; text-align: left; background: #050608 !important; }
+  .nx-preset-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; gap: 12px !important; }
+  .nx-preset-btn { padding: 20px 22px !important; border-radius: 14px !important; min-height: 104px; }
+  .nx-mkt { width: 100%; box-sizing: border-box; }
+  .nx-mkt-card .nx-mkt-row, .nx-mkt-card .nx-mkt-line { max-width: 100%; box-sizing: border-box; }
+  .nx-mkt-tabs { padding-inline: 18px; box-sizing: border-box; }
 }
 
 /* Agent presets, desktop only: full-width rows with what each one does. Phones and tablets keep the pill strip. */
