@@ -164,7 +164,7 @@ export function MarketTable() {
         </span>
         <span style={num}>
           <EveryTag every={f.every} /><span style={{ color: f.past ? SIGNAL.watch : f.high ? BRIGHT : FOG, fontWeight: f.high ? 600 : 400 }}>{f.feeText}</span>
-          {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}><SideWords text={f.paysText} /></span>
+          {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}>{f.paysText}</span>
             : <span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span>}
         </span>
         <span className="nx-mkt-desk" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}</span>

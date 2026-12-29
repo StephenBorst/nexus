@@ -127,7 +127,7 @@ function ticketVerdict(m: Market, stretched: boolean | null) {
 
 // SIDES (docs/brand.md rule 5, borst 2026-12-28): the colour follows the side the words NAME. Long is green, short is red,
 // never flipped between the crowd and the fade. So "Crowd over-long" (green) sits on the same card as "FADE SHORT" (red):
-// they name opposite sides, and that is right. Don't "fix" it. Who pays the fee is a side too ("paying to be long" = green).
+// they name opposite sides, and that is right. Don't "fix" it. Who pays the fee stays in ink ("paying to be long").
 const dirChip = (dir: string): React.CSSProperties => ({
   fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em",
   padding: "2px 6px", borderRadius: 999, whiteSpace: "nowrap",
@@ -411,7 +411,7 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
         <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted }}>The read · three lenses</span>
         {!active && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>current positioning · no fade yet</span>}
       </div>
-      <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be <SideWords text={crowdSide} /></>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? sideColor(fadeDir) : C.text.faint} />
+      <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be {crowdSide}</>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? sideColor(fadeDir) : C.text.faint} />
       <LensRow label="Smart $"
         value={<SideWords text={sm?.side ? `${sm.count} sharp${sm.count === 1 ? "" : "s"} ${sm.side}${sm.long != null && sm.short != null ? ` · ${sm.long}L/${sm.short}S` : ""}` : "no read"} />}
         tag={active && sm?.side ? (sm.side === fadeDir ? withTag : againstTag) : undefined}

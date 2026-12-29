@@ -4,10 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { L as C, SIGNAL, sideColor } from "@/config/theme";
 import { handOffCall } from "@/lib/callHandoff";
 import { ProjectionBand } from "@/components/ProjectionBand";
-import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { forecastRead, forecastChip } from "@/lib/forecastRead.mjs";
-import { SideWords } from "@/components/SideWords";
 
 // ── Forecast Divergence card (the prediction-market lens) ────────────────────
 // Reads the FORECASTING crowd (Polymarket) and puts each price-target market next to the coin's OWN history: how
@@ -245,7 +243,7 @@ function ForecastProbLine({ hist, lean, question }: { hist: ProbPt[] | null; lea
 
 const chip = (color: string, border: string): CSSProperties => ({
   color, fontFamily: "var(--nx-font-mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em",
-  border: `1px solid ${border}`, borderRadius: 2, padding: "1px 6px", whiteSpace: "nowrap",
+  border: `1px solid ${border}`, borderRadius: 9999, padding: "1px 8px", whiteSpace: "nowrap",
 });
 
 // ── THE CROWD vs HISTORY, as marks ─────────────────────────────────────────────
@@ -307,7 +305,7 @@ function CallPick({ m, compact = false }: { m: ForecastMarket; compact?: boolean
   };
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const btn: CSSProperties = { color: BONE, background: "transparent", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: compact ? "2px 8px" : "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", minHeight: 28 };
+  const btn: CSSProperties = { color: BONE, background: "transparent", border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: compact ? "2px 8px" : "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", minHeight: 28 };
   if (!open) return <button type="button" className="nx-press" onClick={() => setOpen(true)} style={btn} aria-label={`Post a call on ${coin}`}>{compact ? "Call" : "Post a call"}</button>;
   return (
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -343,8 +341,8 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
       <div style={{ color: FOG, fontSize: 12, lineHeight: 1.45, marginBottom: 4 }}>{m.question}</div>
       <OddsTrack crowd={yes} history={m.history ? m.history.pct : null} />
       {/* The read, in plain words (app/lib/forecastRead.mjs). */}
-      <div style={{ background: C.inset, border: `1px solid ${BORDER}`, borderRadius: 2, padding: "9px 11px", marginBottom: 10 }}>
-        <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}><SideWords text={read.read} /></div>
+      <div style={{ background: C.inset, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "9px 11px", marginBottom: 10 }}>
+        <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}>{read.read}</div>
         {read.caveat && <div style={{ color: WATCH, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{read.caveat}</div>}
       </div>
     </>
@@ -365,7 +363,7 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
     </>
   );
   return (
-    <div style={{ border: `1px solid ${state.watch ? `${WATCH}55` : BORDER}`, background: SURFACE, borderRadius: 2, padding: "10px 12px" }}>
+    <div style={{ border: `1px solid ${state.watch ? `${WATCH}55` : BORDER}`, background: SURFACE, borderRadius: 12, padding: "10px 12px" }}>
       {wide ? (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,3fr)", gap: 18, alignItems: "start" }}>
           <div style={{ minWidth: 0 }}>
@@ -441,10 +439,9 @@ export function ForecastDivergence() {
   const divergent = strikes.filter((m) => m.divergence).length;
 
   return (
-    <div style={{ marginTop: 20 }}>
-      <SectionHeader eyebrow="Forecasters vs history" title="Forecast Divergence" note="THE CROWD'S ODDS vs THE COIN'S OWN HISTORY · OUR MARKETS" />
-
-      <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 2, padding: "14px 16px" }}>
+    <div>
+      {/* The title is the board's own header (DeepBoard, intelLenses.mjs). */}
+      <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "14px 16px" }}>
         {loading ? (
           <div style={{ color: FAINT, fontSize: 11, fontFamily: "var(--nx-font-mono)" }}>Reading prediction markets…</div>
         ) : !tradable.length ? (

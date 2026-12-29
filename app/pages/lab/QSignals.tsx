@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWalletConnector } from "@orderly.network/hooks";
 import { L as C, sideColor } from "@/config/theme";
-import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { TIER_NAME, PRO_HOLDER_TIER, PRO_MONTHLY_USDC, nexusDiscountedPrice } from "@/config/subscription";
@@ -67,7 +66,7 @@ function ConvergenceBar({ qPct, mktPct }: { qPct: number; mktPct: number }) {
   const lo = clamp(Math.min(qPct, mktPct)), hi = clamp(Math.max(qPct, mktPct));
   return (
     <div style={{ margin: "8px 0 6px" }}>
-      <div style={{ position: "relative", height: 6, background: INSET, border: `1px solid ${BORDER}`, borderRadius: 3 }}>
+      <div style={{ position: "relative", height: 6, background: INSET, border: `1px solid ${BORDER}`, borderRadius: 9999 }}>
         {/* the gap = where Q’s model and the venue disagree */}
         <div style={{ position: "absolute", top: 0, bottom: 0, left: `${lo}%`, width: `${hi - lo}%`, background: ACCENT, opacity: 0.14 }} />
         {/* live market price (secondary tone) */}
@@ -88,9 +87,9 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
   const tc = tierColor(s.convictionTier);
   const link = s.quotientUrl || s.url;
   return (
-    <div style={{ border: `1px solid ${BORDER}`, background: SURFACE, borderRadius: 2, padding: "11px 13px" }}>
+    <div style={{ border: `1px solid ${BORDER}`, background: SURFACE, borderRadius: 12, padding: "11px 13px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: BONE, fontFamily: MF, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: "1px 7px" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: BONE, fontFamily: MF, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: "1px 7px" }}>
           <span style={{ width: 5, height: 5, borderRadius: "50%", background: tc, display: "inline-block" }} />
           Q · {s.conviction.toUpperCase()}
         </span>
@@ -109,7 +108,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
         {s.capacityUsd != null ? <span style={{ color: FAINT }}>{fmtUsd(s.capacityUsd)} cap</span> : null}
         {link ? (
           <a href={link} target="_blank" rel="noreferrer noopener" className="nx-press"
-            style={{ marginLeft: "auto", color: BONE, textDecoration: "none", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12 }}
+            style={{ marginLeft: "auto", color: BONE, textDecoration: "none", border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12 }}
           >open <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         ) : null}
       </div>
@@ -122,10 +121,10 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
           <span style={{ color: FAINT, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.08em" }}>Q READ → PERP</span>
           <div style={{ display: "flex", gap: 6, marginLeft: "auto", width: isMobile ? "100%" : "auto", marginTop: isMobile ? 6 : 0 }}>
             <button onClick={() => onTrade(s)} className="nx-press"
-              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 2, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 9999, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >⚡ Trade</button>
             <button onClick={() => onStake(s)} className="nx-press"
-              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: "transparent", color: BONE, border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}
+              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: "transparent", color: BONE, border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}
             >Post a call</button>
           </div>
         </div>
@@ -140,7 +139,7 @@ function LoadButton({ label, onClick, disabled }: { label: string; onClick: () =
     <button onClick={onClick} disabled={disabled} className="nx-press"
       style={{
         background: disabled ? INSET : ACCENT, color: disabled ? FAINT : CANVAS,
-        border: `1px solid ${disabled ? BORDER : ACCENT}`, borderRadius: 2, padding: "7px 16px",
+        border: `1px solid ${disabled ? BORDER : ACCENT}`, borderRadius: 9999, padding: "7px 16px",
         fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
         cursor: disabled ? "default" : "pointer",
       }}
@@ -229,17 +228,16 @@ export function QSignals({ address }: { address?: string | null }) {
   const loading = phase === "loading";
 
   return (
-    <div style={{ marginTop: 20 }}>
-      <SectionHeader eyebrow="Quotient · fair value vs the market" title="Q Signals" note={`${TIER_NAME} · PREDICTION MARKETS · YOU PAY PER PULL`} />
-
-      <div style={{ background: SURFACE_ALT, border: `1px solid ${BORDER}`, borderRadius: 2, padding: "14px 16px" }}>
+    <div>
+      {/* The title and what it costs are the board's own header (DeepBoard, intelLenses.mjs). */}
+      <div style={{ background: SURFACE_ALT, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "14px 16px" }}>
         {subLoading ? (
           <div style={{ color: FAINT, fontSize: 11, fontFamily: MF }}>Checking access…</div>
         ) : !isPro ? (
           /* ── LOCKED — Q Signals is a PRO lens ── */
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-              <span style={{ color: BONE, fontFamily: MF, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: "2px 8px" }}>◆ {TIER_NAME}</span>
+              <span style={{ color: BONE, fontFamily: MF, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: "2px 8px" }}>{TIER_NAME}</span>
               <span style={{ color: FOG, fontSize: 12 }}>Q Signals is a {TIER_NAME} lens.</span>
             </div>
             <div style={{ color: DIM, fontSize: 11.5, lineHeight: 1.65 }}>
@@ -260,7 +258,7 @@ export function QSignals({ address }: { address?: string | null }) {
                   <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
                     {([[true, `PERPS · ${perpSignals.length}`], [false, `ALL · ${signals.length}`]] as const).map(([po, lbl]) => (
                       <button key={String(po)} onClick={() => setPerpOnly(po)} className="nx-press"
-                        style={{ background: perpOnly === po ? ACCENT : INSET, color: perpOnly === po ? CANVAS : DIM, border: `1px solid ${perpOnly === po ? ACCENT : BORDER}`, borderRadius: 2, padding: "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                        style={{ background: perpOnly === po ? ACCENT : INSET, color: perpOnly === po ? CANVAS : DIM, border: `1px solid ${perpOnly === po ? ACCENT : BORDER}`, borderRadius: 9999, padding: "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
                       >{lbl}</button>
                     ))}
                   </div>

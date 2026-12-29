@@ -65,6 +65,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **A tap opens the coin's sheet** (`CrowdSheet.tsx`, tested `crowdSheet.test.mjs`, loaded then): Trade · Bracket · Call + ☆ (the ONLY star), Summary (the range
     the coin's own last 30 days would make ordinary, never a target; the fee, its schedule and its percentile among the coin's own last 100 charges; open
     interest by venue; news) | Board (`FundingRead embedded`), and a link to the full coin panel. Closes by ×, Esc, outside or a pull down.
+  - **Switching a board never moves the page** (borst 2026-12-29): no scroll call in `DeepBoard` / `BoardPills`; a screen is held under the pills and the
+    Suspense sits inside it, so a short or loading board can't pull the page up. The pill row scrolls sideways only.
   - The Crowd pill is gone. `?lens=crowd` / `funding` / `positioning` land here, biggest fee first (`feeFirst`); `&play=COIN` opens its sheet once.
   - **/markets wears the same row and opens the same sheet** (Orderly's own table, so the row is CSS only, `.nx-markets-shell`): our canvas, hairlines, mono
     numbers, star hidden. A tap opens `CoinSheet.tsx` (the one wiring of the sheet, both lists); a market with no row of ours (`marketRows.mjs`: table unread, or
@@ -3262,9 +3264,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   A new colour gets a named job in theme.ts or isn't used. Not neon green.
 - **Long = green, short = red, everywhere, no grey sides** (borst 2026-12-28; wins over every older line here that says sides are in ink; `docs/brand.md` rule 5,
   tested `sideWords.test.mjs`). `sideColor()` (theme.ts) or `<SideWords>` for a finished sentence, never a typed hex. Every side word: both sides of a picker (the pick = the bright
-  pill), both counts, payers ("longs pay") and the share-link cards. Only the WORD is coloured, never the button or card. A button that names a side is dark: green / red fail on bone.
+  pill), both counts and the share-link cards. Who pays the funding ("longs pay", "paying to stay long") is in ink everywhere (borst 2026-12-29, skipped in `sideParts`); the snapshot bar's "24 longs / 4 shorts" keep their colours. Only the WORD is coloured, never the button or card. A button that names a side is dark: green / red fail on bone.
   The colour follows the side NAMED: a green "Crowd over-long" beside a red "FADE SHORT" is right, don't "fix" it. Not sides: YES / NO, a news headline, what a person typed (notes,
-  takes, comments), Ask Nexus's prose. Flow's two exit quadrants keep their dots. /perp and /spot have their own (`MarketStripBar`, `LabPulseChip`, `PositionRiskLine` untouched).
+  takes, comments), Ask Nexus's prose. Flow's two exit quadrants wear one colour, dot and whole name (`FlowWords`: amber / silver, 2026-12-29). /perp and /spot have their own (`MarketStripBar`, `LabPulseChip`, `PositionRiskLine` untouched).
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
 - Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).
