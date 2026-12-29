@@ -26,9 +26,11 @@ test("the sheet opens filled in, with the exit numbers folded", () => {
 });
 
 test("nothing changed = the original's own paper link; a fork starts by itself only after this device's own tap", () => {
-  assert.match(link, /if \(!built\.changed && picks\.mode !== DRY_RUN && canRunOnPaper\(read\)\) return openPaperLink\(read, navigate\)/);
+  assert.match(link, /if \(!built\.changed && \(picks\.mode \?\? "PAPER"\) === "PAPER" && canRunOnPaper\(read\)\) return openPaperLink\(read, navigate\)/);
   assert.match(link, /sessionStorage\.getItem\(TAPPED\) === forkHref\(link\.read, link\.picks\)/);
-  assert.match(link, /start: tapped/);
+  assert.match(link, /start: tapped && !real/);
+  assert.match(sheet, /AUTONOMOUS: \{ sub: "Real money/);
+  assert.match(sheet, /ASSISTED: \{ sub: "Real money/);
 });
 
 test("a tap never takes over a live agent or an open trade", () => {
@@ -51,4 +53,10 @@ test("the card names the original and prints the server's numbers as they come",
   assert.match(card, /Forked from/);
   assert.doesNotMatch(card, /toFixed|Math\./);
   assert.doesNotMatch(card, /\b(beats|better|worse|winner|edge)\b/i);
+});
+
+test("/proof offers Paper, Assisted, Live; drafts and running forks keep Paper and Dry run", () => {
+  assert.ok(sheet.includes('initial ? m.id === "PAPER" || m.id === DRY_RUN : m.id !== DRY_RUN'));
+  assert.ok(sheet.includes("runOptions.map("));
+  for (const src of [table, run]) assert.doesNotMatch(src, /<ForkSheet[^>]*initial=/);
 });
