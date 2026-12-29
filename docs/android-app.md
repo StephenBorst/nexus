@@ -91,6 +91,15 @@ with a browser bar on top; after, it's full-screen. Check:
   `agent:state` and writes only `push:agentseen:*`. The first look at a wallet records a baseline.
 - Topics: calls (on), agent (on), social (off: comments, follows, copies, challenges).
 
+### Alerts showing the Chrome icon
+That means Android isn't delegating the notification to the app. On the phone:
+1. Open the Play app once.
+2. Android Settings → Apps → Nexus → Notifications: allow.
+3. In the app: bell → PHONE ALERTS → turn off, turn on, Send test.
+
+Still Chrome: check the built package for `DelegationService` (PWABuilder "Notification delegation"). If it is
+missing, rebuild with the SAME package ID and SAME signing key, a higher version code, and upload as an update.
+
 ## 6. Solana dApp Store (Seeker / Saga)
 Same app, second store, its OWN package id: `com.nexustradinglabs.trade.twa` (PWABuilder's default for the site; the APK was built with it). A different id means the Play and dApp Store builds install side by side, and each store only ever updates its own. The id is permanent once published. What's different from Play:
 

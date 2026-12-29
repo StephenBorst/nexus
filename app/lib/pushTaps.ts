@@ -17,6 +17,11 @@ export function listenForPushTaps() {
   try {
     navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
       const d = e.data as { type?: string; url?: string } | null;
+      // The alerts worker asks whether this window is the installed app or a browser tab.
+      if (d?.type === "nexus-who") {
+        e.ports[0]?.postMessage({ app: !window.matchMedia("(display-mode: browser)").matches });
+        return;
+      }
       if (d?.type !== "nexus-open" || typeof d.url !== "string") return;
       let u: URL;
       try { u = new URL(d.url, location.origin); } catch { return; }

@@ -20,13 +20,30 @@ self.addEventListener('push', (event) => {
   }));
 });
 
+// On Android a plain Chrome tab of the site is a window too, and focusing it would open the alert in Chrome
+// instead of the app. The worker can't see how a window is displayed, so it asks the page (app/lib/pushTaps.ts).
+// No answer in time (old page, frozen tab) counts as "not the app".
+function isAppWindow(win) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const done = (app) => { clearTimeout(timer); channel.port1.close(); resolve(app); };
+    const timer = setTimeout(() => done(false), 400);
+    channel.port1.onmessage = (e) => done(!!(e.data && e.data.app));
+    try { win.postMessage({ type: 'nexus-who' }, [channel.port2]); } catch (e) { done(false); }
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const w of wins) {
-      if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
+    const android = /Android/i.test((self.navigator && self.navigator.userAgent) || '');
+    const ours = wins.filter((w) => new URL(w.url).origin === self.location.origin && 'focus' in w);
+    // Asked all at once: the tap only allows opening a window for a few seconds.
+    const isApp = android ? await Promise.all(ours.map(isAppWindow)) : ours.map(() => true);
+    for (const [i, w] of ours.entries()) {
+      if (isApp[i]) {
         // This worker controls no page, so it can't navigate one; the page routes itself on this
         // message (listenForPushTaps in app/lib/pushAlerts.ts).
         try { w.postMessage({ type: 'nexus-open', url }); } catch (e) { /* ignore */ }

@@ -57,6 +57,14 @@ test("payload: a graded call opens the call, an agent alert opens the agent", ()
   assert.equal(notifPayload({ type: "agent_trade", message: "m", url: "https://evil.com" }, W).url, "/");
 });
 
+test("payload: an agent alert does not repeat the title in its body", () => {
+  const body = (message, type = "agent_trade") => notifPayload({ type, message }, W).body;
+  assert.equal(body("Agent opened HYPE SHORT at 67.198 · paper"), "Opened HYPE SHORT at 67.198 · paper");
+  assert.equal(body("Agent closed BTC LONG · TP · +$1.23 · paper"), "Closed BTC LONG · TP · +$1.23 · paper");
+  assert.equal(body("Agent would have opened BTC LONG · dry run, no order placed"), "Would have opened BTC LONG · dry run, no order placed");
+  assert.equal(body("Agent follower", "follow"), "Agent follower");
+});
+
 const pos = (o = {}) => ({ symbol: "PERP_BTC_USDC", direction: "LONG", entry_price: 63412.5, opened_at: 1000, paper: true, ...o });
 
 test("agent: the first look records a baseline and announces nothing", () => {

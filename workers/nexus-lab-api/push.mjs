@@ -95,15 +95,18 @@ const TITLES = {
   challenge: "Call challenged",
 };
 
-/** What the phone shows, and where a tap goes. Same text as the in-app bell. */
+/** What the phone shows, and where a tap goes. Same text as the in-app bell, except that an agent alert drops
+ *  the leading "Agent": the notification title already says it (the bell has no title, so it keeps the word). */
 export function notifPayload(notif, wallet) {
   const w = String(wallet || "").toLowerCase();
   let url = "/";
   if (notif?.url && typeof notif.url === "string" && notif.url.startsWith("/")) url = notif.url;
   else if (notif?.thesisId) url = `/feed/thesis/${String(notif.thesisWallet || w).toLowerCase()}/${notif.thesisId}`;
+  let body = String(notif?.message || "");
+  if (notif?.type === "agent_trade") body = body.replace(/^Agent (\w)/, (_, c) => c.toUpperCase());
   return {
     title: TITLES[notif?.type] || "Nexus",
-    body: String(notif?.message || "").slice(0, 240),
+    body: body.slice(0, 240),
     url,
     tag: String(notif?.id || notif?.type || "nexus").slice(0, 64),
   };
