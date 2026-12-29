@@ -55,7 +55,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
   const under = (v: React.ReactNode) => <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
   const win = <span style={{ ...num, fontSize: big, fontWeight: 600, color: BRIGHT }}>{h.win}</span>;
   const exp = <span style={{ ...num, fontSize: big, fontWeight: 600, color: toneInk(h.expTone) }}>{h.exp}</span>;
-  const pair = (top: React.ReactNode, low: React.ReactNode) => <div role="cell" style={{ display: "grid", justifyItems: "end", textAlign: "right" }}>{top}{low && under(low)}</div>;
+  const pair = (top: React.ReactNode, low: React.ReactNode) => <div role="cell" className="nx-proof-pair" style={{ display: "grid", justifyItems: "end", textAlign: "right" }}>{top}{under(low ?? "\u00a0")}</div>;
   // Phone: one of the three numbers that lead the card, its name over it and its companion under it.
   const lead = (label: string, v: React.ReactNode, low: React.ReactNode, at: "start" | "center" | "end") => (
     <div style={{ display: "grid", justifyItems: at, alignContent: "start", textAlign: at, minWidth: 0 }}>
@@ -65,7 +65,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
   return (
     <div style={{ borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", background: open ? "var(--nx-canvas)" : undefined }}>
       <div role="row" tabIndex={0} aria-expanded={open} onClick={onToggle} onKeyDown={pressKey(onToggle)}
-        style={{ cursor: "pointer", padding: isMobile ? 12 : "8px 14px", ...(isMobile ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 } : { display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center" }) }}>
+        className="nx-proof-row" style={{ cursor: "pointer", padding: isMobile ? 12 : "8px 14px", ...(isMobile ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 } : { display: "grid", gridTemplateColumns: GRID, columnGap: 12, alignItems: "center" }) }}>
         {isMobile ? (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -84,7 +84,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}><SideWords text={r.name} /></span><Status r={r} />
             </div>
-            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div>{pair(book, bookUnder)}<div role="cell" style={{ textAlign: "right" }}>{dd}</div>{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
+            {pair(win, h.needed)}{pair(exp, h.rr)}{pair(net, null)}{pair(book, bookUnder)}{pair(dd, null)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.closed ?? "—"}</span>, r.days)}{pair(<span style={{ ...num, fontSize: 12, color: FOG }}>{r.random}</span>, r.randomUnder)}
             <span style={{ justifySelf: "end" }}><ForkButton r={r} onFork={onFork} /></span>
           </>
         )}

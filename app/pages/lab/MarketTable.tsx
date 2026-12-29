@@ -165,13 +165,13 @@ export function MarketTable() {
         <span style={num}>
           <EveryTag every={f.every} /><span style={{ color: f.past ? SIGNAL.watch : f.high ? BRIGHT : FOG, fontWeight: f.high ? 600 : 400 }}>{f.feeText}</span>
           {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}>{f.paysText}</span>
-            : <span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span>}
+            : <><span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span><span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></>}
         </span>
-        <span className="nx-mkt-desk" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}</span>
-        <span className="nx-mkt-desk" style={num}>{volCell(r)}</span>
-        <span style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SideWords text={smartCell(r)} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /></span>
-        <span className="nx-mkt-wide" style={{ ...num, color: r.reads?.length ? BRIGHT : MUTED }}>{readsCell(r)}</span>
-        <span className="nx-mkt-wide" style={num}>{usdShort(r.oiUsd)}</span>
+        <span className="nx-mkt-desk nx-mkt-cell" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
+        <span className="nx-mkt-desk nx-mkt-cell" style={num}>{volCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
+        <span className="nx-mkt-cell" style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SideWords text={smartCell(r)} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /><span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
+        <span className="nx-mkt-wide nx-mkt-cell" style={{ ...num, color: r.reads?.length ? BRIGHT : MUTED }}>{readsCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
+        <span className="nx-mkt-wide nx-mkt-cell" style={num}>{usdShort(r.oiUsd)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" style={{ color: MUTED }} />
       </button>
     );
