@@ -110,13 +110,23 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
 
         {!p || !can ? <p style={{ ...note, padding: `0 ${pad}px 20px` }}>This strategy is stopped, so there is nothing to run on paper.</p> : (
           <>
-            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", borderTop: `1px solid ${C.border}`, padding: `16px ${pad}px 20px`, display: "grid", gap: 20, alignContent: "start" }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", borderTop: `1px solid ${C.border}`, padding: `12px ${pad}px 14px`, display: "grid", gap: 14, alignContent: "start" }}>
+              <section aria-label="Runs as" style={{ display: "grid", gap: 8 }}>
+                <h3 style={head}>Runs as</h3>
+                <div role="group" aria-label="Runs as" className="nx-seg" style={{ display: "flex" }}>
+                  {runOptions.map((m) => (
+                    <button key={m.id} type="button" aria-pressed={mode === m.id} className="nx-seg-item" onClick={() => set({ mode: m.id })} style={{ flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "0 6px" }}>{m.label}</button>
+                  ))}
+                </div>
+                {mode !== "PAPER" && <p style={note}>{words.help}</p>}
+              </section>
+
               <section aria-label="Coins" style={{ display: "grid", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
                   <h3 style={head}>Coins</h3>
                   <button type="button" className="nx-text-action nx-hit" onClick={() => set({ coins: p.coins.length ? [] : can.own })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: UI, fontSize: 12.5, color: FOG }}>{p.coins.length ? "Clear" : "All"}</button>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {can.own.map(coin)}
                   {moreCoins ? can.more.map(coin) : can.more.length > 0 && (
                     <button type="button" className="nx-pill-dark" onClick={() => setMoreCoins(true)} style={{ minHeight: 36, padding: "0 12px", fontFamily: UI, fontSize: 12.5, color: FOG }}>+{can.more.length} more</button>
@@ -159,15 +169,6 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                 </details>
               </section>}
 
-              <section aria-label="Runs as" style={{ display: "grid", gap: 8 }}>
-                <h3 style={head}>Runs as</h3>
-                <div role="group" aria-label="Runs as" className="nx-seg" style={{ display: "flex" }}>
-                  {runOptions.map((m) => (
-                    <button key={m.id} type="button" aria-pressed={mode === m.id} className="nx-seg-item" onClick={() => set({ mode: m.id })} style={{ flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "0 6px" }}>{m.label}</button>
-                  ))}
-                </div>
-                <p style={note}>{words.help}</p>
-              </section>
             </div>
 
             <div style={{ flexShrink: 0, borderTop: `1px solid ${C.border}`, padding: `12px ${pad}px 14px`, display: "grid", gap: 8 }}>
@@ -178,7 +179,7 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
                 {mode === "PAPER" && (built?.changed || ownExits) ? "Start my paper copy" : words.cta}
               </button>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <p style={{ ...note, fontSize: 11.5, color: MUTED, flex: 1, minWidth: 0 }}>{words.foot} One agent a wallet: this replaces what yours runs{real ? " once activated" : " now"}.</p>
+                <p style={{ ...note, fontSize: 11.5, color: MUTED, flex: 1, minWidth: 0 }}>{mode === "PAPER" ? "" : `${words.foot} `}One agent a wallet: this replaces what yours runs{real ? " once activated" : " now"}.</p>
                 <button type="button" onClick={tweakInAsk} className="nx-pill-dark"
                   style={{ flexShrink: 0, minHeight: 36, padding: "0 12px", fontFamily: UI, fontSize: 12, fontWeight: 500, color: BRIGHT, cursor: "pointer", whiteSpace: "nowrap" }}>
                   Tweak in Nexus

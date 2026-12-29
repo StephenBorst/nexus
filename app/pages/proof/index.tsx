@@ -224,7 +224,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       {!embedded && (
         <header>
           <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(22px, 3vw, 32px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>Strategies, on paper, in public</h1>
-          <p style={{ margin: "6px 0 0", maxWidth: 680, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.45 }}>{PROOF_LINE}</p>
+          {!isMobile && <p style={{ margin: "6px 0 0", maxWidth: 680, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.45 }}>{PROOF_LINE}</p>}
         </header>
       )}
       {/* One quiet row: the words, Share, and how old the numbers are. It holds its height while the age reads (nothing is
@@ -239,7 +239,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       </div>
 
       {/* 2 · THE TABLE — every registered strategy: running or stopped, live or not, and its raw record. */}
-      <ReadTable scorecard={scorecard} isMobile={isMobile} titled={embedded} />
+      <ReadTable scorecard={scorecard} isMobile={isMobile} titled={embedded} intro={embedded ? undefined : PROOF_LINE} />
       {!embedded && (
         <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
           <Fold title="Runs" note="Every open paper run, and what changed today." open={runsOpen} onToggle={() => setRunsOpen((v) => !v)}>
