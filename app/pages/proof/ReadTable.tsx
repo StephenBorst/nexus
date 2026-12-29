@@ -144,9 +144,6 @@ export default function ReadTable({ scorecard, isMobile, titled, intro }: { scor
       <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
       {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}><SideWords text={TABLE_NOTE} /></p>}
 
-      {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
-      {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
-
       {/* A phone folds the page's line, the luck check and slippage behind one tap, so the first strategy shows on load. */}
       {isMobile ? (
         <details style={{ marginBottom: 6 }}>
@@ -155,6 +152,9 @@ export default function ReadTable({ scorecard, isMobile, titled, intro }: { scor
           {notes}
         </details>
       ) : notes}
+
+      {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
+      {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
 
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
