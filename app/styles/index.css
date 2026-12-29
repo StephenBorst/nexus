@@ -2270,3 +2270,18 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard div:has(>
 html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard button { border-radius: 999px !important; }
 html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger { padding-inline: 12px; }
 html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs-trigger[data-state="active"] { background: var(--nx-raised); }
+
+/* Auto tab, desktop only: the connect hero can be dismissed, and the paper-run rows read at desk size. */
+.nx-agent-hero-x { display: none; }
+@media (min-width: 1024px) {
+  .nx-agent-hero { position: relative; }
+  .nx-agent-hero.is-gone { display: none !important; }
+  .nx-agent-hero-x { display: flex; position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--nx-border); border-radius: 9999px; background: none; color: var(--nx-bright); cursor: pointer; }
+  .nx-agent-hero-x:hover { border-color: var(--nx-border-strong); }
+  .nx-agent-hero-x:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: 2px; }
+  .nx-show { background: #050608 !important; padding: 24px 28px 18px !important; }
+  .nx-show-row { padding: 18px 0 !important; gap: 24px !important; }
+  .nx-show-title { font-size: 17px !important; font-weight: 600; }
+  .nx-show-win { font-size: 16px !important; }
+  .nx-show-net { font-size: 14px !important; }
+}

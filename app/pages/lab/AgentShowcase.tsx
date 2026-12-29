@@ -32,7 +32,7 @@ export function AgentShowcase() {
 
   const shown = all ? ranked : ranked.slice(0, 8);
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px", marginTop: 8 }}>
+    <div className="nx-show" style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px", marginTop: 8 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", color: MUTED }}>RUNNING NOW · IN PUBLIC</div>
         <Link to="/proof" style={{ fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none" }}>What each one made <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
@@ -46,15 +46,15 @@ export function AgentShowcase() {
 
       <div style={{ marginTop: 12 }}>
         {shown.map((r) => (
-          <Link key={r.id} to={`/proof/paper/${r.id}`} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 12, padding: "9px 0", borderTop: `1px solid ${C.border}`, textDecoration: "none", minHeight: 44 }}>
+          <Link key={r.id} className="nx-show-row" to={`/proof/paper/${r.id}`} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 12, padding: "9px 0", borderTop: `1px solid ${C.border}`, textDecoration: "none", minHeight: 44 }}>
             <span style={{ minWidth: 0, display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: UI, fontSize: 13.5, color: BRIGHT, overflowWrap: "anywhere" }}><SideWords text={r.title} /></span>
+              <span className="nx-show-title" style={{ fontFamily: UI, fontSize: 13.5, color: BRIGHT, overflowWrap: "anywhere" }}><SideWords text={r.title} /></span>
               {r.open && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: BRIGHT, border: `1px solid ${C.borderStrong}`, borderRadius: 9999, padding: "1px 8px", whiteSpace: "nowrap" }}>TRADE OPEN</span>}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
               <span style={{ display: "grid", justifyItems: "end", gap: 2, fontFamily: MONO, fontVariantNumeric: "tabular-nums", lineHeight: 1.2, textAlign: "right", whiteSpace: "nowrap", minWidth: 74 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: r.winText === "—" ? MUTED : BRIGHT }}>{r.winText}</span>
-                <span style={{ fontSize: 11.5, color: r.net == null ? MUTED : toneInk(r.netTone) }}>
+                <span className="nx-show-win" style={{ fontSize: 12, fontWeight: 600, color: r.winText === "—" ? MUTED : BRIGHT }}>{r.winText}</span>
+                <span className="nx-show-net" style={{ fontSize: 11.5, color: r.net == null ? MUTED : toneInk(r.netTone) }}>
                   {r.netText}{r.rText ? ` · ${r.rText}` : ""}
                 </span>
               </span>
