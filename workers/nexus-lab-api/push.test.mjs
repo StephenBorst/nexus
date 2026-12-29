@@ -166,3 +166,10 @@ test("watcher: reads agent:state, writes only push:agentseen, baseline first", a
   assert.deepEqual(await runAgentWatch(env, notify), { watched: 1, events: 0 });
   assert.equal((await runAgentWatch({ ...env, VAPID_PRIVATE_JWK: undefined }, notify)).skipped, "off");
 });
+
+test("phone body drops the leading Agent; other types are untouched", () => {
+  const body = (message, type = "agent_trade") => notifPayload({ type, message }, "0xabc").body;
+  assert.equal(body("Agent opened HYPE SHORT at 67.198 · paper"), "Opened HYPE SHORT at 67.198 · paper");
+  assert.equal(body("Agent would have closed BTC LONG"), "Would have closed BTC LONG");
+  assert.equal(body("Agent opened a thread", "comment"), "Agent opened a thread");
+});

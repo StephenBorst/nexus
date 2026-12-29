@@ -123,6 +123,17 @@ Steps:
 7. Updates later: bump `versionCode`/`versionName`, sign with the dApp Store key, submit a new release.
 
 
+## Alerts showing Chrome's name or icon
+That means notification delegation is not happening on that phone.
+1. Open the Play Store app once.
+2. Android Settings, Apps, Nexus: allow notifications.
+3. In the app, switch phone alerts off and on, then Send test.
+
+Still Chrome: check the shipped .aab's manifest for DelegationService. If it is missing, rebuild in PWABuilder
+with Notification delegation ON, the SAME package ID and signing key, and a higher version code.
+
+Taps: on Android the alerts worker only focuses a window running as the installed app, else it opens the link.
+
 ## Phone bottom nav and insets (2026-12-21)
 
 The site is the app: the TWA is just Chrome around it, and this repo is web-only (there is no Android project here; PWABuilder
