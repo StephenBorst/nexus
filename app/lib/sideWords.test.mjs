@@ -130,3 +130,12 @@ test("what stays neutral: YES / NO. Flow's two exit quadrants wear one colour fo
 test("the poster and the agent blotter read their green / red from the tokens", () => {
   for (const f of ["SharePoster", "AgentPanels"]) assert.doesNotMatch(lab(f), /#3ecf8e|#f7525f/i, f);
 });
+
+// docs/brand.md: an "against" stance is monochrome; a conflict warning is a caution and stays amber.
+test("Funding read: the AGAINST tag is monochrome, conflict warnings stay amber", () => {
+  const f = lab("FundingRead");
+  assert.equal((f.match(/C\.accent : C\.text\.muted\) : undefined/g) || []).length, 2, "Smart $ and Callers tags");
+  assert.doesNotMatch(f, /tagTone=\{[^\n]*SIGNAL\.watch/);
+  assert.match(f, /color: SIGNAL\.watch \}\}>⚡ they disagree/);
+  assert.match(f, /v\.tone === "aligned" \? C\.accent : SIGNAL\.watch/);
+});

@@ -379,8 +379,8 @@ function Callers({ m, lean }: { m: Market; lean?: Lean }) {
 }
 
 // One row of THE READ — a lens (crowd / smart $ / callers), its value, and whether it
-// sides WITH the fade or AGAINST it. A side wears its colour; with / against stays bone / amber (emphasis and
-// caution, not a side).
+// sides WITH the fade or AGAINST it. A side wears its colour; with / against stays bone / grey (a stance
+// carries no colour, docs/brand.md). The verdict line below keeps amber for a conflict.
 function LensRow({ label, value, tag, tagTone, first }: { label: string; value: React.ReactNode; tag?: string; tagTone?: string; first?: boolean }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "7px 0", borderTop: first ? "none" : `1px solid ${C.border}`, fontFamily: MONO, fontSize: 11 }}>
@@ -415,11 +415,11 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
       <LensRow label="Smart $"
         value={<SideWords text={sm?.side ? `${sm.count} sharp${sm.count === 1 ? "" : "s"} ${sm.side}${sm.long != null && sm.short != null ? ` · ${sm.long}L/${sm.short}S` : ""}` : "no read"} />}
         tag={active && sm?.side ? (sm.side === fadeDir ? withTag : againstTag) : undefined}
-        tagTone={sm?.side ? (sm.side === fadeDir ? C.accent : SIGNAL.watch) : undefined} />
+        tagTone={sm?.side ? (sm.side === fadeDir ? C.accent : C.text.muted) : undefined} />
       <LensRow label="Callers"
         value={<SideWords text={callerSides ? `betting ${lean!.side} · ${lean!.participants}${lean!.participants < 2 ? " (thin)" : ""}` : lean ? `split · ${lean.participants}` : "no one's called it"} />}
         tag={active && callerConfirms ? (lean!.side === fadeDir ? withTag : againstTag) : undefined}
-        tagTone={callerConfirms ? (lean!.side === fadeDir ? C.accent : SIGNAL.watch) : undefined} />
+        tagTone={callerConfirms ? (lean!.side === fadeDir ? C.accent : C.text.muted) : undefined} />
       {v && (
         <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${C.border}`, display: "flex", gap: 8, alignItems: "flex-start" }}>
           <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, lineHeight: 1.2, color: v.tone === "aligned" ? C.accent : SIGNAL.watch }}>{v.tone === "aligned" ? "◆" : "⚠"}</span>
