@@ -108,7 +108,6 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
               Daily loss limit (USDC), editable
               <input key={config.maxDailyLossUsdc} type="number" inputMode="decimal" min={1} max={10000} defaultValue={config.maxDailyLossUsdc} disabled={working}
                 onBlur={(e) => { const n = Number(e.target.value); if (n > 0 && n !== config.maxDailyLossUsdc) onLossLimit(n); }}
-                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                 style={{ width: 110, minHeight: 44, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 8, color: C.text.bright, fontFamily: MONO, fontSize: 16, padding: "0 10px", textAlign: "right" }} />
             </label>
           )}
