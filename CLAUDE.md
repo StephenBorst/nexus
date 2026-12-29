@@ -51,11 +51,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   signals, same file, same settings, same bar.
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
-  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas, a hairline between coins, two tight lines, the whole row
+  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas under 1024px; from 1024px the board stops at
+    1080px, centred, its rows in ONE 18px hairline card with no fill (borst 2026-12-29); a hairline between coins, two tight lines, the whole row
     one button. Coin (icon + ticker · price, 24h, then ONE quiet tag: Divergent, else "4 news") | Fee per 8h (a 4h / 1h tag; under it "shorts pay
     41%/yr" at 12%+ a year, else OI/Vol · 24h vol) | Top wallets S · L + the lean. 768px+ adds OI/Vol + 24h vol, 1080px+ Paper trades + Open bets.
     Never a button, a star or a grey strip in a row.
-  - **Chips** (`marketFilters.mjs`, tested): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
+  - **Filters** (`marketFilters.mjs`, tested; text tabs with a flat 2px silver bar under the active one, `.nx-mkt-tab`, never pills): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
     source = "—" and a line, never 0. `SortPill` + the column names sort.
   - **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2× rule) sit on the other** (`crowdBoard.mjs`, tested): +0.01% per 8h is
     Orderly's base rate, never a crowd. The strict bar stays even when it keeps nothing. "Same side" is said in the sheet only.
@@ -3252,7 +3253,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   must re-make them. Orderly has no logo for coinbase / magic / exodus / frame / rabby (no connector of ours asks).
 - **The two shell drawers** (`mercuryShell.test.mjs`): Menu = fixed head, scrolling links, pinned foot (`.nx-menu-*`). Connect Wallet is Orderly's own
   component, painted by CSS alone, named by its side + width classes; an SDK bump that renames a seam fails the test.
-- **Lab + Feed surfaces = one ladder** (borst 2026-12-25, `SURFACE` in theme.ts, tested `surfaceLadder.test.mjs`): canvas `#08090b` = the page and every table
+- **Lab + Feed surfaces = one ladder** (borst 2026-12-25, `SURFACE` in theme.ts, tested `surfaceLadder.test.mjs`): canvas `#050608` (app-wide since 2026-12-29,
+  the landing's own; the TradingView panes and Orderly's own panels stay true neutral) = the page and every table
   and card on it (hairline, no fill) · recessed `#121417` = strips, wells, inputs · raised `#181b20` = sheets, pop-ups. Their files import `L as C`.
 - A coin with no logo wears its first letter (`CoinLogo.tsx`), same box, so nothing moves.
 - Black surfaces, bone type, **bone `#ededf0` is the accent mark** (card top rule, active nav/tab, PREDICTIVE chip).

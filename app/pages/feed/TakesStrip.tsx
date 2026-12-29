@@ -63,7 +63,7 @@ export default function TakesStrip() {
               key={t.id}
               onClick={() => navigate(`/token/${t.ca}`)} onKeyDown={pressKey(() => navigate(`/token/${t.ca}`))}
               style={{
-                flex: "1 1 190px", minWidth: 190, maxWidth: 240, background: "#08090b",
+                flex: "1 1 190px", minWidth: 190, maxWidth: 240, background: "#050608",
                 border: "1px solid #232327", borderRadius: 12,
                 padding: "9px 11px", fontFamily: mono, cursor: "pointer",
               }}

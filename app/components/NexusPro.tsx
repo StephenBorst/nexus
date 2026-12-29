@@ -198,12 +198,12 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
                   ? <>1. Send <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums", color: "#ededf0" }}>${PRO_MONTHLY_USDC}</span> USDC on Arbitrum to:</>
                   : <>1. Send <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums", color: "#ededf0" }}>{nexusAmt ? `~${nexusAmt}` : "…"}</span> $NEXUS on Base to:</>}
               </div>
-              <button type="button" onClick={copyReceiver} title="Copy" style={{ fontFamily: ui, fontSize: 11, color: "#ededf0", background: "#08090b", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", cursor: "pointer", textAlign: "left", wordBreak: "break-all" }}>
+              <button type="button" onClick={copyReceiver} title="Copy" style={{ fontFamily: ui, fontSize: 11, color: "#ededf0", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", cursor: "pointer", textAlign: "left", wordBreak: "break-all" }}>
                 <span style={{ fontFamily: mono }}>{SUBSCRIPTION_RECEIVER}</span> {copied ? "✓ copied" : "⧉"}
               </button>
               <div style={{ fontFamily: ui, fontSize: 11.5, color: "#a1a1aa" }}>2. Paste the transaction hash:</div>
               <input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x…" spellCheck={false}
-                style={{ fontFamily: mono, fontSize: 11.5, color: "#fff", background: "#08090b", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", outline: "none" }} />
+                style={{ fontFamily: mono, fontSize: 11.5, color: "#fff", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", outline: "none" }} />
               <button type="button" className={subStatus === "ok" ? "nx-pill-dark" : "nx-pill-silver"} onClick={verifyPayment} disabled={subStatus === "verifying" || subStatus === "ok"}
                 style={{ fontFamily: ui, fontSize: 12.5, color: subStatus === "ok" ? "#a1a1aa" : "#f4f4f5", borderRadius: 9999, minHeight: 38, padding: "0 14px", cursor: subStatus === "verifying" ? "default" : "pointer", fontWeight: 600, opacity: subStatus === "verifying" ? 0.6 : 1 }}>
                 {subStatus === "verifying" ? "Verifying…" : subStatus === "ok" ? "✓ Activated" : `ACTIVATE ${TIER_NAME.toUpperCase()}`}

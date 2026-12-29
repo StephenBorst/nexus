@@ -52,7 +52,7 @@ async function resolvePeer(convo: Conversation, myInboxId: string | null): Promi
 
 const S = {
   page: {
-    background: "#0a0a0b",
+    background: "#050608",
     minHeight: "100svh",
     display: "flex",
     flexDirection: "column" as const,

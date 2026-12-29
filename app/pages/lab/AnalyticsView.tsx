@@ -86,7 +86,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
         {holdTime.map((b) => (
           <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", width: 40 }}>{b.label}</div>
-            <div style={{ flex: 1, height: 20, background: "#08090b", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ flex: 1, height: 20, background: "#050608", borderRadius: 999, overflow: "hidden" }}>
               {b.count > 0 && (
                 <div style={{ height: "100%", background: "#33333a", width: `${(b.count / orders.length) * 100}%`, display: "flex", alignItems: "center", paddingLeft: 6 }}>
                   <span style={{ fontSize: 9, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{b.count} ({Math.round((b.count / orders.length) * 100)}%)</span>
@@ -171,7 +171,7 @@ function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
         {assets.map(([sym, data]) => {
           const wr = Math.round((data.wins / data.trades) * 100);
           return (
-            <div key={sym} style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 12, padding: "10px 12px" }}>
+            <div key={sym} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "10px 12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <span style={{ fontSize: 13, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{sym}</span>
                 <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{unit.n(data.trades)}</span>

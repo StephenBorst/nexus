@@ -82,7 +82,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
 
       {/* Composer */}
       {open && canEdit && (
-        <div style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 3, padding: 10 }}>
+        <div style={{ background: "#050608", border: "1px solid #232327", borderRadius: 3, padding: 10 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
             {UPDATE_KINDS.map((k: { key: string; label: string; glyph: string }) => (
               <button key={k.key} onClick={() => { setKind(k.key); setErr(null); }} style={{

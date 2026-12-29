@@ -47,7 +47,7 @@ export const MOTION = {
 // Green / red are data: P&L, a price move, and the SIDE of a trade (borst 2026-12-28,
 // `sideColor` below): long / buy = green, short / sell = red. Nothing else wears them.
 export const C = {
-  canvas: "#0a0a0b",
+  canvas: "#050608",
   surface: "#141416",
   surfaceAlt: "#0f0f11",
   inset: "#08080a",
@@ -89,7 +89,7 @@ export const sideColor = (side: string | null | undefined, rest: string = C.text
 //   raised   anything that floats over the page: sheets, pop-ups, menus
 // Lab and Feed files import `L as C`, so their surfaces can only come from here. Their shared classes (nx-obsidian, pills)
 // read the same values as CSS variables, set for both routes in app/styles/index.css: keep the two in step (surfaceLadder.test.mjs).
-export const SURFACE = { canvas: "#08090b", recessed: "#121417", raised: "#181b20", hairline: "rgba(255,255,255,0.06)" } as const;
+export const SURFACE = { canvas: "#050608", recessed: "#121417", raised: "#181b20", hairline: "rgba(255,255,255,0.06)" } as const;
 /** `C` on the ladder: `surface` / `surfaceAlt` are cards (the page's own black), `inset` is what sits inside one. */
 export const L = { ...C, canvas: SURFACE.canvas, surface: SURFACE.canvas, surfaceAlt: SURFACE.canvas, inset: SURFACE.recessed } as const;
 

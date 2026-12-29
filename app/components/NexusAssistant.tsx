@@ -891,7 +891,7 @@ export default function NexusAssistant() {
           </div>
 
           {/* Composer */}
-          <div style={{ borderTop: "1px solid #232327", padding: 10, display: "flex", gap: 8, alignItems: "flex-end", background: "#0a0a0b" }}>
+          <div style={{ borderTop: "1px solid #232327", padding: 10, display: "flex", gap: 8, alignItems: "flex-end", background: "#050608" }}>
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}

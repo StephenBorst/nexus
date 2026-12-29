@@ -24,7 +24,7 @@ export function SwapNotice({ msg, href, label, compact = false }: {
       {n.why && <div style={{ fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, color: MUT, marginTop: 3 }}>{n.why}</div>}
       {n.venue && href && (
         <a href={href} target="_blank" rel="noopener noreferrer"
-          style={{ display: "block", marginTop: 8, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, borderRadius: 9, padding: "11px 12px", textDecoration: "none", overflowWrap: "anywhere" }}>
+          style={{ display: "block", marginTop: 8, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: "#050608", background: BRIGHT, borderRadius: 9, padding: "11px 12px", textDecoration: "none", overflowWrap: "anywhere" }}>
           {label || "Open the swap in your wallet →"}
         </a>
       )}

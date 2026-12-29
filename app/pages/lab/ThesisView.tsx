@@ -521,7 +521,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               <a key={i} href={src} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
                 <img
                   src={src} alt={`${t.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                  style={{ width: "100%", maxHeight: charts.length === 1 ? 220 : 150, objectFit: "contain", borderRadius: 12, border: "1px solid #232327", background: "#08090b" }}
+                  style={{ width: "100%", maxHeight: charts.length === 1 ? 220 : 150, objectFit: "contain", borderRadius: 12, border: "1px solid #232327", background: "#050608" }}
                 />
               </a>
             ))}
@@ -1714,7 +1714,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   ];
                   return (
                     <>
-                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 6, background: "#08090b" }}>
+                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 6, background: "#050608" }}>
                         {cells.map(({ l, v, c }) => (
                           <div key={l} style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 8.5, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>{l}</div>
@@ -2119,7 +2119,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         {src && (
                           <img
                             src={src} alt={`chart ${i + 1} preview`} loading="lazy" referrerPolicy="no-referrer"
-                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 3, border: "1px solid #232327", background: "#08090b" }}
+                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 3, border: "1px solid #232327", background: "#050608" }}
                           />
                         )}
                       </div>
@@ -2245,7 +2245,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       </div>
                       <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
                         <a href={xUrl} target="_blank" rel="noopener noreferrer" className="nx-text-action"
-                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#08090b", background: "#ededf0", borderRadius: 4, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
+                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#050608", background: "#ededf0", borderRadius: 4, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
                           𝕏 Share your call
                         </a>
                         <button type="button" onClick={() => setJustPublished(null)} className="nx-text-action"

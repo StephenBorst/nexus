@@ -73,7 +73,12 @@ test("the sort pill: borst's six plus the opening order and open bets; every one
 
 test("on the screen: one row that scrolls sideways with no bar, 44px to tap, the counts hold their width", () => {
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(ui, /className="nx-chip-rail"/);
+  assert.match(ui, /className="nx-chip-rail nx-mkt-tabs"/);
+  // text tabs, not pills (borst 2026-12-29); the silver bar is a background, so picking one moves nothing
+  assert.match(ui, /className="nx-hit nx-mkt-tab"/);
+  assert.doesNotMatch(ui, /nx-pill-(silver|dark)/);
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(css, /\.nx-mkt-tab\[aria-pressed="true"\] \{[^}]*color: var\(--nx-bright\);[^}]*2px no-repeat content-box/);
   assert.match(ui, /MARKET_FILTERS\.map/);
   assert.match(ui, /aria-pressed=\{chip === f\.id\}/);
   assert.match(ui, /minWidth: "2ch"/, "a count landing late moves nothing");

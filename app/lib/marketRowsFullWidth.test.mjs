@@ -35,7 +35,7 @@ test("the layout is CSS, never measured or switched in script: nothing can jump"
 
 test("/markets (Orderly's own table) wears the same row: our canvas, hairlines, mono numbers, no star in a row", () => {
   assert.match(read("../pages/markets/Index.tsx"), /className="nx-markets-shell"/);
-  assert.match(css, /html:has\(\.nx-markets-shell\) \{ --nx-canvas: #08090b; --nx-inset: #121417; --nx-raised: #181b20;/);
+  assert.match(css, /html:has\(\.nx-markets-shell\) \{ --nx-canvas: #050608; --nx-inset: #121417; --nx-raised: #181b20;/);
   assert.match(css, /\.nx-markets-shell tbody tr \{[^}]*border-bottom: 1px solid var\(--nx-border\)/);
   // the SDK names these rules hang on: if an upgrade renames one, the star comes back, so this fails first
   const sdk = read("../../node_modules/@orderly.network/markets-core/dist/index.mjs");

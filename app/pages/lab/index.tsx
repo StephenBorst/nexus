@@ -239,7 +239,7 @@ export default function TheLabPage() {
       {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin,
           dismissible strip (borst 2026-11-29): this device remembers a ✕ and the footer offers it back. */}
       {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
-      <header style={{ background: "rgba(255,255,255,0.02)", borderBottom: `1px solid ${C.border}` }}>
+      <header className="nx-lab-head" style={{ borderBottom: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Desktop (borst 2026-12-11, PR C, the desktop fit pass): the mode tabs ride the title's row and the account numbers
             sit in their own strip under the header, so the header is one row. A phone keeps title → numbers → tabs. */}

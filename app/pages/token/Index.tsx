@@ -164,7 +164,7 @@ const NEXT_ACTION: React.CSSProperties = {
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BG = "#0a0a0b", CARD = "#0f0f11", BORD = "#232327", BORD2 = "#1a1a1e";
+const BG = "#050608", CARD = "#0f0f11", BORD = "#232327", BORD2 = "#1a1a1e";
 const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b";
 const POS = "#3ecf8e", NEG = "#f7525f";
 // The phone Buy/Sell bar sits at the bottom edge, above the phone's home-indicator inset. Spot has no
@@ -218,7 +218,7 @@ function SpotCallAvatar({ pfp, name, ring }: { pfp: string | null; name: string 
   const [err, setErr] = useState(false);
   const initial = (name || "◆").slice(0, 1).toUpperCase();
   return (
-    <div style={{ width: 18, height: 18, borderRadius: "50%", overflow: "hidden", border: `1.5px solid ${ring}`, background: "#141416", boxShadow: "0 0 0 2px #0a0a0b", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ width: 18, height: 18, borderRadius: "50%", overflow: "hidden", border: `1.5px solid ${ring}`, background: "#141416", boxShadow: "0 0 0 2px #050608", display: "flex", alignItems: "center", justifyContent: "center" }}>
       {pfp && !err ? <img src={pfp} alt="" referrerPolicy="no-referrer" onError={() => setErr(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontFamily: MONO, fontSize: 10, color: ring, fontWeight: 700 }}>{initial}</span>}
     </div>
   );
@@ -337,13 +337,13 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
         {topShort && (!topLong || Math.abs(topShort.yy - topLong.yy) > 15) && <text x={LPAD + plotW - topShort.w - 5} y={topShort.yy + 9} fontFamily={MONO} fontSize={8} fill={POS} textAnchor="end" opacity={0.95} stroke={BG} strokeWidth={2.2} paintOrder="stroke" strokeLinejoin="round">short-liq ▲ {chFmtPx(topShort.price)}</text>}
         <line x1={LPAD} x2={LPAD + plotW} y1={y(last.c)} y2={y(last.c)} stroke={lastUp ? POS : NEG} strokeWidth={0.6} strokeDasharray="1 3" opacity={0.6} />
         <rect x={width - RPAD} y={y(last.c) - 8} width={RPAD} height={16} fill={lastUp ? POS : NEG} />
-        <text x={width - RPAD + RPAD / 2} y={y(last.c) + 3.5} fontFamily={MONO} fontSize={9} fill="#0a0a0b" fontWeight={700} textAnchor="middle">{chFmtPx(last.c)}</text>
+        <text x={width - RPAD + RPAD / 2} y={y(last.c) + 3.5} fontFamily={MONO} fontSize={9} fill="#050608" fontWeight={700} textAnchor="middle">{chFmtPx(last.c)}</text>
         {entryMarks.map((e, i) => (
           <g key={`entry-${i}`}>
             <line x1={LPAD} x2={LPAD + plotW} y1={e.cy} y2={e.cy} stroke={BRIGHT} strokeWidth={0.5} strokeDasharray="1 4" opacity={0.35} />
             <circle cx={e.cx} cy={e.cy} r={4.5} fill={BRIGHT} stroke={BG} strokeWidth={1.5} />
-            <line x1={e.cx - 2} x2={e.cx + 2} y1={e.cy} y2={e.cy} stroke="#0a0a0b" strokeWidth={1.1} />
-            <line x1={e.cx} x2={e.cx} y1={e.cy - 2} y2={e.cy + 2} stroke="#0a0a0b" strokeWidth={1.1} />
+            <line x1={e.cx - 2} x2={e.cx + 2} y1={e.cy} y2={e.cy} stroke="#050608" strokeWidth={1.1} />
+            <line x1={e.cx} x2={e.cx} y1={e.cy - 2} y2={e.cy + 2} stroke="#050608" strokeWidth={1.1} />
           </g>
         ))}
         {hc && hover != null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={volBottom} stroke="#ffffff" strokeWidth={0.6} strokeDasharray="2 3" opacity={0.35} />}
@@ -361,7 +361,7 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
         </div>
       ))}
       {(callMarks.length > 0 || liqRects.length > 0 || entryMarks.length > 0) && (
-        <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 2, fontFamily: MONO, fontSize: 10, color: FAINT, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#0a0a0bd9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
+        <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 2, fontFamily: MONO, fontSize: 10, color: FAINT, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#050608d9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
           {liqRects.length > 0 && <span>⚡ est. liq · <span style={{ color: NEG }}>long▼</span> <span style={{ color: POS }}>short▲</span></span>}
           {callMarks.length > 0 && <span>{callMarks.length} closed call{callMarks.length === 1 ? "" : "s"}</span>}
           {entryMarks.length > 0 && <span style={{ color: BRIGHT }}>⊕ your entries</span>}
@@ -2513,7 +2513,7 @@ export default function TokenTerminal() {
                 <div style={{ background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 12, marginBottom: 12 }}>
                   <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                     {(["BULL", "BEAR"] as const).map((d) => (
-                      <button key={d} onClick={() => setTakeDir(d)} style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: takeDir === d ? "#0a0a0b" : d === "BULL" ? POS : NEG, background: takeDir === d ? (d === "BULL" ? POS : NEG) : "none", border: `1px solid ${d === "BULL" ? POS : NEG}55`, borderRadius: 10, padding: "8px 0", cursor: "pointer" }}>{d === "BULL" ? "Bull" : "Bear"}</button>
+                      <button key={d} onClick={() => setTakeDir(d)} style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: takeDir === d ? "#050608" : d === "BULL" ? POS : NEG, background: takeDir === d ? (d === "BULL" ? POS : NEG) : "none", border: `1px solid ${d === "BULL" ? POS : NEG}55`, borderRadius: 10, padding: "8px 0", cursor: "pointer" }}>{d === "BULL" ? "Bull" : "Bear"}</button>
                     ))}
                   </div>
                   <textarea value={takeText} onChange={(e) => setTakeText(e.target.value.slice(0, 280))} placeholder={`Your take on ${pair.baseSymbol}…`} rows={2}
@@ -2522,7 +2522,7 @@ export default function TokenTerminal() {
                     <input value={takeTarget} onChange={(e) => setTakeTarget(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Target $ (optional)"
                       style={{ flex: 1, minWidth: 0, background: BG, border: `1px solid ${BORD}`, borderRadius: 8, color: MUT, fontFamily: MONO, fontSize: 12, padding: "8px 10px", outline: "none", boxSizing: "border-box" }} />
                     <button onClick={submitTake} disabled={takeBusy || !takeText.trim()}
-                      style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#0a0a0b", background: takeText.trim() ? BRIGHT : BORD, border: "none", borderRadius: 8, padding: "9px 18px", cursor: takeBusy ? "wait" : takeText.trim() ? "pointer" : "not-allowed", opacity: takeBusy ? 0.7 : 1 }}>{takeBusy ? "Posting…" : "Post take"}</button>
+                      style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#050608", background: takeText.trim() ? BRIGHT : BORD, border: "none", borderRadius: 8, padding: "9px 18px", cursor: takeBusy ? "wait" : takeText.trim() ? "pointer" : "not-allowed", opacity: takeBusy ? 0.7 : 1 }}>{takeBusy ? "Posting…" : "Post take"}</button>
                   </div>
                   <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, marginTop: 8, lineHeight: 1.5 }}>Public + attributed to your wallet. An opinion, on no record — {isPerp ? <>for a scored call, <a href="/lab?tab=thesis" style={{ color: MUT }}>post a public call in the Lab ↗</a>.</> : <>Nexus doesn’t settle calls on unlisted tokens, so this is a take, not a signal.</>}</div>
                 </div>
@@ -2640,7 +2640,7 @@ export default function TokenTerminal() {
           {(["buy", "sell"] as const).map((s) => (
             <button key={s} type="button" onClick={() => jumpToTicket(s)} className="nx-press"
               style={{ flex: 1, minWidth: 0, height: 42, padding: "0 8px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: UI, fontSize: 14, fontWeight: 600, borderRadius: 10, cursor: "pointer",
-                color: s === "buy" ? "#0a0a0b" : NEG, background: s === "buy" ? POS : "none", border: s === "buy" ? "none" : `1px solid ${NEG}88` }}>
+                color: s === "buy" ? "#050608" : NEG, background: s === "buy" ? POS : "none", border: s === "buy" ? "none" : `1px solid ${NEG}88` }}>
               {showPerp ? (s === "buy" ? "Long" : "Short") : (s === "buy" ? "Buy" : "Sell")} {tickerLabel(pair.baseSymbol)}
             </button>
           ))}

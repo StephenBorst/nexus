@@ -193,7 +193,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
                 <>
                   <line x1={nowX} x2={settleX} y1={y(tgtInFrame)} y2={y(tgtInFrame)} stroke={tgtColor} strokeWidth={1.3} strokeDasharray="4 3" opacity={tgtOffScale ? 0.7 : 1} />
                   <rect x={settleX} y={y(tgtInFrame) - 8} width={RPAD} height={16} fill={tgtColor} />
-                  <text x={settleX + RPAD / 2} y={y(tgtInFrame) + 3.5} fontFamily={MONO} fontSize={8.5} fontWeight={700} fill="#0a0a0b" textAnchor="middle">{tgtOffScale ? (dir === "SHORT" ? "▼" : "▲") : "TGT"} {fmtPx(tgt)}</text>
+                  <text x={settleX + RPAD / 2} y={y(tgtInFrame) + 3.5} fontFamily={MONO} fontSize={8.5} fontWeight={700} fill="#050608" textAnchor="middle">{tgtOffScale ? (dir === "SHORT" ? "▼" : "▲") : "TGT"} {fmtPx(tgt)}</text>
                 </>
               )}
               {/* price history line */}
@@ -203,7 +203,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
               <line x1={nowX} x2={nowX} y1={TOP} y2={plotBottom} stroke="#ffffff" strokeWidth={0.6} strokeDasharray="2 3" opacity={0.25} />
               {/* current price tag */}
               <rect x={settleX} y={y(price) - 8} width={RPAD} height={16} fill={BONE} />
-              <text x={settleX + RPAD / 2} y={y(price) + 3.5} fontFamily={MONO} fontSize={9} fontWeight={700} fill="#0a0a0b" textAnchor="middle">{fmtPx(price)}</text>
+              <text x={settleX + RPAD / 2} y={y(price) + 3.5} fontFamily={MONO} fontSize={9} fontWeight={700} fill="#050608" textAnchor="middle">{fmtPx(price)}</text>
               {/* iqr edge labels */}
               <text x={settleX - 4} y={y(iqr.hi) - 3} fontFamily={MONO} fontSize={8} fill={FAINT} textAnchor="end">75th {fmtPx(iqr.hi)}</text>
               <text x={settleX - 4} y={y(iqr.lo) + 9} fontFamily={MONO} fontSize={8} fill={FAINT} textAnchor="end">25th {fmtPx(iqr.lo)}</text>
