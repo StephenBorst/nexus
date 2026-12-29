@@ -1260,7 +1260,7 @@ function AgentPanel() {
             </div>
           </div>
           {/* One-tap presets: each writes existing fields into the form; Custom lights up when any of them is hand-edited. */}
-          <div role="group" aria-label="Agent presets" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: CHIP_SCROLL_GAP, marginBottom: 4, minWidth: 0 }}>
+          <div role="group" aria-label="Agent presets" className="nx-agent-presets" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: CHIP_SCROLL_GAP, marginBottom: 4, minWidth: 0 }}>
             {AGENT_PRESET_ORDER.map((key) => {
               const p = AGENT_PRESETS[key as keyof typeof AGENT_PRESETS];
               const on = activePreset === key;
@@ -1269,7 +1269,7 @@ function AgentPanel() {
                   flexShrink: 0, minHeight: 36, padding: "0 14px", borderRadius: 9999, cursor: "pointer", whiteSpace: "nowrap",
                   fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: on ? 600 : 500,
                   color: on ? C.text.bright : C.text.fog,
-                }}>{p.label}{on ? " ✓" : ""}</button>
+                }}>{p.label}{on ? " ✓" : ""}<span className="nx-preset-hint">{p.hint}</span></button>
               );
             })}
             <span aria-current={activePreset === "custom" ? "true" : undefined} style={{
