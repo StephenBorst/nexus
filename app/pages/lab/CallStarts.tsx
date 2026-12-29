@@ -39,7 +39,7 @@ export function CallStarts({ listed, onPick }: { listed: string[] | null; onPick
               <button key={c.coin} type="button" onClick={() => onPick(c.coin)} title={g.note}
                 style={{ display: "inline-flex", alignItems: "baseline", gap: 6, padding: "7px 11px", minHeight: 36, borderRadius: 999, border: `1px solid ${C.border}`, background: C.canvas, cursor: "pointer", fontFamily: UI }}>
                 <span style={{ fontSize: 13, color: BRIGHT, fontWeight: 600 }}>{c.coin}</span>
-                <span style={{ fontSize: 11.5, color: FOG }}><SideWords text={c.fact} /></span>
+                <span style={{ fontSize: 11.5, color: FOG }}>{c.fact}</span>
               </button>
             ))}
           </div>

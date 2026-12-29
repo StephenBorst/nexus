@@ -73,7 +73,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
       else if (i.kind === "trade" && i.coin) navigate(tradePath(resolvePerpSymbol(i.coin, Object.keys(liveRows || {}))));
       else if (i.kind === "xray" && i.address) navigate(`/analyze?address=${i.address}`);
       else if (i.kind === "xray" && i.name) navigate(`/analyze?name=${encodeURIComponent(i.name)}`);
-      else if (i.kind === "news") navigate("/lab?lens=news");
+      else if (i.kind === "news") { navigate("/lab?lens=news"); window.scrollTo({ top: 0 }); }
       else if (i.kind === "wire") { onSelectTab("proof"); window.scrollTo({ top: 0 }); }
     };
     const { lead, tail } = terminalCommands(query) as { lead: Array<{ id: string; label: string; hint: string; intent: Intent }>; tail: Array<{ id: string; label: string; hint: string; intent: Intent }> };

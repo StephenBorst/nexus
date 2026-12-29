@@ -5,7 +5,6 @@
 // setup to stake a graded thesis + execute here — not a fair-value oracle, not advice.
 import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { L as C, sideColor } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
@@ -76,14 +75,14 @@ function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Ver
   const [drafting, setDrafting] = useState(false);
   return (
     <div title={canDraft ? `Draft a public call: ${im.coin} ${im.direction} — ${im.rationale}` : `${im.coin} has no funding read on the board — not enough for a call yet`}
-      style={{ display: "flex", alignItems: "center", gap: 8, background: C.inset, border: `1px solid ${C.border}`, borderLeft: `2px solid ${canDraft ? C.text.bright : C.border}`, borderRadius: 5, padding: "7px 10px" }}>
+      style={{ display: "flex", alignItems: "center", gap: 8, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, padding: "7px 10px" }}>
       <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: C.text.bright, minWidth: 54 }}>{im.coin}</span>
       <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, color: col, letterSpacing: "0.04em" }}>{im.direction === "LONG" ? "▲ LONG" : "▼ SHORT"}</span>
       <span style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, flex: 1, minWidth: 0 }}>{im.rationale}</span>
       {canDraft ? (
         <button onClick={async () => { if (drafting) return; setDrafting(true); const ok = await draftCatalyst(im, c, verdict!); if (!ok) setDrafting(false); }}
           className="nx-press"
-          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "4px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 9999, padding: "4px 12px", cursor: "pointer", whiteSpace: "nowrap" }}>
           {drafting ? "drafting…" : "Draft a call →"}
         </button>
       ) : (
@@ -97,9 +96,9 @@ function CatalystCard({ c, verdicts }: { c: Catalyst; verdicts: Record<string, V
   const ends = fmtEnds(c.endDate);
   const lensCol = C.text.muted;
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 11 }}>
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 18, background: C.surfaceAlt, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 11 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{CAT_LABEL[c.category] || c.category}</span>
+        <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 9999, padding: "1px 8px" }}>{CAT_LABEL[c.category] || c.category}</span>
         <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: lensCol }}>{c.riskLens === "RISK_ON" ? "if yes: risk-on" : "if yes: risk-off"}</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>{fmtVol(c.volumeUsd)} vol{ends ? ` · ends ${ends}` : ""}</span>
       </div>
@@ -109,7 +108,7 @@ function CatalystCard({ c, verdicts }: { c: Catalyst; verdicts: Record<string, V
       {/* crowd probability — how priced it already is */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: C.text.muted }}>CROWD</span>
-        <div style={{ flex: 1, height: 6, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, overflow: "hidden" }}>
+        <div style={{ flex: 1, height: 6, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 9999, overflow: "hidden" }}>
           <div style={{ width: `${Math.max(2, Math.min(100, c.yesProbPct))}%`, height: "100%", background: C.accent, opacity: 0.8 }} />
         </div>
         <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: C.text.bright }}>{c.yesProbPct}% YES</span>
@@ -155,7 +154,7 @@ export function CatalystBoard() {
 
   return (
     <div>
-      <SectionHeader eyebrow="CATALYSTS" title="World events and the markets they touch" note="EVENT → MARKET, BY A FIXED RULE" />
+      {/* The title is the board's own header (DeepBoard, intelLenses.mjs). */}
       <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, maxWidth: 680, marginBottom: isMobile ? 8 : 14 }}>
         Liquid prediction-market events (rates, the economy, geopolitics), each mapped to the markets it touches on Nexus by a fixed rule, written on each chip.
         The mapping is not measured. Where the market has a funding read on the board, one tap drafts a call you can publish (mark, 1.2× ATR stop, 1.5R, 7d); a published call is settled like any other.

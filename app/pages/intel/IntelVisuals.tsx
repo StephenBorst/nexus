@@ -68,7 +68,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           <span style={label}>Funding · Orderly</span>
           <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
             <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: b ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{b ? `${b.longs} of ${b.total}` : "—"}</span>
-            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}><SideWords text={b ? "longs pay" : "unread"} /></span>
+            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{b ? "longs pay" : "unread"}</span>
           </span>
           <Rail pos={b ? b.pos : null} split />
           <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT, whiteSpace: "nowrap" }}><span><SideWords text={b ? b.left : "longs"} /></span><span><SideWords text={b ? b.right : "shorts"} /></span></span>
@@ -103,7 +103,7 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: WATCH, fontVariantNumeric: "tabular-nums" }}>{num}</span>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}><SideWords text={t.funding ? `per 8h · ${t.side}` : "OI ÷ 24h volume"} /></span>
+        <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>{t.funding ? `per 8h · ${t.side}` : "OI ÷ 24h volume"}</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: MUTED }}>OI {fmtOI(a.oi)}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>

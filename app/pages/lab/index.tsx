@@ -390,7 +390,13 @@ export default function TheLabPage() {
               {/* Your open positions' risk leads the Lab's home, on every screen; nothing is drawn without a position. */}
               <RiskDeskPanel />
               <BoardPills pills={boardPills()} pick={pick} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
-              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
+              {/* A screen is held under the pills, so a short or still-loading board never pulls the page up; the Suspense sits
+                  inside it, so the pills stay put while a board's code loads (borst 2026-12-29). */}
+              <div style={{ minHeight: "100vh" }}>
+                <Suspense fallback={<TabLoading />}>
+                  {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
+                </Suspense>
+              </div>
             </>
           );
         })()}

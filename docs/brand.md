@@ -55,7 +55,8 @@ for the app, every share card and every link preview.
      short / sell / bear = red. Reference: Simple on /perp's selected pill. Code: `sideColor()` in `theme.ts`, `<SideWords>` for a
      finished sentence, never a typed hex (`app/lib/sideWords.test.mjs`). How it is worn:
      - **no grey sides anywhere:** every long / buy / bull word, label, pill and mark is green, every short / sell / bear one red,
-       chosen or not, leaning or not, payers too ("**longs** pay");
+       chosen or not, leaning or not, payers too ("**longs** pay") except on three screens (borst 2026-12-29): the Call tab's
+       funding chips, Market snapshot's "longs pay" / "shorts pay" and Prediction bets' read print who pays in ink;
      - only the word that names the side is coloured ("Copy **LONG** SOL"), never the button, the card or its border;
      - a picker: both sides in their colour. The pick is the bright pill and the heavier word; a side a board only suggests has a
        dashed rim (never amber);
@@ -64,8 +65,8 @@ for the app, every share card and every link preview.
      - green / red fail contrast on a bone fill (1.7:1 and 2.8:1), so a button that names a side is dark (`.nx-pill-silver`), never bone;
      - share-link cards too (`workers/nexus-lab-api/ogCards.mjs`, the same word rule);
      - **not a side, so neutral:** YES / NO, a price level, an outlet's own headline, what a person typed (notes, takes, comments) and
-       Ask Nexus's prose. Flow's two exit quadrants keep their dots (short covering amber, long liquidation silver); the side word
-       in their name is coloured. An "against" or conflict warning keeps its amber;
+       Ask Nexus's prose. Flow's two exit quadrants wear one colour for the dot and the whole name (short covering amber,
+       long liquidation silver; borst 2026-12-29). An "against" or conflict warning keeps its amber;
    - the footer Operational indicator stays green (borst 2026-12-27): status colour is information, monochrome made it unreadable;
    - realized or unrealized P&L, a WIN / LOSS result and its R, a W / L tally, expectancy;
    - a price move (24h %, up/down ticks);

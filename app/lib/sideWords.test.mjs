@@ -1,5 +1,5 @@
 // The long / short colour (borst 2026-12-28, docs/brand.md rule 5): long / buy / bull = green, short / sell / bear = red, on every
-// side named, picked or not, payers too. No grey sides anywhere. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
+// side named, picked or not. No grey sides, but two exceptions (borst 2026-12-29): funding payers on three screens, Flow's exits. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -100,12 +100,25 @@ test("a button that names a side is dark, so the side can wear its colour", () =
   assert.match(s, /<SideWords text=\{gate \? \(gate\.pass \? `⚡ Copy \$\{side\} \$\{sym\}`/);
 });
 
-test("what stays neutral: YES / NO. Flow's two exit quadrants keep their dots, and the side word in the name its colour", () => {
+// borst 2026-12-29: who PAYS the funding is a fact about the fee, not a side to take, so on these three screens it stays in ink.
+test("funding payers stay in ink on Call, Market snapshot and Prediction bets", () => {
+  assert.match(lab("CallStarts"), /color: FOG \}\}>\{c\.fact\}<\/span>/);
+  const vis = code("../pages/intel/IntelVisuals.tsx");
+  assert.match(vis, /\{b \? "longs pay" : "unread"\}/);
+  assert.doesNotMatch(vis, /<SideWords text=\{b \? "longs pay"|<SideWords text=\{t\.funding/);
+  assert.match(vis, /\{t\.funding \? `per 8h · \$\{t\.side\}` : "OI ÷ 24h volume"\}/);
+  assert.match(lab("ForecastDivergence"), /\{read\.read\}<\/div>/);
+  assert.doesNotMatch(lab("ForecastDivergence"), /<SideWords/);
+});
+
+test("what stays neutral: YES / NO. Flow's two exit quadrants wear one colour for the whole name, never a green LONG or red SHORT", () => {
   assert.match(lab("QSignals"), /\{s\.side \? <span style=\{\{ color: BONE/);
   const flow = lab("FlowMap");
   assert.match(flow, /SHORT_COVERING: SIGNAL\.watch,/);
   assert.match(flow, /LONG_LIQUIDATION: SILVER,/);
-  assert.match(flow, /<SideWords svg text=\{q\.label\} \/>/);
+  assert.match(flow, /<FlowWords svg text=\{q\.label\} \/>/);
+  assert.match(flow, /const EXIT_RE = \/\(short\[ -\]covering\|long liquidation\)\/i;/);
+  assert.equal((flow.match(/<SideWords /g) || []).length, 2, "inside FlowWords and the paper-run links only")
 });
 
 test("the poster and the agent blotter read their green / red from the tokens", () => {
