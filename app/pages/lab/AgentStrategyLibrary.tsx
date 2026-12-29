@@ -62,12 +62,12 @@ export function AgentStrategyLibrary({
           </button>
         </div>
         {strategies.length > 0 && (
-          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="nx-strat-list" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {strategies.map((s) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
-                  <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
+                  <div className="nx-strat-name" style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
+                  <div className="nx-strat-meta" style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
                     <span style={{ color: "#d4d4d8" }}>{deriveStyle(s.config)}</span> · {humanSignalMode(s.config.signalMode)} · {modeLabel(s.config.mode)} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}
                     {s.config.dcaEnabled ? " · DCA" : ""}
                     {s.stats ? <span style={{ color: s.stats.netUsd >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  60d ${s.stats.netUsd >= 0 ? "+" : ""}$${s.stats.netUsd}`}</span> : ""}
@@ -102,11 +102,11 @@ export function AgentStrategyLibrary({
         ) : community.length === 0 ? (
           <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11, marginTop: 10 }}>No public strategies{communityStyle ? ` for ${communityStyle}` : ""} yet — publish one from your library to seed the board.</div>
         ) : (
-          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="nx-strat-list" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {community.map((s) => (
-              <div key={s.owner + s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.owner + s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <div className="nx-strat-name" style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     {s.name} <span style={{ color: "#d4d4d8", fontSize: 9 }}>{s.style}</span>
                     {(() => {
                       const v = s.validation;
@@ -119,7 +119,7 @@ export function AgentStrategyLibrary({
                       return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 8, color: C.info, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
                     })()}
                   </div>
-                  <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
+                  <div className="nx-strat-meta" style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
                     by {s.owner.slice(0, 6)}…{s.owner.slice(-4)} · {humanSignalMode(s.config.signalMode)} · {s.config.leverage}x
                     {s.author && s.author.trades > 0
                       ? <span style={{ color: s.author.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  record ${s.author.winRate}% win, ${s.author.netPnl >= 0 ? "+" : ""}$${s.author.netPnl} (${s.author.trades}t)`}</span>
