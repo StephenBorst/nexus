@@ -1,0 +1,20 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const css = read("../styles/index.css");
+const view = read("../pages/lab/AgentView.tsx");
+
+test("the connect hero's dismiss is remembered", () => {
+  assert.match(view, /localStorage\.getItem\("nexus_agent_hero_dismissed"\)/);
+  assert.match(view, /localStorage\.setItem\("nexus_agent_hero_dismissed", "1"\)/);
+});
+
+test("dismiss and the bigger rows are desktop only", () => {
+  const at = css.indexOf(".nx-agent-hero-x { display: none; }");
+  assert.ok(at > 0);
+  const after = css.slice(at + ".nx-agent-hero-x { display: none; }".length).trim();
+  assert.ok(after.startsWith("@media (min-width: 1024px)"));
+  for (const c of ['[data-agent-hero="gone"]', ".nx-show-row", ".nx-show-title"]) assert.ok(css.indexOf(c) > at, c);
+});

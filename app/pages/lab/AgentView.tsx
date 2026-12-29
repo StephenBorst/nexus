@@ -17,6 +17,7 @@ import { STYLE_PRESETS, deriveStyle, type TradingStyle } from "@/config/agentSty
 import { AGENT_PREFILL_KEY, AGENT_PREFILL_EVENT, DIRECTIVE_PREFILL_KEY, EXPERIMENTAL_FILTERS_OFF, type AgentPrefill, type DirectiveDraft } from "@/utils/agentPrefill";
 import { PnlChart, CountUp, TableSkeleton, Coachmark } from "./components";
 import { AgentShowcase } from "./AgentShowcase";
+import { X as LxDismiss } from "lucide-react";
 import { Collapsible } from "./Collapsible";
 import { AgentAccordion } from "./AgentAccordion";
 import { AgentBreakers } from "./AgentBreakers";
@@ -99,6 +100,9 @@ function AgentPanel() {
   // Every edit goes through keepFork: picking another strategy or another exit ends a fork (app/lib/forkExit.mjs).
   const setConfig = useCallback((next: React.SetStateAction<AgentConfig>) => setConfigRaw((prev) => keepFork(typeof next === "function" ? next(prev) : next) as AgentConfig), []);
   const [featuresOpen, setFeaturesOpen] = useState(false); // disconnected view: the 4-stage blueprint folds under live proof
+  // Desktop only: the connect hero can be put away, and stays away on reload. Connect stays in the top nav.
+  const [heroGone, setHeroGone] = useState(() => { try { return window.localStorage.getItem("nexus_agent_hero_dismissed") === "1"; } catch { return false; } });
+  const dismissHero = () => { setHeroGone(true); try { window.localStorage.setItem("nexus_agent_hero_dismissed", "1"); } catch { /* storage off: gone for this visit */ } };
   const [openStages, setOpenStages] = useState<Record<string, boolean>>({});
   // The config editor is a working copy: load the server config ONCE, then it's the
   // user's to edit. Without this, the 10s status poll re-set config on every tick and
@@ -862,7 +866,8 @@ function AgentPanel() {
     ];
     return (
       <div>
-        <div className="nx-obsidian" style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+        <div className="nx-obsidian" data-agent-hero={heroGone ? "gone" : "on"} style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+          <button type="button" className="nx-agent-hero-x" aria-label="Dismiss this panel" onClick={dismissHero}><LxDismiss size={16} strokeWidth={2} aria-hidden="true" /></button>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.fog, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 8 }}>Automate</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 26, fontWeight: 700, color: "#f4f4f5", lineHeight: 1.1, letterSpacing: "-0.01em" }}>Autonomous Trading Agent</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.6, maxWidth: 560, margin: "12px auto 0" }}>
