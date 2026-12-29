@@ -427,3 +427,9 @@ export function quietReason(reasons = [], unread = 0) {
   if (unread) parts.push(`${unread} of ${total} markets unread this tick`);
   return ["no signal", ...parts].join(" · ");
 }
+
+// Markets Orderly has delisted that a registered rule's coin list still names. The list is part of the rule, so it stays
+// (app/lib/readCoins.mjs); a delisted market with nothing to read is just not counted as "unread". WLD: 2026-12-23.
+export const DELISTED_MARKETS = Object.freeze(["PERP_WLD_USDC"]);
+/** Did this tick miss a market it should have read? */
+export const countsAsUnread = (symbol) => !DELISTED_MARKETS.includes(symbol);

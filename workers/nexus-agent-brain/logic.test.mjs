@@ -471,7 +471,7 @@ test("brain: the summary replaces the bare default only when no market fired", (
   const src = readSrc(new URL("./index.js", import.meta.url), "utf8");
   assert.match(src, /if \(sig\.direction === "NONE"\) quiet\.push\(sig\.reason\);/);
   assert.match(src, /if \(!best\.symbol\) best\.reason = quietReason\(quiet, unread\);/);
-  assert.match(src, /if \(!raw\) \{ unread\+\+; continue; \}/);
+  assert.match(src, /if \(!raw\) \{ if \(countsAsUnread\(sym\)\) unread\+\+; continue; \}/);
 });
 
 test("REGISTERED_READ: no paper entry on an event before the signed start (2026-12-22)", () => {
