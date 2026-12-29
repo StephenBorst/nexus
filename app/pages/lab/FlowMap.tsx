@@ -464,7 +464,7 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
-  const microFont = { fontFamily: MONO, fontSize: phone ? 9 : 10, letterSpacing: "0.06em" } as const;
+  const microFont = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.06em" } as const;
   // Corner names and the price axis names share one inset, so they line up down each side.
   const inset = phone ? 2 : 8, axisInset = phone ? 4 : 8;
   const active = hov ?? sel; // the coin whose trail, label and readout are up: the hovered one, else the pinned one
@@ -536,8 +536,8 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
         const col = (q.id && QUAD_COLOR[q.id]?.bg) || W(0.6);
         return (
           <g key={q.id}>
-            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={col} style={{ ...font, fontSize: phone ? 9.5 : 10.5, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}><FlowWords svg text={q.label} /></text>
-            {q.axes && <text x={c.x} y={c.y2} textAnchor={c.anchor} fill={W(0.4)} style={{ fontFamily: MONO, fontSize: phone ? 9 : 10 }}>{q.axes}</text>}
+            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={col} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}><FlowWords svg text={q.label} /></text>
+            {q.axes && <text x={c.x} y={c.y2} textAnchor={c.anchor} fill={W(0.4)} style={{ fontFamily: MONO, fontSize: 9 }}>{q.axes}</text>}
           </g>
         );
       })}
