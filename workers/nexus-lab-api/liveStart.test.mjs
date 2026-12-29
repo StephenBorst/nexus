@@ -12,7 +12,7 @@ import { NexusLock } from "./lock.mjs";
 import { newKeyMaterial, addKeyMessage, keyRecord, V2_KEY } from "./v2Keys.mjs";
 import { aesGcmEncrypt } from "./seedVault.mjs";
 import { newTradingSession } from "../../app/lib/tradingSession.mjs";
-import { armingStamp } from "../../app/lib/liveArming.mjs";
+import { armingStamp, scaledDailyLoss } from "../../app/lib/liveArming.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { defaultPicks, forkAgentConfig, forkCoins } from "../../app/lib/forkConfig.mjs";
 import { STRATEGIES } from "../../app/lib/agentSentence.mjs";
@@ -143,7 +143,9 @@ test("live-check with no key yet still answers about the markets, and says what 
   assert.equal(r.ready, false);
   assert.deepEqual(r.items.map((i) => `${i.id} ${i.status}`), ["settings pass", "key block", "funds warn", "market pass", "price pass"]);
   const p = (await (await world({ config: { ...forkAgentConfig("quiet_reclaim", defaultPicks("quiet_reclaim")).config } })).call("POST", `${A}/live-check`, {})).body;
-  assert.match(p.items[0].line, /Paper and Dry run only/); assert.equal(p.ready, false);
+  assert.doesNotMatch(p.items[0].line, /Paper and Dry run only/); assert.equal(p.ready, false);
+  const o = (await (await world({ config: { ...LIVE, signalMode: "OI_DIV_4H" } })).call("POST", `${A}/live-check`, {})).body;
+  assert.match(o.items[0].line, /Paper and Dry run only/); assert.equal(o.ready, false);
 });
 
 test("every way to go live works when the check passes, after one confirmation", async () => {
@@ -306,7 +308,14 @@ test("start writes nothing by itself: it goes on through PUT /agent, the one way
 });
 
 // /proof strategies are open for Assisted and Live (borst 2026-12-29): a key and a session are still required.
-const proof = (id, mode) => ({ ...forkAgentConfig(id, defaultPicks(id)).config, mode, symbols: [BTC, SOL] });
+// The go-live box scales the flat default to the $500 test account before it sends (liveArming.mjs scaledDailyLoss).
+const proof = (id, mode) => { const c = forkAgentConfig(id, defaultPicks(id)).config; return { ...c, maxDailyLossUsdc: scaledDailyLoss(c.maxDailyLossUsdc, 500), mode, symbols: [BTC, SOL] }; };
+test("the flat daily loss default scales to the balance; a chosen limit stays", () => {
+  assert.equal(scaledDailyLoss(1000, 500), 100);
+  assert.equal(scaledDailyLoss(1000, 100_000), 1000);
+  assert.equal(scaledDailyLoss(250, 500), 250);
+  assert.equal(scaledDailyLoss(1000, undefined), 1000);
+});
 const start = (w, config) => w.live("PUT", A, config.mode === "AUTONOMOUS" ? golive(config) : { config }, "agent.activate");
 for (const id of ["oi_coil_break", "basis_fade", "oi_flush_snap"]) for (const mode of ["ASSISTED", "AUTONOMOUS"]) {
   test("/proof " + id + " in " + mode + ": activates with a key, fails closed without one or without a session", async () => {

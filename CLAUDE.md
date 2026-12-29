@@ -577,7 +577,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     `state.before_dry` and come back when it ends. It runs in the paper pass, needs no key and no GO LIVE, and ignores the live-entry pause.
   - What it can't match without a key: the wallet's balance and other positions. The liquidation check assumes the account holds only that trade's margin, and the screen says so.
   - **Every strategy is open in it** (borst 2026-12-27), as on Paper: every read, Basis fade, the house / wide / snap exits, forks, fixed-risk sizing. One question decides, `placesNoOrders(mode)`, asked by
-    lab-api, the brain and exec alike; a new paper-only rule asks it too, never `mode === "PAPER"`. Live stays refused in all three (exec now names every one, not only Basis fade). A stopped strategy opens nothing in either.
+    lab-api, the brain and exec alike; a new paper-only rule asks it too, never `mode === "PAPER"`. Live is refused in all three only for OI_DIV_4H; registered reads and Basis fade are open to Assisted and Live (2026-12-29). A stopped strategy opens nothing in either.
     The screen leaves a quiet line on such a pick (`paperAndDryOnly`, "Paper & Dry run only. Live not enabled yet."), never a block. Dry run to Assisted is a step up, so it is refused too.
   - On screen (borst 2026-12-27, `dryRunMount.test.mjs`): `DryRunMode` right under Paper / Assisted / Autonomous, `AgentSkipLog` right above LAST SIGNAL. A screen prints the mode with `modeLabel` from dryRun.mjs, never the one in
     strategyNames.mjs (it says "Paper" for a dry run) and never `config.mode`. /ops/preflight reads a dry run as not ready.
@@ -623,7 +623,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   computed by the brain on `oi:hist` behind `OI_DIV_4H_LIVE = "true"`, PAPER only (`oiDiv4hRefusal`, no live lift);
   fires in the hour after its row, `sourceT` = the row time. Hidden link `/lab?tab=agent&deploy=oi-div-4h-paper`
   (`OI_DIV_4H_PAPER_CONFIG`, a FRESH wallet); its paper wallet is recorded on the registration (`paperWallet`, readPipeline.mjs),
-  which moves the served stage → PAPER. Parity: `oiDivReversal.test.mjs`. **REGISTERED_READ = ON for PAPER only** (house paper runs step 2, borst
+  which moves the served stage → PAPER. Parity: `oiDivReversal.test.mjs`. **REGISTERED_READ = ON for Paper, Dry run, Assisted and Live** (live since 2026-12-29; house paper runs step 2, borst
   2026-11-17; brain var `REGISTERED_READ_PAPER = "true"` since 2026-11-19): `signalMode:"REGISTERED_READ"` + `config.read` =
   any registered read (`BRAIN_READS` = `BRAIN_GENS`: explorerReads `EXPLORER_GENS` + rsi_reset_deep, whose rule moved
   unchanged to `app/lib/rsiReset.mjs` on 2026-11-19 and runs through `rsiResetDeepAtStamp`: its loop ends one row short,
@@ -631,7 +631,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `rsiReset.test.mjs`). `workers/nexus-lab-api/registeredReadLive.mjs` runs the scoreboard's OWN
   generator, called as axisbt `buildEvents` calls it (OI price spine, `priceByHour(oiHist)`, BTC's candles as context), on
   the series the brain loads once a tick (all seven `READ_SERIES`, watched coins + BTC), each read once; fires in the hour
-  after an event, `sourceT` = the event time. `registeredReadRefusal`: PAPER only, no invert, no unknown read; NO live lift.
+  after an event, `sourceT` = the event time. `registeredReadRefusal`: no invert, no unknown read, no stopped read, in any live mode.
   Parity read by read, hour by hour: `registeredReadLive.test.mjs`. ~0.35–0.5 s brain CPU a tick with all 16 in use (19 Nov,
   public series). **House paper runs** (borst 2026-11-17, step 2; lab-api var `HOUSE_PAPER_RUNS = "true"` since 2026-11-20): one KEYLESS
   paper record per registered read (`app/lib/housePaper.mjs`): id = "0x" + sha256("nexus/house-paper/v1/" + read)[0:40]
@@ -717,7 +717,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     `agent:users` until it is saved. Optional SQL:
     `docs/runbooks/agent-trades-reason.sql`.
 - **Graded-exit contract** (`exitContract:"R_CONTRACT"`, `app/lib/gradedExit.mjs`): stop 1.2× H4 ATR-14, target 1.5×,
-  168h. **PAPER ONLY**: `gradedExitRefusal` refuses non-PAPER configs and extra exit parts (exec at the top of
+  168h. `gradedExitRefusal` refuses live configs other than REGISTERED_READ, and extra exit parts (exec at the top of
   `enterPosition`; lab-api 409 `graded_exit_refused`). **One-wallet live lift, BUILT DISARMED** (`app/lib/liveLift.mjs`,
   2026-11-08, build #3 of the live plan): worker var `GRADED_EXIT_LIVE_LIFT` ("0xWALLET@LEVEL_RECLAIM") is EMPTY in
   lab-api, exec and brain wrangler.toml (`liveLift.test.mjs` fails otherwise); a listed wallet is lifted only for the
@@ -729,7 +729,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **The wide stop** (borst signed 2026-12-11, #673; `docs/research/exit-wide-stop-prereg.md`, pinned above Results by
   `app/lib/exitWideStop.test.mjs`): `R_CONTRACT_WIDE` (rContract.mjs) = stop 2.0× H4 ATR-14, the same 1.5R and 168h, ONE
   variable. `exitContract:"R_CONTRACT_WIDE"`; `gradedContractOf(config)` (gradedExit.mjs, own keys only) is the one lookup
-  exec, the replay walker (`exitLevelsAt`, so the random replays too) and axisbt `gradeEventExit` read. PAPER ONLY with NO
+  exec, the replay walker (`exitLevelsAt`, so the random replays too) and axisbt `gradeEventExit` read. Live only for REGISTERED_READ, else paper, with NO
   lift: `gradedExitRefusal` refuses it live even with `liveLift`, `livePlanRefusal` takes `R_CONTRACT` exactly
   (`gradedExitWide.test.mjs`). The page's facts (start, fee, the 27 reads) live once in `app/lib/wideStop.mjs`.
   **Part 1 (build 2, `workers/nexus-lab-api/wideStopPart1.mjs`, served as `wideStop`, cache `axisbt:v36`):** each read's
@@ -763,7 +763,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   402 `pro_operator_locked`. Surfaced in AgentView's OPERATOR card + the Bankr skill (`docs/SKILL.md`).
 - **Fork a strategy** (borst 2026-12-26; rules `app/lib/forkExit.mjs` + `forkConfig.mjs` + `forkRecord.mjs`, tested, on the deployed exec in `nexus-agent-exec/forkRun.test.mjs`): "Fork" on every /proof row
   opens one sheet (`ForkSheet.tsx`, loaded on the tap) filled in with the original's own coins, size and exits; the six exit numbers stay folded. Nothing changed = the original's exact paper run, no fork.
-  - **PAPER only** (`forkExitRefusal`, lab-api 409 `fork_exit_refused` on every route that stores a strategy, then exec). `config.fork {of, at}` + `config.forkExit {stopAtr, targetR, halfAtR, beAtR, trailR}`, all
+  - **Paper, or live on a REGISTERED_READ** (`forkExitRefusal`, lab-api 409 `fork_exit_refused` on every route that stores a strategy, then exec). `config.fork {of, at}` + `config.forkExit {stopAtr, targetR, halfAtR, beAtR, trailR}`, all
     optional; house runs never carry them. Exits are in R: exec turns them into % ONCE at entry from the coin's own 4h ATR (no ATR = no trade) and stamps `exit_plan` on the position, so an edit never moves an open
     trade; the monitor reads `exitConfigOf(pos, config)`. `targetsFirst` = half comes off the minute its level trades, before the trail moves up. Break-even = the entry + both taker fees.
   - **Its own record:** the strategy's own trades carry `fork_of` + `fork_at` (never a direct order, webhook or copy). The SERVER sets `at` (`settledFork`): kept while coins and exits hold, new when they change, size never
@@ -1173,7 +1173,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   body `oiFlushSnap.mjs`): a 4h drop ≥ 0.75 ATR with OKX's open interest (coins) in its own bottom 10%, then 2–8h later price takes
   back 38.2% with no new low and funding ≤ its median → LONG; mirror → SHORT; 24h cooldown. 78 main-card events in ~45 days.
   Overlap just over 50% with four reads (session_fade 53.8 vs 51.9 chance; session_momentum 51.3 vs 36.5). House run `0x84a9…9795`.
-  **The snap exit** (`R_CONTRACT_SNAP`: stop 1.2× H4 ATR, target **0.75R**, **24h**; break-even ~57% wins): PAPER ONLY, refused live
+  **The snap exit** (`R_CONTRACT_SNAP`: stop 1.2× H4 ATR, target **0.75R**, **24h**; break-even ~57% wins): live only for REGISTERED_READ, refused live otherwise
   even with a lift. **Which exit a read trades lives in ONE place, `app/lib/readExit.mjs`** (`READ_EXITS`; everything else = the house
   contract): its R, its random pools (`poolsOf`, one more per exit in use), as-traded line, paper config, history ledger, shadow count
   and random check all read it. Never compare its R or win rate with a house-contract read's. Its scoreboard row carries `contract`.
@@ -1901,7 +1901,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (expired / cancelled / refused / not filled) or closed on Orderly = the agent switches off, unless `resumeSignals`; `DELETE directive` marks it CANCELLED for exec, never deletes an armed
   one. `state.activated_at` (stamped by all three ways on) = an older order never switches it off again. (2) **Only `config.symbols`, for every source**; an empty list = none, except a paper `EXTERNAL`
   agent (Arena). (3) **Direct orders** stay inside the agent's own margin + leverage, stop 0.25 to 5%. (4) `capsRefusal` also holds a live agent's leverage (1 to 20), stop and hold to the
-  Agent tab's own ranges (test-pinned). (5) **Basis fade never trades live** (`PAPER_ONLY_MODES`, with REGISTERED_READ and OI_DIV_4H; Paper and Dry run are open): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
+  Agent tab's own ranges (test-pinned). (5) **OI_DIV_4H never trades live** (`PAPER_ONLY_MODES`; Basis fade and REGISTERED_READ are open to Assisted and Live since 2026-12-29): no route stores it live, exec opens nothing for it; stepping down to ASSISTED always works. (6) **TWAP is
   closed for everyone** (`TWAP_OPEN` false, twapGate.mjs) until its slices go through `sendOrder`: exec stops a running one. lab-api refuses first, exec asks again: exec's check is the one that counts.
 - **Trades from chat** (borst 2026-12-26, steps 3A + 3B + 3C; run `workers/nexus-lab-api/tradeRun.mjs`, routes `routes-trade.mjs`, tested on a failing stand-in Orderly in
   `routes-trade.test.mjs`): `POST /trade` + `/close-position` + `/cancel` + `/order-status` + `/set-sl-tp` + `/trail-stop`. Stop + target go INSIDE the entry (one BRACKET, body pinned to
@@ -3330,3 +3330,5 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 
 ## /proof strategies are open for Assisted and Live (borst 2026-12-29)
 This replaces the earlier paper-only notes for REGISTERED_READ (graded, snap and fork exits) and BASIS_FADE. Still paper-only: OI_DIV_4H, LEVEL_RECLAIM, the wide stop, fixed-risk sizing. Exec also refuses a stopped, inverted or unknown read live.
+
+- Going live, the flat $1,000 daily loss default becomes min($1,000, 20% of free balance) in the go-live box (`scaledDailyLoss`), editable there. A direct API call keeps the limit it sends.

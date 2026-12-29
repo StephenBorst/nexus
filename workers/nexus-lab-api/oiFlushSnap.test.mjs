@@ -52,7 +52,7 @@ test("registered as the page says: scoreboard, brain (paper), house run, first 3
   assert.ok(HOUSE_RUNS_OPEN.includes(AXIS));
   assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);
   assert.equal(registeredReadRefusal(readPaperConfig(AXIS)), null);
-  for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.ok(registeredReadRefusal({ ...readPaperConfig(AXIS), mode }), mode);
+  for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.equal(registeredReadRefusal({ ...readPaperConfig(AXIS), mode }), null, mode);
   assert.equal(familyOf(AXIS), "washout");
   assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => p.find((x) => x !== AXIS)).sort(), ["level_reclaim", "liquidation_flush_absorb", "session_momentum"]);
   const fp = READ_FINGERPRINTS[AXIS], at = PAGE.indexOf("## Results"), results = PAGE.slice(at);

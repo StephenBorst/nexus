@@ -47,11 +47,14 @@ test("the paper config carries it, and only it: same coins, size and caps; store
   assert.equal(housePaperPlan("oi_flush_snap", { ...SNAP, exitContract: GRADED_EXIT, maxHoldHours: 168 }).action, "mismatch");
 });
 
-test("paper only: refused live on every path, lift or no lift; extra exit parts refused", () => {
+test("a registered read may run it live, OI_DIV_4H never; extra exit parts refused", () => {
   assert.equal(gradedContractOf(SNAP), R_CONTRACT_SNAP);
   assert.ok(usesGradedExit(SNAP));
   assert.equal(gradedExitRefusal(SNAP, true), null);
-  for (const liveLift of [false, true]) assert.match(gradedExitRefusal(SNAP, false, { liveLift }), /never trades live/);
+  for (const liveLift of [false, true]) {
+    assert.equal(gradedExitRefusal(SNAP, false, { liveLift }), null);
+    assert.match(gradedExitRefusal({ ...SNAP, signalMode: "OI_DIV_4H" }, false, { liveLift }), /never trades live/);
+  }
   assert.match(gradedExitRefusal({ ...SNAP, maxHoldHours: 168 }, true), /up to 24h/);
   assert.match(gradedExitRefusal({ ...SNAP, trailingStopPct: 1 }, true), /trailing/);
   assert.ok(livePlanRefusal({ ...SNAP, mode: "AUTONOMOUS", riskPerTradeUsd: 10, maxHoldHours: LIVE_PLAN_LIMITS.maxHoldHours ?? 168 }));

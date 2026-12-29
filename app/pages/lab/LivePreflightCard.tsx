@@ -19,9 +19,12 @@ interface Props {
   refresh: number;
   busy: boolean;
   onResult: (passed: boolean) => void;
+  onFree?: (free: number) => void;
 }
 
-export default function LivePreflightCard({ apiBase, walletAddress, config, refresh, busy, onResult }: Props) {
+export default function LivePreflightCard({ apiBase, walletAddress, config, refresh, busy, onResult, onFree }: Props) {
+  const onFreeRef = useRef(onFree);
+  onFreeRef.current = onFree;
   const [report, setReport] = useState<LiveCheckView | "reading" | { error: string }>("reading");
   const [again, setAgain] = useState(0);
   const wallet = useLabWallet();
@@ -41,6 +44,8 @@ export default function LivePreflightCard({ apiBase, walletAddress, config, refr
         const view = r.ok ? liveCheckView(r.data) : null;
         setReport(view ?? { error: r.ok ? "Couldn’t read the go-live check." : String(r.line) });
         onResult(!!view && !view.blocked);
+        const free = r.ok ? (r.data as { items?: { id?: string; n?: { free?: number } }[] } | null)?.items?.find((i) => i.id === "funds")?.n?.free : undefined;
+        if (typeof free === "number") onFreeRef.current?.(free);
       } catch (e) {
         if (current) setReport({ error: errText(e) });
       }

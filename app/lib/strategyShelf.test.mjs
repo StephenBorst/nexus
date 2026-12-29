@@ -10,7 +10,7 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
 import { BRAIN_READS, registeredReadRefusal } from "../../workers/nexus-lab-api/registeredReadLive.mjs";
 
-test("a read loads at its exact rule: the house run's config, which the brain runs on paper only", () => {
+test("a read loads at its exact rule: the house run's config, loaded on paper", () => {
   for (const { axis, status } of REGISTERED_READS) {
     assert.ok(BRAIN_READS.includes(axis), `${axis}: the brain knows every registered read`);
     if (status === "stopped") { assert.equal(shelfConfig({ kind: "read", id: axis }), null, `${axis}: stopped, nothing to load`); continue; }
@@ -20,8 +20,9 @@ test("a read loads at its exact rule: the house run's config, which the brain ru
     assert.equal(c.read, axis);
     assert.equal(registeredReadRefusal(c), null);
     assert.equal(gradedExitRefusal(c, true), null, `${axis}: the graded exit, nothing on top`);
-    assert.notEqual(gradedExitRefusal({ ...c, mode: "AUTONOMOUS" }, false), null, `${axis}: never live by an edit`);
-    assert.match(registeredReadRefusal({ ...c, mode: "AUTONOMOUS" }), /paper only/);
+    assert.equal(gradedExitRefusal({ ...c, mode: "AUTONOMOUS" }, false), null, `${axis}: may run live`);
+    assert.equal(registeredReadRefusal({ ...c, mode: "AUTONOMOUS" }), null);
+    assert.notEqual(gradedExitRefusal({ ...c, mode: "AUTONOMOUS", signalMode: "OI_DIV_4H" }, false), null);
     if (HOUSE_PAPER_IDS[axis]) assert.deepEqual(readPaperConfig(axis), housePaperConfig(axis), "a user's run = the house run's config");
   }
   assert.equal(shelfConfig({ kind: "read", id: "not_a_read" }), null, "an unknown axis loads nothing");

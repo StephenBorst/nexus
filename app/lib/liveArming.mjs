@@ -227,3 +227,11 @@ export function preflightBlock(reply, config) {
     : "The order worker isn’t running right now, so a live agent couldn’t open or close trades. Nothing was switched on: try again in a few minutes." };
   return { ctx, line: null };
 }
+
+// Going live: a strategy's flat daily loss default becomes min($1,000, 20% of free balance) (borst 2026-12-29). Any other
+// value was chosen and stays; an unread balance changes nothing. The go-live box shows it and lets the owner edit it.
+export const FLAT_DAILY_LOSS_USDC = 1000;
+export function scaledDailyLoss(current, free) {
+  if (Number(current) !== FLAT_DAILY_LOSS_USDC || typeof free !== "number" || !Number.isFinite(free)) return current;
+  return Math.max(CAP_LIMITS.maxDailyLossUsdc.min, Math.min(FLAT_DAILY_LOSS_USDC, Math.floor(free * 0.2)));
+}
