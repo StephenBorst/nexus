@@ -103,6 +103,9 @@ function AgentPanel() {
   // Desktop only: the connect hero can be put away, and stays away on reload. Connect stays in the top nav.
   const [heroGone, setHeroGone] = useState(() => { try { return window.localStorage.getItem("nexus_agent_hero_dismissed") === "1"; } catch { return false; } });
   const dismissHero = () => { setHeroGone(true); try { window.localStorage.setItem("nexus_agent_hero_dismissed", "1"); } catch { /* storage off: gone for this visit */ } };
+  // Desktop only: the connected header intro can be put away too (#1140 only did the disconnected hero). Tabs stay.
+  const [headGone, setHeadGone] = useState(() => { try { return window.localStorage.getItem("nexus_agent_header_dismissed") === "1"; } catch { return false; } });
+  const dismissHead = () => { setHeadGone(true); try { window.localStorage.setItem("nexus_agent_header_dismissed", "1"); } catch { /* storage off: gone for this visit */ } };
   const [openStages, setOpenStages] = useState<Record<string, boolean>>({});
   // The config editor is a working copy: load the server config ONCE, then it's the
   // user's to edit. Without this, the 10s status poll re-set config on every tick and
@@ -1010,7 +1013,7 @@ function AgentPanel() {
       )}
       {/* ─── Header ──────────────────────────────────────── */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, rowGap: 10, marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div data-agent-head={headGone ? "gone" : "on"} style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ display: "inline-block" }}>
             <span style={{ display: "block", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 3 }}>Automate</span>
             <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1029,6 +1032,7 @@ function AgentPanel() {
               Runs <strong style={{ color: "#a1a1aa" }}>your</strong> strategy inside your caps. Live trades are booked from the exchange’s own fills into a hash-chained ledger anyone can recompute; paper trades are checked against the public tape. No self-reporting.
             </span>
           </span>
+          <button type="button" className="nx-agent-head-x" aria-label="Dismiss this header" onClick={dismissHead}><LxDismiss size={16} strokeWidth={2} aria-hidden="true" /></button>
         </div>
         <div className="nx-seg" role="tablist" aria-label="Agent sections" style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
           {(["config", "status", "history", "leaderboard"] as const).map((t) => (
@@ -1344,12 +1348,12 @@ function AgentPanel() {
                 </button>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "repeat(auto-fill, minmax(220px, 1fr))", gap: 8, marginTop: 10 }}>
+            <div className="nx-preset-grid" style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "repeat(auto-fill, minmax(220px, 1fr))", gap: 8, marginTop: 10 }}>
               {STRATEGY_PRESETS.map((p) => {
                 const locked = !!p.pro && !isPro;
                 return (
                   <button key={p.id} type="button" title={locked ? "Advanced strategy — PRO" : p.blurb}
-                    className="nx-obsidian-card nx-obsidian-interactive"
+                    className="nx-obsidian-card nx-obsidian-interactive nx-preset-btn"
                     onClick={() => {
                       if (locked) { setProLock({ where: "preset", name: p.name }); return; }
                       setProLock(null);
@@ -1493,7 +1497,7 @@ function AgentPanel() {
                 {shortName("oi_div_reversal_4h")} · as registered
               </div>
             )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+            <div className="nx-mode-grid" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
               {([
                 { v: "CONFLUENCE", label: "Confluence", hint: "Funding and OI must agree. Strictest filter. Fewest entries." },
                 { v: "FUNDING_ONLY", label: "Funding", hint: "Fade funding extremes only" },
@@ -1505,7 +1509,7 @@ function AgentPanel() {
                 const sel = (config.signalMode ?? "FUNDING_ONLY") === v;
                 const locked = isProStrategy(v) && !isPro;
                 return (
-                  <button key={v} title={locked ? "Advanced strategy — PRO" : hint}
+                  <button key={v} className="nx-mode-btn" title={locked ? "Advanced strategy — PRO" : hint}
                     onClick={() => { if (locked) { setProLock({ where: "mode", name: label }); return; } setProLock(null); setConfig({ ...config, signalMode: v }); }}
                     style={{
                     background: sel ? "#ededf015" : "#050608",
