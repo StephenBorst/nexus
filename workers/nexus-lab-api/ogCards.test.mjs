@@ -89,9 +89,9 @@ const painted = (svg) => [...svg.matchAll(new RegExp(`fill="(${BRAND.win}|${BRAN
 test("a side wears its colour on every card that names one, and a level never does", () => {
   assert.deepEqual(painted(CARDS["thesis · active long"]), [["Long", "green"], ["↑ LONG", "green"]]);
   assert.deepEqual(painted(CARDS["board · rows"]), [["LONG", "green"], ["L", "green"], ["L", "green"], ["L", "green"], ["SHORT", "red"], ["S", "red"], ["L", "green"]]);
-  // the colour is the side named: the crowd's long is green beside a red FADE SHORT
-  assert.deepEqual(painted(CARDS["read · FADE with smart money"]), [["SHORT", "red"], ["over-long", "green"], ["long", "green"], ["long", "green"], ["SHORT", "red"], ["SHORT", "red"]]);
-  assert.deepEqual(painted(CARDS["read · WATCH against"]), [["over-short", "red"], ["short", "red"], ["SHORT", "red"]]);
+  // the colour is the side named: the crowd's long is green beside a red FADE SHORT. Who PAYS the funding stays in ink (borst 2026-12-29)
+  assert.deepEqual(painted(CARDS["read · FADE with smart money"]), [["SHORT", "red"], ["over-long", "green"], ["long", "green"], ["SHORT", "red"], ["SHORT", "red"]]);
+  assert.deepEqual(painted(CARDS["read · WATCH against"]), [["over-short", "red"], ["SHORT", "red"]]);
 });
 
 test("moneyColor: green above zero, red below, bone at zero / unknown", () => {

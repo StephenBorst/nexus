@@ -55,8 +55,10 @@ for the app, every share card and every link preview.
      short / sell / bear = red. Reference: Simple on /perp's selected pill. Code: `sideColor()` in `theme.ts`, `<SideWords>` for a
      finished sentence, never a typed hex (`app/lib/sideWords.test.mjs`). How it is worn:
      - **no grey sides anywhere:** every long / buy / bull word, label, pill and mark is green, every short / sell / bear one red,
-       chosen or not, leaning or not, payers too ("**longs** pay") except on three screens (borst 2026-12-29): the Call tab's
-       funding chips, Market snapshot's "longs pay" / "shorts pay" and Prediction bets' read print who pays in ink;
+       chosen or not, leaning or not;
+     - **who pays the funding is not a side, so it is in ink everywhere** (borst 2026-12-29): "longs pay 12%/yr", "shorts pay longs",
+       "paying to stay long". `sideParts` skips the whole phrase. The "24 longs / 4 shorts" labels under Market snapshot's bar keep
+       their colours: they name its green and red halves;
      - only the word that names the side is coloured ("Copy **LONG** SOL"), never the button, the card or its border;
      - a picker: both sides in their colour. The pick is the bright pill and the heavier word; a side a board only suggests has a
        dashed rim (never amber);

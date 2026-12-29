@@ -1,5 +1,5 @@
 // The long / short colour (borst 2026-12-28, docs/brand.md rule 5): long / buy / bull = green, short / sell / bear = red, on every
-// side named, picked or not. No grey sides, but two exceptions (borst 2026-12-29): funding payers on three screens, Flow's exits. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
+// side named, picked or not. No grey sides, but two exceptions (borst 2026-12-29): funding payers, Flow's exits. It reverses the older "a side is not money" greying. Run: node --test app/lib/sideWords.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,9 +21,13 @@ test("the colour is the side named, and the sentence is never changed", () => {
     ["your shorts: 3 of 5 won", [["shorts", "SHORT"]]],
     ["▲ LONG", [["▲ LONG", "LONG"]]],
     ["2S · 7L", [["2S", "SHORT"], ["7L", "LONG"]]],
-    ["longs pay 12%/yr", [["longs", "LONG"]]],
-    ["shorts pay longs", [["shorts", "SHORT"], ["longs", "LONG"]]],
-    ["paying 40%/yr to stay long BTC, so the play is FADE SHORT.", [["long", "LONG"], ["SHORT", "SHORT"]]],
+    ["longs pay 12%/yr", []],
+    ["shorts pay longs", []],
+    ["paying 40%/yr to stay long BTC, so the play is FADE SHORT.", [["SHORT", "SHORT"]]],
+    ["Shorts are paying 41.2%/yr to stay short ETH, so the play is FADE LONG.", [["LONG", "LONG"]]],
+    ["Shorts are paying to stay in while most top wallets sit long.", [["long", "LONG"]]],
+    ["a long pays about 3¢ a day", []],
+    ["24 longs / 4 shorts", [["longs", "LONG"], ["shorts", "SHORT"]]],
     ["Short covering", [["Short", "SHORT"]]],
     ["BUY / SELL", [["BUY", "LONG"], ["SELL", "SHORT"]]],
     ["the bull case, the bear case", [["bull", "LONG"], ["bear", "SHORT"]]],
@@ -80,7 +84,7 @@ test("Funding read: the crowd's side and the fade's side are named side by side 
   assert.match(f, /<SideWords text=\{stanceLabel\(m\.direction\)\} \/>/, "Crowd over-long = green");
   assert.match(f, /const verdictColor = isFade \? sideColor\(m\.direction\)/, "FADE SHORT = red");
   assert.match(f, /dir === "SHORT" \? "Crowd over-long" : dir === "LONG" \? "Crowd over-short"/);
-  assert.match(f, /paying to be <SideWords text=\{crowdSide\} \/>/, "who pays is a side too");
+  assert.match(f, /paying to be \{crowdSide\}/, "who pays stays in ink");
   assert.match(f, /color: sideColor\("LONG"\)[^\n]*◄ FADE LONG/, "both poles, always");
   assert.match(f, /color: sideColor\("SHORT"\)[^\n]*FADE SHORT ►/);
 });
@@ -100,8 +104,10 @@ test("a button that names a side is dark, so the side can wear its colour", () =
   assert.match(s, /<SideWords text=\{gate \? \(gate\.pass \? `⚡ Copy \$\{side\} \$\{sym\}`/);
 });
 
-// borst 2026-12-29: who PAYS the funding is a fact about the fee, not a side to take, so on these three screens it stays in ink.
-test("funding payers stay in ink on Call, Market snapshot and Prediction bets", () => {
+// borst 2026-12-29: who PAYS the funding is a fact about the fee, not a side to take, so it stays in ink everywhere (the rule is in sideParts).
+test("funding payers stay in ink on every Lab screen; the snapshot bar's own counts keep their colours", () => {
+  assert.match(lab("MarketTable"), /\{f\.paysText\}<\/span>/);
+  assert.doesNotMatch(lab("ThesisView"), /<SideWords text=\{formFunding/);
   assert.match(lab("CallStarts"), /color: FOG \}\}>\{c\.fact\}<\/span>/);
   const vis = code("../pages/intel/IntelVisuals.tsx");
   assert.match(vis, /\{b \? "longs pay" : "unread"\}/);

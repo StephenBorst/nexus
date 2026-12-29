@@ -2011,7 +2011,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
                   <span style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", minWidth: 0 }}>
-                    <SideWords text={formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"} />
+                    {formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"}
                     {formFunding.youPay === true ? " · you pay" : formFunding.youPay === false ? " · you collect" : ""}
                   </span>
                   <button onClick={fillFundingFromLive} disabled={!form.symbol || fundingBusy}
@@ -2186,7 +2186,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 8 }}>
                     {formFunding.youPay === false ? "FUNDING YOU COLLECT" : formFunding.youPay === true ? "FUNDING YOU PAY" : "FUNDING"}
-                    <SideWords text={formFunding.payer ? ` (${formFunding.payer === "LONG" ? "longs" : "shorts"} pay)` : ""} />
+                    {formFunding.payer ? ` (${formFunding.payer === "LONG" ? "longs" : "shorts"} pay)` : ""}
                   </div>
                   {[
                     { label: "8h", val: calc.fundingCost8h },

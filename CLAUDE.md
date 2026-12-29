@@ -3264,7 +3264,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   A new colour gets a named job in theme.ts or isn't used. Not neon green.
 - **Long = green, short = red, everywhere, no grey sides** (borst 2026-12-28; wins over every older line here that says sides are in ink; `docs/brand.md` rule 5,
   tested `sideWords.test.mjs`). `sideColor()` (theme.ts) or `<SideWords>` for a finished sentence, never a typed hex. Every side word: both sides of a picker (the pick = the bright
-  pill), both counts, payers ("longs pay"; in ink on Call, Market snapshot and Prediction bets, borst 2026-12-29) and the share-link cards. Only the WORD is coloured, never the button or card. A button that names a side is dark: green / red fail on bone.
+  pill), both counts and the share-link cards. Who pays the funding ("longs pay", "paying to stay long") is in ink everywhere (borst 2026-12-29, skipped in `sideParts`); the snapshot bar's "24 longs / 4 shorts" keep their colours. Only the WORD is coloured, never the button or card. A button that names a side is dark: green / red fail on bone.
   The colour follows the side NAMED: a green "Crowd over-long" beside a red "FADE SHORT" is right, don't "fix" it. Not sides: YES / NO, a news headline, what a person typed (notes,
   takes, comments), Ask Nexus's prose. Flow's two exit quadrants wear one colour, dot and whole name (`FlowWords`: amber / silver, 2026-12-29). /perp and /spot have their own (`MarketStripBar`, `LabPulseChip`, `PositionRiskLine` untouched).
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
