@@ -16,5 +16,5 @@ test("dismiss and the bigger rows are desktop only", () => {
   assert.ok(at > 0);
   const after = css.slice(at + ".nx-agent-hero-x { display: none; }".length).trim();
   assert.ok(after.startsWith("@media (min-width: 1024px)"));
-  for (const c of [".nx-agent-hero.is-gone", ".nx-show-row", ".nx-show-title"]) assert.ok(css.indexOf(c) > at, c);
+  for (const c of ['[data-agent-hero="gone"]', ".nx-show-row", ".nx-show-title"]) assert.ok(css.indexOf(c) > at, c);
 });

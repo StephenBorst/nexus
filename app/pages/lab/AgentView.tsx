@@ -866,7 +866,7 @@ function AgentPanel() {
     ];
     return (
       <div>
-        <div className={`nx-obsidian nx-agent-hero${heroGone ? " is-gone" : ""}`} style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+        <div className="nx-obsidian" data-agent-hero={heroGone ? "gone" : "on"} style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <button type="button" className="nx-agent-hero-x" aria-label="Dismiss this panel" onClick={dismissHero}><LxDismiss size={16} strokeWidth={2} aria-hidden="true" /></button>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.fog, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 8 }}>Automate</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 26, fontWeight: 700, color: "#f4f4f5", lineHeight: 1.1, letterSpacing: "-0.01em" }}>Autonomous Trading Agent</div>
