@@ -14,9 +14,14 @@
 import { json, recoverEthAddress, holdersRoomMessage, appendNotification } from "./shared.mjs";
 import { isHoldersCall, HOLDERS_SIG_TTL_MS } from "../../app/lib/holdersRoom.mjs";
 import { listAllKeys } from "./kvList.mjs";
+import { mapLimit } from "./orderlyGet.mjs";
 import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
 import { XHANDLES_KEY, isVerifiedAuthor, verifiedWalletSet } from "../../app/lib/xHandle.mjs";
+
+// A Worker holds 6 connections open at once. Read one at a time, a cold /feed took 6 to 7s (2026-12-29).
+const FEED_READS = 6;
+const eachKey = (keys, fn) => mapLimit(keys, FEED_READS, fn, { gapMs: 0 });
 
 export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
   if (!["feed", "comments", "reactions", "takes"].includes(parts[0])) return null;
@@ -35,19 +40,22 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
     try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
     const verifiedWallets = verifiedWalletSet(xHandles);
 
-    for (const key of listed.keys) {
+    // Results come back in key order, so the page is the same as when they were read one by one.
+    const labItems = await eachKey(listed.keys, async (key) => {
       const raw = await env.LAB_STORE.get(key.name);
-      if (!raw) continue;
+      if (!raw) return [];
       const data = JSON.parse(raw);
       const address = key.name.replace("lab:", "");
+
+      // A copy of a call another wallet is proven to have made (callDedupe.mjs) shows once, in its owner's record.
+      const publicTheses = (data.theses || []).filter((t) => t.isPublic === true && !t.duplicateOf);
+      if (!publicTheses.length) return [];
 
       // Fetch profile for this wallet (pfp + displayName)
       const profileRaw = await env.LAB_STORE.get(`profile:${address}`);
       const profile = profileRaw ? JSON.parse(profileRaw) : {};
 
-      // A copy of a call another wallet is proven to have made (callDedupe.mjs) shows once, in its owner's record.
-      const publicTheses = (data.theses || []).filter((t) => t.isPublic === true && !t.duplicateOf);
-      for (const { sourceVerified: _sv, ...thesis } of publicTheses) {
+      return publicTheses.map(({ sourceVerified: _sv, ...thesis }) => {
         const item = {
           ...thesis,
           wallet: address,
@@ -57,9 +65,10 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
         if (thesis.sourcePost) {
           if (isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
         } else if (verifiedWallets.has(address.toLowerCase())) item.sourceVerified = true;
-        feedItems.push(item);
-      }
-    }
+        return item;
+      });
+    });
+    for (const items of labItems) feedItems.push(...items);
 
     // Merge autonomous-agent calls (written per-user by nexus-agent-exec to
     // agent:feed:{address}). Gives the public feed a live heartbeat from the
@@ -70,16 +79,21 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
     try {
       const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
       const agentListed = await AGENT_KV.list({ prefix: "agent:feed:" });
-      for (const key of agentListed.keys) {
-        const raw = await AGENT_KV.get(key.name);
-        if (!raw) continue;
-        const items = JSON.parse(raw);
-        const address = key.name.replace("agent:feed:", "");
-        for (const t of items) {
-          if (t.isPublic === false) continue;
-          feedItems.push({ ...t, wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" });
+      const agentItems = await eachKey(agentListed.keys, async (key) => {
+        // one unreadable agent record drops that agent's calls only
+        try {
+          const raw = await AGENT_KV.get(key.name);
+          if (!raw) return [];
+          const address = key.name.replace("agent:feed:", "");
+          return JSON.parse(raw)
+            .filter((t) => t.isPublic !== false)
+            .map((t) => ({ ...t, wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" }));
+        } catch (e) {
+          console.error("[feed] agent record unread:", key.name, e);
+          return [];
         }
-      }
+      });
+      for (const items of agentItems) feedItems.push(...items);
     } catch (e) {
       console.error("[feed] agent merge failed:", e);
     }

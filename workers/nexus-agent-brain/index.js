@@ -17,7 +17,7 @@
 
 import { orderlyGet } from "../nexus-lab-api/orderlyGet.mjs";
 import { periodsFromInfo } from "../../app/lib/funding.mjs";
-import { deriveSignal, computeRegime, atrPct, oiSnapshotDue, signalSourceT, prevSnapshotUsable, candleFetchDue, quietReason, heldBack } from "./logic.mjs";
+import { deriveSignal, computeRegime, atrPct, oiSnapshotDue, signalSourceT, prevSnapshotUsable, candleFetchDue, quietReason, countsAsUnread, heldBack } from "./logic.mjs";
 import { basisFadeFromHistory, basisDeviationFromHistory } from "../../app/lib/basisFade.mjs";
 import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/lib/basisStack.mjs";
 import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
@@ -250,7 +250,7 @@ export default {
           let unread = 0;
           for (const sym of config.symbols || []) {
             const raw = rawBySymbol[sym];
-            if (!raw) { unread++; continue; }
+            if (!raw) { if (countsAsUnread(sym)) unread++; continue; }
             const coin = sym.replace("PERP_", "").replace("_USDC", "");
             const cons = (config.respectSmartMoney && smartConsensus) ? smartConsensus[coin] : null;
             const sig = deriveSignal(raw, config, config.respectRegime ? regime : null, cons, { liveLift: liftOf(address, config) });
