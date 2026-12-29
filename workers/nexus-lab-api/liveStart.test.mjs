@@ -304,3 +304,17 @@ test("start writes nothing by itself: it goes on through PUT /agent, the one way
   const route = readFileSync(new URL("./routes-start.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(route, /\.put\(|\.delete\(|AUTONOMOUS/); assert.ok(forkCoins("quiet_reclaim").own.length === 3);
 });
+
+// /proof strategies are open for Assisted and Live (borst 2026-12-29): a key and a session are still required.
+const proof = (id, mode) => ({ ...forkAgentConfig(id, defaultPicks(id)).config, mode, symbols: [BTC, SOL] });
+const start = (w, config) => w.live("PUT", A, config.mode === "AUTONOMOUS" ? golive(config) : { config }, "agent.activate");
+for (const id of ["oi_coil_break", "basis_fade", "oi_flush_snap"]) for (const mode of ["ASSISTED", "AUTONOMOUS"]) {
+  test("/proof " + id + " in " + mode + ": activates with a key, fails closed without one or without a session", async () => {
+    const ok = await world(), r = await start(ok, proof(id, mode));
+    assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(ok.config().mode, mode);
+    const bare = await world({ v2: false }), no = await start(bare, proof(id, mode));
+    assert.ok(no.status >= 400, JSON.stringify(no.body)); assert.equal(bare.config(), null);
+    const anon = await world(), out = await anon.call("PUT", A, golive(proof(id, mode)), {});
+    assert.ok(out.status === 401 || out.status === 403, JSON.stringify(out.body)); assert.equal(anon.config(), null);
+  });
+}

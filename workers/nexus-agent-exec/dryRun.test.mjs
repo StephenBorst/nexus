@@ -225,8 +225,10 @@ test("every strategy is open in a dry run: it opens on its own exit, closes on i
   }
 });
 
-test("the same strategies live: exec opens none of them and sends no order, key or no key", async () => {
-  for (const mode of ["AUTONOMOUS", "ASSISTED"]) for (const [name, config] of PAPER_ONLY) {
+const stillPaper = (c) => !(c.signalMode === "BASIS_FADE" || (c.signalMode === "REGISTERED_READ" && c.exitContract !== "R_CONTRACT_WIDE"));
+
+test("the strategies still paper-only, live: exec opens none of them and sends no order, key or no key", async () => {
+  for (const mode of ["AUTONOMOUS", "ASSISTED"]) for (const [name, config] of PAPER_ONLY.filter(([, c]) => stillPaper(c))) {
     const w = world({ config: asRun(config, mode) }); await tick(w, 2, "* * * * *");
     assert.equal(w.state().current_position ?? null, null, `${mode} ${name}`);
     assert.deepEqual(w.x.private.filter((r) => !r.startsWith("GET ")), [], `${mode} ${name}`);

@@ -30,7 +30,9 @@ import { marketRefusal as unfitMarket, bookOf, maxLeverage, accountOf, liquidati
 import { budgetLeft, fitBudget, ladderAdds, budgetRefusal, budgetCutLine } from "./dailyBudget.mjs";
 import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
 import { twapBlocked, TWAP_STOPPED_LINE, TWAP_OPEN, TWAP_CLOSED_STOP_LINE } from "../../app/lib/twapGate.mjs";
+import { placesNoOrders } from "../../app/lib/dryRun.mjs";
 import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
+import { registeredReadRefusal } from "../nexus-lab-api/registeredReadLive.mjs";
 import { levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { marketApproved, marketRefusal, directOrderRefusal, directOrderState, directOrderEnd, orderEndedBefore } from "../../app/lib/agentEntryRules.mjs";
 import { OUT_KEY, newSky, isExit, isOpening, saysMissing, readStatus, stillAway, outAfterPass } from "./orderlyLine.mjs";
@@ -1285,6 +1287,7 @@ async function processUser(address, env, cache, liveHalt, held, stateRaw, config
       return;
     }
     const paperOnly = userAuthored ? null : paperOnlyRefusal(config)
+      ?? (placesNoOrders(config.mode) ? null : registeredReadRefusal(config)) // a stopped, inverted or unknown read never opens live
       ?? levelReclaimRefusal(config, { liveLift: liveLifted(config, address, parseLiveLift(env[LIVE_LIFT_VAR])) }); // a signal written while it ran on paper never opens anything live
     if (paperOnly) { await noteSkip(address, state, env, "paper_only", paperOnly, at); return; }
   }
