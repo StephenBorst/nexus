@@ -6,11 +6,11 @@
 // offers its set-up right here (Arbitrum switch + Orderly's key request + one confirmation, tradingKey.mjs) before
 // "Go live" turns on. `keyOnly` = the key step alone (an assisted agent, which manages trades but opens none).
 // AgentView loads this file on demand (lazy), so none of it rides /lab's first load.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
-import { liveRiskSummary, preflightBlock } from "@/lib/liveArming.mjs";
+import { liveRiskSummary, preflightBlock, scaledDailyLoss } from "@/lib/liveArming.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { keyStepView } from "@/lib/tradingKey.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
@@ -29,11 +29,20 @@ interface Props {
   onConfirm: () => void;
   onCancel: () => void;
   keyOnly?: boolean;
+  /** Set on a start: the daily loss limit can be edited here, and the flat default is scaled to the balance once. */
+  onLossLimit?: (usdc: number) => void;
 }
 
 type Check = { state: "reading" } | { state: "blocked"; line: string } | { state: "ready" };
 
-export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy, onConfirm, onCancel, keyOnly = false }: Props) {
+export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy, onConfirm, onCancel, keyOnly = false, onLossLimit }: Props) {
+  const scaled = useRef(false);
+  const onFree = (free: number) => {
+    if (scaled.current || !onLossLimit) return;
+    scaled.current = true;
+    const next = Number(scaledDailyLoss(config.maxDailyLossUsdc, free));
+    if (next !== config.maxDailyLossUsdc) onLossLimit(next);
+  };
   const [check, setCheck] = useState<Check>(keyOnly ? { state: "ready" } : { state: "reading" });
   const wallet = useLabWallet();
   const [keyRow, setKeyRow] = useState<KeyRow | null>(null);
@@ -94,6 +103,14 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
             : "From now on the agent places real orders on your Orderly account. Here is everything it is allowed to do."}
         </div>
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+          {!keyOnly && onLossLimit && (
+            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontFamily: UI, fontSize: 12, color: C.text.fog }}>
+              Daily loss limit (USDC), editable
+              <input key={config.maxDailyLossUsdc} type="number" inputMode="decimal" min={1} max={10000} defaultValue={config.maxDailyLossUsdc} disabled={working}
+                onBlur={(e) => { const n = Number(e.target.value); if (n > 0 && n !== config.maxDailyLossUsdc) onLossLimit(n); }}
+                style={{ width: 110, minHeight: 44, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 8, color: C.text.bright, fontFamily: MONO, fontSize: 16, padding: "0 10px", textAlign: "right" }} />
+            </label>
+          )}
           {lines.map((l) => (
             <div key={l.key} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -119,7 +136,7 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
           </div>
         )}
         {keyMsg && <div role="status" style={{ marginTop: 8, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>{keyMsg}</div>}
-        {!keyOnly && <LivePreflightCard apiBase={apiBase} walletAddress={walletAddress} config={config} refresh={keyRead} busy={working} onResult={setPreflightOk} />}
+        {!keyOnly && <LivePreflightCard apiBase={apiBase} walletAddress={walletAddress} config={config} refresh={keyRead} busy={working} onResult={setPreflightOk} onFree={onFree} />}
         {!keyOnly && (
           <div aria-live="polite" style={{ marginTop: 14, fontFamily: UI, fontSize: 12, lineHeight: 1.5,
             color: check.state === "blocked" ? SIGNAL.watch : C.text.fog }}>

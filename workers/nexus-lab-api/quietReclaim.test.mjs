@@ -37,11 +37,11 @@ test("registered: paper only, running, not live, its own three coins, one bet wi
   assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => p.find((x) => x !== AXIS)).sort(), ["level_reclaim", "level_reclaim_tight"]);
 });
 
-test("its paper config is level_reclaim_tight's, coins aside, and it is refused anywhere but paper", () => {
+test("its paper config is level_reclaim_tight's, coins aside, open to Assisted and Live", () => {
   const mine = housePaperConfig(AXIS), parent = housePaperConfig("level_reclaim_tight");
   assert.deepEqual(mine, { ...parent, read: AXIS, symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"] });
   assert.equal(registeredReadRefusal(mine), null);
-  for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.ok(registeredReadRefusal({ ...mine, mode }), mode);
+  for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.equal(registeredReadRefusal({ ...mine, mode }), null, mode);
   assert.equal(exitKeyOfRead(AXIS), "R_CONTRACT");
   assert.deepEqual([contractOfRead(AXIS).atrMult, contractOfRead(AXIS).rMultiple, contractOfRead(AXIS).maxHoldH], [1.2, 1.5, 168]);
   assert.equal(contractOfRead(AXIS), R_CONTRACT);

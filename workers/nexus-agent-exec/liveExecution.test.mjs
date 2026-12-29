@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
 import bs58 from "bs58";
+import { defaultPicks, forkAgentConfig } from "../../app/lib/forkConfig.mjs";
 import { NexusLock, LOCK_KEYS, holdLease } from "../nexus-lab-api/lock.mjs";
 import { handleAgentKill } from "../nexus-lab-api/routes-kill.mjs";
 import { handleAgentStop, switchOn } from "../nexus-lab-api/agentSwitch.mjs";
@@ -66,6 +67,7 @@ function orderly(rule = () => {}) {
   x.handle = (method, path, q, body) => {
     const fault = (kind, ctx) => rule(kind, ctx, x);
     x.reads.push(path);
+    if (x.candles && path === "/tv/history") { const end = Math.floor(x.clock() / 3_600_000) * 3600, t = Array.from({ length: 1200 }, (_, i) => end - (1200 - i) * 3600); return [200, { s: "ok", t, o: t.map(() => 2000), h: t.map(() => 2020), l: t.map(() => 1980), c: t.map(() => 2000), v: t.map(() => 1) }]; }
     const open = path.startsWith("/v1/public") || path === "/v1/get_orderly_key";
     if (!open) x.signed++;
     if (path === "/v1/public/system_info") return !x.page ? [403, "<html>challenge</html>"] : x.maint ? ok({ status: 2, msg: "System is under maintenance." }) : x.down ? [503, "<html>unavailable</html>"] : ok({ status: 0, msg: "System is functioning properly." });
@@ -488,12 +490,10 @@ test("bug 8: a direct order bigger than the agent, or with a stop past 5%, is re
   const w = withOrder({ ...ok, leverage: 5, capitalPerTrade: 400 }); await tick(w); assert.equal(w.entries().length, 1); assert.equal(w.entries()[0].quantity, 1);
 });
 
-test("Basis fade is paper only: its own signal opens nothing live; an open trade is still managed", async () => {
-  const w = world({ config: { signalMode: "BASIS_FADE" } }); await tick(w, 2);
-  assert.equal(w.x.sent.length, 0); assert.match(w.state().last_skip.reason, /Basis fade runs on Paper and Dry run only/);
-  const p = world({ config: { signalMode: "BASIS_FADE", mode: "PAPER" } }); await tick(p); assert.equal(p.state().current_position?.direction, "LONG");
-  const open = world(); await tick(open); open.kv.set(`agent:config:${ADDR}`, JSON.stringify({ ...CONFIG, signalMode: "BASIS_FADE" }));
-  open.x.mark = 1900; await tick(open); assert.equal(open.x.pos, 0, "its stop still closes it");
+test("Basis fade live (a /proof strategy): one order, its stop on Orderly, never sent twice", async () => {
+  const w = world({ config: { signalMode: "BASIS_FADE" } }); await tick(w, 4);
+  assert.equal(w.entries().length, 1); assert.equal(w.x.algos.length, 1); assert.equal(w.closes().length, 0);
+  w.x.mark = 1900; await tick(w); assert.equal(w.x.pos, 0, "its stop still closes it");
 });
 
 test("a live agent saved with limits past the range is held; exits carry on; paper isn't asked", async () => {
@@ -1665,4 +1665,10 @@ test("450 seeded runs of mixed faults, some closed by hand, the last 150 with or
     if (s.live_incidents?.length) flattened++;
   }
   assert.ok(flattened > 30 && recovered > 5 && byHand > 60 && checked > 120, `the faults did bite (${flattened} closed for want of a stop, ${recovered} stops found again, ${byHand} by hand, ${checked} books checked)`);
+});
+
+test("a registered read places a live order with its stop attached", async () => {
+  const config = { ...forkAgentConfig("oi_coil_break", defaultPicks("oi_coil_break")).config, mode: "AUTONOMOUS", symbols: [ETH], maxDailyLossUsdc: 100 };
+  const w = world({ config }); w.x.candles = true; await tick(w, 3);
+  assert.equal(w.entries().length, 1, JSON.stringify([w.state(), w.x.reads.slice(0, 30), w.told.map((t) => t.text)])); assert.equal(w.x.algos.length, 1); assert.equal(w.closes().length, 0);
 });

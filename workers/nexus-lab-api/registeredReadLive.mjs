@@ -39,7 +39,6 @@ import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, BASIS_RELATIVE_FADE, basisGroupContext, finalBasisRows } from "./basisRelativeFade.mjs";
 import { XS_READS, xsContext } from "./xsRegimeMomo.mjs";
 import { isStopped } from "../../app/lib/readPipeline.mjs";
-import { placesNoOrders } from "../../app/lib/dryRun.mjs";
 
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
@@ -88,7 +87,6 @@ export function coinsFor(reads, watched) {
 /** null = the brain may run it for this config; else why it sits out. */
 export function registeredReadRefusal(config) {
   if (!usesRegisteredRead(config)) return null;
-  if (!placesNoOrders(config.mode)) return "registered reads run on paper only: no live trading without the read's own review";
   if (config.invertSignal) return "an inverted read is a new read: register it first";
   if (!BRAIN_READS.includes(config.read)) return `${config.read ? String(config.read).slice(0, 40) : "no read"} is not a registered read the brain runs`;
   if (isStopped(config.read)) return `${config.read} is stopped`;

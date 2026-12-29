@@ -67,12 +67,12 @@ export function capsRefusal(config) {
 }
 
 /**
- * Strategies not open for real money (borst 2026-12-26): they run on Paper and in Dry run, where nothing is ever sent (borst
+ * The /proof strategies (REGISTERED_READ, BASIS_FADE) are open for Assisted and Live (borst 2026-12-29). Still not open: they run on Paper and in Dry run, where nothing is ever sent (borst
  * 2026-12-27: every strategy is open in both). Asked by every lab-api route that stores a config, and by exec before the agent's
  * own signal opens anything. A direct order or a webhook isn't the strategy's trade, so it is never asked for those.
  * LEVEL_RECLAIM isn't listed because one wallet can be lifted for it (liveLift.mjs, disarmed): its own rule is levelReclaimRefusal.
  */
-export const PAPER_ONLY_MODES = Object.freeze({ BASIS_FADE: "Basis fade", REGISTERED_READ: "This strategy", OI_DIV_4H: "This strategy" });
+export const PAPER_ONLY_MODES = Object.freeze({ OI_DIV_4H: "This strategy" });
 export function paperOnlyRefusal(config) {
   const name = Object.hasOwn(PAPER_ONLY_MODES, config?.signalMode ?? "") ? PAPER_ONLY_MODES[config.signalMode] : null;
   return name && !placesNoOrders(config.mode) ? `${name} runs on Paper and Dry run only. Live isn’t enabled for it yet.` : null;
@@ -83,7 +83,7 @@ export const paperOnlyStoreRefusal = (stored, next) =>
 /** Would this setup be refused live: its strategy, its exits or its sizing? For the quiet note on a pick; it stops nothing. */
 export function paperAndDryOnly(config) {
   const live = { ...config, mode: "AUTONOMOUS" };
-  return !!(paperOnlyRefusal(live) || live.signalMode === "LEVEL_RECLAIM" || gradedExitRefusal(live, false) || usesForkExit(live) || usesRiskSizing(live));
+  return !!(paperOnlyRefusal(live) || live.signalMode === "LEVEL_RECLAIM" || gradedExitRefusal(live, false) || (usesForkExit(live) && live.signalMode !== "REGISTERED_READ") || usesRiskSizing(live));
 }
 
 /** A kill still closing this agent's trade (or one that couldn't be checked) stops any activation. */
@@ -226,4 +226,12 @@ export function preflightBlock(reply, config) {
     ? "Couldn’t check that the order worker is running. Nothing was switched on: try again in a minute."
     : "The order worker isn’t running right now, so a live agent couldn’t open or close trades. Nothing was switched on: try again in a few minutes." };
   return { ctx, line: null };
+}
+
+// Going live: a strategy's flat daily loss default becomes min($1,000, 20% of free balance) (borst 2026-12-29). Any other
+// value was chosen and stays; an unread balance changes nothing. The go-live box shows it and lets the owner edit it.
+export const FLAT_DAILY_LOSS_USDC = 1000;
+export function scaledDailyLoss(current, free) {
+  if (Number(current) !== FLAT_DAILY_LOSS_USDC || typeof free !== "number" || !Number.isFinite(free)) return current;
+  return Math.max(CAP_LIMITS.maxDailyLossUsdc.min, Math.min(FLAT_DAILY_LOSS_USDC, Math.floor(free * 0.2)));
 }

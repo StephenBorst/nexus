@@ -24,12 +24,12 @@ test("nothing changed = the original's exact config, with no fork on it (every r
   assert.equal(forkAgentConfig("nope", {}), null);
 });
 
-test("every style on every strategy is a valid paper config, and never a live one", () => {
+test("every style on every strategy is a valid paper config, and only a registered read may take its exits live", () => {
   for (const r of RUNNING) for (const s of ["scale", "trail"]) {
     const { config, changed } = make(r, { exit: styleExit(r, s) });
     assert.equal(changed, true); assert.equal(config.mode, "PAPER"); assert.equal(config.invertSignal, false); assert.equal(config.read, r);
     assert.equal(config.exitContract, undefined); assert.equal(gradedExitRefusal(config, true), null);
-    assert.equal(forkExitRefusal(config, true), null, `${r} ${s}`); assert.match(forkExitRefusal(config, false), /paper only/);
+    assert.equal(forkExitRefusal(config, true), null, `${r} ${s}`); assert.equal(forkExitRefusal(config, false), null); assert.match(forkExitRefusal({ ...config, signalMode: "OI_DIV_4H" }, false), /paper only/);
     assert.equal(styleOf(r, config.forkExit, config.maxHoldHours), s);
   }
   assert.deepEqual(EXIT_STYLES.map((s) => s.id), ["original", "scale", "trail", "custom"]);
