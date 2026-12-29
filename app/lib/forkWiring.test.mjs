@@ -54,3 +54,9 @@ test("the card names the original and prints the server's numbers as they come",
   assert.doesNotMatch(card, /toFixed|Math\./);
   assert.doesNotMatch(card, /\b(beats|better|worse|winner|edge)\b/i);
 });
+
+test("/proof offers Paper, Assisted, Live; drafts and running forks keep Paper and Dry run", () => {
+  assert.ok(sheet.includes('initial ? m.id === "PAPER" || m.id === DRY_RUN : m.id !== DRY_RUN'));
+  assert.ok(sheet.includes("runOptions.map("));
+  for (const src of [table, run]) assert.doesNotMatch(src, /<ForkSheet[^>]*initial=/);
+});

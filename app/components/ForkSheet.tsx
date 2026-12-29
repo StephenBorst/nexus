@@ -67,11 +67,13 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   const style = p && !ownExits ? styleOf(read, p.exit, p.hold) : "original", dry = p?.mode === DRY_RUN;
   const mode = p?.mode && MODE_COPY[p.mode] ? p.mode : "PAPER", words = MODE_COPY[mode], real = mode === "ASSISTED" || mode === "AUTONOMOUS";
   const blocked = real && !!built && paperAndDryOnly(built.config); // the server refuses these today
+  // /proof (no `initial`) offers Paper, Assisted, Live; a draft or a running fork keeps Paper and Dry run.
+  const runOptions = RUN_AS.filter((m) => (initial ? m.id === "PAPER" || m.id === DRY_RUN : m.id !== DRY_RUN));
   const start = () => { if (p && built && openForkLink(read, p, navigate)) onClose(); };
   const tweakInAsk = () => {
     const coins = p?.coins ?? [];
     const coinList = coins.length > 1 ? `${coins.slice(0, -1).join(", ")} and ${coins[coins.length - 1]}` : coins[0];
-    const seed = `Run ${name}${coinList ? ` on ${coinList}` : ""}, dry run`;
+    const seed = `Run ${name}${coinList ? ` on ${coinList}` : ""}, ${initial ? "dry run" : "paper"}`;
     onClose();
     window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { seed } }));
   };
@@ -162,7 +164,7 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
               <section aria-label="Runs as" style={{ display: "grid", gap: 8 }}>
                 <h3 style={head}>Runs as</h3>
                 <div role="group" aria-label="Runs as" className="nx-seg" style={{ display: "flex" }}>
-                  {RUN_AS.map((m) => (
+                  {runOptions.map((m) => (
                     <button key={m.id} type="button" aria-pressed={mode === m.id} className="nx-seg-item" onClick={() => set({ mode: m.id })} style={{ flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "0 6px" }}>{m.label}</button>
                   ))}
                 </div>
