@@ -95,7 +95,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
 }
 
 /** `titled` = its own title and note, for the Lab's Proof tab. /proof's header already says both, so there the title is for screen readers only. */
-export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean }) {
+export default function ReadTable({ scorecard, isMobile, titled, intro }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean; intro?: string }) {
   const { story } = useStory();
   const cards = useIsMobile(CARDS_UNDER_PX);
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
@@ -131,17 +131,30 @@ export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: 
     </div>
   );
 
+  // Lands in the same draw as the rows, so it moves nothing. Finished by the server (luckLine.mjs).
+  const notes = (
+    <>
+      {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.luck.line} /></p>}
+      {base && !!story?.book?.n && <p id="proof-slippage" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.book.line} /></p>}
+    </>
+  );
+
   return (
     <section id="proof-reads-table" style={{ marginTop: titled ? 4 : 8, scrollMarginTop: 96 }}>
       <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
       {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}><SideWords text={TABLE_NOTE} /></p>}
 
+      {/* A phone folds the page's line, the luck check and slippage behind one tap, so the first strategy shows on load. */}
+      {isMobile ? (
+        <details style={{ marginBottom: 6 }}>
+          <summary style={{ cursor: "pointer", minHeight: 44, lineHeight: "44px", fontFamily: UI, fontSize: 13, color: FOG }}>Methodology &amp; luck check</summary>
+          {intro && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG }}>{intro}</p>}
+          {notes}
+        </details>
+      ) : notes}
+
       {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
-
-      {/* Lands in the same draw as the rows, so it moves nothing. Finished by the server (luckLine.mjs). */}
-      {base && story?.luck && <p id="proof-luck" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.luck.line} /></p>}
-      {base && !!story?.book?.n && <p id="proof-slippage" style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760, fontVariantNumeric: "tabular-nums", textWrap: "pretty" }}><SideWords text={story.book.line} /></p>}
 
       {base && (
         <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
