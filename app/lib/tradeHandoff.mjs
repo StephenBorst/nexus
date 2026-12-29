@@ -29,6 +29,7 @@ const SOURCE_LABELS = Object.freeze({
   flow_stretched: "Flow · Stretched funding",
   flow_traps: "Flow · Traps",
   flow_quad: "Flow · Map",
+  feed_call: "Feed · Call",
 });
 
 const QUAD_META = Object.freeze({
@@ -135,6 +136,16 @@ export function flowTradeHref({ coin, point = null, filter = "all", traps = fals
     return buildHref(symbol, { src: "flow_quad", q: qKey, side: QUAD_META[qKey].side });
   }
   return buildHref(symbol, { src: "flow_all", side: null });
+}
+
+/**
+ * A Feed call's "Trade" (shown with or without a wallet): its coin and side, nothing else. The caller's levels never ride:
+ * they were set at another price, so the ticket opens on its own default exits.
+ * @param {{ symbol: string, direction?: string }} call
+ * @returns {string}
+ */
+export function callTradeHref({ symbol, direction }) {
+  return buildHref(resolvePerpSymbol(symbol), { src: "feed_call", side: normalizeSide(direction) });
 }
 
 /**

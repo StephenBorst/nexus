@@ -115,10 +115,10 @@ test("zero extra requests on load: only the default URL is read until a chip ask
 });
 
 test("FlowMap.tsx: the default read is the line it always was; the window read exists only behind a chip", () => {
-  assert.ok(tsx.includes("const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk });"), "the mount read, unchanged");
+  assert.ok(tsx.includes("const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk, chase: true });"), "the mount read, unchanged");
   assert.match(tsx, /const \[want, setWant\] = useState<FlowWindowId>\("4h"\);/, "opens on 4h");
   assert.match(tsx, /const altUrl = want === "4h" \? null : flowWindowUrl\(FLOW_URL, want\);/, "4h watches nothing else");
-  assert.match(tsx, /const altFeed = useFeed<Flow>\(altUrl, \{ everyMs: REFRESH_MS, valid: flowOk \}\);/, "no saved copy for a window read, so it can never stand in for the 4h one");
+  assert.match(tsx, /const altFeed = useFeed<Flow>\(altUrl, \{ everyMs: REFRESH_MS, valid: flowOk, chase: true \}\);/, "no saved copy for a window read, so it can never stand in for the 4h one");
   assert.equal((tsx.match(/useFeed</g) || []).length, 3, "three reads in all: the default, the one a window chip asks for, and the replay one only the Replay toggle asks for (Part B)");
   assert.match(tsx, /const win = flowWindowView\(want, feed\.data, altFeed\.data\);/, "what is drawn is decided by the payload's own window");
   assert.match(tsx, /const flow = win\.flow;/);

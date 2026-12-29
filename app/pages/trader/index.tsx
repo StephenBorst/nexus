@@ -17,6 +17,7 @@ import { NexusTierBadge } from "@/components/NexusTierBadge";
 import { MessageTraderButton } from "@/components/MessageTraderButton";
 import type { ThesisTrade } from "@/pages/lab/types";
 import { SocialBar } from "@/components/SocialBar";
+import { callPx } from "@/lib/callPx.mjs";
 import { deployToAgent } from "@/utils/agentPrefill";
 import { deriveStyle } from "@/config/agentStyles";
 import { PublicOperatorProfile, InFlightCalls, VenueEvidence } from "./ProfileSynthesis";
@@ -232,9 +233,9 @@ function ThesisRow({
         {/* Levels — monochrome: a stop or a target is a level, not money. */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: "6px 12px" }}>
           {[
-            { label: "ENTRY", val: `$${thesis.entryPrice.toFixed(2)}`, color: "#a1a1aa" },
-            { label: "STOP",  val: `$${thesis.stopLoss.toFixed(2)}`,   color: "#a1a1aa" },
-            { label: "TP1",   val: `$${thesis.takeProfit1.toFixed(2)}`, color: "#ededf0" },
+            { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`, color: "#a1a1aa" },
+            { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,   color: "#a1a1aa" },
+            { label: "TP1",   val: `$${callPx(thesis.takeProfit1)}`, color: "#ededf0" },
             { label: "R:R",   val: fmtRR(callRR(thesis)), color: "#ededf0" },
             ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#a1a1aa" }] : []),
             ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
@@ -259,7 +260,7 @@ function ThesisRow({
             return (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 12, padding: 10, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327" }}>
                 {[
-                  { label: "MARK", val: `$${markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
+                  { label: "MARK", val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   thesis.positionSize > 0
                     ? { label: "UNREALIZED", val: `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: pnl >= 0 ? "#3ecf8e" : "#f7525f" }
                     : { label: "MOVE", val: fmtLiveMove(liveMove(thesis, markPrice)), color: pct >= 0 ? "#3ecf8e" : "#f7525f" },

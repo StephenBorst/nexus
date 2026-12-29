@@ -221,7 +221,7 @@ test("page: nothing is read on mount; the replay feed is idle until Replay is to
   assert.match(code, /const repFeed = useFeed<Flow>\(replayOn \? replayUrl\(FLOW_URL, shownWin\) : null, \{ everyMs: REFRESH_MS, valid: flowOk \}\);/);
   assert.doesNotMatch(code.slice(code.indexOf("const repFeed"), code.indexOf("const repFeed") + 220), /copyKey/, "nx_flow_last_v1 is never touched by a window or replay read");
   assert.doesNotMatch(code, /replay=|window=|fetch\(/, "the component builds no URL and makes no request of its own");
-  assert.ok(code.includes("const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk });"), "the mount read is unchanged");
+  assert.ok(code.includes("const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk, chase: true });"), "the mount read is unchanged");
   assert.equal(FLOW_COPY, "nx_flow_last_v1");
   assert.equal((code.match(/copyKey/g) || []).length, 1, "only the 4h read has a saved copy");
 });

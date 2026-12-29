@@ -1,7 +1,7 @@
 // The Lab feed (Live Spine phase 1). Run: node --test app/lib/labFeed.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createLabFeed, feedAge, WAKE_MIN_AGE_MS } from "./labFeed.mjs";
+import { createLabFeed, feedAge, WAKE_MIN_AGE_MS, CHASE_MS } from "./labFeed.mjs";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 function memStorage() { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; }
@@ -10,6 +10,7 @@ function harness({ replies = {}, hidden = false, storage = memStorage() } = {}) 
   let clock = 1_800_000_000_000;
   const calls = [];
   const timers = new Map();
+  const laters = [];
   let nextId = 1;
   const state = { hidden };
   const fetchImpl = async (url) => {
@@ -23,8 +24,9 @@ function harness({ replies = {}, hidden = false, storage = memStorage() } = {}) 
     fetchImpl, storage, now: () => clock, isHidden: () => state.hidden,
     setTimer: (fn, ms) => { const id = nextId++; timers.set(id, { fn, ms }); return id; },
     clearTimer: (id) => timers.delete(id),
+    later: (fn, ms) => { laters.push({ fn, ms }); },
   });
-  return { feed, calls, timers, storage, state, tick: (ms) => { clock += ms; }, now: () => clock, fire: () => { for (const t of timers.values()) t.fn(); } };
+  return { feed, calls, laters, timers, storage, state, tick: (ms) => { clock += ms; }, now: () => clock, fire: () => { for (const t of timers.values()) t.fn(); } };
 }
 
 test("one request per URL however many components watch it", async () => {
@@ -235,4 +237,34 @@ test("the shared sources: one key per board, checks that refuse empty or error r
   assert.equal(src.statusUrl(null), null);
   assert.equal(src.statusUrl("0xAb"), `${src.API}/theses/status/0xAb`);
   assert.ok(src.PROOF_EVERY_MS >= 60_000);
+});
+
+test("chase: an old copy from the server is asked for again in seconds, twice at most; a fresh one is left alone", async () => {
+  const T = 1_800_000_000_000, old = { x: 1, builtAt: T - 39 * 60_000 };
+  let reply = old;
+  const h = harness({ replies: { "/flow": () => reply, "/wire": old } });
+  h.feed.watch("/wire", { everyMs: 60_000 });
+  await flush();
+  assert.equal(h.laters.length, 0, "opt-in only");
+
+  h.feed.watch("/flow", { everyMs: 60_000, chase: true });
+  await flush();
+  assert.deepEqual(h.laters.map((l) => l.ms), [CHASE_MS[0]]);
+  reply = { x: 2, builtAt: T };
+  h.laters[0].fn();
+  await flush();
+  assert.equal(h.feed.get("/flow").data.x, 2, "the rebuilt map lands in seconds, not a minute later");
+  assert.equal(h.laters.length, 1, "fresh: no more re-reads");
+
+  reply = old; // a quiet spell again, and this time the rebuild never lands
+  for (let i = 0; i < 6; i++) { h.fire(); await flush(); const l = h.laters.at(-1); if (l && !l.done) { l.done = true; l.fn(); await flush(); } }
+  assert.equal(h.laters.length, 1 + CHASE_MS.length, "two tries, then the normal timer");
+
+  reply = { x: 3, builtAt: T }; h.fire(); await flush();
+  reply = old; h.fire(); await flush();
+  h.state.hidden = true;
+  const n = h.calls.length;
+  h.laters.at(-1).fn();
+  await flush();
+  assert.equal(h.calls.length, n, "a hidden tab still fetches nothing");
 });

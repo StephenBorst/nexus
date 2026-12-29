@@ -1,6 +1,7 @@
 // The Trading Agent tab: config / status / history / leaderboard, the agent
 // track-record panels, and the Orderly delegated-key readers.
 // Extracted from index.tsx (god-file split).
+import { callPx } from "@/lib/callPx.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
@@ -2105,7 +2106,7 @@ function AgentPanel() {
                       {t.direction}
                     </span>
                     <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
-                      @ ${t.entryPrice?.toLocaleString()}
+                      @ ${callPx(t.entryPrice)}
                     </span>
                     <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
                       conf {t.confidence}% · funding {(t.funding * 100).toFixed(4)}%

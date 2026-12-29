@@ -50,7 +50,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
   return (
     <section aria-label="The market now" className="nx-obsidian" style={{
       padding: isMobile ? "10px 10px 8px" : "14px 20px 10px", marginBottom: 14,
-      ...(isMobile ? {} : { position: "sticky" as const, top: 0, zIndex: 5 }),
+      ...(isMobile ? {} : { position: "sticky" as const, top: "var(--nx-lab-stick, 0px)", zIndex: 5 }),
     }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ position: "relative" }}>

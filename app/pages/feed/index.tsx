@@ -30,6 +30,8 @@ import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
 import type { ThesisTrade } from "@/pages/lab/types";
 import { SocialBar } from "@/components/SocialBar";
+import { callPx } from "@/lib/callPx.mjs";
+import { callTradeHref } from "@/lib/tradeHandoff.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { Sparkline } from "@/pages/lab/components";
 import { agentAuthed } from "@/pages/lab/agentKeys";
@@ -65,15 +67,6 @@ const silverCls = (on: boolean): string | undefined => (on ? "nx-pill-silver" : 
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
-
-// Price formatter that scales decimals by magnitude — a flat toFixed(2) rendered
-// sub-cent tokens (PUMP ~$0.005) as "$0.00" on the feed cards. Keeps majors clean,
-// small-caps precise. NaN/undefined-safe.
-const px = (n: unknown) => {
-  const v = Math.abs(Number(n) || 0);
-  const dp = v >= 1 ? 2 : v >= 0.01 ? 4 : v >= 0.0001 ? 6 : 8;
-  return (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-};
 
 // Regime buckets → the trader's own words. Server keys are stable; labels aren't.
 const REGIME_LABEL: Record<string, string> = {
@@ -383,9 +376,9 @@ function CopyModal({
         {/* Original levels (read-only) */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 16, padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
           {[
-            { label: "ENTRY", val: `$${px(thesis.entryPrice)}`, color: "#a1a1aa" },
-            { label: "STOP",  val: `$${px(thesis.stopLoss)}`,   color: "#f7525f" },
-            { label: "TP1",   val: `$${px(thesis.takeProfit1)}`, color: "#ededf0" },
+            { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`, color: "#a1a1aa" },
+            { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,   color: "#f7525f" },
+            { label: "TP1",   val: `$${callPx(thesis.takeProfit1)}`, color: "#ededf0" },
             { label: "R:R",   val: fmtRR(callRR(thesis)), color: "#ededf0" },
           ].map(({ label, val, color }) => (
             <div key={label}>
@@ -614,14 +607,16 @@ function FeedCard({
     : { label: "Open", color: C.text.bright, border: C.borderStrong };
   const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui)";
   const levels = [
-    { label: "ENTRY", val: `$${px(thesis.entryPrice)}` },
-    { label: "STOP", val: `$${px(thesis.stopLoss)}` },
-    { label: "TARGET", val: `$${px(thesis.takeProfit1)}` },
+    { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}` },
+    { label: "STOP", val: `$${callPx(thesis.stopLoss)}` },
+    { label: "TARGET", val: `$${callPx(thesis.takeProfit1)}` },
     { label: "R:R", val: fmtRR(callRR(thesis)).replace(":", " : ") },
     ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)).replace(":", " : ") }] : []),
   ];
   const size = (Number(thesis.positionSize) || 0) > 0 ? `$${thesis.positionSize.toFixed(0)}` : null;
 
+  // An open call can be traded by anyone, wallet connected or not: the trade page asks for the wallet itself.
+  const tradable = eff === "ACTIVE" && !thesis.gradedOutcome && thesis.fillState !== "EXPIRED";
   const finished = eff === "HIT_TP" || eff === "STOPPED_OUT" || !!timeExit || runnerStopped;
   if (finished && !expanded) {
     const who = thesis.agent ? "Nexus Agent" : (thesis.displayName ?? shortAddr);
@@ -781,7 +776,7 @@ function FeedCard({
         return (
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "12px 16px", marginBottom: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
             {[
-              { label: "MARK", val: `$${px(markPrice)}`, color: C.text.bright },
+              { label: "MARK", val: `$${callPx(markPrice)}`, color: C.text.bright },
               // Public calls carry no size: read the move in R and %, never a "$0.00" that ignores the mark.
               (Number(thesis.positionSize) || 0) > 0
                 ? { label: "UNREALIZED", val: `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: isWinning ? C.pos : C.neg }
@@ -870,8 +865,9 @@ function FeedCard({
           (thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS")
             // Resolved → lead with the RESULT, not the planned R:R.
             ? `${ticker} ${thesis.direction}. Settled ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nSettled on Nexus Trading Labs.`
-            : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nSettled against public price on Nexus Trading Labs.`
+            : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\nEntry $${callPx(thesis.entryPrice)}. Stop $${callPx(thesis.stopLoss)}. TP $${callPx(thesis.takeProfit1)}. R:R ${fmtRR(callRR(thesis))}.\n\nSettled against public price on Nexus Trading Labs.`
         , `https://og.nexustradinglabs.com/share/thesis/${thesis.wallet.toLowerCase()}/${thesis.id}`)}
+        onTrade={tradable ? () => navigate(callTradeHref({ symbol: thesis.symbol, direction: thesis.direction })) : undefined}
         onCopy={() => onCopy(thesis)}
         canCopy={!!walletAddress && !isOwnThesis}
         onMessage={() => navigate(`/messages?dm=${thesis.wallet}&re=${encodeURIComponent(`Re: your ${ticker} ${thesis.direction} call. `)}`)}
@@ -1268,7 +1264,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                       </div>
                       <div style={{ display: "flex", gap: 16 }}>
                         {[
-                          { label: "ENTRY", val: `$${px(t.entryPrice)}`, color: "#a1a1aa" },
+                          { label: "ENTRY", val: `$${callPx(t.entryPrice)}`, color: "#a1a1aa" },
                           { label: "R:R",   val: fmtRR(callRR(t)), color: C.text.bright },
                         ].map(({ label, val, color }) => (
                           <div key={label}>

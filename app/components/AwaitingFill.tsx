@@ -17,16 +17,10 @@ import { C } from "@/config/theme";
 import { callLifecycle, workingLine, provisionalTouch } from "@/lib/callLifecycle.mjs";
 import { graderCadence, gradeBar, isMinuteGraded } from "@/lib/minuteGrade.mjs";
 import { callInvalidReason, expiredLabel } from "@/lib/callMath.mjs";
+import { callPx } from "@/lib/callPx.mjs";
 import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
-
-/** Same precision as the Feed card's levels: majors to cents, small caps to more places. */
-export const fmtPx = (n: unknown) => {
-  const v = Math.abs(Number(n) || 0);
-  const dp = v >= 1 ? 2 : v >= 0.01 ? 4 : v >= 0.0001 ? 6 : 8;
-  return (Number(n) || 0).toFixed(dp);
-};
 
 type Call = {
   status?: string; gradedOutcome?: string; fillState?: string; publishMark?: { px?: number }; createdAt?: number; tp1HitAt?: number;
@@ -39,7 +33,7 @@ export function awaitingLabel(t: Call): string | null {
   const exp = expiredLabel(t);
   if (exp) return `${exp.charAt(0)}${exp.slice(1).toLowerCase()}`;   // "Expired · not filled in 12h"
   const s = callLifecycle(t);
-  if (s === "WORKING") return `Awaiting fill · $${fmtPx(t.entryPrice)}`;
+  if (s === "WORKING") return `Awaiting fill · $${callPx(t.entryPrice)}`;
   if (s === "UNCHECKED") return "Checking fill";
   if (s === "INVALID") return "Not counted";
   return null;
@@ -85,12 +79,12 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
   return (
     <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
       <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>
-        {touch === "ENTRY" ? `ENTRY $${fmtPx(thesis.entryPrice)} REACHED ON THE MARK · CONFIRMING`
-          : working ? `AWAITING FILL AT $${fmtPx(thesis.entryPrice)}` : "FILL NOT CHECKED YET"}
+        {touch === "ENTRY" ? `ENTRY $${callPx(thesis.entryPrice)} REACHED ON THE MARK · CONFIRMING`
+          : working ? `AWAITING FILL AT $${callPx(thesis.entryPrice)}` : "FILL NOT CHECKED YET"}
       </div>
       {hasMark && (
         <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>
-          Mark ${fmtPx(markPrice)} · <SideWords text={workingLine(thesis, markPrice)} />
+          Mark ${callPx(markPrice)} · <SideWords text={workingLine(thesis, markPrice)} />
         </div>
       )}
       <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>

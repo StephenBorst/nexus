@@ -941,6 +941,18 @@ html:has(.nx-markets-shell) :is(.oui-scaffold-root, body) { background-color: va
     linear-gradient(112deg, rgba(255,255,255,0) 8%, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0) 54%),
     rgba(255,255,255,0.02);
 }
+/* The Lab's own row (title, mode tabs, Ask) stays at the top of a desktop window while the page scrolls under it (borst 2026-12-29).
+   From 1024px only: a phone or tablet keeps its floating dock and gets no second bar. --nx-lab-stick is what the row covers: anything
+   else that sticks inside the Lab adds it, and a jump to an anchor stops below it. Opaque: the canvas. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  html.nx-lab-route { --nx-lab-stick: 59px; }
+  html.nx-lab-route .nx-lab-head { position: sticky; top: 0; z-index: 20; background-color: var(--nx-canvas); }
+  html.nx-lab-route .oui-scaffold-root { scroll-padding-top: var(--nx-lab-stick); }
+}
+/* Privy's human check (Cloudflare Turnstile) is drawn as the page's last child, after our footer. It is an invisible check: it needs no
+   box. Privy hides it with a class named "hidden" that exists in our CSS only while some file of ours happens to contain that word, so
+   the rule is written out here. Its own "Checking that you are a human" step lives in the sign-in window and is untouched. */
+#root > div:has(> #cf-turnstile) { display: none !important; }
 /* Circular Obsidian Mercury avatar frame: machined 1px silver rim with quiet top highlight and bottom shadow. */
 .nx-avatar-ring {
   border: 1px solid rgba(255,255,255,0.22);

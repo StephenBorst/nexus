@@ -20,11 +20,11 @@ export const INTEL_LENSES = [
   { id: "tape", label: "Market snapshot", sub: "movers, open interest and long/short, per market", home: "table" },
 ];
 
-// The pill row on Tools > Market boards, top-down trader flow (borst 2026-12-11): overview -> positioning -> catalysts.
+// The pill row on Tools > Market boards, overview -> odds -> what is coming -> headlines last (borst 2026-12-29).
 // Pills only: INTEL_LENSES above keeps its own order and every id, so `?lens=<id>` links and the openers don't move.
 // "table" is the raw market table (the first pill, so the active pill is in view on a phone without swiping).
 // "venues" (Exchanges) was removed from the Boards secondary rail; per-coin lenses and ?lens=venues still resolve.
-export const BOARD_PILL_ORDER = Object.freeze(["table", "tape", "qsignals", "news", "catalysts", "calendar", "forecast"]);
+export const BOARD_PILL_ORDER = Object.freeze(["table", "tape", "qsignals", "forecast", "catalysts", "calendar", "news"]);
 export const BOARD_PILL_DEFAULT = "table";
 const TABLE_PILL = Object.freeze({ id: "table", label: "Every market" });
 
