@@ -2352,12 +2352,34 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-simple-book { margin-top: 14px; }
   html:has(.nx-simple) .oui-scaffold-root { padding-bottom: 8px !important; }
   /* Boards + Proof: two-line rhythm, subtext space always reserved */
-  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) { min-height: 64px; padding-block: 8px; }
+  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) { min-height: 70px; padding-block: 8px; }
   .nx-mkt-reserve { display: block; height: 14px; line-height: 14px; }
   .nx-proof-row { min-height: 64px; box-sizing: border-box; }
   .nx-proof-pair > :last-child { min-height: 16px; }
   /* Feed: metrics spread to the right rail */
-  .nx-feed-levels { width: min(760px, 100%); margin-left: auto; }
-  .nx-feed-levels > div:not(:first-child) { text-align: right; }
   .nx-ranks-stats { margin-left: auto; gap: 18px; }
+}
+
+/* Desktop pass, round two (borst 2026-12-29): measured on the rendered pages. Desktop only. */
+@media (min-width: 1024px) {
+  /* Auto: the X and the showcase arrows share one rail, 36px in from the card edge */
+  [data-agent-hero] { padding-bottom: 12px !important; }
+  .nx-agent-hero-x, .nx-agent-head-x { right: 35px; }
+  [data-agent-head] { padding-right: 84px; }
+  .nx-show { padding-right: 33px !important; }
+  /* Boards + Proof: a hairline between each figure and its subtext */
+  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) > span:not(:first-child) > span:last-child:not(:first-child),
+  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) .nx-mkt-reserve { display: block; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--nx-border); }
+  .nx-mkt-card .nx-mkt-reserve { height: 18px; box-sizing: border-box; }
+  .nx-proof-pair > :last-child:not(:first-child) { justify-self: stretch; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--nx-border); min-height: 18px; }
+  /* Proof: the numbers share the spare width, so no dead gap after the strategy name */
+  .nx-proof-table { --nx-proof-cols: minmax(0, 2.6fr) minmax(78px, 1fr) minmax(80px, 1fr) minmax(72px, 1fr) minmax(86px, 1fr) minmax(74px, 1fr) minmax(56px, 1fr) minmax(84px, 1fr) minmax(136px, 1fr); }
+  /* Feed: the four levels run edge to edge */
+  .nx-feed-levels { display: flex !important; justify-content: space-between; width: 100%; }
+  .nx-feed-levels > div:last-child { text-align: right; }
+}
+/* Trade: chart and ticket fill the first screen and end on one line, so no void sits under the order panel. Positions keep their place under the chart. */
+@media (min-width: 1024px) and (min-height: 800px) {
+  .nx-candles { height: clamp(470px, calc(100dvh - 225px), 900px); }
+  .nx-ticket { min-height: calc(clamp(470px, calc(100dvh - 225px), 900px) + 78px); }
 }
