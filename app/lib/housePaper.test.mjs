@@ -40,7 +40,7 @@ test("every registered read has a house run or a stated reason, never both", () 
   for (const r of REGISTERED_READS) if (r.paperWallet) assert.equal(isHousePaper(r.paperWallet), false);
 });
 
-test("the config: paper only, the read by name, the same run as the hand-made paper wallets", () => {
+test("the config: a paper run, the read by name, the same run as the hand-made paper wallets", () => {
   for (const read of Object.keys(HOUSE_PAPER_IDS)) {
     const c = housePaperConfig(read);
     assert.equal(c.mode, "PAPER");
@@ -49,7 +49,8 @@ test("the config: paper only, the read by name, the same run as the hand-made pa
     assert.ok(BRAIN_READS.includes(read), `${read}: the brain runs it`);
     assert.equal(registeredReadRefusal(c), isStopped(read) ? `${read} is stopped` : null);
     assert.equal(gradedExitRefusal(c, true), null);
-    assert.ok(gradedExitRefusal(c, false), "a live copy of it would be refused");
+    assert.equal(gradedExitRefusal(c, false), null, "a live copy of it may run");
+    assert.ok(gradedExitRefusal({ ...c, signalMode: "OI_DIV_4H" }, false), "OI_DIV_4H never does");
     // one strategy trades its own coins (readCoins.mjs), every other one the 11
     const symbols = read === "quiet_reclaim" ? ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"] : [...LEVEL_RECLAIM_MAIN_SYMBOLS];
     assert.deepEqual(c.symbols, symbols);

@@ -353,6 +353,13 @@ function AgentPanel() {
     setPendingLive(why ? null : snap);
   }
 
+  // The daily loss limit edited in the box (or scaled to the balance): a new frozen copy, so what is shown is what is sent.
+  function changeLossLimit(usdc: number) {
+    if (!pendingLive) return;
+    setConfig((c) => ({ ...c, maxDailyLossUsdc: usdc }));
+    openGoLive({ ...pendingLive.cfg, maxDailyLossUsdc: usdc }, "activate");
+  }
+
   // The box's button: exactly the settings it shows, only while its wallet is still the one connected.
   function confirmGoLive(snap: GoLiveSnapshot) {
     const why = snapshotRefusal(snap, walletsNow());
@@ -985,7 +992,8 @@ function AgentPanel() {
         <Suspense fallback={null}>
           <LiveArmingConfirm apiBase={AGENT_API} walletAddress={pendingLive.wallet} config={pendingLive.cfg} busy={saving} keyOnly={pendingLive.keyOnly}
             onCancel={() => setPendingLive(null)}
-            onConfirm={() => confirmGoLive(pendingLive)} />
+            onConfirm={() => confirmGoLive(pendingLive)}
+            onLossLimit={pendingLive.kind === "activate" ? changeLossLimit : undefined} />
         </Suspense>
       )}
       {liveHalt?.halted && !placesNoOrders(config.mode) && (

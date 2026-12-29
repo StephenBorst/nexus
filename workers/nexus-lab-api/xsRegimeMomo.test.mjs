@@ -77,7 +77,7 @@ test("stopped by the owner 2026-12-24 (WLD delisted): the registration, house id
   assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);
   const cfg = housePaperConfig(AXIS);
   assert.equal(registeredReadRefusal(cfg), "xs_regime_momo is stopped");
-  for (const mode of ["AUTONOMOUS", "ASSISTED"]) assert.match(registeredReadRefusal({ ...cfg, mode }), /paper only/);
+  for (const mode of ["AUTONOMOUS", "ASSISTED"]) assert.equal(registeredReadRefusal({ ...cfg, mode }), "xs_regime_momo is stopped");
 });
 
 test("the fast body fires exactly what the page's words say, holes and holdout included, on both sides", () => {

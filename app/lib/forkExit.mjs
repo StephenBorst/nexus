@@ -75,7 +75,7 @@ function mixedExits(config) {
 /** Why this config can't trade a fork's exits (null = it can, or it has none). `paper` = will the entry be simulated. */
 export function forkExitRefusal(config, paper) {
   if (!usesForkExit(config)) return null;
-  if (!paper) return "a fork's own exits run on paper only";
+  if (!paper && config.signalMode !== "REGISTERED_READ") return "a fork's own exits run on paper only";
   return mixedExits(config) || forkExitProblem(config.forkExit, config.maxHoldHours);
 }
 

@@ -2,6 +2,7 @@
 // read: ticked through the tape on only what the brain has stored by each tick, it fires exactly the newest event the
 // scoreboard grades in the hour before the tick (the same call shape as axisbt buildEvents), and nothing else.
 // Synthetic tapes only; no network.
+import { paperOnlyRefusal } from "../../app/lib/liveArming.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -241,11 +242,12 @@ test("no OI spine, stale history and an unknown read sit out with the reason", (
   assert.throws(() => registeredReadLive("vol_breakout", SETS, now), /not a registered read/);
 });
 
-test("Paper and Dry run only, no inverted read, no unknown read", () => {
+test("every mode, no inverted read, no unknown read; OI_DIV_4H stays paper-only", () => {
   const paper = { mode: "PAPER", signalMode: REGISTERED_READ_MODE, read: "session_fade" };
   assert.equal(registeredReadRefusal(paper), null);
-  assert.match(registeredReadRefusal({ ...paper, mode: "AUTONOMOUS" }), /paper only/);
-  assert.match(registeredReadRefusal({ ...paper, mode: "ASSISTED" }), /paper only/);
+  assert.equal(registeredReadRefusal({ ...paper, mode: "AUTONOMOUS" }), null);
+  assert.equal(registeredReadRefusal({ ...paper, mode: "ASSISTED" }), null);
+  for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.match(paperOnlyRefusal({ mode, signalMode: "OI_DIV_4H" }), /Paper and Dry run only/);
   assert.match(registeredReadRefusal({ ...paper, invertSignal: true }), /new read/);
   assert.match(registeredReadRefusal({ ...paper, read: "basis_extreme" }), /not a registered read/);
   assert.match(registeredReadRefusal({ ...paper, read: undefined }), /^no read /);
@@ -253,7 +255,7 @@ test("Paper and Dry run only, no inverted read, no unknown read", () => {
   assert.equal(registeredReadRefusal({ mode: "AUTONOMOUS", signalMode: "CONFLUENCE" }), null, "other modes are not this rule's");
 });
 
-test("the brain trades the verdict as given, takes each event once, the same in a dry run, and refuses live", () => {
+test("the brain trades the verdict as given, takes each event once, the same in a dry run and live", () => {
   const cfg = { mode: "PAPER", signalMode: "REGISTERED_READ", read: "session_fade", symbols: ["PERP_ETH_USDC"] };
   const t = Date.parse("2026-11-09T00:00:00Z"); // after session_fade's signed start: pre-start events sit out
   const raw = { symbol: "PERP_ETH_USDC", price: 100, registeredReads: { session_fade: { side: "SHORT", t, reason: "session_fade · NY open drive (13–15 UTC), faded" } } };
@@ -265,8 +267,7 @@ test("the brain trades the verdict as given, takes each event once, the same in 
   assert.notEqual(brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t }), brainSignalKey({ symbol: "PERP_ETH_USDC", direction: "SHORT", sourceT: t + H }));
   // another read's verdict on the same market is not this config's
   assert.equal(deriveSignal(raw, { ...cfg, read: "level_reclaim_tight" }).direction, "NONE");
-  assert.equal(deriveSignal(raw, { ...cfg, mode: "AUTONOMOUS" }).direction, "NONE");
-  assert.match(deriveSignal(raw, { ...cfg, mode: "AUTONOMOUS" }).reason || "", /paper only/);
+  assert.deepEqual(deriveSignal(raw, { ...cfg, mode: "AUTONOMOUS" }), sig);
   assert.equal(deriveSignal(raw, { ...cfg, invertSignal: true }).direction, "NONE");
   assert.match(deriveSignal({ ...raw, registeredReads: undefined }, cfg).reason || "", /not computed — sat out/);
   const quiet = { ...raw, registeredReads: { session_fade: { side: null, t: null, reason: "no session_fade event this hour" } } };

@@ -31,9 +31,9 @@ function legal(d, why) {
   assert.equal(draftRefusal(config), null, why); assert.equal(capsRefusal(config), null, why); assert.equal(config.invertSignal, false, why);
   for (const mode of ["AUTONOMOUS", "ASSISTED"]) {
     const live = { ...config, mode };
-    assert.ok(gradedExitRefusal(live, false) ?? forkExitRefusal(live, false) ?? liveArmingRefusal(live, { killPending: false, halt: { on: false }, twapActive: false }), `${why}: ${mode} is refused`);
+    assert.equal(gradedExitRefusal(live, false) ?? forkExitRefusal(live, false) ?? liveArmingRefusal(live, { killPending: false, halt: { on: false }, twapActive: false }), null, `${why}: ${mode} passes the strategy gates`);
   }
-  assert.equal(paperAndDryOnly(config), true, why);
+  assert.equal(paperAndDryOnly(config), false, why);
   assert.deepEqual(parseForkLink(forkHref(d.read, d.picks).split("?")[1]), { read: d.read, picks: d.picks }, `${why}: the link carries it whole`);
 }
 

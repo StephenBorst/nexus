@@ -47,9 +47,10 @@ test("the live ranges are the ones the Agent tab offers", () => {
   assert.equal(capsRefusal({ ...cfg, slPercent: undefined, exitContract: "R_CONTRACT", maxHoldHours: 168 }), null, "the house exit sets its own stop");
 });
 
-test("Basis fade: refused on every live path, free on Paper and in Dry run; a live agent may always step down to Assisted", () => {
-  const live = { ...cfg, signalMode: "BASIS_FADE" };
-  assert.match(paperOnlyRefusal(live), /^Basis fade runs on Paper and Dry run only\. Live isn’t enabled/); for (const mode of ["PAPER", "dry_run"]) assert.equal(paperOnlyRefusal({ ...live, mode }), null, mode); assert.equal(paperOnlyRefusal(cfg), null);
+test("A paper-only strategy: refused on every live path, free on Paper and in Dry run; a live agent may always step down to Assisted", () => {
+  assert.equal(paperOnlyRefusal({ ...cfg, signalMode: "BASIS_FADE" }), null);
+  const live = { ...cfg, signalMode: "OI_DIV_4H" };
+  assert.match(paperOnlyRefusal(live), /^This strategy runs on Paper and Dry run only\. Live isn’t enabled/); for (const mode of ["PAPER", "dry_run"]) assert.equal(paperOnlyRefusal({ ...live, mode }), null, mode); assert.equal(paperOnlyRefusal(cfg), null);
   assert.equal(liveArmingRefusal(live, OPEN).code, "paper_only_strategy"); assert.equal(liveConfirmRefusal(null, live, {}, OPEN).error, "paper_only_strategy");
   assert.ok(paperOnlyStoreRefusal(null, { ...live, mode: "ASSISTED" })); assert.ok(paperOnlyStoreRefusal({ ...live, mode: "PAPER" }, { ...live, mode: "ASSISTED" }));
   assert.equal(paperOnlyStoreRefusal(live, { ...live, mode: "ASSISTED" }), null);

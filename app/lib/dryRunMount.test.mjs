@@ -38,7 +38,7 @@ test("what only a live agent needs to hear is not said in a dry run", () => {
 });
 
 test("the quiet line: a paper-only pick in a dry run says so under the choice, and blocks nothing", () => {
-  assert.ok(paperAndDryOnly({ mode: DRY_RUN, signalMode: "BASIS_FADE" })); assert.ok(paperAndDryOnly({ mode: DRY_RUN, signalMode: "REGISTERED_READ", read: "level_reclaim" }));
+  assert.ok(paperAndDryOnly({ mode: DRY_RUN, signalMode: "OI_DIV_4H" })); assert.ok(paperAndDryOnly({ mode: DRY_RUN, signalMode: "LEVEL_RECLAIM" }));
   assert.ok(!paperAndDryOnly({ mode: DRY_RUN, signalMode: "FUNDING_ONLY" }));
   assert.match(read("DryRunMode.tsx"), /\{paperAndDryOnly\(config\) && <p/);
 });
