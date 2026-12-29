@@ -19,7 +19,7 @@ const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 // Under this width a row is a card: eight columns need a laptop.
 const CARDS_UNDER_PX = 1024;
-const GRID = "minmax(0, 1fr) 78px 80px 72px 86px 74px 56px 84px 136px";
+const GRID = "var(--nx-proof-cols, minmax(0, 1fr) 78px 80px 72px 86px 74px 56px 84px 136px)";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
 type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
@@ -157,7 +157,7 @@ export default function ReadTable({ scorecard, isMobile, titled, intro }: { scor
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}
 
       {base && (
-        <div role="table" aria-label="Every registered strategy" className="nx-obsidian" style={{ overflow: "hidden" }}>
+        <div role="table" aria-label="Every registered strategy" className="nx-obsidian nx-proof-table" style={{ overflow: "hidden" }}>
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: "var(--nx-canvas)" }}>
             {group("Side", DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id))))}
