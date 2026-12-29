@@ -75,9 +75,11 @@ export function gradedExitRefusal(config, paper, { liveLift = false } = {}) {
   if (!contract) return null;
   // The wide stop is a paper test (exit-wide-stop-prereg.md): no lift of any kind takes it live.
   if (!paper && usesWideExit(config)) return "the wide stop is a paper test: it never trades live";
-  if (!paper && usesSnapExit(config)) return "the snap exit is paper-only: it never trades live";
+  // A registered read picked on /proof trades its own graded exit live (borst 2026-12-29); the shape checks below still hold.
+  const open = config.signalMode === "REGISTERED_READ";
+  if (!paper && !open && usesSnapExit(config)) return "the snap exit is paper-only: it never trades live";
   // `liveLift` = app/lib/liveLift.mjs liveLifted(): one listed wallet, one read, the live plan's config. Disarmed.
-  if (!paper && liveLift !== true) return "the graded exit is paper-only: no live trading without its own review";
+  if (!paper && !open && liveLift !== true) return "the graded exit is paper-only: no live trading without its own review";
   if (Number(config.maxHoldHours) !== contract.maxHoldH) return `the graded exit holds up to ${contract.maxHoldH}h; this config says ${config.maxHoldHours}h`;
   if (Array.isArray(config.takeProfits) && config.takeProfits.length) return "a take-profit ladder would replace the graded target";
   if (Number(config.trailingStopPct) > 0) return "a trailing stop is not part of the graded exit";
