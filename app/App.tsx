@@ -38,7 +38,7 @@ const guestParam = (() => {
 // /proof too: it's the page people link to prove the grades.
 // /analyze too: every X-Ray share link (og.…/share/xray/:a) forwards to /analyze?address=.
 // (/intel and /arena are indexed in routeMeta.mjs and shared like the rest).
-const PUBLIC_ROUTES = ["/token", "/feed", "/proof", "/analyze", "/intel", "/arena", "/leaderboard", "/vaults", "/points"];
+const PUBLIC_ROUTES = ["/token", "/feed", "/proof", "/analyze", "/xray", "/intel", "/arena", "/leaderboard", "/vaults", "/points"];
 const isPublicRoute = (() => {
   try { return PUBLIC_ROUTES.some((r) => window.location.pathname.startsWith(r)); }
   catch { return false; }
