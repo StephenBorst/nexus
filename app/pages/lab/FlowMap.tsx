@@ -465,6 +465,8 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
   const microFont = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.06em" } as const;
+  // Corner names and the price axis names share one inset, so they line up down each side.
+  const inset = phone ? 2 : 8, axisInset = phone ? 4 : 8;
   const active = hov ?? sel; // the coin whose trail, label and readout are up: the hovered one, else the pinned one
   const hovP = hov ? flow.points.find((q) => q.coin === hov) ?? null : null;
   const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y), r: pt.paper ? 8 : undefined })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: active } : {});
@@ -473,7 +475,7 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
   const corner = (q: Quad) => {
     const right = q.corner.endsWith("r");
     const top = q.corner.startsWith("t");
-    return { x: right ? pad.l + pw - 2 : pad.l + 2, y: top ? pad.t - 20 : H - 20, y2: top ? pad.t - 8 : H - 8, anchor: right ? "end" : "start" } as const;
+    return { x: right ? pad.l + pw - inset : pad.l + inset, y: top ? pad.t - 20 : H - 20, y2: top ? pad.t - 8 : H - 8, anchor: right ? "end" : "start" } as const;
   };
 
   return (
@@ -526,8 +528,8 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
       {/* Minimal corner axis cues (phones move −Price/+Price below the plot edge so left-side clusters stay unobstructed) */}
       <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.62)} style={microFont}>+OI</text>
       <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.62)} style={microFont}>−OI</text>
-      <text x={pad.l + (phone ? 4 : 6)} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="start" fill={W(0.62)} style={microFont}>−Price</text>
-      <text x={pad.l + pw - (phone ? 4 : 6)} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="end" fill={W(0.62)} style={microFont}>+Price</text>
+      <text x={pad.l + axisInset} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="start" fill={W(0.62)} style={microFont}>−Price</text>
+      <text x={pad.l + pw - axisInset} y={phone ? pad.t + ph + 11 : cy - 4} textAnchor="end" fill={W(0.62)} style={microFont}>+Price</text>
 
       {flow.quadrants.map((q) => {
         const c = corner(q);

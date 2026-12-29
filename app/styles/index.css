@@ -2401,6 +2401,13 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   /* Proof: one quiet toggle over the table */
   .nx-proof-line { max-width: none !important; }
   .nx-proof-method > summary { cursor: pointer; width: fit-content; min-height: 32px; line-height: 32px; font-family: var(--nx-font-ui); font-size: 13px; color: var(--nx-fog); }
+  /* The closed toggle shares the Share row, at its right end, so the table starts one row higher. */
+  html:not(.nx-lab-route) .nx-proof-method { margin-top: -32px; pointer-events: none; }
+  html:not(.nx-lab-route) .nx-proof-method > * { pointer-events: auto; }
+  html:not(.nx-lab-route) .nx-proof-method > summary { margin-left: auto; }
+  /* Arena: the record sits at the foot of an equal-height card. */
+  .nx-arena-item { display: flex; flex-direction: column; }
+  .nx-arena-item > .nx-row { flex: 1 0 auto; align-content: space-between; }
   /* Flow: the key and the readout share one row, so an empty readout is not a gap */
   .nx-flow-key { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 24px; }
   /* Feed: metrics in even columns; a closed call shows its levels where the row was empty */
@@ -2418,8 +2425,14 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-xray-full { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px !important; min-height: 0 !important; }
   .nx-xray-full > :nth-child(4), .nx-xray-full > :last-child { grid-column: 1 / -1; }
   .nx-xray-preview { min-height: 0 !important; }
-  .nx-xray-empty { min-height: 280px; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; border: 1px solid var(--nx-border); border-radius: 12px; line-height: 1.6; }
+  .nx-xray-empty { min-height: 96px; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; border: 1px solid var(--nx-border); border-radius: 12px; line-height: 1.6; }
   /* Portfolio: the same page width as the rest, and tables that end on the first screen so their empty state is centred in view */
   .nx-portfolio-shell { display: block; width: 100%; max-width: var(--nx-page-w); margin: 0 auto; }
   .nx-portfolio-box { height: max(379px, calc(100dvh - 340px)) !important; }
+}
+
+/* Phone and tablet: a sheet or dialog owns the screen, so the Ask button and the Ask panel step aside until it closes. */
+@media (max-width: 1023.98px) {
+  html:has([aria-modal="true"], [role="dialog"][data-state="open"]) [data-ask-launcher] { visibility: hidden !important; }
+  html:has([aria-modal="true"]) [data-ask-panel] { visibility: hidden; }
 }

@@ -100,7 +100,7 @@ function TapeLine({ t, wallet }: { t?: TapeSummary | null; wallet?: string }) {
 }
 
 function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | null; wallet?: string }) {
-  if (!s || !s.trades) return <span style={{ color: C.text.faint, fontFamily: MONO, fontSize: 11 }}>—</span>;
+  if (!s || !s.trades) return <span style={{ color: C.text.muted, fontFamily: MONO, fontSize: 11, lineHeight: 1.5 }}>No closed paper trades yet.</span>;
   const unmet = (s.qualify?.criteria || []).filter((c) => !c.met);
   const tradesLeft = (s.qualify?.criteria || []).find((c) => c.key === "trades");
   let qLine: string;
