@@ -2402,9 +2402,9 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-proof-line { max-width: none !important; }
   .nx-proof-method > summary { cursor: pointer; width: fit-content; min-height: 32px; line-height: 32px; font-family: var(--nx-font-ui); font-size: 13px; color: var(--nx-fog); }
   /* The closed toggle shares the Share row, at its right end, so the table starts one row higher. */
-  .nx-proof-method { margin-top: -32px; pointer-events: none; }
-  .nx-proof-method > * { pointer-events: auto; }
-  .nx-proof-method > summary { margin-left: auto; }
+  html.nx-proof-route .nx-proof-method { margin-top: -32px; pointer-events: none; }
+  html.nx-proof-route .nx-proof-method > * { pointer-events: auto; }
+  html.nx-proof-route .nx-proof-method > summary { margin-left: auto; }
   /* Arena: the record sits at the foot of an equal-height card. */
   .nx-arena-item { display: flex; flex-direction: column; }
   .nx-arena-item > .nx-row { flex: 1 0 auto; align-content: space-between; }
