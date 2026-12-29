@@ -25,9 +25,12 @@ export const WAKE_MIN_AGE_MS = 5_000;
 export const STALE_INTERVALS = 3;
 /** One hung read must not block every later retry: abort (and stop waiting) after this long. */
 export const FETCH_TIMEOUT_MS = 15_000;
+/** `chase` watchers: the server may answer with an old copy while it rebuilds behind the visitor (swrCache.mjs). The gaps
+ *  before asking again, instead of showing that copy for a whole interval. Both spent = wait for the normal timer. */
+export const CHASE_MS = Object.freeze([8_000, 20_000]);
 
 /**
- * @param {{ fetchImpl?: typeof fetch, now?: () => number, storage?: any, setTimer?: Function, clearTimer?: Function,
+ * @param {{ fetchImpl?: typeof fetch, now?: () => number, storage?: any, setTimer?: Function, clearTimer?: Function, later?: Function,
  *           isHidden?: () => boolean }} [deps]
  */
 export function createLabFeed({
@@ -36,6 +39,7 @@ export function createLabFeed({
   storage,
   setTimer = (fn, ms) => setInterval(fn, ms),
   clearTimer = (id) => clearInterval(id),
+  later = (fn, ms) => setTimeout(fn, ms),
   isHidden = () => typeof document !== "undefined" && document.visibilityState === "hidden",
 } = {}) {
   /** url → { data, builtAt, receivedAt, source: "live"|"copy", failedAt, everyMs } */
@@ -45,6 +49,7 @@ export function createLabFeed({
   const timers = new Map(); // url → { id, everyMs }
   const inflight = new Map(); // url → Promise
   const listeners = new Set();
+  const chases = new Map(); // url → { n, waiting }: re-reads spent on the old copy now shown
   let version = 0;
 
   const emit = () => { version++; for (const l of [...listeners]) { try { l(); } catch { /* a listener's error is its own */ } } };
@@ -64,6 +69,18 @@ export function createLabFeed({
   const intervalOf = (url) => Math.min(...(watchers.get(url) || []).map((w) => w.everyMs));
   /** The conditional protocol for a URL: the first watcher that names one (one protocol per URL). */
   const protoOf = (url) => (watchers.get(url) || []).find((w) => w.request && w.merge) || null;
+
+  /** A live reply built over two intervals ago: ask again shortly (CHASE_MS), then leave it to the timer. */
+  function chase(url, builtAt) {
+    const wanted = (watchers.get(url) || []).some((w) => w.chase);
+    const c = chases.get(url) || { n: 0, waiting: false };
+    if (!wanted || !Number.isFinite(builtAt) || now() - builtAt <= 2 * intervalOf(url)) { c.n = 0; return; }
+    if (c.waiting || c.n >= CHASE_MS.length) return;
+    const ms = CHASE_MS[c.n];
+    c.n += 1; c.waiting = true;
+    chases.set(url, c);
+    later(() => { c.waiting = false; if (watchers.get(url)?.length && !isHidden()) refresh(url); }, ms);
+  }
 
   function refresh(url) {
     if (inflight.has(url)) return inflight.get(url);
@@ -91,6 +108,7 @@ export function createLabFeed({
         if (body != null && valid(body)) {
           const builtAt = builtAtOf(url, body);
           entries.set(url, { data: body, builtAt, receivedAt: t, source: "live", failedAt: null });
+          chase(url, builtAt);
           if (Number.isFinite(builtAt)) {
             const saved = Number.isFinite(body?.builtAt) ? body : { ...body, builtAt };
             for (const key of copyKeysOf(url)) writeLastCopy(key, saved, { valid, storage });
@@ -122,11 +140,11 @@ export function createLabFeed({
      * @param {string} url
      * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null,
      *           stamp?: ((b: any) => number)|null, request?: ((held: any) => string)|null,
-     *           merge?: ((held: any, status: number, body: any) => any)|null }} [o]
+     *           merge?: ((held: any, status: number, body: any) => any)|null, chase?: boolean }} [o]
      * @returns {() => void} unwatch
      */
-    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null } = {}) {
-      const w = { everyMs, copyKey, valid, stamp, request, merge };
+    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase: wantsChase = false } = {}) {
+      const w = { everyMs, copyKey, valid, stamp, request, merge, chase: wantsChase };
       const list = watchers.get(url) || [];
       watchers.set(url, [...list, w]);
       if (!entries.has(url) && copyKey) {

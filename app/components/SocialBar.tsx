@@ -33,6 +33,7 @@ const ICON_PATHS: Record<string, React.ReactNode> = {
   like: <path d="M12 21c-4 0-7-2.7-7-6.6 0-3.4 2.6-5.4 3.7-8.4.3 1.8 1.4 2.9 2.3 3.4C11.3 6.3 12.8 4 15 3c-.3 2.6.8 4.5 2 6 1.2 1.5 2 3 2 5.3C19 18.3 16 21 12 21z" />,
   comment: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />,
   share: <><path d="M7 17 17 7" /><path d="M8 7h9v9" /></>,
+  trade: <><path d="M7 4v16" /><path d="M3 8l4-4 4 4" /><path d="M17 20V4" /><path d="M13 16l4 4 4-4" /></>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   message: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   react: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
@@ -67,7 +68,7 @@ function Action({ icon, label, onClick, active, href }: {
   const style: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none",
     color: active ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500,
-    cursor: "pointer", padding: "6px 8px", borderRadius: 6, textTransform: "none", letterSpacing: 0, minHeight: 32, flexShrink: 0,
+    cursor: "pointer", padding: "6px 5px", borderRadius: 6, textTransform: "none", letterSpacing: 0, minHeight: 32, flexShrink: 0,
     textDecoration: "none", whiteSpace: "nowrap",
   };
   const body = (
@@ -86,7 +87,7 @@ function Action({ icon, label, onClick, active, href }: {
 export function SocialBar({
   thesisId, walletAddress, authorWallet, take,
   initialReactions, initialYouReacted, initialCommentCount = 0,
-  shareHref, onCopy, canCopy, onMessage, canMessage, autoload = false, defaultOpen = false,
+  shareHref, onTrade, onCopy, canCopy, onMessage, canMessage, autoload = false, defaultOpen = false,
 }: {
   thesisId: string;
   walletAddress: string | null;
@@ -98,6 +99,8 @@ export function SocialBar({
   initialYouReacted?: string[];
   initialCommentCount?: number;
   shareHref?: string;
+  /** Opens the trade page on this coin and side. Never gated on a wallet. */
+  onTrade?: () => void;
   onCopy?: () => void;
   canCopy?: boolean;
   onMessage?: () => void;
@@ -224,6 +227,7 @@ export function SocialBar({
         <Action icon="like" label={`Like${likeCount ? ` ${likeCount}` : ""}`} onClick={() => react(LIKE_REACTION)} active={youReacted.includes(LIKE_REACTION)} />
         <Action icon="comment" label={`Comment${count ? ` ${count}` : ""}${newN ? ` · ${newN} new` : ""}`} onClick={toggleThread} active={open || newN > 0} />
         {shareHref && <Action icon="share" label="Share" href={shareHref} />}
+        {onTrade && <Action icon="trade" label="Trade" onClick={onTrade} active />}
         {canCopy && onCopy && <Action icon="copy" label="Copy" onClick={onCopy} />}
         {canMessage && onMessage && <Action icon="message" label="Message" onClick={onMessage} />}
         {walletAddress && <Action icon="react" label="React" onClick={() => setPicker((p) => !p)} active={picker} />}

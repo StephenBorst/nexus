@@ -71,7 +71,7 @@ test("the Feed doesn't repeat the settling rule over the list or on every card (
   const src = visible(read("../pages/feed/index.tsx"));
   assert.doesNotMatch(src, /Graded \{thesis\.gradedOutcome\} · first touch/);
   assert.doesNotMatch(src, /The tape marks it, not the trader\./);
-  assert.match(src, /toLocaleString\("en-US", \{ minimumFractionDigits: dp, maximumFractionDigits: dp \}\)/);
+  assert.match(src, /\{ label: "ENTRY", val: `\$\$\{callPx\(thesis\.entryPrice\)\}` \}/, "the shared formatter, separators and all (callPx.test.mjs)");
 });
 
 test("Smart Money consensus is context, not 'the strongest read'; both sides are counted", () => {

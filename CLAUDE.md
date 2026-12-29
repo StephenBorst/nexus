@@ -67,6 +67,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     interest by venue; news) | Board (`FundingRead embedded`), and a link to the full coin panel. Closes by ×, Esc, outside or a pull down.
   - **Switching a board never moves the page** (borst 2026-12-29): no scroll call in `DeepBoard` / `BoardPills`; a screen is held under the pills and the
     Suspense sits inside it, so a short or loading board can't pull the page up. The pill row scrolls sideways only.
+  - **Boards row order** (borst 2026-12-29, `BOARD_PILL_ORDER`, tested): Every market · Market snapshot · Q Signals · Prediction bets · What could move prices · Calendar · News.
+  - **The Lab's header row sticks from 1024px** (`.nx-lab-head`, `--nx-lab-stick`); phones and tablets get no second bar. Anything sticky inside the Lab adds that variable to its `top`.
   - The Crowd pill is gone. `?lens=crowd` / `funding` / `positioning` land here, biggest fee first (`feeFirst`); `&play=COIN` opens its sheet once.
   - **/markets wears the same row and opens the same sheet** (Orderly's own table, so the row is CSS only, `.nx-markets-shell`): our canvas, hairlines, mono
     numbers, star hidden. A tap opens `CoinSheet.tsx` (the one wiring of the sheet, both lists); a market with no row of ours (`marketRows.mjs`: table unread, or
@@ -1764,6 +1766,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   graded calls (else "N so far, M to go"); a range that includes zero says "not yet distinguishable from break-even". No
   Sharpe (calls aren't evenly spaced returns). Served as `risk` on `/theses/process/:w` and `/theses/leaderboard` rows;
   `RiskRecordCard.tsx` on trader profiles + Lab Analytics (`WalletRiskCard`), `riskBrief` on /proof caller rows.
+- **Trade on a Feed card** (borst 2026-12-29, `callTradeHref`, tested): every open call, wallet connected or not, opens /perp with its coin + side; the caller's levels never ride. Prices on a
+  call go through `callPx` (`app/lib/callPx.mjs`), never `toFixed(2)`: PUMP read "$0.00".
 - **Feed's top** (borst 2026-12-25): no hero, rule sentence or watch-only banner. Row 1 = Feed | Ranks · sort pill · Import; row 2 = search · Filters. On a
   phone or tablet the floating ◆ is off on `/feed` itself (it sat on the cards) and a ◆ sits in the controls (`launcherRules.mjs`); pages under /feed keep it.
 - **Feed honesty pass** (borst 2026-11-28, pinned by `app/lib/feedHonesty.test.mjs`): Contested = who holds each side +
@@ -2287,6 +2291,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   regime line, paper toasts, the coin paper card + history, the drawer's Inspector, the raw market table, /proof (its
   eight boards every 5 min, `PROOF_EVERY_MS`), the graveyard, the carry sleeve, `usePaperJudgments`. A
   moved file has no `sharedJson`, `setInterval` or lastCopy call of its own (test-pinned).
+  **`chase`** (borst 2026-12-29, Flow only): the worker serves an up-to-1h-old copy while it rebuilds (`swrServe`), so a reply over two intervals old is asked for again after 8 s, then 20 s.
   **S3: `GET /lab/snapshot`** (borst 2026-12-11; rules `app/lib/labSnapshot.mjs`, route `workers/nexus-lab-api/routes-labsnapshot.mjs`,
   hook `app/hooks/useLabSnapshot.ts`, tests `labSnapshot.test.mjs` + `routes-labsnapshot.test.mjs`): the Strategy Shelf,
   every read block and the logged-out agent preview read ONE request, every 2 min (`SNAPSHOT_EVERY_MS`). Parts, read

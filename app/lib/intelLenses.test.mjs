@@ -14,7 +14,7 @@ test("seven boards, unique ids (old ?lens= links still land), each with a home",
 });
 
 test("Market boards pills follow the trader flow, Every market first and the default; Exchanges removed from rail", () => {
-  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
+  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Q Signals", "Prediction bets", "What could move prices", "Calendar", "News"]);
   assert.equal(BOARD_PILL_DEFAULT, "table");
   assert.equal(BOARD_PILL_ORDER[0], BOARD_PILL_DEFAULT);
   assert.deepEqual([...BOARD_PILL_ORDER].sort(), ["table", ...INTEL_LENSES.map((l) => l.id).filter((id) => id !== "venues")].sort(), "every board except Exchanges keeps a pill, plus the raw table");

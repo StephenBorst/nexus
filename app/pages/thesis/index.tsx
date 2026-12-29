@@ -25,6 +25,7 @@ import { chartImageList, effectiveStatus } from "@/pages/lab/helpers";
 import { publishMarkLine } from "@/lib/entryAtMark.mjs";
 import { MessageTraderButton } from "@/components/MessageTraderButton";
 import { SocialBar } from "@/components/SocialBar";
+import { callPx } from "@/lib/callPx.mjs";
 import { Button, TEXT_ACTION, TEXT_ACTION_BAR } from "@/components/ui";
 import { bareTicker } from "@/utils/utils";
 import { xShareHref } from "@/lib/xShare.mjs";
@@ -233,7 +234,7 @@ export default function ThesisPage() {
     const ticker = bareTicker(thesis.symbol);
     const name = thesis.displayName ?? `${thesis.wallet.slice(0, 6)}…${thesis.wallet.slice(-4)}`;
     const title = `${ticker} ${thesis.direction} by ${name}`;
-    const desc = `Entry: $${thesis.entryPrice.toFixed(2)} | SL: $${thesis.stopLoss.toFixed(2)} | TP: $${thesis.takeProfit1.toFixed(2)} | R:R ${fmtRR(callRR(thesis))}`;
+    const desc = `Entry: $${callPx(thesis.entryPrice)} | SL: $${callPx(thesis.stopLoss)} | TP: $${callPx(thesis.takeProfit1)} | R:R ${fmtRR(callRR(thesis))}`;
     const ogImg = `${OG_BASE}/og/thesis/${wallet}/${id}?v=${thesisCardVersion(thesis, thesis.gradedOutcome ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
     const ogImgPng = `${OG_BASE}/og/thesis/${wallet}/${id}.png?v=${thesisCardVersion(thesis, thesis.gradedOutcome ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
     const pageUrl = window.location.href;
@@ -330,9 +331,9 @@ export default function ThesisPage() {
   const pendingLabel = awaitingLabel(thesis)?.split(" · ")[0] ?? null; // the price is in the block below
   // A call posted without a size (Bankr, house calls) has no SIZE to show, not "$0".
   const levelCells = [
-    { label: "ENTRY", val: `$${thesis.entryPrice.toFixed(2)}`,   color: "#a1a1aa" },
-    { label: "STOP",  val: `$${thesis.stopLoss.toFixed(2)}`,      color: "#a1a1aa" }, // a level, not money: monochrome
-    { label: "TP1",   val: `$${thesis.takeProfit1.toFixed(2)}`,   color: "#ededf0" },
+    { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`,   color: "#a1a1aa" },
+    { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,      color: "#a1a1aa" }, // a level, not money: monochrome
+    { label: "TP1",   val: `$${callPx(thesis.takeProfit1)}`,   color: "#ededf0" },
     { label: "R:R",   val: fmtRR(callRR(thesis)),   color: "#ededf0" },
     ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#a1a1aa" }] : []),
     ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
@@ -349,7 +350,7 @@ export default function ThesisPage() {
       ? `${ticker} ${thesis.direction}. Settled ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\n` +
         `First touch vs public price. The tape marked it, not me.\n\nSettled on Nexus Trading Labs.`
       : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\n` +
-        `Entry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
+        `Entry $${callPx(thesis.entryPrice)}. Stop $${callPx(thesis.stopLoss)}. TP $${callPx(thesis.takeProfit1)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
         `Settled against public price on Nexus Trading Labs.`;
   const shareX = xShareHref(shareText, shareUrl);
 
@@ -494,7 +495,7 @@ export default function ThesisPage() {
             return (
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "10px 16px", marginBottom: 16, padding: 14, background: "#0f0f11", borderRadius: 4, border: "1px solid #33333a" }}>
                 {[
-                  { label: "MARK",       val: `$${markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
+                  { label: "MARK",       val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   // No size on a public call: the move in R and %, not a "$0.00" that ignores the mark.
                   thesis.positionSize > 0
                     ? { label: "UNREALIZED", val: `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: pnl >= 0 ? "#3ecf8e" : "#f7525f" }

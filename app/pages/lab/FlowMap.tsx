@@ -128,13 +128,13 @@ function useWidth() {
 export function FlowMap() {
   const navigate = useNavigate();
   const liveRows = useLiveRows();
-  const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk });
+  const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk, chase: true });
   // Timeframes: the page opens on the 4h map from the one read above, exactly as before. The 1h and 24h reads are made only while a
   // chip asks for them (altUrl is null on 4h, so nothing else is watched on load), and a payload whose own `window` is not the one
   // asked for is never drawn under that chip (flowWindowView): the 4h map stays up and the chip says it is not available yet.
   const [want, setWant] = useState<FlowWindowId>("4h");
   const altUrl = want === "4h" ? null : flowWindowUrl(FLOW_URL, want);
-  const altFeed = useFeed<Flow>(altUrl, { everyMs: REFRESH_MS, valid: flowOk });
+  const altFeed = useFeed<Flow>(altUrl, { everyMs: REFRESH_MS, valid: flowOk, chase: true });
   const win = flowWindowView(want, feed.data, altFeed.data);
   const flow = win.flow;
   const shownWin = win.shown;

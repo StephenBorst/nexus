@@ -4,6 +4,7 @@ import { leverageSuffix } from "@/lib/leverageText.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { pxDecimals } from "@/lib/callPx.mjs";
 import { THESIS_DRAFT_KEY } from "@/lib/thesisDraft.mjs";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
 import { FlashBracketButton } from "./FlashBracketButton";
@@ -62,7 +63,7 @@ const SUGGESTED_SIDE = { borderColor: C.text.fog, borderStyle: "dashed" } as con
 // `undefined.toFixed` (it did, on mobile). NaN/undefined → 0. Prices auto-scale decimals
 // so a sub-dollar coin (POL $0.11) keeps precision instead of rounding to "$0.11".
 const nf = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Number(v) : 0).toFixed(d);
-const priceDp = (v: unknown) => { const n = Math.abs(Number(v) || 0); return n >= 1000 ? 2 : n >= 1 ? 2 : n >= 0.01 ? 4 : 6; };
+const priceDp = pxDecimals;
 
 // Real H4 (4-hour) ATR as a % of price (Grok item 3): Orderly's tv/history serves hourly
 // (resolution=60) but NOT H4, so we fetch hourly and hand them to the ONE shared H4 ATR-14
@@ -2140,7 +2141,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         </div>
 
         {/* Output Panel */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, position: stackCols ? "static" : "sticky", top: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, position: stackCols ? "static" : "sticky", top: "calc(16px + var(--nx-lab-stick, 0px))" }}>
           <div className={calc ? "nx-obsidian-card" : undefined} style={calc ? cardStyle : { minWidth: 0 }}>
             {calc && <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>CALCULATED OUTPUT</div>}
             {!calc ? (

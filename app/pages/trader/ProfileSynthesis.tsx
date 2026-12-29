@@ -17,7 +17,7 @@ import { C, LINE, MONO, RADIUS, SIGNAL } from "@/config/theme";
 import { buildOperatorProfile, profileNarrative } from "@/lib/operatorProfile.mjs";
 import { callProgress, openCallsSummary, PROGRESS_LABEL } from "@/lib/callProgress.mjs";
 import { callLifecycle, showsLivePnl, workingLine } from "@/lib/callLifecycle.mjs";
-import { fmtPx } from "@/components/AwaitingFill";
+import { callPx } from "@/lib/callPx.mjs";
 import { openIdentityShare } from "@/utils/shareIdentity";
 import { bareTicker } from "@/utils/utils";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -184,7 +184,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
                   <span style={{ color: C.text.faint }}><SideWords text={t.direction} /></span>
                 </span>
                 <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>
-                  {working ? `awaiting fill at $${fmtPx(t.entryPrice)}` : "fill not checked yet"}
+                  {working ? `awaiting fill at $${callPx(t.entryPrice)}` : "fill not checked yet"}
                 </span>
               </div>
               {/* No position: a hollow track, nothing filled, no marker. */}

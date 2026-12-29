@@ -8,6 +8,7 @@ import {
   flowTradeHref,
   parseTradeHandoff,
   stripTradeHandoffParams,
+  callTradeHref,
 } from "./tradeHandoff.mjs";
 
 const LISTED = ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_NATGAS_USDC_mythos"];
@@ -116,4 +117,16 @@ test("stripTradeHandoffParams: removes only handoff params and keeps unrelated p
   assert.equal(stripTradeHandoffParams("?src=flow_traps&side=short&tp=5&sl=2&q=new_shorts&guest=1"), "?guest=1");
   assert.equal(stripTradeHandoffParams("?src=boards_all&tp=5&sl=2"), "");
   assert.equal(stripTradeHandoffParams(""), "");
+});
+
+test("callTradeHref: a Feed call carries its coin and side, never its levels", () => {
+  for (const symbol of ["PUMP", "PERP_PUMP_USDC"]) {
+    const href = callTradeHref({ symbol, direction: "SHORT" });
+    assert.match(href, /^\/perp\/PERP_PUMP_USDC\?/);
+    const h = parseTradeHandoff(href.split("?")[1]);
+    assert.equal(h.label, "Feed · Call");
+    assert.equal(h.side, "SHORT");
+    assert.deepEqual([h.tpPct, h.slPct], [DEFAULT_HANDOFF_TP_PCT, DEFAULT_HANDOFF_SL_PCT]);
+  }
+  assert.equal(parseTradeHandoff(callTradeHref({ symbol: "ETH", direction: "?" }).split("?")[1]).side, null);
 });
