@@ -17,6 +17,10 @@ export function listenForPushTaps() {
   try {
     navigator.serviceWorker.addEventListener("message", (e: MessageEvent) => {
       const d = e.data as { type?: string; url?: string } | null;
+      if (d?.type === "nexus-is-app") {
+        e.ports[0]?.postMessage({ app: matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches });
+        return;
+      }
       if (d?.type !== "nexus-open" || typeof d.url !== "string") return;
       let u: URL;
       try { u = new URL(d.url, location.origin); } catch { return; }

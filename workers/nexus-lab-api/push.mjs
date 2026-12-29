@@ -95,7 +95,15 @@ const TITLES = {
   challenge: "Call challenged",
 };
 
-/** What the phone shows, and where a tap goes. Same text as the in-app bell. */
+// The phone title already says "Agent", so the body starts at the verb. The in-app bell keeps the full line.
+const phoneBody = (notif) => {
+  const msg = String(notif?.message || "");
+  if (notif?.type !== "agent_trade") return msg;
+  const rest = msg.replace(/^Agent /, "");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
+/** What the phone shows, and where a tap goes. Same text as the in-app bell, minus a repeated "Agent". */
 export function notifPayload(notif, wallet) {
   const w = String(wallet || "").toLowerCase();
   let url = "/";
@@ -103,7 +111,7 @@ export function notifPayload(notif, wallet) {
   else if (notif?.thesisId) url = `/feed/thesis/${String(notif.thesisWallet || w).toLowerCase()}/${notif.thesisId}`;
   return {
     title: TITLES[notif?.type] || "Nexus",
-    body: String(notif?.message || "").slice(0, 240),
+    body: phoneBody(notif).slice(0, 240),
     url,
     tag: String(notif?.id || notif?.type || "nexus").slice(0, 64),
   };
@@ -291,7 +299,7 @@ export function agentTransitions(prev, state) {
   return { snap, events };
 }
 
-/** One line, the same on the phone and in the bell. */
+/** One line for the bell; the phone drops the leading "Agent" (notifPayload). */
 export function agentEventMessage(ev) {
   const sym = bare(ev.symbol);
   const dir = String(ev.direction || "").toUpperCase();

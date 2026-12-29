@@ -20,18 +20,34 @@ self.addEventListener('push', (event) => {
   }));
 });
 
+// Ask a page whether it runs as the installed app (app/lib/pushTaps.ts answers). No answer = no.
+function isAppWindow(w) {
+  return new Promise((resolve) => {
+    const ch = new MessageChannel();
+    const done = (v) => { clearTimeout(timer); ch.port1.close(); resolve(v); };
+    const timer = setTimeout(() => done(false), 500);
+    ch.port1.onmessage = (e) => done(!!(e.data && e.data.app));
+    try { w.postMessage({ type: 'nexus-is-app' }, [ch.port2]); } catch (e) { done(false); }
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil((async () => {
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    let wins = all.filter((w) => new URL(w.url).origin === self.location.origin && 'focus' in w);
+    // On Android an ordinary Chrome tab must not take the tap from the app: keep only windows that say
+    // they are the installed app. None: openWindow below.
+    if (/Android/i.test(self.navigator.userAgent)) {
+      const app = await Promise.all(wins.map(isAppWindow));
+      wins = wins.filter((w, i) => app[i]);
+    }
     for (const w of wins) {
-      if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
-        // This worker controls no page, so it can't navigate one; the page routes itself on this
-        // message (listenForPushTaps in app/lib/pushAlerts.ts).
-        try { w.postMessage({ type: 'nexus-open', url }); } catch (e) { /* ignore */ }
-        return w.focus();
-      }
+      // This worker controls no page, so it can't navigate one; the page routes itself on this
+      // message (listenForPushTaps in app/lib/pushAlerts.ts).
+      try { w.postMessage({ type: 'nexus-open', url }); } catch (e) { /* ignore */ }
+      return w.focus();
     }
     return self.clients.openWindow(url);
   })());
