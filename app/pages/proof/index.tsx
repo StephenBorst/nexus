@@ -219,7 +219,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const record = callsRecordLine(proof?.summary);
 
   const page = (
-    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: isMobile ? 14 : 24 })}>
+    <div className={embedded ? undefined : "nx-page"} style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: isMobile ? 14 : 24 })}>
       {/* 1 · THE HEADER — what this page is, in one line. Real money is a switch the owner flips by hand; none is on. */}
       {!embedded && (
         <header>

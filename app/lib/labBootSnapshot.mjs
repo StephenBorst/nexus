@@ -60,7 +60,7 @@ export function labBootSnapshotHtml(boot) {
     + `</header>`;
 
   // 4. Main content wrapper: padding 14px 14px 88px, max-width 1400px
-  const mainContent = `<main style="max-width:1400px;margin:0 auto;padding:14px 14px 88px;box-sizing:border-box">`
+  const mainContent = `<main class="nx-page" style="max-width:1400px;margin:0 auto;padding:14px 14px 88px;box-sizing:border-box">`
     + `<p style="margin:18px 0 0;font-size:12.5px;color:${B.muted};font-family:${UI}">${escH(LAB_BOOT_LOADING)}${asOf ? ` · ${escH(asOf)}` : ""}</p>`
     + `</main>`;
 

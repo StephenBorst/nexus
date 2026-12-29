@@ -51,8 +51,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   signals, same file, same settings, same bar.
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
-  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas under 1024px; from 1024px the board stops at
-    1080px, centred, its rows in ONE 18px hairline card with no fill (borst 2026-12-29); a hairline between coins, two tight lines, the whole row
+  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas under 1024px; from 1024px the board takes the shared desktop
+    rails (`.nx-page`, 1400px / 24px, every top-level page), its rows in ONE 18px hairline card with no fill (borst 2026-12-29); a hairline between coins, two tight lines, the whole row
     one button. Coin (icon + ticker · price, 24h, then ONE quiet tag: Divergent, else "4 news") | Fee per 8h (a 4h / 1h tag; under it "shorts pay
     41%/yr" at 12%+ a year, else OI/Vol · 24h vol) | Top wallets S · L + the lean. 768px+ adds OI/Vol + 24h vol, 1080px+ Paper trades + Open bets.
     Never a button, a star or a grey strip in a row.

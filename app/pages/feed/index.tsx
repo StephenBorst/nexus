@@ -1727,7 +1727,7 @@ export default function FeedPage() {
   // fold). Rendered once, placed differently per breakpoint: top on desktop, foot on
   // mobile so the feed content leads.
   const flywheel = (
-    <div style={{ ...readingShell(isMobile, { top: 10, bottom: 10 }), display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className="nx-page" style={{ ...readingShell(isMobile, { top: 10, bottom: 10 }), display: "flex", flexDirection: "column", gap: 8 }}>
       {/* The bulky $NEXUS stat card was redundant with the top ticker — keep the slim
           BUY $NEXUS row; TreasuryInventory stays on Following (and HoldersRoom) only. */}
       <NexusBuyBar />
@@ -1777,7 +1777,7 @@ export default function FeedPage() {
       {/* Row 1 of 2 (borst 2026-12-25): the views, then the order and Import. No headline, no rule sentence, no watch-only banner
           over it: the calls start above the fold, and the page is named by its tab. Straight on the canvas, one hairline under it. */}
       <div style={{ borderBottom: `1px solid ${C.border}` }}>
-      <div style={{ ...readingShell(isMobile, isMobile ? { top: 8, bottom: 8 } : {}), display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+      <div className="nx-page" style={{ ...readingShell(isMobile, isMobile ? { top: 8, bottom: 8 } : {}), display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
         <div role="tablist" aria-label="Feed views" className="nx-noscrollbar" style={{ display: "flex", gap: isMobile ? 6 : 24, overflowX: "auto", scrollbarWidth: "none", flex: "1 1 auto", minWidth: 0, alignItems: "flex-end" }}>
           <button role="tab" aria-selected={view === "feed"} className={isMobile ? silverCls(view === "feed") : undefined} onClick={() => setView("feed")} style={feedTab(view === "feed")}>Feed</button>
           <button role="tab" aria-selected={view === "ranks"} className={isMobile ? silverCls(view === "ranks") : undefined} onClick={() => setView("ranks")} style={feedTab(view === "ranks")}>Ranks</button>
@@ -1802,7 +1802,7 @@ export default function FeedPage() {
       </div>
       </div>
 
-      <div className="nx-stagger" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: isMobile ? 10 : 16, bottom: 16 })}>
+      <div className="nx-stagger nx-page" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: isMobile ? 10 : 16, bottom: 16 })}>
 
         {/* Cold-start: when the feed is sparse, put the "post the first call" CTA up top
             so every visitor sees it immediately (not buried at the bottom). */}

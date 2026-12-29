@@ -41,7 +41,7 @@ export function xraySnapshotHtml(address) {
       + `</div>`
     : `<div style="font:12px/1.6 ${mono};color:${B.muted}">Loading the analyzer…</div><div class="nx-boot-line" style="margin-top:12px"></div>`;
   return `<div class="nx-xray-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
-    + `<main style="max-width:1200px;margin:0 auto;padding:20px 16px 60px">`
+    + `<main class="nx-page" style="max-width:1200px;margin:0 auto;padding:20px 16px 60px">`
     + `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-bottom:16px">`
     + `<div><div style="font:10px/1.4 ${mono};letter-spacing:.18em;text-transform:uppercase;color:${B.muted};margin-bottom:6px">${XRAY_EYEBROW}</div>`
     + `<h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${XRAY_TITLE}</h1></div>`

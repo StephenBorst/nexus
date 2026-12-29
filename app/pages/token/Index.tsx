@@ -1998,7 +1998,7 @@ export default function TokenTerminal() {
         {/* Phone foot clearance is for the sticky Buy/Sell bar, which only mounts once a pair
             resolves; without one it is 96px of dead space above the dock (360px gate). */}
         {/* One padding string on phones, 12px sides like the header row above: a separate paddingLeft is lost when the shorthand next changes. */}
-        <div style={{ ...readingShell(isMobile, { top: 32, bottom: 80 }), ...(isMobile ? { padding: `8px 12px ${pair ? 96 : 24}px` } : {}) }}>
+        <div className="nx-page" style={{ ...readingShell(isMobile, { top: 32, bottom: 80 }), ...(isMobile ? { padding: `8px 12px ${pair ? 96 : 24}px` } : {}) }}>
         <div className={isLanding ? "nx-spot-deck" : undefined}>
         <div className="nx-spot-head"><SectionHeader title="Trade any token" /></div>
 

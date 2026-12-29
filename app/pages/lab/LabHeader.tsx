@@ -53,7 +53,7 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
 export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync: SyncState; tabs?: ReactNode }) {
   const inline = !isMobile && !!tabs;
   return (
-    <div style={{ display: "flex", alignItems: inline ? "stretch" : "center", justifyContent: "space-between", gap: 12, height: inline ? 58 : undefined, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
+    <div className="nx-page-row" style={{ display: "flex", alignItems: inline ? "stretch" : "center", justifyContent: "space-between", gap: 12, height: inline ? 58 : undefined, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: inline ? "stretch" : "center", gap: 0, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
         {/* Obsidian-mercury lockup (2026-12-20): the UI face, tracked uppercase by CSS (the DOM text stays "The Lab"), centred in a fixed 58 px
             row so it floats above the header's rule; a hairline divides it from the tabs, which are docked to the rule on desktop. */}
@@ -90,7 +90,7 @@ type StatRow = { label: string; num: number | null; fmt: (v: number) => string; 
 export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats: StatRow[]; aside?: ReactNode }) {
   // `aside` (the "sign once to show" note) sits right-aligned on this row on desktop, under the numbers on a phone.
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "12px 20px" }}>
+    <div className="nx-page-row" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "12px 20px" }}>
     <div style={{
       display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : `repeat(${stats.length}, minmax(0, max-content))`,
       columnGap: isMobile ? 8 : 32, rowGap: 12, flex: isMobile ? "1 1 100%" : "0 1 auto", minWidth: 0,

@@ -31,13 +31,13 @@ test("every Lab and Feed screen takes its surfaces from the ladder; none paints 
   }
 });
 
-test("Every market: bare rows on a phone and tablet; one 18px hairline card of capped width on a desktop, on the page's own black", () => {
+test("Every market: bare rows on a phone and tablet; one 18px hairline card on the shared rails on a desktop, on the page's own black", () => {
   const table = read("../pages/lab/MarketTable.tsx");
   assert.doesNotMatch(table, /nx-obsidian|nx-recessed|SURFACE\./, "no strip or raised fill");
   const at = css.indexOf(".nx-mkt-card {"), media = css.lastIndexOf("@media", at);
   assert.ok(css.slice(media, at).startsWith("@media (min-width: 1024px)"), "desktop only");
   assert.equal(css.split(".nx-mkt-card {").length, 2, "and nowhere else");
-  assert.match(css.slice(media, at), /\.nx-mkt \{ max-width: 1080px; margin-inline: auto; \}/);
+  assert.doesNotMatch(css, /\.nx-mkt \{[^}]*max-width/, "the shared page rails set the width");
   const card = css.slice(at, css.indexOf("}", at));
   assert.match(card, /border: 1px solid var\(--nx-border\); border-radius: 18px;/);
   assert.doesNotMatch(card, /background|shadow/, "no fill, no gloss");
