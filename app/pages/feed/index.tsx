@@ -738,7 +738,7 @@ function FeedCard({
       </div>
 
       {/* The levels: five fixed slots, monochrome (a stop is a level, not a loss). */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: isMobile ? "12px 6px" : "12px 16px", marginBottom: 12 }}>
+      <div className="nx-feed-levels" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: isMobile ? "12px 6px" : "12px 16px", marginBottom: 12 }}>
         {levels.map(({ label, val }) => (
           <div key={label} style={{ minWidth: 0 }}>
             <div style={{ fontFamily: UI, fontSize: isMobile ? 13 : 15, letterSpacing: isMobile ? "-0.01em" : undefined, fontWeight: 600, color: C.text.bright, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{val}</div>

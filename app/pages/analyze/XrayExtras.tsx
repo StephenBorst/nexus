@@ -69,7 +69,7 @@ function Row({ onClick, left, right, sub, selected }: { onClick: () => void; lef
 
 function Box({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="nx-obsidian" style={{ overflow: "hidden", minWidth: 0 }}>
+    <section className="nx-obsidian nx-xray-box" style={{ overflow: "hidden", minWidth: 0 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ padding: "12px 12px 10px", borderBottom: `1px solid ${C.border}` }}>
         <div style={eyebrow}>{title}</div>
@@ -180,7 +180,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
 }) {
   if (!address) {
     return (
-      <section className="nx-obsidian" aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <section className="nx-obsidian nx-xray-preview" aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <span aria-hidden className="nx-sheen-panel" style={sheen} />
         <div style={{ ...eyebrow, marginBottom: 8 }}>X-Ray preview</div>
         <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.6, maxWidth: 420 }}>
@@ -218,7 +218,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
     : Array.from({ length: totalSlots }, () => null);
 
   return (
-    <section className="nx-obsidian nx-fade-in" key={address} aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", gap: 16 }}>
+    <section className="nx-obsidian nx-fade-in nx-xray-preview" key={address} aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", gap: 16 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
 
       {/* Header: eyebrow, stage badge (monochrome), address */}
@@ -452,7 +452,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
       )}
 
       {/* Workspace: Wallets we watch on the left, live Obsidian Mercury X-Ray preview on the right (desktop). */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 0.92fr) minmax(0, 1.08fr)", gap: 14, alignItems: "start" }}>
+      <div className="nx-xray-home" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 0.92fr) minmax(0, 1.08fr)", gap: 14, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <Box title="Wallets we watch" note={`${STRIP_LINE} Ordered by stage, then days watched.`}>
             {board === null && !boardFailed && <div style={{ padding: 12, fontFamily: MONO, fontSize: 11, color: FOG }}>reading the Smart Money board…</div>}

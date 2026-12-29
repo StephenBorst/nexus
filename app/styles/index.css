@@ -2329,3 +2329,35 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-agent-presets > button:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
   .nx-preset-hint { display: block; max-width: 62%; font-size: 14px; font-weight: 400; line-height: 1.45; text-align: right; color: var(--nx-fog); }
 }
+
+/* Desktop pass (borst 2026-12-29): Auto/XRay/Trade/Boards/Proof/Feed alignment. Desktop only, phones untouched. */
+.nx-mkt-reserve { display: none; }
+@media (min-width: 1024px) {
+  /* Auto: X sits on the card inset, hero dead space trimmed, one row rhythm */
+  [data-agent-hero] { padding: 20px 28px !important; }
+  .nx-agent-hero-x { top: 18px; right: 22px; }
+  .nx-agent-head-x { top: 2px; right: 0; }
+  .nx-strat-row { min-height: 84px; box-sizing: border-box; align-items: center; }
+  .nx-agent-presets > * { min-height: 72px !important; }
+  .nx-mode-btn { min-height: 68px; }
+  .nx-preset-btn { min-height: 96px; }
+  /* XRay: equal-height home cards, trimmed padding, less page-bottom dead space */
+  html.nx-analyze-route .nx-page { padding-bottom: 40px !important; }
+  .nx-xray-home { align-items: stretch !important; }
+  .nx-xray-home > * { min-height: 100%; }
+  .nx-xray-home .nx-xray-box, .nx-xray-home .nx-xray-preview { height: 100%; box-sizing: border-box; }
+  .nx-xray-preview { padding: 16px 18px !important; }
+  /* Trade: pull footer up, kill bottom dead space */
+  .nx-simple { padding-bottom: 14px; }
+  .nx-simple-book { margin-top: 14px; }
+  html:has(.nx-simple) .oui-scaffold-root { padding-bottom: 8px !important; }
+  /* Boards + Proof: two-line rhythm, subtext space always reserved */
+  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) { min-height: 64px; padding-block: 8px; }
+  .nx-mkt-reserve { display: block; height: 14px; line-height: 14px; }
+  .nx-proof-row { min-height: 64px; box-sizing: border-box; }
+  .nx-proof-pair > :last-child { min-height: 16px; }
+  /* Feed: metrics spread to the right rail */
+  .nx-feed-levels { width: min(760px, 100%); margin-left: auto; }
+  .nx-feed-levels > div:not(:first-child) { text-align: right; }
+  .nx-ranks-stats { margin-left: auto; gap: 18px; }
+}
