@@ -294,7 +294,7 @@ export default function ThesisPage() {
   // ── Render helpers ────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ background: "#0a0a0b", minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ background: "#050608", minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#71717a" }}>Loading call…</div>
       </div>
     );
@@ -302,7 +302,7 @@ export default function ThesisPage() {
 
   if (notFound || !thesis) {
     return (
-      <div style={{ background: "#0a0a0b", minHeight: "100svh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <div style={{ background: "#050608", minHeight: "100svh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
         {gone && <PageMeta title="Call not found" noindex />}
         <div aria-hidden style={{ fontSize: 24, color: "#52525b" }}>◆</div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>This call isn’t public, or doesn’t exist.</div>
@@ -354,7 +354,7 @@ export default function ThesisPage() {
   const shareX = xShareHref(shareText, shareUrl);
 
   return (
-    <div style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
+    <div style={{ background: "#050608", minHeight: "100svh", padding: 0 }}>
       {/* Top bar — plain text actions, one style: no boxes, UI face, fog → bright on hover. */}
       <div style={TEXT_ACTION_BAR}>
         <button onClick={() => navigate("/feed")} className="nx-text-action" style={TEXT_ACTION}>← Back to the feed</button>
@@ -524,7 +524,7 @@ export default function ThesisPage() {
                   <a key={i} href={src} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
                     <img
                       src={src} alt={`${thesis.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                      style={{ width: "100%", objectFit: "contain", borderRadius: 4, border: "1px solid #232327", background: "#0a0a0b" }}
+                      style={{ width: "100%", objectFit: "contain", borderRadius: 4, border: "1px solid #232327", background: "#050608" }}
                     />
                   </a>
                 ))}

@@ -261,7 +261,7 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
         />
         <circle cx={lastX} cy={lastY} r="6" fill={stroke} fillOpacity="0.18" />
         <circle cx={lastX} cy={lastY} r="3.2" fill={stroke} />
-        <circle cx={lastX} cy={lastY} r="3.2" fill="none" stroke="#08090b" strokeWidth="1" />
+        <circle cx={lastX} cy={lastY} r="3.2" fill="none" stroke="#050608" strokeWidth="1" />
         {/* Final cumulative value, pinned to the end point (the headline number). */}
         <text x={axisX} y={lastY + 3} fill={stroke} fontSize="11" fontWeight="700" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(last)}</text>
       </svg>

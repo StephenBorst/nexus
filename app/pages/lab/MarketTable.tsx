@@ -1,5 +1,6 @@
 // EVERY MARKET (Lab · Boards): the ONE list of coins (borst 2026-12-25). It took in the Crowd board and wears its row: bare on the
-// page, a hairline between coins, two tight lines, nothing to press in a row but the row. GET /intel/table (lab-api
+// page on a phone or tablet, inside one hairline card of capped width on a desktop (borst 2026-12-29), a hairline
+// between coins, two tight lines, nothing to press in a row but the row. GET /intel/table (lab-api
 // routes-table.mjs, rules app/lib/marketTable.mjs), plus the coins Orderly lists only under a venue name.
 //   Coin          ticker · then price, 24h and one quiet tag: Divergent (crowdBoard.mjs) or headlines today
 //   Fee           per 8h (a 4h / 1h tag = how often that market charges), amber past the Intel tape's line · then what a high fee
@@ -8,7 +9,8 @@
 // A tap opens the coin's sheet (CoinSheet.tsx, loaded then; /markets opens the same one): Trade, Bracket, Call, ☆, the fee, the range, open interest, news.
 // Layout is CSS (.nx-mkt-*, index.css), so nothing is measured and nothing moves. No combined score; a sort is one input.
 // YOUR COINS FIRST (borst 2026-11-20): the coins on this device's watchlist stay on top, whatever the sort.
-// Filter chips + sort pill: rules app/lib/marketFilters.mjs. Old Crowd links (?lens=crowd, &play=COIN) land here, biggest fee first.
+// Filter tabs (plain text, a silver bar under the active one) + sort pill: rules app/lib/marketFilters.mjs.
+// Old Crowd links (?lens=crowd, &play=COIN) land here, biggest fee first.
 import { ChevronRight } from "lucide-react";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -139,7 +141,7 @@ export function MarketTable() {
       </button>
     );
   };
-  const group = (label: string) => <div style={{ padding: "8px 0 5px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 11, color: MUTED }}>{label}</div>;
+  const group = (label: string) => <div className="nx-mkt-line" style={{ paddingBlock: "8px 5px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 11, color: MUTED }}>{label}</div>;
 
   const renderRow = (row: Row) => {
     const r = liveOf(row), f = feeRow(r, walletsRead) as CrowdRow, ch = r.change24hPct, mark = marks[r.coin];
@@ -176,39 +178,40 @@ export function MarketTable() {
   };
 
   return (
-    <section aria-label="Every market" style={{ marginBottom: isMobile ? 24 : 32 }}>
+    <section aria-label="Every market" className="nx-mkt" style={{ marginBottom: isMobile ? 24 : 32 }}>
       <div style={{ minHeight: 32, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 12 }}>
           {table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} />}
         </div>
         <SortPill label="Sort markets" options={MARKET_SORTS} value={sort.col} onChange={(col) => { if (col !== sort.col) pick(nextSort(sort, col)); }} dir={sort.dir as "asc" | "desc"} onDir={() => pick(nextSort(sort, sort.col))} />
       </div>
-      <div ref={(el: HTMLDivElement | null) => { rail.current = el; setRailFade(el); }} role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
+      <div ref={(el: HTMLDivElement | null) => { rail.current = el; setRailFade(el); }} role="group" aria-label="Filter the markets" className="nx-chip-rail nx-mkt-tabs" style={{ marginTop: 8 }}>
         {MARKET_FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => pickChip(f.id)}
-            style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 12px", fontFamily: UI, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: chip === f.id ? BRIGHT : FOG }}>
+          <button key={f.id} type="button" aria-pressed={chip === f.id} className="nx-hit nx-mkt-tab" onClick={() => pickChip(f.id)}>
             {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
           </button>
         ))}
         <span aria-hidden="true" className="nx-fade-end" />
       </div>
 
+      <div className="nx-mkt-card">
       <div className="nx-mkt-row nx-mkt-heads">
         {head("coin", "", true)}{head("funding")}{head("oiVol", "nx-mkt-desk")}{head("vol", "nx-mkt-desk")}{head("smart")}{head("reads", "nx-mkt-wide")}{head("oi", "nx-mkt-wide")}<span />
       </div>
       <div style={{ minHeight: hold && !unread ? "100vh" : undefined }}>
-      {feed.data === undefined && <div role="status" style={{ minHeight: "100vh", padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>Reading the markets…</div>}
-      {unread && <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
+      {feed.data === undefined && <div role="status" className="nx-mkt-line" style={{ minHeight: "100vh", paddingBlock: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>Reading the markets…</div>}
+      {unread && <div role="status" className="nx-mkt-line" style={{ paddingBlock: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
       {table && (empty ? (
-        <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>{filterEmpty(chip, table.unread)}</div>
+        <div role="status" className="nx-mkt-line" style={{ paddingBlock: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>{filterEmpty(chip, table.unread)}</div>
       ) : (
-        <div style={{ borderBottom: `1px solid ${C.border}` }}>
+        <div className="nx-mkt-list">
           {list.pinned.length > 0 && group("Your coins")}
           {list.pinned.map(renderRow)}
           {list.pinned.length > 0 && shown.length > 0 && group("Every other market")}
           {shown.map(renderRow)}
         </div>
       ))}
+      </div>
       </div>
 
       {table && (

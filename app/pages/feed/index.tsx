@@ -813,7 +813,7 @@ function FeedCard({
                  onClick={(e) => e.stopPropagation()} style={{ display: "block" }}>
                 <img
                   src={src} alt={`${thesis.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                  style={{ width: "100%", maxHeight: charts.length === 1 ? 260 : 170, objectFit: "contain", borderRadius: 12, border: "1px solid #232327", background: "#08090b" }}
+                  style={{ width: "100%", maxHeight: charts.length === 1 ? 260 : 170, objectFit: "contain", borderRadius: 12, border: "1px solid #232327", background: "#050608" }}
                 />
               </a>
             ))}
@@ -1256,7 +1256,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   const ticker = bareTicker(t.symbol);
                   return (
                     <div key={t.id} style={{
-                      background: "#08090b", border: `1px solid ${cfg.border}`,
+                      background: "#050608", border: `1px solid ${cfg.border}`,
                       borderRadius: 18, padding: "10px 12px",
                       display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
                     }}>
@@ -1393,7 +1393,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 26, textAlign: "left" }}>
         {steps.map((s) => (
-          <div key={s.n} style={{ background: "#08090b", border: "1px solid #232327", borderRadius: 18, padding: "12px 14px" }}>
+          <div key={s.n} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 18, padding: "12px 14px" }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", marginBottom: 6 }}>{s.n}</div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#fff", fontWeight: "bold", marginBottom: 4 }}>{s.title}</div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#52525b", lineHeight: 1.5 }}>{s.desc}</div>
@@ -1421,7 +1421,7 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
   const navigate = useNavigate();
   return (
     <div style={{
-      background: "linear-gradient(180deg,#1a1a1e,#08090b)", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
+      background: "linear-gradient(180deg,#1a1a1e,#050608)", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
       borderRadius: 18, padding: prominent ? "18px 20px" : "16px 18px", display: "flex", alignItems: "center",
       gap: 14, flexWrap: "wrap", marginBottom: prominent ? 12 : 0, marginTop: prominent ? 0 : 4,
       boxShadow: prominent ? "0 0 0 1px #ededf030, 0 8px 24px -12px #ededf040" : undefined,

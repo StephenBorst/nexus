@@ -16,7 +16,7 @@ const RED = C.neg;     // realized loss, the stop and the short side
 const BRIGHT = "#f4f4f5";
 const MUTED = "#71717a";
 const FAINT = "#52525b";
-const BG = "#0a0a0b";
+const BG = "#050608";
 const PANEL = "#0f0f11";
 
 export type PosterData =

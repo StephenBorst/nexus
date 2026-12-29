@@ -704,7 +704,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                         <span style={{ position: "relative", display: "block", height: 12 }}>
                           <span style={{ position: "absolute", left: 0, right: 0, top: 5, height: 2, borderRadius: 999, background: "#232327" }} />
                           {mark.ticks.map((x) => <span key={x} style={{ position: "absolute", left: `${x}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "#71717a" }} />)}
-                          <span style={{ position: "absolute", top: "50%", left: `${mark.pos}%`, width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: STAGE_INK[stage].dot, boxShadow: "0 0 0 2px #08090b" }} />
+                          <span style={{ position: "absolute", top: "50%", left: `${mark.pos}%`, width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: STAGE_INK[stage].dot, boxShadow: "0 0 0 2px #050608" }} />
                         </span>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>score {mark.score} · bars {TIER_BARS.POSITIVE.score} / {TIER_BARS.CONSISTENT.score}</span>
                       </span>

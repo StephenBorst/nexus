@@ -240,7 +240,7 @@ export function SocialBar({
             return (
               <button key={k} onClick={(ev) => { ev.stopPropagation(); react(k); }} title={mine ? `Remove ${label}` : label}
                 aria-label={mine ? `Remove ${label} reaction` : `${label} reaction`} aria-pressed={mine}
-                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#0a0a0b", border: `1px solid ${mine ? "#ededf0" : "#232327"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#050608", border: `1px solid ${mine ? "#ededf0" : "#232327"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
                 <ReactionMark label={label} />{label}<span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>{reactions[k]}</span>
               </button>
             );
@@ -250,7 +250,7 @@ export function SocialBar({
             return (
               <button key={key} onClick={(ev) => { ev.stopPropagation(); react(key); }} title={label}
                 aria-label={`${label} reaction`} aria-pressed={mine}
-                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#0a0a0b", border: `1px dashed ${mine ? "#ededf0" : "#33333a"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "100%", background: mine ? "#1a1a1e" : "#050608", border: `1px dashed ${mine ? "#ededf0" : "#33333a"}`, borderRadius: 20, color: mine ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, lineHeight: 1, padding: "5px 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
                 <ReactionMark label={label} />{label}
               </button>
             );
@@ -268,7 +268,7 @@ export function SocialBar({
           {comments.map((c) => {
             const pending = c.id.startsWith("temp_");
             return (
-              <div key={c.id} style={{ background: "#0a0a0b", border: "1px solid #232327", borderRadius: 5, padding: "7px 10px", opacity: pending ? 0.6 : 1 }}>
+              <div key={c.id} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 5, padding: "7px 10px", opacity: pending ? 0.6 : 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
                     {short(c.wallet)}<span style={{ marginLeft: 8 }}>{pending ? "sending…" : relTime(c.createdAt)}</span>
@@ -292,7 +292,7 @@ export function SocialBar({
             onChange={(e) => setText(e.target.value.slice(0, 280))}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
             placeholder="Add a comment…"
-            style={{ flex: 1, minWidth: 0, background: "#0a0a0b", border: "1px solid #232327", borderRadius: 20, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 11, padding: "7px 12px", outline: "none" }}
+            style={{ flex: 1, minWidth: 0, background: "#050608", border: "1px solid #232327", borderRadius: 20, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 11, padding: "7px 12px", outline: "none" }}
           />
           {text.trim() && (
             <button onClick={submit} disabled={busy} style={{ flexShrink: 0, background: "#1a1a1e", border: "1px solid #ededf0", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 12px", borderRadius: 20, cursor: busy ? "wait" : "pointer" }}>{busy ? "…" : "Post"}</button>

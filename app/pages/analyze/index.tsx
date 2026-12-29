@@ -769,7 +769,7 @@ export default function AnalyzePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                 <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, fontWeight: 700, letterSpacing: "0.04em" }}>{v.brokerId}</span>
                 {v.isNexus && (
-                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#0a0a0b", background: BONE, borderRadius: 999, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
+                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#050608", background: BONE, borderRadius: 999, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
                 )}
                 <span title={v.accountId} style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginLeft: "auto" }}>
                   acct {v.accountId.slice(0, 10)}…{v.accountId.slice(-6)}

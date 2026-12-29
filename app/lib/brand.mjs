@@ -11,7 +11,7 @@
 //   • green/red mean money, price and a trade's side: P&L, a WIN/LOSS result, a price move, and every
 //     long / buy (green) and short / sell (red) word. A take-profit level, a count, a live dot: monochrome.
 export const BRAND = Object.freeze({
-  canvas: "#0a0a0b",
+  canvas: "#050608",
   surface: "#141416",
   panel: "#0f0f11",
   border: "#232327",

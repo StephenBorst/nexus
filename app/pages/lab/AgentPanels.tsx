@@ -81,7 +81,7 @@ export function AgentToggleCard({ label, description, on, onToggle }: {
         <button onClick={onToggle}
           style={{
             flexShrink: 0, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11, borderRadius: 4, padding: "6px 16px",
-            background: on ? `${accent}15` : "#08090b",
+            background: on ? `${accent}15` : "#050608",
             border: `1px solid ${on ? accent : "#232327"}`,
             color: on ? accent : "#71717a",
           }}>

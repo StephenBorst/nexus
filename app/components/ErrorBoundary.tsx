@@ -115,7 +115,7 @@ export function ErrorBoundary() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#0a0a0b', color: '#ededf0', display: 'flex', flexDirection: 'column',
+      minHeight: '100vh', background: '#050608', color: '#ededf0', display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center', padding: '24px 16px', boxSizing: 'border-box',
       fontFamily: 'var(--nx-font-ui, sans-serif)',
     }}>
@@ -132,14 +132,14 @@ export function ErrorBoundary() {
           {!isModuleImportError && <>{' '}<a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: '#ededf0' }}>{SUPPORT_EMAIL}</a> or <a href={SUPPORT_X} target="_blank" rel="noopener noreferrer" style={{ color: '#ededf0' }}>@nexustradinglab on X</a>.</>}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" onClick={() => window.location.reload()} style={{ ...btn, background: '#ededf0', color: '#0a0a0b', border: 'none' }}>Reload</button>
+          <button type="button" onClick={() => window.location.reload()} style={{ ...btn, background: '#ededf0', color: '#050608', border: 'none' }}>Reload</button>
           <button type="button" onClick={() => window.location.assign('/')} style={{ ...btn, background: 'none', color: '#ededf0', border: '1px solid #33333a' }}>Go home</button>
           <button type="button" onClick={copyReport} style={{ ...btn, background: 'none', color: '#a1a1aa', border: '1px solid #232327' }}>Copy error details</button>
         </div>
         <details style={{ marginTop: 18 }}>
           <summary style={{ cursor: 'pointer', color: '#71717a', fontSize: 12.5 }}>Error details</summary>
           <pre style={{
-            margin: '8px 0 0', padding: 10, background: '#0a0a0b', borderRadius: 6, maxHeight: 280, overflow: 'auto',
+            margin: '8px 0 0', padding: 10, background: '#050608', borderRadius: 6, maxHeight: 280, overflow: 'auto',
             fontFamily: 'var(--nx-font-mono)', fontSize: 11, lineHeight: 1.5, color: '#a1a1aa',
             whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
           }}>

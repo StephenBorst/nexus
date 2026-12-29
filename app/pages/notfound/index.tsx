@@ -16,7 +16,7 @@ const LINKS: [string, string, string][] = [
 export default function NotFoundPage() {
   const { pathname } = useLocation();
   return (
-    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "48px 16px", background: "#0a0a0b" }}>
+    <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "48px 16px", background: "#050608" }}>
       <PageMeta title="Not found" noindex />
       <div style={{ width: "100%", maxWidth: 520 }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: "#71717a", marginBottom: 14 }}>{"// 404"}</div>

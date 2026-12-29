@@ -114,7 +114,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
       {desks.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {desks.map((d) => (
-            <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "#08090b", border: "1px solid #232327", borderRadius: 12, padding: "8px 10px", overflowX: "auto" }}>
+            <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "8px 10px", overflowX: "auto" }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", flexShrink: 0, width: 22 }}>#{d.rank}</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: "bold", color: "#fff", flexShrink: 0 }}>{d.name}</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{d.members}👤</span>

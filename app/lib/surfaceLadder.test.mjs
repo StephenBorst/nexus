@@ -9,7 +9,7 @@ const theme = read("../config/theme.ts"), css = read("../styles/index.css");
 const step = (k) => new RegExp(`${k}: "(#[0-9a-f]{6})"`).exec(theme.slice(theme.indexOf("export const SURFACE")))[1];
 
 test("three steps, the same in theme.ts and in the CSS both routes read", () => {
-  assert.deepEqual([step("canvas"), step("recessed"), step("raised")], ["#08090b", "#121417", "#181b20"]);
+  assert.deepEqual([step("canvas"), step("recessed"), step("raised")], ["#050608", "#121417", "#181b20"]);
   const vars = css.slice(css.indexOf("html:is(.nx-lab-route, .nx-feed-route) {"));
   const v = (k) => new RegExp(`${k}: (#[0-9a-f]{6})`).exec(vars)[1];
   assert.equal(v("--nx-canvas"), step("canvas"));
@@ -27,13 +27,31 @@ test("every Lab and Feed screen takes its surfaces from the ladder; none paints 
     const s = read(f);
     assert.doesNotMatch(s, /import \{[^}]*(?<!as )\bC\b[^}]*\} from "@\/config\/theme"/, `${f}: import { L as C }`);
     assert.doesNotMatch(s, /background: ?"#0{3}(0{3})?"/, `${f}: no literal black background`);
-    assert.doesNotMatch(s, /#0a0a0b|#0f0f11|#141416/i, `${f}: no off-ladder grey`);
+    assert.doesNotMatch(s, /#0a0a0b|#08090b|#0f0f11|#141416/i, `${f}: no off-ladder grey`);
   }
 });
 
-test("Every market sits on the page with hairlines: no box round it", () => {
+test("Every market: bare rows on a phone and tablet; one 18px hairline card of capped width on a desktop, on the page's own black", () => {
   const table = read("../pages/lab/MarketTable.tsx");
-  assert.doesNotMatch(table, /nx-obsidian|nx-recessed|SURFACE\./, "no card, strip or raised fill");
+  assert.doesNotMatch(table, /nx-obsidian|nx-recessed|SURFACE\./, "no strip or raised fill");
+  const at = css.indexOf(".nx-mkt-card {"), media = css.lastIndexOf("@media", at);
+  assert.ok(css.slice(media, at).startsWith("@media (min-width: 1024px)"), "desktop only");
+  assert.equal(css.split(".nx-mkt-card {").length, 2, "and nowhere else");
+  assert.match(css.slice(media, at), /\.nx-mkt \{ max-width: 1080px; margin-inline: auto; \}/);
+  const card = css.slice(at, css.indexOf("}", at));
+  assert.match(card, /border: 1px solid var\(--nx-border\); border-radius: 18px;/);
+  assert.doesNotMatch(card, /background|shadow/, "no fill, no gloss");
+});
+
+test("the Lab header's grain and sheen are backgrounds only: nothing to lay out, stack or fetch", () => {
+  const at = css.indexOf(".nx-lab-head {"), head = css.slice(at, css.indexOf("\n}", at));
+  assert.match(read("../pages/lab/index.tsx"), /<header className="nx-lab-head"/);
+  assert.match(head, /url\("data:image\/svg\+xml,/);
+  assert.match(head, /linear-gradient\(112deg/);
+  assert.doesNotMatch(head, /position|isolation|filter:|animation|url\("?(https?:)?\//);
+  const alphas = [...head.matchAll(/rgba\(255,255,255,([\d.]+)\)/g)].map((m) => Number(m[1]));
+  assert.ok(Math.max(...alphas) <= 0.03, "matte: never over 3% white");
+  assert.ok(!css.includes(".nx-lab-head::"), "no pseudo-element");
 });
 
 test("what floats is raised: the Crowd sheet, the trader dialog, the toasts", () => {
