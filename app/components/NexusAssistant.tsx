@@ -710,6 +710,7 @@ export default function NexusAssistant() {
     return (
       <div
         ref={launcherRef}
+        data-ask-launcher
         style={{
           position: "fixed", zIndex: 900, display: "flex", alignItems: "center", gap: 10,
           // The shared anchor wins on phone and desktop alike (borst 2026-12-07: the phone button
@@ -769,6 +770,7 @@ export default function NexusAssistant() {
   return (
     <div
       ref={panelRef}
+      data-ask-panel
       style={{
         position: "fixed",
         // The shared anchor (or a live drag) positions the panel on desktop;
