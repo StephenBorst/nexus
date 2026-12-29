@@ -163,7 +163,7 @@ function PreviewSparkline({ data, net }: { data: number[] | null; net: number | 
     <div style={{ height: h, border: `1px solid ${C.border}`, borderRadius: 12, background: C.inset, overflow: "hidden" }}>
       <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: h }}>
         <line x1={pad} x2={w - pad} y1={zeroY} y2={zeroY} stroke={C.borderStrong} strokeWidth="1" strokeDasharray="3 4" />
-        <path d={path} fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} fill="none" stroke={stroke} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
     </div>
   );
@@ -218,7 +218,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
     : Array.from({ length: totalSlots }, () => null);
 
   return (
-    <section className="nx-obsidian nx-fade-in nx-xray-preview" key={address} aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", gap: 16 }}>
+    <section className="nx-obsidian nx-fade-in nx-xray-preview nx-xray-full" key={address} aria-label="X-Ray preview" style={{ padding: 20, minHeight: 332, display: "flex", flexDirection: "column", gap: 16 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
 
       {/* Header: eyebrow, stage badge (monochrome), address */}
@@ -340,6 +340,8 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
 
 export function XrayHome({ onPick }: { onPick: (address: string, name?: string) => void }) {
   const isMobile = useIsMobile();
+  const desk = !useIsMobile(1024);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [recent] = useState(() => { try { return readRecent(localStorage.getItem(RECENT_KEY)); } catch { return []; } });
   const [starred] = useState<string[]>(() => {
     try { const v = JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); return Array.isArray(v) ? v.filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a)).slice(0, 8) : []; } catch { return []; }
@@ -409,8 +411,24 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
 
   const handleRowPick = (addr: string) => {
     if (isMobile) onPick(addr);
-    else setSelectedAddr(addr);
+    else {
+      setSelectedAddr(addr);
+      // Desktop: the preview sits at the bottom, so a pick brings it into view.
+      if (desk) requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    }
   };
+
+  const preview = (
+    <XrayPreviewCard
+        address={activeAddr}
+        source={activeEntry?.source}
+        tk={activeAddr ? (tracked[activeAddr.toLowerCase()] ?? null) : null}
+        hist={activeAddr && histState.addr === activeAddr.toLowerCase() ? histState.track : null}
+        histLoading={!!activeAddr && (histState.addr !== activeAddr.toLowerCase() || histState.loading)}
+        onOpen={(a) => onPick(a)}
+        emptyText={boardFailed ? "The Smart Money board is unread right now. Paste any 0x address or ENS name above to run a full X-Ray." : undefined}
+      />
+  );
 
   return (
     <div className="nx-fade-in" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
@@ -452,7 +470,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
       )}
 
       {/* Workspace: Wallets we watch on the left, live Obsidian Mercury X-Ray preview on the right (desktop). */}
-      <div className="nx-xray-home" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 0.92fr) minmax(0, 1.08fr)", gap: 14, alignItems: "start" }}>
+      <div className="nx-xray-home" style={{ display: "grid", gridTemplateColumns: isMobile || desk ? "minmax(0, 1fr)" : "minmax(0, 0.92fr) minmax(0, 1.08fr)", gap: 14, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <Box title="Wallets we watch" note={`${STRIP_LINE} Ordered by stage, then days watched.`}>
             {board === null && !boardFailed && <div style={{ padding: 12, fontFamily: MONO, fontSize: 11, color: FOG }}>reading the Smart Money board…</div>}
@@ -475,7 +493,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
               const isSelected = !isMobile && !!activeAddr && activeAddr.toLowerCase() === t.address.toLowerCase();
 
               return (
-                <div key={t.address} role="button" tabIndex={0}
+                <div key={t.address} role="button" tabIndex={0} className="nx-xray-wallet"
                   aria-label={isMobile ? `Open ${short(t.address)}` : `Preview ${short(t.address)}`}
                   aria-pressed={!isMobile ? isSelected : undefined}
                   onClick={() => handleRowPick(t.address)}
@@ -525,21 +543,12 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
           )}
         </div>
 
-        {!isMobile && (
-          <XrayPreviewCard
-            address={activeAddr}
-            source={activeEntry?.source}
-            tk={activeAddr ? (tracked[activeAddr.toLowerCase()] ?? null) : null}
-            hist={activeAddr && histState.addr === activeAddr.toLowerCase() ? histState.track : null}
-            histLoading={!!activeAddr && (histState.addr !== activeAddr.toLowerCase() || histState.loading)}
-            onOpen={(a) => onPick(a)}
-            emptyText={boardFailed ? "The Smart Money board is unread right now. Paste any 0x address or ENS name above to run a full X-Ray." : undefined}
-          />
-        )}
+        {!isMobile && !desk && preview}
       </div>
 
       {/* Below the workspace: compact 4-column strip on desktop, tight accordion on mobile. */}
       {isMobile ? <HowGradesAccordion /> : <HowGradesStrip />}
+      {desk && <div ref={previewRef}>{preview}</div>}
     </div>
   );
 }
