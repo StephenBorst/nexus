@@ -2389,6 +2389,8 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-arena-board { overflow: visible !important; margin-top: 12px; }
   .nx-arena-board > div, .nx-arena-skel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0 !important; }
   .nx-arena-skel { margin-top: 12px; }
+  /* every row as tall as the tallest card; an opened card sizes its own row, so rows go back to their content then */
+  .nx-arena-board > div:not(:has([data-open])) { grid-auto-rows: 1fr; }
   .nx-arena-board > div > div:first-child:not(.nx-arena-item) { display: none !important; }
   .nx-arena-item, .nx-arena-skel > div { min-width: 0; border: 1px solid var(--nx-border); border-radius: 12px; background: var(--nx-canvas); }
   .nx-arena-skel > div { height: 132px; }

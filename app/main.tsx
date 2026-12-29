@@ -83,6 +83,7 @@ const FeedLayout = lazy(() => import('./pages/feed/Layout'));
 const AnalyzePage = lazy(() => import('./pages/analyze'));
 const AnalyzeAddressRedirect = lazy(() => import('./pages/analyze/AddressRedirect'));
 const AnalyzeLayout = lazy(() => import('./pages/analyze/Layout'));
+const XrayAlias = lazy(() => import('./pages/analyze/XrayAlias'));
 
 // ✅ ARENA PAGE (open proving ground for AI trading agents)
 const ArenaPage = lazy(() => import('./pages/arena'));
@@ -184,6 +185,10 @@ const router = createBrowserRouter([
           { path: ':address', element: <AnalyzeAddressRedirect /> },
         ],
       },
+
+      // /xray is the name people type for Wallet X-Ray: send it to /analyze with its query.
+      { path: 'xray', element: <XrayAlias /> },
+      { path: 'xray/:address', element: <AnalyzeAddressRedirect /> },
 
       // ✅ ARENA ROUTE (open proving ground for AI trading agents)
       {

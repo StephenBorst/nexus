@@ -453,12 +453,14 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
   const dx = fit ? fitAxis(flow.points.map((q) => q.pos.x)) : { lo: -1, hi: 1 };
   const dy = fit ? fitAxis(flow.points.map((q) => q.pos.y)) : { lo: -1, hi: 1 };
   const EDGE = fit ? 28 : 12;
-  const cx = fit ? fitPos(0, dx, pad.l + EDGE, pad.l + pw - EDGE) : pad.l + pw / 2;
-  const cy = fit ? fitPos(0, dy, pad.t + ph - EDGE, pad.t + EDGE) : pad.t + ph / 2;
+  // the fitted plot keeps extra room above (+OI) and to the right, so an outer dot and its ticker stay inside the frame
+  const EDGE_R = fit ? 56 : 12, EDGE_T = fit ? 44 : 12;
+  const cx = fit ? fitPos(0, dx, pad.l + EDGE, pad.l + pw - EDGE_R) : pad.l + pw / 2;
+  const cy = fit ? fitPos(0, dy, pad.t + ph - EDGE, pad.t + EDGE_T) : pad.t + ph / 2;
 
   // De-crowd center: symmetric sqrt scale sign(v) * sqrt(|v|)
-  const X = (u: number) => fit ? fitPos(u, dx, pad.l + EDGE, pad.l + pw - EDGE) : cx + symSqrt(u) * (pw / 2 - 12);
-  const Y = (u: number) => fit ? fitPos(u, dy, pad.t + ph - EDGE, pad.t + EDGE) : cy - symSqrt(u) * (ph / 2 - 12);
+  const X = (u: number) => fit ? fitPos(u, dx, pad.l + EDGE, pad.l + pw - EDGE_R) : cx + symSqrt(u) * (pw / 2 - 12);
+  const Y = (u: number) => fit ? fitPos(u, dy, pad.t + ph - EDGE, pad.t + EDGE_T) : cy - symSqrt(u) * (ph / 2 - 12);
 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;

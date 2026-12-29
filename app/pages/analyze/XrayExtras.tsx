@@ -341,7 +341,6 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
 export function XrayHome({ onPick }: { onPick: (address: string, name?: string) => void }) {
   const isMobile = useIsMobile();
   const desk = !useIsMobile(1024);
-  const previewRef = useRef<HTMLDivElement>(null);
   const [recent] = useState(() => { try { return readRecent(localStorage.getItem(RECENT_KEY)); } catch { return []; } });
   const [starred] = useState<string[]>(() => {
     try { const v = JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); return Array.isArray(v) ? v.filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a)).slice(0, 8) : []; } catch { return []; }
@@ -413,8 +412,6 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
     if (isMobile) onPick(addr);
     else {
       setSelectedAddr(addr);
-      // Desktop: the preview sits at the bottom, so a pick brings it into view.
-      if (desk) requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     }
   };
 
@@ -548,7 +545,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
 
       {/* Below the workspace: compact 4-column strip on desktop, tight accordion on mobile. */}
       {isMobile ? <HowGradesAccordion /> : <HowGradesStrip />}
-      {desk && <div ref={previewRef}>{preview}</div>}
+      {desk && preview}
     </div>
   );
 }

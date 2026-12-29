@@ -13,6 +13,10 @@
 /analyze/                 / 200
 /analyze/:address         / 200
 /analyze/:address/        / 200
+/xray                     / 200
+/xray/                    / 200
+/xray/:address            / 200
+/xray/:address/           / 200
 /arena                    / 200
 /arena/                   / 200
 /proof                    / 200
