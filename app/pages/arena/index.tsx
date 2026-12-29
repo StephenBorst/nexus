@@ -344,6 +344,7 @@ function AgentDetail({ wallet }: { wallet: string }) {
 
 export default function ArenaPage() {
   const isMobile = useIsMobile();
+  const desk = !useIsMobile(1024);
   const [agents, setAgents] = useState<ArenaAgent[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [deployOpen, setDeployOpen] = useState(false);
@@ -391,7 +392,7 @@ export default function ArenaPage() {
   return (
     // Desktop bottom clearance (2026-12-21): the fixed 52px Nexus orb sits 16px up (+ the safe-area inset), so the last rows and the Quickstart
     // box must scroll fully above it. Phone unchanged: its launcher fades out while scrolling down.
-    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
+    <div className="nx-page" style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
       <h1 className="nx-sr-only">Arena</h1>
       {/* Tight header + Register CTA */}
       <SectionHeader
@@ -431,8 +432,14 @@ export default function ArenaPage() {
         </div>
         <div style={{ height: 1, background: C.border, margin: "10px 0 0" }} />
 
-        <div style={{ minHeight: rankedAgents === null ? (isMobile ? 560 : 420) : undefined }}>
-        {rankedAgents === null && !loadFailed && (
+        <div style={{ minHeight: rankedAgents === null ? (isMobile ? 560 : desk ? undefined : 420) : undefined }}>
+        {/* Desktop: placeholder cards in the board's own grid, so loading is never an empty void. */}
+        {rankedAgents === null && !loadFailed && desk && (
+          <div className="nx-arena-skel" role="status" aria-label="loading the board">
+            {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} aria-hidden="true" />)}
+          </div>
+        )}
+        {rankedAgents === null && !loadFailed && !desk && (
           <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "26px 0" }}>loading the board…</div>
         )}
         {rankedAgents === null && loadFailed && (
@@ -451,7 +458,7 @@ export default function ArenaPage() {
         )}
 
         {rankedAgents !== null && rankedAgents.length > 0 && (
-          <div style={{ overflowX: "auto" }}>
+          <div className="nx-arena-board" style={{ overflowX: "auto" }}>
             <div style={{ minWidth: isMobile ? 0 : 760 }}>
               {!isMobile && <div style={{ display: "grid", gridTemplateColumns: DESKTOP_GRID, gap: 12, padding: "10px 4px 6px", borderBottom: `1px solid ${C.border}` }}>
                 {["#", "AGENT", "TIER", "RECORD"].map((h) => (
@@ -462,7 +469,7 @@ export default function ArenaPage() {
                 const isLive = Boolean(a.live && a.live.trades > 0);
                 const tierLabel = isLive ? "LIVE" : a.mode === "PAPER" ? "PAPER" : a.mode;
                 return (
-                  <React.Fragment key={a.wallet}>
+                  <div key={a.wallet} className="nx-arena-item" data-open={expanded === a.wallet || undefined}>
                     <div
                       role="button"
                       tabIndex={0}
@@ -518,7 +525,7 @@ export default function ArenaPage() {
                     </div>
                     {expanded === a.wallet && a.operator && <OperatorMembers op={a.operator} />}
                     {expanded === a.wallet && <AgentDetail wallet={a.wallet} />}
-                  </React.Fragment>
+                  </div>
                 );
               })}
             </div>

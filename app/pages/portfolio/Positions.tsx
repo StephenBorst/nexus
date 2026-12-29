@@ -38,6 +38,7 @@ export default function PortfolioPositions() {
       {renderSEOTags(pageMeta, pageTitle)}
       <NexusPageHeader eyebrow="Portfolio · Positions" title="Positions" sub="Open positions on your connected account. Positions appear here as soon as a trade fills." backHref="/portfolio" backLabel="Portfolio" />
       <Box
+        className="nx-portfolio-box"
         p={6}
         pb={0}
         intensity={900}

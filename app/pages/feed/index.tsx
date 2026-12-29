@@ -573,6 +573,7 @@ function FeedCard({
   social?: { c: number; reactions: Record<string, number>; you: string[] };
 }) {
   const isMobile = useIsMobile();
+  const desk = !useIsMobile(1024);
   const eff = effectiveStatus(thesis);
   const shortAddr = `${thesis.wallet.slice(0, 6)}…${thesis.wallet.slice(-4)}`;
   const ticker = bareTicker(thesis.symbol);
@@ -623,11 +624,14 @@ function FeedCard({
     return (
       <div role="button" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={pressKey(() => setExpanded(true))}
         aria-label={`${ticker} ${thesis.direction} by ${who}, ${pill.label}. Show the call`}
-        className="nx-card-interactive"
+        className="nx-card-interactive nx-feed-done"
         style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: isMobile ? "11px 12px" : "12px 20px", cursor: "pointer" }}>
         <span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}><span style={{ color: sideColor(thesis.direction) }}>{thesis.direction === "LONG" ? "↑" : "↓"}{isMobile ? "" : ` ${thesis.direction}`}</span></span>
         <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap", flex: "1 1 0", lineHeight: 1.35 }}>{isMobile ? <><span style={{ display: "block" }}>{who}</span><span style={{ display: "block", fontSize: 11.5 }}>{timeAgo}</span></> : <>{who} · {timeAgo}</>}</span>
+        {desk && levels.slice(0, 4).map((l) => (
+          <span key={l.label} className="nx-feed-done-lv"><span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted }}>{l.label}</span><span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.bright }}>{l.val}</span></span>
+        ))}
         <span style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: 26, display: "inline-flex", alignItems: "center", borderRadius: 999, border: `1px solid ${pill.border}`, color: pill.color, flexShrink: 0 }}>{pill.label}</span>
         <span aria-hidden style={{ color: C.text.faint, fontSize: 14, flexShrink: 0 }}>›</span>
       </div>
@@ -1479,7 +1483,7 @@ function FeedPulse({ feed, isMobile = false }: { feed: FeedThesis[]; isMobile?: 
     { label: "LAST CALL", val: ageStr },
   ];
   return (
-    <div className="nx-obsidian" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(auto-fit, minmax(92px, 1fr))", gap: isMobile ? "12px 10px" : "14px 20px", padding: isMobile ? "12px 14px" : "14px 16px", marginBottom: 14 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+    <div data-feed-pulse="" className="nx-obsidian" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(auto-fit, minmax(92px, 1fr))", gap: isMobile ? "12px 10px" : "14px 20px", padding: isMobile ? "12px 14px" : "14px 16px", marginBottom: 14 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
       {stats.map((s) => (
         <div key={s.label} style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 600, color: C.text.bright, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{s.val}</div>

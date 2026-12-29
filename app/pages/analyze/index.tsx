@@ -537,7 +537,7 @@ export default function AnalyzePage() {
       </div>
 
       {error && (
-        <div style={{ fontFamily: MONO, fontSize: 12, color: NEG, marginBottom: 16 }}>{error}</div>
+        <div className={address ? "nx-xray-empty" : undefined} style={{ fontFamily: MONO, fontSize: 12, color: NEG, marginBottom: 16 }}>{error}</div>
       )}
 
       {/* A name resolves to an address: say which one, so the reader sees exactly which wallet is graded. */}

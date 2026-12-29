@@ -2341,11 +2341,9 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-agent-presets > * { min-height: 72px !important; }
   .nx-mode-btn { min-height: 68px; }
   .nx-preset-btn { min-height: 96px; }
-  /* XRay: equal-height home cards, trimmed padding, less page-bottom dead space */
+  /* XRay: trimmed padding, less page-bottom dead space */
   html.nx-analyze-route .nx-page { padding-bottom: 40px !important; }
   .nx-xray-home { align-items: stretch !important; }
-  .nx-xray-home > * { min-height: 100%; }
-  .nx-xray-home .nx-xray-box, .nx-xray-home .nx-xray-preview { height: 100%; box-sizing: border-box; }
   .nx-xray-preview { padding: 16px 18px !important; }
   /* Trade: pull footer up, kill bottom dead space */
   .nx-simple { padding-bottom: 14px; }
@@ -2373,7 +2371,7 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-mkt-card .nx-mkt-reserve { height: 18px; box-sizing: border-box; }
   .nx-proof-pair > :last-child:not(:first-child) { justify-self: stretch; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--nx-border); min-height: 18px; }
   /* Proof: the numbers share the spare width, so no dead gap after the strategy name */
-  .nx-proof-table { --nx-proof-cols: minmax(0, 2.6fr) minmax(78px, 1fr) minmax(80px, 1fr) minmax(72px, 1fr) minmax(86px, 1fr) minmax(74px, 1fr) minmax(56px, 1fr) minmax(84px, 1fr) minmax(136px, 1fr); }
+  .nx-proof-table { --nx-proof-cols: minmax(0, 2.4fr) minmax(78px, 1fr) minmax(80px, 1fr) minmax(72px, 1fr) minmax(86px, 1fr) minmax(74px, 1fr) minmax(56px, 1fr) minmax(84px, 1fr) 92px; }
   /* Feed: the four levels run edge to edge */
   .nx-feed-levels { display: flex !important; justify-content: space-between; width: 100%; }
   .nx-feed-levels > div:last-child { text-align: right; }
@@ -2382,4 +2380,44 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 @media (min-width: 1024px) and (min-height: 800px) {
   .nx-candles { height: clamp(470px, calc(100dvh - 225px), 900px); }
   .nx-ticket { min-height: calc(clamp(470px, calc(100dvh - 225px), 900px) + 78px); }
+}
+
+/* Desktop congruence (borst 2026-12-29): Arena, Proof, Flow, Feed, X-Ray and Portfolio on the shared container. Desktop only. */
+.nx-portfolio-shell { display: contents; }
+@media (min-width: 1024px) {
+  /* Arena: agents as cards, three across; an opened one takes the full row */
+  .nx-arena-board { overflow: visible !important; margin-top: 12px; }
+  .nx-arena-board > div, .nx-arena-skel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0 !important; }
+  .nx-arena-skel { margin-top: 12px; }
+  .nx-arena-board > div > div:first-child:not(.nx-arena-item) { display: none !important; }
+  .nx-arena-item, .nx-arena-skel > div { min-width: 0; border: 1px solid var(--nx-border); border-radius: 12px; background: var(--nx-canvas); }
+  .nx-arena-skel > div { height: 132px; }
+  .nx-arena-item { padding: 4px 16px 10px; }
+  .nx-arena-item[data-open] { grid-column: 1 / -1; }
+  .nx-arena-item > .nx-row { grid-template-columns: 20px minmax(0, 1fr) auto !important; border-bottom: none !important; }
+  .nx-arena-item > .nx-row > div:last-child > div:last-child { display: flex !important; flex-wrap: wrap; gap: 6px 24px; grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--nx-border); }
+  /* Proof: one quiet toggle over the table */
+  .nx-proof-line { max-width: none !important; }
+  .nx-proof-method > summary { cursor: pointer; width: fit-content; min-height: 32px; line-height: 32px; font-family: var(--nx-font-ui); font-size: 13px; color: var(--nx-fog); }
+  /* Flow: the key and the readout share one row, so an empty readout is not a gap */
+  .nx-flow-key { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 24px; }
+  /* Feed: metrics in even columns; a closed call shows its levels where the row was empty */
+  [data-feed-pulse] { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 !important; }
+  [data-feed-pulse] > div { padding: 0 8px; text-align: center; }
+  [data-feed-pulse] > div + div { border-left: 1px solid var(--nx-border); }
+  .nx-feed-done > span:nth-child(1) { width: 84px; overflow: hidden; }
+  .nx-feed-done > span:nth-child(2) { width: 74px; box-sizing: border-box; text-align: center; }
+  .nx-feed-done > .nx-feed-done-lv { display: flex; align-items: baseline; gap: 8px; flex: 0 0 13%; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .nx-feed-done > span:nth-last-child(2) { width: 164px; box-sizing: border-box; justify-content: center; }
+  /* X-Ray: wallet rows run the container in three even columns; the preview is two columns at the bottom */
+  .nx-xray-wallet > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; flex: 2 1 0 !important; }
+  .nx-xray-wallet > div:first-child > div { margin-top: 0 !important; }
+  .nx-xray-wallet > div:nth-child(2) { flex: 1 1 0 !important; display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+  .nx-xray-full { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px !important; min-height: 0 !important; }
+  .nx-xray-full > :nth-child(4), .nx-xray-full > :last-child { grid-column: 1 / -1; }
+  .nx-xray-preview { min-height: 0 !important; }
+  .nx-xray-empty { min-height: 280px; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; border: 1px solid var(--nx-border); border-radius: 12px; line-height: 1.6; }
+  /* Portfolio: the same page width as the rest, and tables that end on the first screen so their empty state is centred in view */
+  .nx-portfolio-shell { display: block; width: 100%; max-width: var(--nx-page-w); margin: 0 auto; }
+  .nx-portfolio-box { height: max(379px, calc(100dvh - 340px)) !important; }
 }

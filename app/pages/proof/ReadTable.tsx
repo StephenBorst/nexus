@@ -38,10 +38,10 @@ function Status({ r }: { r: Row }) {
 function ForkButton({ r, full, onFork }: { r: Row; full?: boolean; onFork: (r: Row) => void }) {
   if (!canRunOnPaper(r.axis)) return <span aria-hidden="true" />;
   return (
-    <button type="button" title="Create a risk-free paper copy you can tweak (no real money)" aria-label={`Copy ${r.name} to paper: create a risk-free paper copy you can tweak`} aria-haspopup="dialog"
+    <button type="button" title="Copy this strategy: Paper, Assisted or Live" aria-label={`Copy ${r.name}: choose Paper, Assisted or Live`} aria-haspopup="dialog"
       onClick={(e) => { e.stopPropagation(); onFork(r); }} onKeyDown={(e) => e.stopPropagation()} className="nx-pill-silver"
       style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: full ? 40 : 32, padding: full ? "0 14px" : "0 12px", whiteSpace: "nowrap", fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: BRIGHT, width: full ? "100%" : undefined }}>
-      <LxGitFork size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }} />Copy to paper
+      <LxGitFork size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }} />Copy
     </button>
   );
 }
@@ -95,7 +95,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
 }
 
 /** `titled` = its own title and note, for the Lab's Proof tab. /proof's header already says both, so there the title is for screen readers only. */
-export default function ReadTable({ scorecard, isMobile, titled, intro }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean; intro?: string }) {
+export default function ReadTable({ scorecard, isMobile, titled, intro, onWords }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean; intro?: string; onWords?: () => void }) {
   const { story } = useStory();
   const cards = useIsMobile(CARDS_UNDER_PX);
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
@@ -144,14 +144,21 @@ export default function ReadTable({ scorecard, isMobile, titled, intro }: { scor
       <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
       {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}><SideWords text={TABLE_NOTE} /></p>}
 
-      {/* A phone folds the page's line, the luck check and slippage behind one tap, so the first strategy shows on load. */}
+      {/* Desktop folds the luck check, slippage and the words behind one tap, like the phone.
+          A phone folds the page's line, the luck check and slippage behind one tap, so the first strategy shows on load. */}
       {isMobile ? (
         <details style={{ marginBottom: 2 }}>
           <summary style={{ cursor: "pointer", minHeight: 44, lineHeight: "44px", margin: "-6px 0 -4px", fontFamily: UI, fontSize: 13, color: FOG }}>Methodology &amp; luck check</summary>
           {intro && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG }}>{intro}</p>}
           {notes}
         </details>
-      ) : notes}
+      ) : cards ? notes : (
+        <details className="nx-proof-method">
+          <summary>Methodology &amp; luck check</summary>
+          {notes}
+          {onWords && <button type="button" onClick={onWords} style={{ background: "none", border: "none", padding: 0, minHeight: 32, marginBottom: 8, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>What the words mean</button>}
+        </details>
+      )}
 
       {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}

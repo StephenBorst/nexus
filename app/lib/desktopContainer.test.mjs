@@ -12,7 +12,7 @@ test("one desktop container, desktop only", () => {
 });
 
 test("every top-level page sits on it", () => {
-  for (const p of ["pages/lab/index.tsx", "pages/feed/index.tsx", "pages/proof/index.tsx", "pages/token/Index.tsx", "pages/analyze/index.tsx"]) assert.match(read(p), /nx-page\b/, p);
+  for (const p of ["pages/lab/index.tsx", "pages/feed/index.tsx", "pages/proof/index.tsx", "pages/token/Index.tsx", "pages/analyze/index.tsx", "pages/arena/index.tsx"]) assert.match(read(p), /nx-page\b/, p);
 });
 
 test("the market board has no narrower cap of its own", () => {

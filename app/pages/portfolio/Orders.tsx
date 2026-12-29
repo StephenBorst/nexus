@@ -14,6 +14,7 @@ export default function PortfolioOrders() {
       {renderSEOTags(pageMeta, pageTitle)}
       <NexusPageHeader eyebrow="Portfolio · Orders" title="Orders" sub="Open and past orders on your connected account. Orders appear here once you place your first trade." backHref="/portfolio" backLabel="Portfolio" />
       <Box
+        className="nx-portfolio-box"
         p={6}
         pb={0}
         intensity={900}

@@ -27,7 +27,7 @@ export default function PortfolioLayout() {
       }}
       bottomNavProps={config.scaffold.bottomNavProps}
     >
-      <Outlet />
+      <div className="nx-portfolio-shell"><Outlet /></div>
     </PortfolioLayoutWidget>
     </div>
   );

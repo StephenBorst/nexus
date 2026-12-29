@@ -17,6 +17,7 @@ import { flowPaperLinks } from "@/lib/flowPaperLinks.mjs";
 import { REPLAY_QUERY, REPLAY_STEP_MS, REPLAY_HINT, REPLAY_REDUCED_NOTE, REPLAY_NOTES, replayUrl, replayStatus, replayFrameAt, replayFramePoints, replayIndex, replayNextAt, replayLabel, replayMissingNote, replayReducedMotion } from "@/lib/flowReplay.mjs";
 import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
+import { fitAxis, fitPos, fitRange, symSqrt } from "@/lib/flowFit.mjs";
 import { clipTrail } from "@/lib/flowTrail.mjs";
 import { FLOW_FILTERS, flowFilterSet, flowFilterNote, flowDim, flowShareHref } from "@/lib/flowFilters.mjs";
 import { readWatch } from "@/lib/watchStore";
@@ -126,6 +127,7 @@ function useWidth() {
 }
 
 export function FlowMap() {
+  const desk = !useIsMobile(1024);
   const navigate = useNavigate();
   const liveRows = useLiveRows();
   const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk, chase: true });
@@ -296,7 +298,7 @@ export function FlowMap() {
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={plotFlow ?? flow} width={width} phone={isMobile} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={plotFlow ?? flow} width={width} phone={isMobile} fit={desk && !replayActive} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} win={shownWin} />}
       </div>
 
@@ -320,6 +322,7 @@ export function FlowMap() {
 
       {flow && (
         <>
+          <div className="nx-flow-key">
           <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.text.bright, display: "inline-block" }} /> Market
@@ -352,6 +355,7 @@ export function FlowMap() {
               </>
             ) : null}
           </div>}
+          </div>
 
           {view === "chart" && traps && (
             <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
@@ -359,11 +363,12 @@ export function FlowMap() {
             </div>
           )}
           {view === "chart" && !replayActive && flow.grid && (
-            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, alignItems: isMobile ? "start" : undefined }}>
+            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: desk ? `repeat(${flow.flat?.coins.length ? 5 : 4}, minmax(0, 1fr))` : "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, alignItems: isMobile ? "start" : undefined }}>
               {flow.grid.map((g) => <QuadCell key={g.id} g={g} />)}
+              {desk && flow.flat && flow.flat.coins.length > 0 && <QuadCell g={flow.flat} />}
             </div>
           )}
-          {view === "chart" && !replayActive && flow.flat && flow.flat.coins.length > 0 && <div style={{ marginTop: 8 }}><QuadCell g={flow.flat} /></div>}
+          {!desk && view === "chart" && !replayActive && flow.flat && flow.flat.coins.length > 0 && <div style={{ marginTop: 8 }}><QuadCell g={flow.flat} /></div>}
 
           {flow.unread.length > 0 && (
             <div role="status" style={{ marginTop: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>Unread: {flow.unread.join(", ")}</div>
@@ -379,7 +384,8 @@ export function FlowMap() {
           {legendOpen && (
             <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
               {flow.legend.map((l) => <div key={l} style={small}><FlowWords text={l} /></div>)}
-              {flow.scale && <div style={small}>{flow.scale}</div>}
+              {flow.scale && (!desk || replayActive) && <div style={small}>{flow.scale}</div>}
+              {desk && !replayActive && <div style={small}>{`Fitted to the markets shown: price ${fitRange(fitAxis(flow.points.map((q) => q.pos.x)), flow.axes.xCap)} · open interest ${fitRange(fitAxis(flow.points.map((q) => q.pos.y)), flow.axes.yCap)} · a hollow point is past the scale`}</div>}
               <div style={small}>Backdrop: {flow.regime.line}{flow.regime.stale ? " · stale" : ""} · {flow.regime.note}</div>
             </div>
           )}
@@ -438,18 +444,21 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
   );
 }
 
-function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; trapped: Set<string> | null; matched: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
+function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; fit: boolean; trapped: Set<string> | null; matched: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66))) + (phone ? 12 : 0);
   const pad = { l: 2, r: 2, t: 34, b: phone ? 46 : 34 };
   const pw = width - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
-  const cx = pad.l + pw / 2;
-  const cy = pad.t + ph / 2;
+  // Desktop fits each axis to the points shown (flowFit.mjs); 0 / 0 always stays inside the frame. Replay keeps the full scale so frames compare.
+  const dx = fit ? fitAxis(flow.points.map((q) => q.pos.x)) : { lo: -1, hi: 1 };
+  const dy = fit ? fitAxis(flow.points.map((q) => q.pos.y)) : { lo: -1, hi: 1 };
+  const EDGE = fit ? 28 : 12;
+  const cx = fit ? fitPos(0, dx, pad.l + EDGE, pad.l + pw - EDGE) : pad.l + pw / 2;
+  const cy = fit ? fitPos(0, dy, pad.t + ph - EDGE, pad.t + EDGE) : pad.t + ph / 2;
 
   // De-crowd center: symmetric sqrt scale sign(v) * sqrt(|v|)
-  const symSqrt = (v: number) => Math.sign(v) * Math.sqrt(Math.abs(v));
-  const X = (u: number) => cx + symSqrt(u) * (pw / 2 - 12);
-  const Y = (u: number) => cy - symSqrt(u) * (ph / 2 - 12);
+  const X = (u: number) => fit ? fitPos(u, dx, pad.l + EDGE, pad.l + pw - EDGE) : cx + symSqrt(u) * (pw / 2 - 12);
+  const Y = (u: number) => fit ? fitPos(u, dy, pad.t + ph - EDGE, pad.t + EDGE) : cy - symSqrt(u) * (ph / 2 - 12);
 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
@@ -458,8 +467,7 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
   const hovP = hov ? flow.points.find((q) => q.coin === hov) ?? null : null;
   const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y), r: pt.paper ? 8 : undefined })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: active } : {});
   const hit = phone ? 11 : 16;
-  const halfW = pw / 2;
-  const halfH = ph / 2;
+  const leftW = cx - pad.l, rightW = pw - leftW, topH = cy - pad.t, botH = ph - topH;
   const corner = (q: Quad) => {
     const right = q.corner.endsWith("r");
     const top = q.corner.startsWith("t");
@@ -492,10 +500,10 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
       <rect x={pad.l} y={pad.t} width={pw} height={ph} rx={6} fill={W(shade)} stroke={W(flow.regime.macro === "ACTIVE" ? 0.35 : 0.08)} strokeDasharray={flow.regime.macro === "ACTIVE" ? "4 4" : undefined} />
       
       {/* Corner radial tints */}
-      <rect x={cx} y={pad.t} width={halfW} height={halfH} fill="url(#grad-tr)" />
-      <rect x={pad.l} y={pad.t} width={halfW} height={halfH} fill="url(#grad-tl)" />
-      <rect x={pad.l} y={cy} width={halfW} height={halfH} fill="url(#grad-bl)" />
-      <rect x={cx} y={cy} width={halfW} height={halfH} fill="url(#grad-br)" />
+      <rect x={cx} y={pad.t} width={rightW} height={topH} fill="url(#grad-tr)" />
+      <rect x={pad.l} y={pad.t} width={leftW} height={topH} fill="url(#grad-tl)" />
+      <rect x={pad.l} y={cy} width={leftW} height={botH} fill="url(#grad-bl)" />
+      <rect x={cx} y={cy} width={rightW} height={botH} fill="url(#grad-br)" />
 
       <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.16)} />
       <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.16)} />
@@ -505,8 +513,8 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
         <g stroke={W(0.22)}>
           {[-1, -0.5, 0.5, 1].map((u) => (
             <g key={`tk${u}`}>
-              <line x1={X(u)} x2={X(u)} y1={cy - 3} y2={cy + 3} />
-              <line x1={cx - 3} x2={cx + 3} y1={Y(u)} y2={Y(u)} />
+              {symSqrt(u) >= dx.lo && symSqrt(u) <= dx.hi && <line x1={X(u)} x2={X(u)} y1={cy - 3} y2={cy + 3} />}
+              {symSqrt(u) >= dy.lo && symSqrt(u) <= dy.hi && <line x1={cx - 3} x2={cx + 3} y1={Y(u)} y2={Y(u)} />}
             </g>
           ))}
         </g>

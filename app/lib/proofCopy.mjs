@@ -56,7 +56,7 @@ export const retiredLine = (r) =>
 // The key is still called `cleared`: the landing page (another repo) reads it. Never says "proven".
 export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "", sub: "" });
 /** The one sentence under /proof's header: one copy for the page and its boot snapshot (proofSnapshot.mjs). */
-export const PROOF_LINE = "Every strategy, $100 risked per trade, after fees and funding. Losers stay up. None trades real money until we switch it live by hand.";
+export const PROOF_LINE = "Every strategy, $100 risked per trade, after fees and funding. Losers stay up. This public scoreboard runs on paper. You can copy a strategy into Paper, Assisted or Live.";
 export const HEADLINE_MAX_AGE_MS = 6 * 3600000; // the scoreboard is cached 1h; older than this = no claim
 const asOfDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 

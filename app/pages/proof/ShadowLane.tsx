@@ -2,6 +2,7 @@
 // Rules docs/research/autopsy-rules.md §4–§5 (signed). Data = the scoreboard's `shadow` block, which /proof already
 // loads (/intel/axis-backtest, counted by workers/nexus-lab-api/shadowCount.mjs). Every string comes finished from
 // app/lib/shadowLane.mjs: this file lays them out and formats nothing. Ink only: a shadow count is not money.
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -81,6 +82,7 @@ function LaneCard({ r, isMobile }: { r: Row; isMobile: boolean }) {
 
 export default function ShadowLane({ scorecard, isMobile }: { scorecard: object | null; isMobile: boolean }) {
   const lane = shadowLane(scorecard) as Lane;
+  const desk = !useIsMobile(1024);
   // /proof#in-shadow (the autopsy page links here): scroll once the lane has its final shape, not while it loads.
   const ref = useRef<HTMLElement>(null);
   const settled = lane.state !== "loading";
@@ -91,7 +93,12 @@ export default function ShadowLane({ scorecard, isMobile }: { scorecard: object 
   return (
     <section ref={ref} id="in-shadow" aria-label={lane.title} style={{ marginTop: 28, scrollMarginTop: 120 }}>
       <h2 style={{ margin: 0, fontFamily: UI, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{lane.title}</h2>
-      <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 720 }}><SideWords text={lane.intro} /></p>
+      {desk ? (
+        <details className="nx-proof-method">
+          <summary>What this counts</summary>
+          <p style={{ margin: "0 0 8px", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 720 }}><SideWords text={lane.intro} /></p>
+        </details>
+      ) : <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5, maxWidth: 720 }}><SideWords text={lane.intro} /></p>}
       <p style={{ margin: "6px 0 12px", fontFamily: MONO, fontSize: 12, color: BRIGHT, lineHeight: 1.5 }}>{lane.line}</p>
 
       {lane.state === "ok" ? (
