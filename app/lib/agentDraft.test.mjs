@@ -172,11 +172,11 @@ test("Basis fade in the sheet: the Agent tab's own presets, its own exits, a day
   assert.equal(BASIS_EXIT_WORDS, "Stop 2%, target 2.5%, closed after 12h at the latest."); assert.equal(basisDayLimit(10, 5), 10);
 });
 
-test("a dry run travels in the link; a live word in it never does", () => {
+test("a dry run travels in the link; only the exact words assisted and live load a real-money mode", () => {
   for (const id of ["quiet_reclaim", "basis_cvd"]) {
     const p = { ...defaultPicks(id), mode: DRY_RUN }, href = forkHref(id, p); assert.match(href, /as=dry_run/); assert.deepEqual(parseForkLink(href.split("?")[1]), { read: id, picks: p });
-    for (const as of ["AUTONOMOUS", "live", "ASSISTED", ""]) assert.equal(parseForkLink(`fork=${id}&as=${as}`).picks.mode, "PAPER");
-    for (const mode of ["AUTONOMOUS", "ASSISTED", "live", 5]) { assert.match(picksProblem(id, { ...p, mode }), /Paper or as a Dry run/); assert.equal(forkAgentConfig(id, { ...p, mode }), null); }
+    for (const as of ["AUTONOMOUS", "LIVE", "ASSISTED", ""]) assert.equal(parseForkLink(`fork=${id}&as=${as}`).picks.mode, "PAPER");
+    for (const mode of ["live", "assisted", 5]) { assert.match(picksProblem(id, { ...p, mode }), /Paper, Dry run, Assisted or Live/); assert.equal(forkAgentConfig(id, { ...p, mode }), null); }
     assert.deepEqual(forkAgentConfig(id, p).config, { ...forkAgentConfig(id, defaultPicks(id)).config, mode: DRY_RUN });
   }
 });

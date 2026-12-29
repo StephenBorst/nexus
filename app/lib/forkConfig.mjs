@@ -14,8 +14,11 @@ import { shortName } from "./strategyNames.mjs";
 
 export { exitWords };
 
-/** What a copy runs as (borst 2026-12-27). Never a live mode: every strategy here is paper and dry run only. */
-export const RUN_AS = Object.freeze([{ id: "PAPER", label: "Paper" }, { id: DRY_RUN, label: "Dry run" }]);
+/** What a copy can be set up as (borst 2026-12-29). Assisted and Live only load the Agent tab: nothing starts without Activate there,
+ *  and the server still decides what may go live (liveArming.mjs, forkExit.mjs). */
+export const RUN_AS = Object.freeze([{ id: "PAPER", label: "Paper" }, { id: DRY_RUN, label: "Dry run" }, { id: "ASSISTED", label: "Assisted" }, { id: "AUTONOMOUS", label: "Live" }]);
+const runAs = (mode) => (isDryRunMode(mode) ? DRY_RUN : RUN_AS.some((m) => m.id === mode) ? mode : "PAPER");
+const LINK_AS = { [DRY_RUN]: DRY_RUN, ASSISTED: "assisted", AUTONOMOUS: "live" };
 /** Basis fade isn't a registered strategy (basisAgent.mjs): its exits are fixed, so only coins, size and the mode are picked. */
 export const fixedExits = isBasisId;
 export const strategyName = (id) => (isBasisId(id) ? BASIS_STRATEGIES[id].name : shortName(id));
@@ -86,7 +89,7 @@ export function picksProblem(read, p) {
   if (!inside(L.margin, p.margin)) return `Margin has to be $${L.margin[0]} to $${L.margin[1]} a trade.`;
   if (!inside(L.leverage, p.leverage) || !Number.isInteger(p.leverage)) return `Leverage has to be a whole number, ${L.leverage[0]} to ${L.leverage[1]}.`;
   if (p.margin * p.leverage < L.minNotional) return `A trade has to be worth at least $${L.minNotional}.`;
-  if (p.mode != null && p.mode !== "PAPER" && p.mode !== DRY_RUN) return "A copy runs on Paper or as a Dry run.";
+  if (p.mode != null && !RUN_AS.some((m) => m.id === p.mode)) return "A copy runs on Paper, Dry run, Assisted or Live.";
   if (fixedExits(read)) return null; // its exits aren't a pick: forkAgentConfig always writes its own
   return forkExitProblem(p.exit, p.hold);
 }
@@ -95,7 +98,7 @@ export function picksProblem(read, p) {
  *  null when they can't run. The server stamps the fork's start (forkExit.mjs settleFork). */
 export function forkAgentConfig(read, p) {
   if (picksProblem(read, p)) return null;
-  const own = baseConfig(read), base = p.mode === DRY_RUN ? { ...own, mode: DRY_RUN } : own, d = defaultPicks(read);
+  const own = baseConfig(read), base = runAs(p.mode) === "PAPER" ? own : { ...own, mode: p.mode }, d = defaultPicks(read);
   const coins = !sameSet(p.coins, d.coins), size = p.margin !== d.margin || p.leverage !== d.leverage;
   if (fixedExits(read)) {
     return { config: { ...base, symbols: p.coins.map(perp), capitalPerTrade: p.margin, leverage: p.leverage, maxDailyLossUsdc: basisDayLimit(p.margin, p.leverage) }, changed: coins || size };
@@ -133,7 +136,7 @@ const EXIT_KEYS = ["stopAtr", "targetR", "halfAtR", "beAtR", "trailR"];
 export function forkHref(read, p) {
   if (!AXIS_RE.test(String(read || "")) || picksProblem(read, p)) return null;
   const e = fixedExits(read) ? null : cleanForkExit(p.exit);
-  const q = { tab: "agent", fork: read, coins: p.coins.join("."), m: plain(p.margin), lev: plain(p.leverage), ...(e ? { x: [...EXIT_KEYS.map((k) => e[k]), p.hold].join("_") } : {}), ...(p.mode === DRY_RUN ? { as: DRY_RUN } : {}) };
+  const q = { tab: "agent", fork: read, coins: p.coins.join("."), m: plain(p.margin), lev: plain(p.leverage), ...(e ? { x: [...EXIT_KEYS.map((k) => e[k]), p.hold].join("_") } : {}), ...(LINK_AS[p.mode] ? { as: LINK_AS[p.mode] } : {}) };
   return `/lab?${new URLSearchParams(q).toString()}`;
 }
 
@@ -149,7 +152,7 @@ export function parseForkLink(search) {
     leverage: q.has("lev") ? Number(q.get("lev")) : d.leverage,
     exit: own ? Object.fromEntries(EXIT_KEYS.map((k, i) => [k, x[i]])) : d.exit,
     hold: own ? x[EXIT_KEYS.length] : d.hold,
-    mode: isDryRunMode(q.get("as")) ? DRY_RUN : "PAPER", // a link never asks for anything else
+    mode: isDryRunMode(q.get("as")) ? DRY_RUN : q.get("as") === "assisted" ? "ASSISTED" : q.get("as") === "live" ? "AUTONOMOUS" : "PAPER", // a link only loads a live mode, never starts it
   };
   return picksProblem(read, picks) ? null : { read, picks };
 }
@@ -159,5 +162,5 @@ export function picksOf(config) {
   const read = config?.signalMode === "REGISTERED_READ" ? config.read : basisIdOf(config), d = read ? defaultPicks(read) : null;
   if (!d) return null;
   const coins = [...new Set((config.symbols || []).map(bare))].filter((c) => !DELISTED.includes(c));
-  return { coins, margin: Number(config.capitalPerTrade), leverage: Number(config.leverage), exit: config.forkExit ? cleanForkExit(config.forkExit) : d.exit, hold: Number(config.maxHoldHours), mode: isDryRunMode(config.mode) ? DRY_RUN : "PAPER" };
+  return { coins, margin: Number(config.capitalPerTrade), leverage: Number(config.leverage), exit: config.forkExit ? cleanForkExit(config.forkExit) : d.exit, hold: Number(config.maxHoldHours), mode: runAs(config.mode) };
 }

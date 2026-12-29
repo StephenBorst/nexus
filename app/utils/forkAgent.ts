@@ -3,7 +3,7 @@
 // itself. The same link opened from anywhere else only loads, and Save stays the owner's step.
 import { canRunOnPaper, deployToAgent, openPaperLink } from "@/utils/agentPrefill";
 import { forkAgentConfig, forkHref, parseForkLink, strategyName } from "@/lib/forkConfig.mjs";
-import { DRY_RUN } from "@/lib/dryRun.mjs";
+import { DRY_RUN, modeLabel, placesNoOrders } from "@/lib/dryRun.mjs";
 import type { AgentConfig } from "@/pages/lab/types";
 
 const TAPPED = "nx_fork_tapped";
@@ -13,7 +13,7 @@ const TAPPED = "nx_fork_tapped";
 export function openForkLink(read: string, picks: { mode?: string }, navigate: (to: string) => void): boolean {
   const built = forkAgentConfig(read, picks) as { changed: boolean } | null;
   if (!built) return false;
-  if (!built.changed && picks.mode !== DRY_RUN && canRunOnPaper(read)) return openPaperLink(read, navigate);
+  if (!built.changed && (picks.mode ?? "PAPER") === "PAPER" && canRunOnPaper(read)) return openPaperLink(read, navigate);
   const href = forkHref(read, picks);
   if (!href) return false;
   try { window.sessionStorage.setItem(TAPPED, href); } catch { /* it loads, and waits for Save */ }
@@ -36,8 +36,9 @@ export function loadForkLink(search: string, navigate: (to: string) => void): bo
   let tapped = false;
   try { tapped = window.sessionStorage.getItem(TAPPED) === forkHref(link.read, link.picks); window.sessionStorage.removeItem(TAPPED); } catch { /* loads only */ }
   const name = strategyName(link.read), dry = built.config.mode === DRY_RUN, fork = !!built.config.fork;
-  deployToAgent(built.config, fork ? `your fork of ${name}` : `${name} (your own ${dry ? "dry" : "paper"} run)`,
-    tapped ? undefined : `${fork ? `A fork of ${name}` : name} is loaded from a link and not started. Read it below, then Activate it, or Save if your agent already runs.`,
-    navigate, { replaceFilters: true, start: tapped });
+  const real = !placesNoOrders(built.config.mode), label = modeLabel(built.config.mode) === "Autonomous" ? "Live" : modeLabel(built.config.mode);
+  deployToAgent(built.config, fork ? `your fork of ${name}` : `${name} (${real ? `${label} setup` : `your own ${dry ? "dry" : "paper"} run`})`,
+    real ? `${fork ? `A fork of ${name}` : name} is loaded as ${label} and not started. It uses real money: read it below, then Activate it.` : tapped ? undefined : `${fork ? `A fork of ${name}` : name} is loaded from a link and not started. Read it below, then Activate it, or Save if your agent already runs.`,
+    navigate, { replaceFilters: true, start: tapped && !real }); // real money never starts by itself
   return true;
 }

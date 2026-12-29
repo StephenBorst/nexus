@@ -155,3 +155,15 @@ test("lab-api asks on every route that stores an agent's strategy, before it sto
   for (const m of stores) { if (m[1] === "config") assert.ok(src.slice(from, m.index).includes("forkExitRefusal("), `store at ${m.index}`); from = m.index; }
   assert.equal([...src.matchAll(/await settledFork\(AGENT_KV, address, config\)/g)].length, 3, "the last one only changes the mode of a stored config");
 });
+
+// borst 2026-12-29: the sheet offers Assisted and Live. They travel on the link and only ever load; the server still decides.
+test("Assisted and Live picks keep their mode through the config and the link", () => {
+  for (const [mode, as] of [["ASSISTED", "assisted"], ["AUTONOMOUS", "live"]]) {
+    const p = { ...defaultPicks(X), mode }, href = forkHref(X, p);
+    assert.equal(forkAgentConfig(X, p).config.mode, mode);
+    assert.match(href, new RegExp("as=" + as));
+    assert.equal(parseForkLink(href.split("?")[1]).picks.mode, mode);
+    assert.equal(picksOf(forkAgentConfig(X, p).config).mode, mode);
+  }
+  assert.equal(parseForkLink("tab=agent&fork=" + X + "&as=AUTONOMOUS").picks.mode, "PAPER");
+});
