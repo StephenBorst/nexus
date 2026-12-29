@@ -53,7 +53,6 @@ const signedUsd = (v: number) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)
 // Every link's tab, folded into the Lab's three modes (app/lib/labModes.mjs): old ids keep working.
 const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as TabId | null;
 
-const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
 
 /** While a tab's chunk is still on its way (only before the idle prefetch has fetched it). */
 function TabLoading({ hold = false }: { hold?: boolean }) {
@@ -91,9 +90,6 @@ export default function TheLabPage() {
     window.addEventListener("nexus:open-pro", open);
     return () => window.removeEventListener("nexus:open-pro", open);
   }, []);
-  // The market tape (borst 2026-11-29): dismissible; this device remembers it (a convenience, never state that matters).
-  const [tapeHidden, setTapeHiddenRaw] = useState<boolean>(() => { try { return localStorage.getItem(TAPE_HIDDEN_KEY) === "1"; } catch { return false; } });
-  const setTapeHidden = (v: boolean) => { setTapeHiddenRaw(v); try { if (v) localStorage.setItem(TAPE_HIDDEN_KEY, "1"); else localStorage.removeItem(TAPE_HIDDEN_KEY); } catch { /* storage blocked */ } };
   // Honor ?tab= deep-links (e.g. the AI assistant's draft_thesis → /lab?tab=thesis).
   useEffect(() => {
     // One rule for the first draw and every later URL; an unknown or missing ?tab= falls back to Boards, never a blank view.
@@ -236,9 +232,8 @@ export default function TheLabPage() {
   if (isMobile && activeTab === "proof") return <Navigate to="/proof" replace />;
   return (
     <div className="nx-sheen" style={{ background: C.canvas, padding: 0 }}>
-      {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin,
-          dismissible strip (borst 2026-11-29): this device remembers a ✕ and the footer offers it back. */}
-      {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
+      {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin strip. */}
+      <NexusTicker thin />
       <header className="nx-lab-head" style={{ borderBottom: `1px solid ${C.border}` }}>
         <div className="nx-page" style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Desktop (borst 2026-12-11, PR C, the desktop fit pass): the mode tabs ride the title's row and the account numbers
@@ -431,12 +426,6 @@ export default function TheLabPage() {
         <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? (["analytics", "copies", "tradelog", "holders"].includes(activeTab) ? 52 : 24) : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
           <Link to="/proof" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted, textDecoration: "none" }}>Definitions</Link>
-          {tapeHidden && (
-            <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}
-              style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-              Show the market tape
-            </button>
-          )}
           {connected && <Suspense fallback={null}><CreatorEarnings address={rootWalletAddress} /></Suspense>}
           {/* #nexus-pro: a PRO-locked click's "See PRO" scrolls here (ProLockNote.tsx). */}
           {/* Agent tab: the tier / unlock grid folds into one line ("Tier & unlocks"); a PRO lock's "See PRO" opens it (`nexus:open-pro`). */}

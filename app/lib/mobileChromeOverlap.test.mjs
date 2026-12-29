@@ -39,20 +39,17 @@ test("#2 tape: ONE edge fade (the 24 px mask on the viewport), the old 40-72 px 
   assert.doesNotMatch(shell, /position: "absolute"/);
 });
 
-test("#2 tape: the x is a flex sibling AFTER the masked viewport, 40 px wide, never absolutely placed over the text", () => {
+test("#2 tape: no dismiss control, so nobody can lose the tape", () => {
   const t = src("app/components/NexusTicker.tsx");
-  assert.match(t, /<\/div>\s*\{onDismiss && \(\s*(\/\/[^\n]*\n\s*)*<button type="button" onClick=\{onDismiss\}/);
-  const btn = t.slice(t.indexOf('aria-label="Hide the market tape"'), t.indexOf(">×</button>"));
-  assert.match(btn, /flex: "0 0 40px", width: 40, height: "100%"/);
-  assert.doesNotMatch(btn, /position: "absolute"|transform:/);
-  assert.equal(count(t, /onDismiss/g), 5, "x wiring: prop, type, guard, handler, comment");
+  assert.doesNotMatch(t, /onDismiss|Hide the market tape/);
   assert.match(t, /aria-label="Live market tape"/);
   assert.match(t, /\.nx-ticker:hover \.nx-ticker-track \{ animation-play-state: paused; \}/, "pause on hover kept");
   assert.match(t, /useLiveRows\(\)/);
 });
 
-test("#2 tape: callers unchanged (Lab thin + dismiss, Feed plain)", () => {
-  assert.match(src("app/pages/lab/index.tsx"), /<NexusTicker thin onDismiss=\{\(\) => setTapeHidden\(true\)\} \/>/);
+test("#2 tape: callers (Lab thin, Feed plain)", () => {
+  assert.match(src("app/pages/lab/index.tsx"), /<NexusTicker thin \/>/);
+  assert.doesNotMatch(src("app/pages/lab/index.tsx"), /tapeHidden/);
   assert.match(src("app/pages/feed/index.tsx"), /<NexusTicker \/>/);
 });
 

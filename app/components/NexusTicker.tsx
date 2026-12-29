@@ -59,9 +59,8 @@ function fmtChg(p: number): string {
   return `${p >= 0 ? "+" : ""}${p.toFixed(2)}%`;
 }
 
-// `onDismiss` (the Lab, borst 2026-11-29: "a thin, dismissible strip, not the first thing you see"): a ✕ at its right
-// end; the Lab remembers the choice on this device and offers it back in its footer. `thin` = 24 px.
-export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => void; thin?: boolean } = {}) {
+// `thin` = 24 px (the Lab). No dismiss control: the tape is always shown.
+export function NexusTicker({ thin = false }: { thin?: boolean } = {}) {
   // One price for every Lab surface (borst 2026-12-04): the tape reads the shared live feed (useLivePrices.ts, 5 s), the
   // same one the market table and the coin panel read. Which markets it shows (the 18 most traded) is re-picked once a
   // minute, so the tape's order holds still while its prices move.
@@ -185,12 +184,6 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
           {track.map((it, i) => <Cell key={`${it.key}-${i}`} it={it} i={i} />)}
         </div>
       </div>
-      {onDismiss && (
-        // Outside the masked viewport: a flex sibling with its own 40 px wide tap target, so the × is never faded and can never sit
-        // over tape text. Its height is the strip's (24 px thin).
-        <button type="button" onClick={onDismiss} aria-label="Hide the market tape" title="Hide the market tape"
-          style={{ flex: "0 0 40px", width: 40, height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: C.text.muted, cursor: "pointer", fontFamily: UI, fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
-      )}
     </div>
   );
 }

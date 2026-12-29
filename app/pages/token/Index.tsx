@@ -2632,16 +2632,16 @@ export default function TokenTerminal() {
         </div>
       </div>
 
-      {/* ── STICKY BUY/SELL (phone) — at the bottom edge, below the ◆ orb, only while the ticket is
+      {/* ── STICKY LONG/SHORT (phone, perp view only; spot has no bar over its chart) — at the bottom edge, below the ◆ orb, only while the ticket is
           off screen. Each button only picks the side and scrolls to the ticket: the ticket's own
           quote, checks and confirm step are the only way an order goes out. */}
-      {isMobile && pair && !ticketInView && (
+      {isMobile && pair && showPerp && !ticketInView && (
         <div style={{ position: "fixed", left: 12, right: 12, bottom: STICKY_BAR_BOTTOM, zIndex: 90, display: "flex", gap: 8, padding: 6, background: "rgba(15,15,17,0.94)", border: `1px solid ${C.borderStrong}`, borderRadius: 14, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>
           {(["buy", "sell"] as const).map((s) => (
             <button key={s} type="button" onClick={() => jumpToTicket(s)} className="nx-press"
               style={{ flex: 1, minWidth: 0, height: 42, padding: "0 8px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: UI, fontSize: 14, fontWeight: 600, borderRadius: 10, cursor: "pointer",
                 color: s === "buy" ? "#050608" : NEG, background: s === "buy" ? POS : "none", border: s === "buy" ? "none" : `1px solid ${NEG}88` }}>
-              {showPerp ? (s === "buy" ? "Long" : "Short") : (s === "buy" ? "Buy" : "Sell")} {tickerLabel(pair.baseSymbol)}
+              {s === "buy" ? "Long" : "Short"} {tickerLabel(pair.baseSymbol)}
             </button>
           ))}
         </div>

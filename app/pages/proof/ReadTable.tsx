@@ -140,14 +140,14 @@ export default function ReadTable({ scorecard, isMobile, titled, intro }: { scor
   );
 
   return (
-    <section id="proof-reads-table" style={{ marginTop: titled ? 4 : 8, scrollMarginTop: 96 }}>
+    <section id="proof-reads-table" style={{ marginTop: titled ? 4 : isMobile ? 0 : 8, scrollMarginTop: 96 }}>
       <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
       {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}><SideWords text={TABLE_NOTE} /></p>}
 
       {/* A phone folds the page's line, the luck check and slippage behind one tap, so the first strategy shows on load. */}
       {isMobile ? (
-        <details style={{ marginBottom: 6 }}>
-          <summary style={{ cursor: "pointer", minHeight: 44, lineHeight: "44px", fontFamily: UI, fontSize: 13, color: FOG }}>Methodology &amp; luck check</summary>
+        <details style={{ marginBottom: 2 }}>
+          <summary style={{ cursor: "pointer", minHeight: 44, lineHeight: "44px", margin: "-6px 0 -4px", fontFamily: UI, fontSize: 13, color: FOG }}>Methodology &amp; luck check</summary>
           {intro && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG }}>{intro}</p>}
           {notes}
         </details>
