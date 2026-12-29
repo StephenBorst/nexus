@@ -96,9 +96,9 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   // <body>: a fixed box inside a transformed parent (the Lab tab's fade-in) is pinned to that parent
   return createPortal(
     <>
-      <div role="presentation" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99998, background: "rgba(0,0,0,0.6)" }} />
+      <div role="presentation" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99998, background: "rgba(0,0,0,0.72)" }} />
       <div ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={mode === "PAPER" ? `Copy ${name} to paper — risk-free copy you can tweak` : `Set up ${name}: ${words.cta}`} className="nx-obsidian"
-        style={{ position: "fixed", zIndex: 99998, display: "flex", flexDirection: "column", overflow: "hidden", boxSizing: "border-box", outline: "none", background: "var(--nx-raised, #181b20)", ...frame }}>
+        style={{ position: "fixed", zIndex: 99998, display: "flex", flexDirection: "column", overflow: "hidden", boxSizing: "border-box", outline: "none", background: "var(--nx-canvas, #050608)", border: `1px solid ${C.borderStrong}`, ...frame }}>
         <div style={{ flexShrink: 0, padding: `14px ${pad}px 12px`, display: "flex", alignItems: "flex-start", gap: 12 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 style={{ margin: 0, fontFamily: UI, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: BRIGHT }}><SideWords text={name} /></h2>

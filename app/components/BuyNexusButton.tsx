@@ -15,7 +15,7 @@ const NEXUS_TOKEN = "0x3D958634ab725B627919EF8F2Ed59227309fDba3";
 // In-app Spot page for $NEXUS (venue=spot is explicit; a non-perp is spot-only regardless).
 const SPOT_URL = `/token/${NEXUS_TOKEN}?venue=spot`;
 
-export function BuyNexusButton({ size = "md" }: { size?: "sm" | "md" }) {
+export function BuyNexusButton({ size = "md", label = "Buy $NEXUS" }: { size?: "sm" | "md"; label?: string }) {
   // A bone button like every other primary action (docs/brand.md): UI face, sentence case, pill.
   const pad = size === "sm" ? "6px 13px" : "9px 16px";
   const fontSize = size === "sm" ? 12.5 : 13.5;
@@ -38,7 +38,7 @@ export function BuyNexusButton({ size = "md" }: { size?: "sm" | "md" }) {
         whiteSpace: "nowrap",
       }}
     >
-      <SideWords text="Buy $NEXUS" />
+      <SideWords text={label} />
     </Link>
   );
 }

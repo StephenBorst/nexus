@@ -36,7 +36,7 @@ test("confirm dialogs can always reach their button: the backdrop scrolls, the d
 });
 
 test("ticker names in money buttons are capped, and the sticky buttons can't push past their half", () => {
-  const sticky = SPOT.slice(SPOT.indexOf("isMobile && pair && !ticketInView"), SPOT.indexOf("isMobile && pair && !ticketInView") + 1200);
+  const sticky = SPOT.slice(SPOT.indexOf("isMobile && pair && showPerp && !ticketInView"), SPOT.indexOf("isMobile && pair && showPerp && !ticketInView") + 1200);
   assert.match(sticky, /minWidth: 0, height: 42, padding: "0 8px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"/);
   assert.match(sticky, /\{tickerLabel\(pair\.baseSymbol\)\}/);
   assert.equal((SPOT.match(/on \{swapState\.(completeVenue|venue)\} →/g) || []).length, 2);

@@ -24,7 +24,7 @@ export function NexusBuyBar() {
         GeckoTerminal <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
       </a>
       <div style={{ marginLeft: "auto" }}>
-        <BuyNexusButton size="sm" />
+        <BuyNexusButton size="sm" label="Buy" />
       </div>
     </div>
   );
