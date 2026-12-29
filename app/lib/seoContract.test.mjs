@@ -139,10 +139,10 @@ test("every twitter:image surface also carries twitter:image:alt (and og:image:a
   assert.ok(surfaces >= 8, `expected the known share surfaces, got ${surfaces}`);
 });
 
-test("favicon version parity: index.html and App.tsx link the same ?v=4 set (landing's version)", () => {
+test("favicon version parity: index.html and App.tsx link the same ?v=5 set (landing's version)", () => {
   const html = read("index.html");
   const app = read("app/App.tsx");
-  for (const icon of ["/favicon.ico?v=4", "/favicon-48x48.png?v=4", "/favicon-192x192.png?v=4", "/favicon.svg?v=4", "/apple-touch-icon.png?v=4"]) {
+  for (const icon of ["/favicon.ico?v=5", "/favicon-48x48.png?v=5", "/favicon-192x192.png?v=5", "/favicon.svg?v=5", "/apple-touch-icon.png?v=5"]) {
     assert.ok(html.includes(`href="${icon}"`), `index.html ${icon}`);
     assert.ok(app.includes(`"${icon}"`), `App.tsx ${icon}`);
   }
