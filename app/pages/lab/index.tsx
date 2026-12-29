@@ -240,7 +240,7 @@ export default function TheLabPage() {
           dismissible strip (borst 2026-11-29): this device remembers a ✕ and the footer offers it back. */}
       {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
       <header className="nx-lab-head" style={{ borderBottom: `1px solid ${C.border}` }}>
-        <div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
+        <div className="nx-page" style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Desktop (borst 2026-12-11, PR C, the desktop fit pass): the mode tabs ride the title's row and the account numbers
             sit in their own strip under the header, so the header is one row. A phone keeps title → numbers → tabs. */}
         <LabTitleBar isMobile={isMobile} sync={{ connected, authOk: authState === "ok", syncing, synced, onSign: () => { void signToSync(); } }}
@@ -250,14 +250,14 @@ export default function TheLabPage() {
         </div>
       </header>
       {!isMobile && statsRow && (
-        <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
+        <div style={{ borderBottom: `1px solid ${C.border}` }}><div className="nx-page" style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
       )}
       {/* No story block on the Lab (borst 2026-12-22). One row: Boards · Flow · Smart · Call · Auto. Runs folded into Proof. */}
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
-      <div style={{ padding: isMobile ? "14px 14px 24px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
+      <div className="nx-page" style={{ padding: isMobile ? "14px 14px 24px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Information hierarchy: the graded record (the moat claim) + onboarding
             lead, then the active tab — the task the user came for. The ambient promo/
             status chrome (market, network-verify, PRO badge) used to stack ~415px

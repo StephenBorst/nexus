@@ -719,15 +719,24 @@ html .nx-ask-float::after { min-height: 44px; }
   .nx-mkt-wide { display: block; }
 }
 .nx-mkt-list { border-bottom: 1px solid var(--nx-border); }
-/* Desktop only (borst 2026-12-29): the board stops at 1080px, the landing's own container, so Coin and its numbers read as one line, and the list sits in one
+/* Desktop only (borst 2026-12-29): the board takes the shared page rails (.nx-page), its columns share the width, and the list sits in one
    hairline card on the page's own black. A phone and a tablet keep the bare rows. */
 @media (min-width: 1024px) {
-  .nx-mkt { max-width: 1080px; margin-inline: auto; }
   .nx-mkt-card { margin-top: 10px; border: 1px solid var(--nx-border); border-radius: 18px; overflow: hidden; }
   .nx-mkt-card .nx-mkt-row { padding-inline: 18px; }
   .nx-mkt-card .nx-mkt-heads { min-height: 38px; margin-top: 0; }
   .nx-mkt-card .nx-mkt-line { padding-inline: 18px; }
   .nx-mkt-list { border-bottom: none; }
+}
+@media (min-width: 1080px) {
+  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) minmax(130px, 1fr) repeat(5, minmax(96px, 1fr)) 16px; }
+}
+/* The one desktop page container (desktop only: phones and tablets keep each page's own width and inset). Every top-level page
+   shares these rails, so switching tabs never moves an edge. !important because most pages set their shell inline. */
+:root { --nx-page-w: 1400px; --nx-page-x: 24px; }
+@media (min-width: 1024px) {
+  .nx-page { width: 100%; max-width: var(--nx-page-w) !important; margin-left: auto !important; margin-right: auto !important; padding-left: var(--nx-page-x) !important; padding-right: var(--nx-page-x) !important; box-sizing: border-box; }
+  .nx-page > .nx-page-row { padding-left: 0 !important; padding-right: 0 !important; }
 }
 /* Its filters: text tabs, never pills. The active one is bright over a 2px silver bar, painted as a background: nothing moves. */
 .nx-mkt-tab {
@@ -1857,7 +1866,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 }
 .nx-pro-top { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; }
 @media (min-width: 1024px) {
-  .nx-desk-row { max-width: 1400px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+  .nx-desk-row { max-width: var(--nx-page-w); margin: 0 auto; padding: 0 var(--nx-page-x); box-sizing: border-box; }
   .nx-pro-top { gap: 10px; }
   .nx-pro-top .nx-mode-switch:not(.nx-desk-switch) { margin-left: auto; }
 }
@@ -1979,7 +1988,7 @@ html:has(.nx-chart-full) #root { visibility: hidden; } /* nothing behind it to t
    The ticket is never shorter than the chart card (borst 2026-12-26: their bottoms line up): candles + timeframe row 36 +
    stats 20 + margins/padding 22 = the clamp below + 78px. Its facts/button cluster anchors to the card's bottom. */
 @media (min-width: 1024px) {
-  .nx-simple { display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-content: start; max-width: 1400px; padding: 0 24px 28px; }
+  .nx-simple { display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-content: start; max-width: var(--nx-page-w); padding: 0 var(--nx-page-x) 28px; }
   .nx-simple-fold { display: contents; }
   .nx-simple-head { grid-column: 1 / -1; }
   .nx-simple-chart, .nx-ticket { border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 38%), var(--nx-surface-alt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
