@@ -2378,9 +2378,8 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-feed-levels { display: flex !important; justify-content: space-between; width: 100%; }
   .nx-feed-levels > div:last-child { text-align: right; }
 }
-/* Trade: chart and ticket fill the window and end on one line; positions and the read row run the full width under both. */
+/* Trade: chart and ticket fill the first screen and end on one line, so no void sits under the order panel. Positions keep their place under the chart. */
 @media (min-width: 1024px) and (min-height: 800px) {
-  .nx-candles { height: clamp(470px, calc(100dvh - 345px), 760px); }
-  .nx-ticket { grid-row: 2; min-height: calc(clamp(470px, calc(100dvh - 345px), 760px) + 78px); }
-  .nx-simple-book { grid-column: 1 / -1; }
+  .nx-candles { height: clamp(470px, calc(100dvh - 225px), 900px); }
+  .nx-ticket { min-height: calc(clamp(470px, calc(100dvh - 225px), 900px) + 78px); }
 }
