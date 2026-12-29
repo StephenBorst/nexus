@@ -11,7 +11,6 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useEscapeKey } from "@/utils/a11y";
 import { openForkLink } from "@/utils/forkAgent";
 import { DRY_RUN, DRY_RUN_DESC, DRY_RUN_LIMITS } from "@/lib/dryRun.mjs";
-import { paperAndDryOnly } from "@/lib/liveArming.mjs";
 import { EXIT_STYLES, FORK_SIZE_LIMITS, RUN_AS, defaultPicks, exitLine, fixedExits, forkAgentConfig, forkCoins, originalHold, picksProblem, strategyName, styleExit, styleOf } from "@/lib/forkConfig.mjs";
 import { FORK_EXIT_LIMITS } from "@/lib/forkExit.mjs";
 import { SideWords } from "@/components/SideWords";
@@ -66,7 +65,6 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
   const built = p && !problem ? (forkAgentConfig(read, p) as { changed: boolean; config: object }) : null;
   const style = p && !ownExits ? styleOf(read, p.exit, p.hold) : "original", dry = p?.mode === DRY_RUN;
   const mode = p?.mode && MODE_COPY[p.mode] ? p.mode : "PAPER", words = MODE_COPY[mode], real = mode === "ASSISTED" || mode === "AUTONOMOUS";
-  const blocked = real && !!built && paperAndDryOnly(built.config); // the server refuses these today
   // /proof (no `initial`) offers Paper, Assisted, Live; a draft or a running fork keeps Paper and Dry run.
   const runOptions = RUN_AS.filter((m) => (initial ? m.id === "PAPER" || m.id === DRY_RUN : m.id !== DRY_RUN));
   const start = () => { if (p && built && openForkLink(read, p, navigate)) onClose(); };
@@ -173,8 +171,8 @@ export default function ForkSheet({ read, initial = null, record = null, onClose
             </div>
 
             <div style={{ flexShrink: 0, borderTop: `1px solid ${C.border}`, padding: `12px ${pad}px 14px`, display: "grid", gap: 8 }}>
-              <p role="status" style={{ ...note, fontSize: 12, color: problem || blocked ? SIGNAL.watch : FOG }}>
-                {problem || (blocked ? "Not enabled for real money yet: the server will refuse to activate this one." : real ? "This loads your setup on the Agent tab. Nothing is switched on yet." : dry ? "It keeps a log of what it would have done, not a record." : ownExits ? "Your own paper agent, with its own trades." : built?.changed ? "Your paper copy keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs a paper copy of the original, trade for trade.")}
+              <p role="status" style={{ ...note, fontSize: 12, color: problem ? SIGNAL.watch : FOG }}>
+                {problem || (real ? "This loads your setup on the Agent tab. Nothing is switched on yet." : dry ? "It keeps a log of what it would have done, not a record." : ownExits ? "Your own paper agent, with its own trades." : built?.changed ? "Your paper copy keeps its own record. New exits have no history yet: that is what paper is for." : "Nothing changed: this runs a paper copy of the original, trade for trade.")}
               </p>
               <button type="button" disabled={!built} onClick={start} className="nx-pill-silver" style={{ minHeight: 46, width: "100%", fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: built ? BRIGHT : MUTED, cursor: built ? "pointer" : "not-allowed" }}>
                 {mode === "PAPER" && (built?.changed || ownExits) ? "Start my paper copy" : words.cta}
