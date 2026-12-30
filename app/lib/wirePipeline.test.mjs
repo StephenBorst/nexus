@@ -111,11 +111,10 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   assert.match(panel, /<CoinPaperStrip coin=\{coin\} quiet/, "the quiet line shows in the panel");
   assert.match(panel, /<CoinPaperRuns coin=\{coin\} hideQuiet/, "the card only when something is on the coin");
   assert.doesNotMatch(panel, /Trade \{coin\}<\/button>/, "one action row, not a second bar at the bottom");
-  // borst 2026-11-30: the Trade page's paper line sits right under the market read line, and opens the coin panel.
+  // Pro Trade no longer carries the Lab strip (2026-12-30); the market-specific MarketStripBar stays.
   const perp = readFileSync(root("app/pages/perp/ProView.tsx"), "utf8");
-  // borst 2026-12-06: ONE Lab bar on Trade: the paper line is a segment of the LAB strip, not a second strip.
-  assert.match(perp, /<LabPulseChip paper=\{<TradePaperSegment \/>\}/, "the paper line rides inside the LAB bar");
-  assert.doesNotMatch(perp, /<TradePaperStrip/, "no second strip under the market read line");
+  assert.doesNotMatch(perp, /LabPulseChip|TradePaperSegment|PositionCallButton/, "no Lab strip on Pro Trade");
+  assert.match(perp, /<MarketStripBar \/>/, "market-specific read line stays on Pro Trade");
   const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
   const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");

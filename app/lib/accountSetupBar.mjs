@@ -54,3 +54,24 @@ export function dialogIdFor(step, isMobile) {
   if (!ids) return null;
   return isMobile ? ids.mobile : ids.desktop;
 }
+
+/** LocalStorage key for the minimized banner choice, scoped per wallet and setup step. */
+export function setupBannerMinKey(address, stepKey) {
+  if (typeof address !== "string" || !address.trim() || typeof stepKey !== "string" || !stepKey.trim()) return null;
+  return `nx_setup_min:${address.trim().toLowerCase()}:${stepKey.trim()}`;
+}
+
+/** Compact status label shown beside the action button when the setup banner is collapsed. */
+export function collapsedBannerLabel(step, holding = 0) {
+  if (!step) return "";
+  if (step.key === "deposit") {
+    const n = Number(holding);
+    if (!Number.isFinite(n) || n <= 0) return "0 USDC";
+    if (n < 0.0001) return "<0.0001 USDC";
+    const digits = n < 0.01 ? 4 : 2;
+    return `${Number(n.toFixed(digits))} USDC`;
+  }
+  if (step.key === "create") return "No account yet";
+  if (step.key === "enable") return "Trading off";
+  return "";
+}

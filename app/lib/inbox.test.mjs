@@ -59,6 +59,11 @@ test("the bell: a Yours tab, no signature prompt on its own, read marked only on
   assert.match(src, /\/read`/);
   assert.match(src, /inboxRows\(/);
   assert.match(src, /Share on 𝕏/);
+  assert.match(src, /INBOX_PREVIEW/);
+  assert.match(src, /Show older alerts \(/);
+  assert.match(src, /Show less/);
+  assert.match(src, /const unreadMine = unreadCount\(mine \|\| \[\]\);/, "unread count covers all Yours alerts, not just visible 10");
+  assert.match(src, /setYoursExpanded\(false\)/, "resets expansion on open/close");
 });
 
 test("the bell's dot: yours beats signals, nothing new = no dot", () => {

@@ -16,7 +16,7 @@ import { countUnseen } from "@/lib/signals.mjs";
 import { C, SIGNAL } from "@/config/theme";
 import PushAlertsPanel from "@/components/PushAlertsPanel";
 import { cachedLabAuth, sendSigned, useLabWallet } from "@/hooks/useLabAuth";
-import { bellTone, inboxRows, unreadCount, ago } from "@/lib/inbox.mjs";
+import { bellTone, inboxRows, unreadCount, ago, INBOX_PREVIEW } from "@/lib/inbox.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { useEscapeKey } from "@/utils/a11y";
@@ -74,6 +74,7 @@ export default function SignalsNavButton() {
   const labWalletRef = useRef(labWallet);
   labWalletRef.current = labWallet;
   const [tab, setTab] = useState<"yours" | "signals">("signals");
+  const [yoursExpanded, setYoursExpanded] = useState(false);
   const [mine, setMine] = useState<InboxRow[] | null>(null); // null = not read yet (needs the Lab signature)
   const [mineNote, setMineNote] = useState("");
   const [copied, setCopied] = useState("");
@@ -95,7 +96,7 @@ export default function SignalsNavButton() {
   }, [walletAddress]);
 
   useEffect(() => {
-    setMine(null); setMineNote("");
+    setMine(null); setMineNote(""); setYoursExpanded(false);
     readMine();
     const id = setInterval(() => readMine(), 120_000);
     return () => clearInterval(id);
@@ -141,6 +142,7 @@ export default function SignalsNavButton() {
   const toggle = () => setOpen((o) => {
     const n = !o;
     if (n) {
+      setYoursExpanded(false);
       // Open on Yours when something of yours is unread; the signals list is marked seen only when it's the tab shown.
       const t = unreadMine > 0 ? "yours" : "signals";
       setTab(t);
@@ -152,6 +154,11 @@ export default function SignalsNavButton() {
   const pickTab = (t: "yours" | "signals") => { setTab(t); if (t === "signals") markAllSeen(); else markMineRead(); };
   const badge = unseen + unreadMine;
   const tone = bellTone({ yours: unreadMine, signals: unseen });
+
+  // Reset the Yours expansion whenever the panel closes so reopening always shows the latest 10.
+  useEffect(() => {
+    if (!open) setYoursExpanded(false);
+  }, [open]);
 
   // Close on Escape or outside click.
   useEscapeKey(() => setOpen(false), open);
@@ -238,32 +245,44 @@ export default function SignalsNavButton() {
                     Nothing yet. Set a price alert in any coin’s panel, or post a call: fills, results and alerts land here.
                   </div>
                 ) : (
-                  mine.map((r) => {
-                    const body = REALIZED_TYPES.has(r.type) ? renderRealizedR(r.message) : r.message;
-                    return (
-                      <div key={r.id} className="nx-bell-row" data-unread={r.unread ? "true" : undefined}>
-                        <div className="nx-bell-meta">
-                          <span className="nx-bell-kind" style={{ color: r.unread ? C.text.bright : C.text.muted }}>
-                            {r.unread && <span className="nx-bell-dot" style={{ background: C.accent }} aria-hidden="true" />}
-                            <SideWords text={r.label} />
-                          </span>
-                          <span className="nx-bell-time">{ago(r.at)}</span>
-                        </div>
-                        {r.href ? (
-                          <button type="button" onClick={() => { setOpen(false); navigate(r.href as string); }}
-                            style={{ appearance: "none", display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, minHeight: phone ? 44 : undefined, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></button>
-                        ) : (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></div>
-                        )}
-                        {r.share && (
-                          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                            <button type="button" className="nx-pill-dark nx-bell-action" onClick={() => window.open(xShareHref(r.share!.text, r.share!.url), "_blank", "noopener")}>Share on 𝕏</button>
-                            <button type="button" className="nx-pill-dark nx-bell-action" style={{ color: copied === r.id ? C.text.bright : C.text.fog }} onClick={async () => { try { await navigator.clipboard.writeText(r.share!.url); setCopied(r.id); } catch { /* clipboard blocked */ } }}>{copied === r.id ? "Copied" : "Copy link"}</button>
+                  <>
+                    {(yoursExpanded ? mine : mine.slice(0, INBOX_PREVIEW)).map((r) => {
+                      const body = REALIZED_TYPES.has(r.type) ? renderRealizedR(r.message) : r.message;
+                      return (
+                        <div key={r.id} className="nx-bell-row" data-unread={r.unread ? "true" : undefined}>
+                          <div className="nx-bell-meta">
+                            <span className="nx-bell-kind" style={{ color: r.unread ? C.text.bright : C.text.muted }}>
+                              {r.unread && <span className="nx-bell-dot" style={{ background: C.accent }} aria-hidden="true" />}
+                              <SideWords text={r.label} />
+                            </span>
+                            <span className="nx-bell-time">{ago(r.at)}</span>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })
+                          {r.href ? (
+                            <button type="button" onClick={() => { setOpen(false); navigate(r.href as string); }}
+                              style={{ appearance: "none", display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, minHeight: phone ? 44 : undefined, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></button>
+                          ) : (
+                            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500, color: C.text.bright, lineHeight: 1.45 }}><SideWords text={body} /></div>
+                          )}
+                          {r.share && (
+                            <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                              <button type="button" className="nx-pill-dark nx-bell-action" onClick={() => window.open(xShareHref(r.share!.text, r.share!.url), "_blank", "noopener")}>Share on 𝕏</button>
+                              <button type="button" className="nx-pill-dark nx-bell-action" style={{ color: copied === r.id ? C.text.bright : C.text.fog }} onClick={async () => { try { await navigator.clipboard.writeText(r.share!.url); setCopied(r.id); } catch { /* clipboard blocked */ } }}>{copied === r.id ? "Copied" : "Copy link"}</button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {mine.length > INBOX_PREVIEW && (
+                      <button
+                        type="button"
+                        className="nx-bell-more"
+                        aria-expanded={yoursExpanded}
+                        onClick={() => setYoursExpanded((v) => !v)}
+                      >
+                        {yoursExpanded ? "Show less" : `Show older alerts (${mine.length - INBOX_PREVIEW})`}
+                      </button>
+                    )}
+                  </>
                 )
               ) : list.length === 0 ? (
                 <div className="nx-bell-empty" style={{ textAlign: "center", color: C.text.muted }}>
