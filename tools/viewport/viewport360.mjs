@@ -66,6 +66,7 @@ try {
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
+  for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
   barResults.push(await checkSpotPhone("/token"));
   barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
@@ -457,6 +458,92 @@ async function checkSimplePhone(route) {
   }
   await ctx.close();
   return { route: `Simple Trade on a phone ${route}`, ok: problems.length === 0, problems };
+}
+
+// Simple's chart under a finger and a mouse (2026-12-30): a tap leaves nothing behind, a held finger reads and lets go on lift, sideways goes
+// back in time and reads older candles, two taps / the arrow come back, and a typed TP / SL is a line on the chart.
+async function checkSimpleChart(route, width, height) {
+  const ctx = await barContext(width, height), page = await ctx.newPage(), problems = [], asked = [], touch = width < 768;
+  page.on("pageerror", (e) => problems.push(`the app threw: ${(e && e.message) || e}`));
+  try {
+    const json = (body) => ({ status: 200, body: JSON.stringify(body), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+    await ctx.route(/\/tv\/history\b/, (r) => { const u = new URL(r.request().url()); asked.push(Number(u.searchParams.get("to")) * 1000); return r.fulfill(json(chartReply(u))); });
+    await ctx.route(/\/v1\/public\/(info|futures)$/, (r) => r.fulfill(json(/info$/.test(r.request().url()) ? ethRules() : ethPrice())));
+    await openDrawn(page, route);
+    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    const box = await page.locator(".nx-candles").boundingBox(), x = box.x + box.width * 0.4, y = box.y + box.height * 0.5;
+    const cross = () => page.locator('.nx-candles line[stroke-dasharray="2 3"]').count(), live = page.getByRole("button", { name: "Back to the live candle" });
+    const row = await page.evaluate(() => {
+      const b = [...document.querySelectorAll(".nx-simple-tfs button")].map((e) => e.getBoundingClientRect()), o = document.querySelector(".nx-ohlc"), s = document.querySelector(".nx-simple-head .nx-mode-switch:not(.nx-desk-switch)").getBoundingClientRect(), last = b[b.length - 1];
+      return { n: b.length, tops: new Set(b.map((r) => Math.round(r.top))).size, cut: o.scrollWidth - o.clientWidth, text: o.textContent, hit: last.bottom > s.top && last.top < s.bottom && last.right > s.left ? last.right - s.left : 0 };
+    });
+    if (row.n !== 7 || row.tops !== 1) problems.push(`${row.n} candle sizes on ${row.tops} rows, not 7 on one`);
+    if (row.hit > 0) problems.push(`the candle sizes run ${Math.round(row.hit)}px under Simple | Pro`);
+    if (row.cut > 0 || !/O.*H.*L.*C.*Vol.*%/.test(row.text)) problems.push(`the O / H / L / C line is cut by ${row.cut}px or missing: ${row.text}`);
+    const cdp = touch ? await ctx.newCDPSession(page) : null;
+    const send = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const drag = async (dx) => {
+      if (!touch) { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 10 }); await page.mouse.up(); await page.mouse.move(2, 2); }
+      else { await send("touchStart", [{ x, y }]); for (let i = 1; i <= 10; i++) { await send("touchMove", [{ x: x + (dx * i) / 10, y }]); await page.waitForTimeout(16); } await send("touchEnd", []); }
+      await page.waitForTimeout(400);
+    };
+    if (touch) {
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(500);
+      if (await cross()) problems.push("a tap left the crosshair on the chart");
+      await send("touchStart", [{ x, y }]);
+      await page.waitForTimeout(350);
+      if (!(await cross())) problems.push("a held finger reads no candle");
+      await send("touchMove", [{ x: x + 40, y: y + 30 }]);
+      await send("touchEnd", []);
+    } else { await page.mouse.move(x, y); await page.waitForTimeout(150); if (!(await cross())) problems.push("hover reads no candle"); await page.mouse.move(2, 2); }
+    await page.waitForTimeout(200);
+    if (await cross()) problems.push("the crosshair stayed after letting go");
+    if (await live.count()) problems.push("the back-to-live arrow shows on the live edge");
+    const candles = () => page.evaluate(() => [...document.querySelectorAll(".nx-candles svg svg path")].map((p) => (p.getAttribute("d").match(/z/g) || []).length).reduce((a, b) => a + b, 0));
+    await drag(120);
+    if (!(await live.count())) problems.push("a sideways drag didn't go back in time");
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `simple_chart_back_${width}.png`) }); }
+    if (touch) {
+      const before = await candles();
+      await send("touchStart", [{ x: x - 20, y }, { x: x + 20, y }]);
+      for (let i = 1; i <= 8; i++) { await send("touchMove", [{ x: x - 20 - 5 * i, y }, { x: x + 20 + 5 * i, y }]); await page.waitForTimeout(16); }
+      await send("touchEnd", []);
+      await page.waitForTimeout(300);
+      if (!((await candles()) < before * 0.7)) problems.push(`spreading two fingers didn't zoom in (${before} → ${await candles()})`);
+      for (let i = 0; i < 2; i++) { await page.touchscreen.tap(x, y); await page.waitForTimeout(60); }
+    } else await page.mouse.dblclick(x, y);
+    await page.waitForTimeout(400);
+    if (await live.count()) problems.push("two taps didn't put the chart back");
+    for (let i = 0; i < 40 && !asked.some((to) => to < Date.now() - 86_400_000); i++) await drag(touch ? 200 : width * 0.3);
+    await page.waitForTimeout(500);
+    if (!asked.some((to) => to < Date.now() - 86_400_000)) problems.push("scrolling back never read older candles");
+    await drag(touch ? 200 : width * 0.3);
+    if (!(await candles())) problems.push("no candles drawn past the first read");
+    await live.click();
+    await page.waitForTimeout(300);
+    if (await live.count()) problems.push("the arrow didn't go back to live");
+    const ticket = page.locator(".nx-ticket");
+    await ticket.getByRole("button", { name: "Add TP / SL" }).click();
+    await ticket.getByLabel("Take profit", { exact: true }).fill("1512");
+    await ticket.getByLabel("Stop loss", { exact: true }).fill("1490");
+    await page.waitForTimeout(400);
+    const words = await page.locator(".nx-candles").textContent();
+    for (const w of ["TP 1,512", "SL 1,490"]) if (!words.includes(w)) problems.push(`typing it drew no "${w}" line on the chart`);
+    if (shots) await page.screenshot({ path: path.join(shots, `simple_chart_levels_${width}.png`) });
+    await page.getByRole("button", { name: "Full screen chart" }).click();
+    await page.waitForTimeout(400);
+    await drag(120);
+    if (!(await page.locator(".nx-chart-full").count()) || !(await live.count())) problems.push("the full screen chart doesn't scroll back");
+    if (shots) await page.screenshot({ path: path.join(shots, `simple_chart_full_${width}.png`) });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    if (await page.locator(".nx-chart-full").count()) problems.push("Esc didn't close the full screen chart");
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `Simple's chart, ${touch ? "touch" : "mouse"} ${width}×${height}`, ok: problems.length === 0, problems };
 }
 
 // Simple on a desktop: the ticket beside the chart, its button on the first screen, positions under the chart, and a ticket at its

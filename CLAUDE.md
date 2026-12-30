@@ -2915,7 +2915,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). The time-stop reminder brings the whole Bracket Ticket with it, so both views load it through `TimeStopSlot`, only once an account is
   connected. "Can this account trade" = `tradingOn` (simpleTrade.mjs), never `status >= 5`: a QR-linked phone is −1. In every gate `/perp` = Simple and
   `/perp pro` = Pro: the bundle budget, the CLS targets, viewport360 (`checkSimplePhone`, `checkSimpleDesktop`).
-  Simple = one header row (coin, mark, 24h, switch) · 5m / 15m / 1h / 4h / 1D (opens on 15m) · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
+  Simple = one header row (coin, mark, 24h, switch) · 1m / 5m / 15m / 1h / 4h / 1D / 1W (opens on 15m) · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
   is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,
   the ticket stays in view while they scroll; the window alone sets the chart's height, so nothing the ticket does moves it. Below 1024px, one column.
   TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:**
@@ -2966,8 +2966,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
   **The line under the chart** (borst 2026-12-25, `marketStats`): 24h vol · OI · funding per 8h, the Lab boards' unit whatever the market's own schedule, + the time to its next payment.
   **Full screen** = our own layer (`.nx-chart-full`; an iPhone has no full screen for part of a page), closed by its × or Esc, everything behind it hidden. The volume bars are a
-  neutral backdrop put on in candleChart.mjs: `fourHourBars.mjs` is shared with the graders and stays prices only. Unread volume = "—", never 0.
+  muted up / down backdrop put on in candleChart.mjs: `fourHourBars.mjs` is shared with the graders and stays prices only. Unread volume = "—", never 0.
   The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
+  **Moving the chart** (borst 2026-12-30; `chartView.mjs`, tested; `useChartGestures.ts`, `useCandles.ts`): up / down scrolls the page, sideways goes back in time, a finger held 150 ms
+  reads candles until it lifts, two fingers zoom, two taps reset, → returns to live. Mouse: drag, double click, Ctrl / ⌘ + wheel (plain wheel in full screen). O / H / L / C / Vol is one line
+  over the plot, never a box on it. 500 candles first, 900 more a page near the left edge. A view counts from the NEWEST candle, so a page put in front moves nothing.
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders

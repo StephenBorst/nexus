@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_BARS, TIMEFRAMES, VOL_SHARE, barAt, barsFrom, candleUrl, candlesOk, coins, chartLayout, chartNote, niceStep, readout, timeframeOf, timeLabel, zoneOffsetMs } from "./candleChart.mjs";
+import { FIRST_BARS, TIMEFRAMES, VOL_SHARE, barAt, barsFrom, candleUrl, candlesOk, coins, chartLayout, chartNote, niceStep, readout, timeframeOf, timeLabel, zoneOffsetMs } from "./candleChart.mjs";
 
 const HOUR = 3_600_000, T0 = Date.UTC(2026, 11, 20);
 const tf = (id) => timeframeOf(id);
@@ -11,19 +11,19 @@ const reply = (n, step, start = T0, px = (i) => 1500 + 20 * Math.sin(i / 5)) => 
   return b;
 };
 
-test("five candle sizes; anything else stored on the device opens on 15m", () => {
-  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["5m", "15m", "1h", "4h", "1D"]);
+test("seven candle sizes; anything else stored on the device opens on 15m", () => {
+  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["1m", "5m", "15m", "1h", "4h", "1D", "1W"]);
   for (const v of [null, "", "3m", "4H"]) assert.equal(timeframeOf(v).id, "15m");
   assert.equal(timeframeOf("1D").id, "1D");
 });
 
-test("the address is the same all day, ends after now, and asks for enough bars", () => {
+test("the address holds still (4 hours on 1m, else all day), ends after now, and asks for enough bars", () => {
   for (const t of TIMEFRAMES) {
-    const a = candleUrl("PERP_ETH_USDC", t, T0 + 1), b = candleUrl("PERP_ETH_USDC", t, T0 + 24 * HOUR - 1);
+    const a = candleUrl("PERP_ETH_USDC", t, T0 + 1), b = candleUrl("PERP_ETH_USDC", t, T0 + (t.id === "1m" ? 4 : 24) * HOUR - 1);
     assert.equal(a, b, t.id);
     const q = new URL(a).searchParams, from = Number(q.get("from")) * 1000, to = Number(q.get("to")) * 1000;
     assert.ok(to > T0 + 24 * HOUR, "a bar opening right now is inside the window");
-    assert.ok(T0 - from >= (MAX_BARS - 1) * t.step, `${t.id} asks far enough back`);
+    assert.ok(T0 - from >= (FIRST_BARS - 1) * t.step, `${t.id} asks far enough back`);
     assert.equal(q.get("resolution"), t.id === "4h" ? "60" : t.res, "Orderly serves no 4h bars");
   }
 });
@@ -47,7 +47,7 @@ test("4h candles are built from hourly ones on UTC boundaries", () => {
 test("everything drawn stays inside the box, at any size, on any market", () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let k = 0; k < 300; k++) {
-    const t = TIMEFRAMES[k % 5], base = 10 ** (rnd() * 11 - 6), n = 1 + Math.floor(rnd() * 170), tick = 10 ** Math.floor(Math.log10(base) - 4);
+    const t = TIMEFRAMES[k % 7], base = 10 ** (rnd() * 11 - 6), n = 1 + Math.floor(rnd() * 170), tick = 10 ** Math.floor(Math.log10(base) - 4);
     const bars = barsFrom(reply(n, t.id === "4h" ? HOUR : t.step, T0, (i) => base * (1 + 0.05 * Math.sin(i * rnd()))), t);
     const width = 300 + Math.floor(rnd() * 900), height = [224, 320, 400][k % 3], mark = base * (0.9 + rnd() * 0.2);
     const v = chartLayout({ bars, width, height, mark, tick, tf: t, zone: "America/Denver" });
@@ -88,7 +88,7 @@ test("round steps, the nearest candle, and what a tapped candle says", () => {
   const v = chartLayout({ bars: barsFrom(reply(50, HOUR), tf("1h")), width: 340, height: 224, tf: tf("1h") });
   assert.equal(barAt(v, -50), 0); assert.equal(barAt(v, 9999), v.bars.length - 1); assert.equal(barAt(v, v.bars[20].x + 1), 20); assert.equal(barAt(null, 3), null);
   const r = readout({ t: T0, o: 100, h: 104, l: 99, c: 102 }, 0.01, tf("1h"), "UTC");
-  assert.deepEqual([r.when, r.change, r.up, r.prices], ["Dec 20, 00:00", "+2.00%", true, "O 100.00  H 104.00\nL 99.00  C 102.00"]);
+  assert.deepEqual([r.when, r.change, r.up, r.cells.slice(0, 4).flat().join(" ")], ["Dec 20, 00:00", "+2.00%", true, "O 100.00 H 104.00 L 99.00 C 102.00"]);
   assert.equal(readout({ t: T0, o: 100, h: 104, l: 99, c: 98 }, 0.01, tf("1h"), "UTC").change, "−2.00%");
   assert.equal(readout({ t: T0, o: 5, h: 5, l: 5, c: 5 }, 0.01, tf("1h"), "UTC").up, null);
   assert.equal(readout(null, 0.01, tf("1h")), null);
@@ -99,13 +99,13 @@ test("volume: summed into the 4h candle, a backdrop inside the plot, and unread 
   assert.deepEqual(barsFrom(src, tf("4h")).map((b) => b.v), [10, 26, 42]);
   assert.deepEqual(barsFrom(src, tf("1h")).map((b) => b.v), src.v);
   const box = { width: 340, height: 224, tick: 0.01, tf: tf("1h"), zone: "UTC" }, v = chartLayout({ ...box, bars: barsFrom(src, tf("1h")) });
-  const tall = [...v.volume.matchAll(/v-([\d.]+)/g)].map((m) => +m[1]);
+  const tall = [...(v.volUp + v.volDown).matchAll(/v-([\d.]+)/g)].map((m) => +m[1]);
   assert.equal(tall.length, 12); assert.ok(Math.max(...tall) <= v.plotH * VOL_SHARE + 0.1 && Math.min(...tall) >= 1);
   const none = { ...src, v: undefined }, bare = barsFrom(none, tf("1h")), w = chartLayout({ ...box, bars: bare });
-  assert.deepEqual([bare[0].v, w.volume, w.up === v.up, w.down === v.down], [null, "", true, true], "the candles are the same with or without it");
+  assert.deepEqual([bare[0].v, w.volUp + w.volDown, w.up === v.up, w.down === v.down], [null, "", true, true], "the candles are the same with or without it");
   assert.equal(barsFrom({ ...src, v: src.v.map((x, i) => (i ? x : null)) }, tf("1h"))[0].v, null);
-  assert.equal(readout(bare[0], 0.01, tf("1h"), "UTC", "ETH").traded, "Vol —");
-  assert.equal(readout({ t: T0, o: 1, h: 1, l: 1, c: 1, v: 38_240 }, 0.01, tf("1h"), "UTC", "ETH").traded, "Vol 38.2K ETH");
+  assert.equal(readout(bare[0], 0.01, tf("1h"), "UTC", "ETH").cells[4][1], "—");
+  assert.equal(readout({ t: T0, o: 1, h: 1, l: 1, c: 1, v: 38_240 }, 0.01, tf("1h"), "UTC", "ETH").cells[4][1], "38.2K ETH");
   assert.deepEqual([null, 0, 0.0312, 412.4, 999.9, 1_240_000, 2.5e9].map(coins), ["—", "0", "0.0312", "412", "1000", "1.24M", "2.5B"]);
 });
 

@@ -110,7 +110,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
           ))}
         </div>
-        <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} lines={lines}
+        <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} lines={lines} full={full > 0}
           instead={unlisted && <span style={{ display: "grid", justifyItems: "center", gap: 12 }}>{coin} isn’t listed here.<Button size="sm" className="nx-hit" onClick={() => setPicking(true)}>Pick a market</Button></span>} />
         <dl className="nx-simple-stats" style={{ fontFamily: UI, color: C.text.fog }}>
           {marketStats(row, rules?.[symbol], Date.now()).map((s) => <div key={s.label} title={s.says}><dt>{s.label}</dt><dd style={{ fontFamily: MONO, color: C.text.bright }}>{s.value}{s.then && <span style={{ fontFamily: UI, color: C.text.fog }}> {s.then}</span>}</dd></div>)}
