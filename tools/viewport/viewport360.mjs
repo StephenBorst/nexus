@@ -66,7 +66,7 @@ try {
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
-  for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
+  for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [540, 900], [1440, 900], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
   barResults.push(await checkSpotPhone("/token"));
   barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));

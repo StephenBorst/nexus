@@ -22,6 +22,9 @@ const LINE = {
   liq: { color: SIGNAL.watch, lineStyle: LineStyle.Dashed }, draft: { color: C.text.muted, lineStyle: LineStyle.Dotted },
 } as const;
 const levelStyle = (l: Line) => ({ ...LINE[l.kind], price: l.price, lineWidth: 1 as const, axisLabelVisible: false, title: "" });
+const at = (b: Bar) => (b.t / 1000) as UTCTimestamp;
+const candleOf = (b: Bar) => ({ ...toCandle(b), time: at(b) });
+const volumeOf = (b: Bar) => ({ ...toVolume(b, `${C.pos}4d`, `${C.neg}4d`), time: at(b) });
 const ms = (t: Time) => Number(t) * 1000;
 const clear = { type: ColorType.Solid, color: "transparent" } as const;
 
@@ -126,7 +129,7 @@ export function createEngine(host: HTMLElement, told: Told) {
   document.fonts?.load(`10px ${font}`).then(() => { if (!dead) chart.applyOptions({ layout: { fontFamily: font } }); }).catch(() => {});
 
   /** The library works the range out again when a candle is written, not when a line moves. */
-  const refit = () => { const b = tape.bars?.at(-1); if (b && scale.options().autoScale) candles.update(toCandle(b) as { time: UTCTimestamp }); later(); };
+  const refit = () => { const b = tape.bars?.at(-1); if (b && scale.options().autoScale) candles.update(candleOf(b)); later(); };
 
   return {
     reset,
@@ -142,11 +145,11 @@ export function createEngine(host: HTMLElement, told: Told) {
       tape = next;
       const change = barsChange(had, bars);
       if (fresh || change.all) {
-        candles.setData(bars.map((b) => toCandle(b) as { time: UTCTimestamp }));
-        volume.setData(bars.map((b) => toVolume(b, `${C.pos}4d`, `${C.neg}4d`) as { time: UTCTimestamp }));
+        candles.setData(bars.map((b) => candleOf(b)));
+        volume.setData(bars.map((b) => volumeOf(b)));
       } else for (const b of bars.slice(change.from)) {
-        candles.update(toCandle(b) as { time: UTCTimestamp });
-        volume.update(toVolume(b, `${C.pos}4d`, `${C.neg}4d`) as { time: UTCTimestamp });
+        candles.update(candleOf(b));
+        volume.update(volumeOf(b));
       }
       if (fresh && bars.length) reset();
       later();
