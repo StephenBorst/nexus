@@ -436,7 +436,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
             <span style={eyebrow}>YOUR RECENT X-RAYS</span>
             <span style={{ fontFamily: UI, fontSize: 10, color: FOG }}>On this device</span>
           </div>
-          <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, whiteSpace: "nowrap" }}>
+          <div className="nx-xray-recent" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, whiteSpace: "nowrap" }}>
             {recent.map((r) => (
               <button
                 key={r.address}
