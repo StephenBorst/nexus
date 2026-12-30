@@ -60,7 +60,7 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
       {(() => {
         const lab = <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, letterSpacing: "0.12em", fontWeight: 600, flexShrink: 0 }}>LAB</span>;
         const parts = segments ? segments.map((s) => (
-          <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0, flexShrink: isNarrow ? 0 : 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0, flexShrink: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
             {!isNarrow && dot}
             <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{isMobile && s.label === "Our engines" ? "Strategies" : s.label}</span>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile ? s.short : s.text}</span>
