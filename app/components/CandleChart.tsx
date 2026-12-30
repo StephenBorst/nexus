@@ -65,7 +65,7 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
     <div ref={box} className="nx-candles">
       <div className="nx-ohlc" style={{ height: STRIP_H, fontFamily: MONO, fontSize: s?.size, color: C.text.bright }}>
         {s?.when && <span style={{ color: C.text.fog }}>{s.when}</span>}
-        {s?.cells.map(([k, value]) => <span key={k}><span style={{ color: C.text.fog }}>{k}</span>{value}</span>)}
+        {s?.cells.map(([k, value]: [string, string]) => <span key={k}><span style={{ color: C.text.fog }}>{k}</span>{value}</span>)}
         {s && <span style={{ color: s.up == null ? C.text.fog : s.up ? C.pos : C.neg }}>{s.change}</span>}
       </div>
       <div role="img" aria-label={chartName(market, tf, mark, tick)} style={{ position: "absolute", inset: `${STRIP_H}px 0 0` }}>
