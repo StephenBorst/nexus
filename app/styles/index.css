@@ -2461,3 +2461,8 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 @media (max-width: 767px) {
   .oui-notification .oui-notification-content-viewport { max-height: 72px; overflow-y: auto !important; }
 }
+
+/* X-Ray "How it works" header: stays clear of the floating Ask pill (76 px wide, 16 px from the edge) under 1024 px. */
+@media (max-width: 1023px) {
+  .nx-xray-how-head { padding-right: 104px !important; }
+}

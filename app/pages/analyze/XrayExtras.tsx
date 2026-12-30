@@ -94,6 +94,7 @@ function HowGradesAccordion() {
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <button
         type="button"
+        className="nx-xray-how-head"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         style={{
@@ -125,7 +126,7 @@ function HowGradesStrip() {
   return (
     <section className="nx-obsidian" aria-label="How X-Ray works" style={{ overflow: "hidden" }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "11px 16px", borderBottom: `1px solid ${C.border}` }}>
+      <div className="nx-xray-how-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "11px 16px", borderBottom: `1px solid ${C.border}` }}>
         <span style={eyebrow}>How X-Ray works</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>4 criteria · Public data only — nothing to connect, nothing signed.</span>
       </div>
