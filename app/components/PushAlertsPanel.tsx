@@ -78,8 +78,18 @@ export default function PushAlertsPanel({ wallet }: { wallet: string | null }) {
       {status === "unsupported" && <div style={line}>This browser can’t show alerts. The Android app and Chrome can.</div>}
       {status === "blocked" && <div style={line}>Notifications are blocked for this site. Allow them in the browser’s site settings, then come back.</div>}
 
-      {(status === "off" || status === "stale" || status === "on") && !wallet && (
+      {(status === "off" || status === "stale") && !wallet && (
         <div style={line}>Connect a wallet to get alerts on this device: your calls when settled, your agent’s trades.</div>
+      )}
+
+      {status === "on" && !wallet && (
+        <>
+          <div style={line}>On for this device. Connect a wallet to change which alerts you get.</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="nx-pill-silver nx-bell-action" disabled={busy} style={btnStyle(true)} onClick={() => run(sendTestPush, "Test sent.")}>Send test</button>
+            <button type="button" className="nx-pill-dark nx-bell-action" disabled={busy} style={btnStyle(false)} onClick={() => run(async () => { await disablePush(); return { ok: true }; }, "Off.")}>Turn off</button>
+          </div>
+        </>
       )}
 
       {(status === "off" || status === "stale" || status === "on") && wallet && (
