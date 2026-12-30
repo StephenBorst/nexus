@@ -53,20 +53,20 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
 export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync: SyncState; tabs?: ReactNode }) {
   const inline = !isMobile && !!tabs;
   return (
-    <div className={isMobile ? "nx-page-row nx-lab-title-row" : "nx-page-row"} style={{ display: "flex", alignItems: inline ? "stretch" : "center", justifyContent: "space-between", gap: isMobile ? 8 : 12, height: inline ? 58 : undefined, padding: isMobile ? "12px 12px 8px" : inline ? "0 20px" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
+    <div className={isMobile ? "nx-page-row nx-lab-title-row" : "nx-page-row"} style={{ display: "flex", alignItems: inline ? "stretch" : "center", justifyContent: "space-between", gap: isMobile ? 8 : 12, height: inline ? 58 : undefined, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: inline ? "stretch" : "center", gap: 0, minWidth: 0, flex: inline ? "1 1 auto" : "0 0 auto" }}>
         {/* Obsidian-mercury lockup (2026-12-20): the UI face, tracked uppercase by CSS (the DOM text stays "The Lab"), centred in a fixed 58 px
             row so it floats above the header's rule; a hairline divides it from the tabs, which are docked to the rule on desktop. */}
         <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>
-          <h1 style={{ margin: 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 14 : 17, fontWeight: 700, letterSpacing: isMobile ? "0.14em" : "0.18em", textTransform: "uppercase", color: C.text.bright, lineHeight: 1.2, whiteSpace: "nowrap" }}>
+          <h1 style={{ margin: 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 15 : 17, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.bright, lineHeight: 1.2, whiteSpace: "nowrap" }}>
             The Lab
           </h1>
         </div>
         {inline && <span aria-hidden="true" style={{ alignSelf: "center", flexShrink: 0, width: 1, height: 24, margin: "0 24px", background: "rgba(255,255,255,0.14)" }} />}
         {inline && <div style={{ minWidth: 0, flex: "0 1 auto", display: "flex", alignItems: "flex-end" }}>{tabs}</div>}
       </div>
-      {/* Single-line actions on mobile (360px/540px) sized cleanly so THE LAB, Feed ↗, Sign to sync, and Ask Nexus fit without wrapping or clipping. */}
-      <div className={isMobile ? "nx-lab-title-actions" : undefined} style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "nowrap", gap: isMobile ? 8 : 10, flex: isMobile ? "0 1 auto" : undefined, minWidth: 0, flexShrink: isMobile ? 1 : 0, alignSelf: inline ? "center" : undefined }}>
+      {/* Single-line actions on mobile (360px/540px) sized cleanly so "The Lab", Feed ↗, Sign to sync, and Ask Nexus fit without wrapping or clipping. */}
+      <div className={isMobile ? "nx-lab-title-actions" : undefined} style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "nowrap", gap: isMobile ? 6 : 10, flex: isMobile ? "0 1 auto" : undefined, minWidth: 0, flexShrink: isMobile ? 1 : 0, alignSelf: inline ? "center" : undefined }}>
         {!isMobile && <SimCreditsBadge />}
         {/* The public feed & caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
         <Link to="/feed?view=ranks" title="Public feed & caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: isMobile ? 11.5 : 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>Feed ↗</Link>
