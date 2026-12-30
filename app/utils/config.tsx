@@ -406,7 +406,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, ...tokenMenu, { name: "Intel", 
               desktop-oriented ones (balance summary, device-linking QR flows, the
               sub-account switcher) and keep the essentials — signals, messages,
               network, wallet. Language lives in the drawer on phones and tablets (CustomLeftNav). */}
-          <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"} style={{ flexShrink: 0, overflowX: "clip" }}>
+          <Flex itemAlign={"center"} className={cn("nx-nav-utils", isMobile ? "oui-gap-1" : "oui-gap-1.5")} style={{ flexShrink: 0, overflowX: "clip" }}>
             {!isMobile && <WithWallet>{components.accountSummary}</WithWallet>}
             <PriceFeedDot />
             <SignalsNavButton />

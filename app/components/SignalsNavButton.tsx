@@ -9,6 +9,7 @@
 // Lab signature. It loads by itself only while that signature is already held (no prompt from a bell); otherwise one
 // tap signs. Opening the tab marks the rows read (PUT …/read). Rules: app/lib/inbox.mjs (tested).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
@@ -67,6 +68,7 @@ export default function SignalsNavButton() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   // Phone alerts are per wallet (PushAlertsPanel); the signals list itself needs no wallet.
   const { state: accountState } = useAccount();
   const walletAddress = (accountState as { address?: string })?.address ?? null;
@@ -164,7 +166,10 @@ export default function SignalsNavButton() {
   useEscapeKey(() => setOpen(false), open);
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false); };
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (rootRef.current && !rootRef.current.contains(t) && (!panelRef.current || !panelRef.current.contains(t))) setOpen(false);
+    };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
@@ -181,6 +186,8 @@ export default function SignalsNavButton() {
     <div ref={rootRef} style={{ position: "relative", display: "inline-flex", flexShrink: 0 }}>
       <button
         type="button"
+        className="nx-nav-bell"
+        data-open={open ? "true" : undefined}
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -200,12 +207,11 @@ export default function SignalsNavButton() {
         )}
       </button>
 
-      {open && (
+      {open && createPortal(
         <>
           <div className="nx-bell-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
-          {/* Anchored to the VIEWPORT (fixed), not the button — so the panel can never
-              overflow off-screen on mobile where the bell sits mid-nav. */}
-          <div data-nx-bell-panel="true" role="dialog" aria-label="Alerts and signals" className="nx-fade-in" style={{ position: "fixed" }}>
+          {/* Portaled to body so the panel escapes the mobile header's z-10 stacking context and always covers the floating Ask button. */}
+          <div ref={panelRef} data-nx-bell-panel="true" role="dialog" aria-label="Alerts and signals" className="nx-fade-in" style={{ position: "fixed" }}>
             <div className="nx-bell-head">
               <div role="tablist" aria-label="Alert categories" className="nx-seg nx-bell-seg">
                 {(["yours", "signals"] as const).map((t) => {
@@ -309,7 +315,8 @@ export default function SignalsNavButton() {
               <PushAlertsPanel wallet={walletAddress} />
             </div>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );

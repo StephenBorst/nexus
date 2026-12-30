@@ -712,7 +712,7 @@ export default function NexusAssistant() {
         ref={launcherRef}
         data-ask-launcher
         style={{
-          position: "fixed", zIndex: 900, display: "flex", alignItems: "center", gap: 10,
+          position: "fixed", zIndex: 750, display: "flex", alignItems: "center", gap: 10,
           // The shared anchor wins on phone and desktop alike (borst 2026-12-07: the phone button
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
@@ -761,7 +761,7 @@ export default function NexusAssistant() {
           aria-label="Ask Nexus (drag to move, tap to open)"
           title="Ask Nexus. Tap to open, hold & drag to move"
         >
-          Ask <span aria-hidden="true">◆</span>
+          Ask Nexus
         </button>
       </div>
     );

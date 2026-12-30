@@ -495,9 +495,17 @@ html.nx-proof-route .nx-sheen-panel { background-image: none; }
 }
 .nx-ask:hover { background: #181b20; border-color: rgba(237,237,240,0.42); }
 .nx-ask:focus-visible { outline: 2px solid rgba(237,237,240,0.65); outline-offset: 2px; }
-.nx-ask-float { width: 76px; flex-shrink: 0; cursor: grab; touch-action: none; user-select: none; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 6px 18px rgba(0,0,0,0.55); }
+.nx-ask-float { width: auto; min-width: 76px; flex-shrink: 0; cursor: grab; touch-action: none; user-select: none; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 6px 18px rgba(0,0,0,0.55); }
 html .nx-ask-float::after { min-height: 44px; }
 .nx-ask-new { animation: nxAskPulse 2s infinite; }
+body:has([data-nx-bell-panel="true"]) [data-ask-launcher],
+body:has([role="dialog"][aria-modal="true"]) [data-ask-launcher],
+body:has(.oui-sheet-content[data-state="open"]) [data-ask-launcher],
+body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
 @keyframes nxAskPulse { 0%, 100% { box-shadow: 0 0 10px rgba(255,255,255,0.14); } 50% { box-shadow: 0 0 20px rgba(255,255,255,0.36); } }
 @media (prefers-reduced-motion: reduce) { .nx-ask-new { animation: none; } }
 
@@ -1857,12 +1865,36 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   /* The wallet button is a capsule like the dock. Bone while there is a step to take (connect, create, enable); once the wallet
      is trading it is a quiet outline. "Wrong network" keeps the SDK's amber. */
   .nx-nav-wallet { display: inline-flex; }
-  /* The network badge: 2px each side keeps its 44px tap area off its neighbours'. */
-  .nx-nav-chain:not(:empty) { display: inline-flex; margin: 0 2px; }
+  /* The network badge: flush inside the tight utility cluster. */
+  .nx-nav-chain:not(:empty) { display: inline-flex; margin: 0; }
   .nx-nav-chain button { position: relative; }
   .nx-nav-chain button::after { content: ""; position: absolute; inset: -6px; }
   .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
   .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
+}
+/* Unified right-side header utility cluster (bell + envelope + chain + wallet/Connect).
+   Pulls padded icon hit-boxes inward so visual gaps stay tight and uniform in both connected and disconnected states. */
+.nx-nav-utils { display: inline-flex; align-items: center; gap: 6px !important; }
+.nx-nav-bell { position: relative; }
+.nx-nav-bell[data-open="true"] { background: none !important; }
+.nx-nav-bell[data-open="true"]::before {
+  content: "";
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.10);
+  pointer-events: none;
+  z-index: -1;
+}
+.nx-nav-bell, .nx-nav-msg { margin: 0 -4px; }
+.nx-nav-chain:not(:empty) { margin: 0; }
+@media (max-width: 767px) {
+  .nx-nav-utils { gap: 4px !important; }
+  .nx-nav-bell { margin: 0 -8px; }
+  .nx-nav-msg { margin: 0 -7px; }
+  .nx-nav-bell[data-open="true"]::before { width: 34px; height: 34px; }
+  .nx-lab-title-actions .nx-ask { height: 36px; padding: 0 10px; font-size: 11.5px; }
 }
 /* The SDK's phone-layout network badge (its own header, up to 1023px) is a circle beside the wallet capsule. Its corner triangle
    goes: a circle would slice through it. */

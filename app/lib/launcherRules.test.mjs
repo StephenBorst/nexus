@@ -58,8 +58,10 @@ test("the Lab has no floating launcher on any screen; the header's Ask button op
   assert.match(hdr, /<AskNexusButton \/>/, "the header wears the one shared pill");
   const pill = readFileSync(new URL("../components/AskNexusButton.tsx", import.meta.url), "utf8");
   assert.match(pill, /nexus:assistant-open/);
-  assert.match(pill, /Ask <span aria-hidden="true">◆<\/span>/);
+  assert.match(pill, />\s*Ask Nexus\s*</);
+  assert.doesNotMatch(pill, /◆/);
   assert.match(na, /className=\{`nx-ask nx-ask-float/, "and so does the floating launcher");
+  assert.match(na, />\s*Ask Nexus\s*</);
 });
 
 test("/proof/studies hides the phone button; desktop keeps its orb; other Proof pages are unchanged (2026-12-15)", () => {
