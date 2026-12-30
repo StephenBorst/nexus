@@ -26,7 +26,7 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
 /** A blank, failed or still-reading page never shifts, so it would score a perfect 0. ALL of these must be drawn first.
  *  /perp = Simple: the candles are drawn (not "Reading candles…"), the price is in, the ticket and the last row under it are up (no wallet = no positions block). */
 export const CONTENT = {
-  "/perp": [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", ".nx-simple-read"],
+  "/perp": [".nx-candles[data-shown]", ".nx-lwc canvas", ".nx-ticket input", ".nx-simple-read"],
   "/proof": ["#proof-reads-table [role=row][tabindex]", "#proof-luck"],
   "/lab": ['section[aria-label="Every market"] button[aria-label^="Open "]'],
 };

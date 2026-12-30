@@ -66,7 +66,7 @@ try {
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
-  for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
+  for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [540, 900], [1440, 900], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
   barResults.push(await checkSpotPhone("/token"));
   barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
@@ -364,7 +364,7 @@ async function checkSimplePhone(route) {
     await ctx.route(/\/v1\/public\/(info|futures)$/, (r) => r.fulfill({ status: 200, body: JSON.stringify(/info$/.test(r.request().url()) ? ethRules() : ethPrice()), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
     await openDrawn(page, route);
     const tap = (name) => page.getByRole("group", { name: "Trade view" }).getByRole("button", { name }).tap();
-    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 }); // Simple is what a new device opens on
+    await page.waitForSelector(".nx-candles[data-shown]", { timeout: 20000 }); // Simple is what a new device opens on
     for (const [q, what] of [["iframe", "TradingView"], [".oui-orderBook", "the order book"], [".nx-trade-hold", "Pro's page"], [".nx-pro-top", "Pro's top row"]]) {
       if (await page.locator(`#root ${q}`).count()) problems.push(`${what} is still on the page in Simple`);
     }
@@ -470,9 +470,9 @@ async function checkSimpleChart(route, width, height) {
     await ctx.route(/\/tv\/history\b/, (r) => { const u = new URL(r.request().url()); asked.push(Number(u.searchParams.get("to")) * 1000); return r.fulfill(json(chartReply(u))); });
     await ctx.route(/\/v1\/public\/(info|futures)$/, (r) => r.fulfill(json(/info$/.test(r.request().url()) ? ethRules() : ethPrice())));
     await openDrawn(page, route);
-    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    await page.waitForSelector(".nx-candles[data-shown]", { timeout: 20000 });
     const box = await page.locator(".nx-candles").boundingBox(), x = box.x + box.width * 0.4, y = box.y + box.height * 0.5;
-    const cross = () => page.locator('.nx-candles line[stroke-dasharray="2 3"]').count(), live = page.getByRole("button", { name: "Back to the live candle" });
+    const cross = () => page.locator(".nx-candles[data-reading]").count(), live = page.getByRole("button", { name: "Back to the live candle" });
     const row = await page.evaluate(() => {
       const b = [...document.querySelectorAll(".nx-simple-tfs button")].map((e) => e.getBoundingClientRect()), o = document.querySelector(".nx-ohlc"), s = document.querySelector(".nx-simple-head .nx-mode-switch:not(.nx-desk-switch)").getBoundingClientRect(), last = b[b.length - 1];
       return { n: b.length, tops: new Set(b.map((r) => Math.round(r.top))).size, cut: o.scrollWidth - o.clientWidth, text: o.textContent, hit: last.bottom > s.top && last.top < s.bottom && last.right > s.left ? last.right - s.left : 0 };
@@ -500,7 +500,7 @@ async function checkSimpleChart(route, width, height) {
     await page.waitForTimeout(200);
     if (await cross()) problems.push("the crosshair stayed after letting go");
     if (await live.count()) problems.push("the back-to-live arrow shows on the live edge");
-    const candles = () => page.evaluate(() => [...document.querySelectorAll(".nx-candles svg svg path")].map((p) => (p.getAttribute("d").match(/z/g) || []).length).reduce((a, b) => a + b, 0));
+    const candles = async () => Number(await page.locator(".nx-candles").getAttribute("data-shown"));
     await drag(120);
     if (!(await live.count())) problems.push("a sideways drag didn't go back in time");
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `simple_chart_back_${width}.png`) }); }
@@ -515,6 +515,50 @@ async function checkSimpleChart(route, width, height) {
     } else await page.mouse.dblclick(x, y);
     await page.waitForTimeout(400);
     if (await live.count()) problems.push("two taps didn't put the chart back");
+    // The price axis: a drag there is the chart's from the first touch and leaves Auto; up / down over the candles is the page's again after it.
+    const y0 = () => page.evaluate(() => scrollY), auto = page.getByRole("button", { name: "Fit the price axis to the candles" });
+    const touchAction = () => page.evaluate(() => { const r = document.querySelector(".nx-lwc tr"), of = (c) => [...c.querySelectorAll("canvas")].map((e) => getComputedStyle(e).touchAction).join(); return { axis: of(r.lastElementChild), plot: of(r.children[1]) }; });
+    const stroke = async (px, py, dy) => {
+      if (!touch) { await page.mouse.move(px, py); await page.mouse.down(); await page.mouse.move(px, py + dy, { steps: 10 }); await page.mouse.up(); await page.mouse.move(2, 2); }
+      else { await send("touchStart", [{ x: px, y: py }]); for (let i = 1; i <= 10; i++) { await send("touchMove", [{ x: px, y: py + (dy * i) / 10 }]); await page.waitForTimeout(16); } await send("touchEnd", []); }
+      await page.waitForTimeout(500);
+    };
+    const ax = box.x + box.width - 20, wide = page.viewportSize();
+    const isAuto = await touchAction();
+    if (isAuto.axis !== "none,none" || isAuto.plot !== "pan-y,pan-y") problems.push(`touch-action on auto-fit: ${JSON.stringify(isAuto)}`);
+    if (await auto.count()) problems.push("Auto shows before the price axis was touched");
+    const top = await y0();
+    await stroke(ax, y, -60);
+    if ((await y0()) !== top) problems.push("a drag on the price axis scrolled the page");
+    if (!(await auto.count())) problems.push("a drag on the price axis didn't scale it");
+    await page.setViewportSize({ width: wide.width, height: wide.height - 40 });
+    await page.waitForTimeout(300);
+    await page.setViewportSize(wide);
+    await page.waitForTimeout(300);
+    const byHand = await touchAction();
+    if (byHand.axis !== "none,none" || byHand.plot !== "none,none") problems.push(`touch-action set by hand, after a resize: ${JSON.stringify(byHand)}`);
+    await stroke(x, y, -50);
+    if ((await y0()) !== top) problems.push("with the axis set by hand, a drag over the candles scrolled the page");
+    await drag(120);
+    const hits = await page.evaluate(() => { const r = [".nx-chart-live", ".nx-chart-auto", ".nx-chart-expand", ".nx-chart-clock"].map((q) => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, b]) => b); return r.flatMap(([p, a], i) => r.slice(i + 1).filter(([, b]) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5).map(([q]) => `${p} over ${q}`)); });
+    if (hits.length) problems.push(hits.join(", "));
+    if (shots) await page.screenshot({ path: path.join(shots, `simple_chart_auto_${width}.png`) });
+    await auto.click();
+    await page.waitForTimeout(300);
+    if (await auto.count()) problems.push("Auto didn't fit the axis again");
+    if (!(await live.count())) problems.push("Auto also moved the chart back to live");
+    await stroke(ax, y, 50);
+    if (touch) { for (let i = 0; i < 2; i++) { await page.touchscreen.tap(ax, y); await page.waitForTimeout(60); } } else await page.mouse.dblclick(ax, y);
+    await page.waitForTimeout(400);
+    if (await auto.count()) problems.push("two taps on the price axis didn't fit it again");
+    if (touch) {
+      await stroke(x, y, -80);
+      if (!((await y0()) > top)) problems.push("on auto-fit, a swipe over the candles didn't scroll the page");
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(300);
+    }
+    await live.click();
+    await page.waitForTimeout(300);
     for (let i = 0; i < 40 && !asked.some((to) => to < Date.now() - 86_400_000); i++) await drag(touch ? 200 : width * 0.3);
     await page.waitForTimeout(500);
     if (!asked.some((to) => to < Date.now() - 86_400_000)) problems.push("scrolling back never read older candles");
@@ -556,7 +600,7 @@ async function checkSimpleDesktop(route, width, height) {
     await ctx.route(/\/tv\/history\b/, (r) => r.fulfill({ status: 200, body: JSON.stringify(chartReply(new URL(r.request().url()))),
       headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
     await openDrawn(page, route);
-    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    await page.waitForSelector(".nx-candles[data-shown]", { timeout: 20000 });
     const box = (q) => page.locator(q).first().boundingBox();
     const chart = await box(".nx-simple-chart"), ticket = await box(".nx-ticket"), book = await box(".nx-simple-book"), cta = await box(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
     if (ticket.x < chart.x + chart.width) problems.push("the ticket is not beside the chart");
