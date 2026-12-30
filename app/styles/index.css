@@ -2456,3 +2456,8 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
     padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px) + 56px) !important;
   }
 }
+
+/* Narrow: the Orderly announcement card keeps its notice but takes less of the Trade form; its text scrolls inside. */
+@media (max-width: 767px) {
+  .oui-notification .oui-notification-content-viewport { max-height: 72px; overflow-y: auto !important; }
+}
