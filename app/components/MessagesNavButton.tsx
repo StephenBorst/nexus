@@ -84,6 +84,7 @@ export default function MessagesNavButton() {
   return (
     <Link
       to="/messages"
+      className="nx-nav-msg"
       title="Messages"
       aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
       style={{

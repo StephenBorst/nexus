@@ -103,12 +103,12 @@ test("coin names and the order book's Settings button have a finger-sized hit ar
   assert.match(css.slice(css.lastIndexOf("@media", at), at), /max-width: 767px/, "phones only");
 });
 
-test("the Trade market strip fades at its right edge on a phone, and its last fact can scroll clear of the fade (2026-12-22)", () => {
+test("the Trade market strip wraps cleanly onto two rows on narrow screens (no clipped segments at 360px/540px)", () => {
   const css = src("../styles/index.css"), bar = src("../components/MarketStripBar.tsx");
   const fade = css.match(/\.nx-fade-edge \{[^}]*#000 calc\(100% - (\d+)px\)/)?.[1];
   assert.equal(css.match(/\.nx-fade-end \{ flex: 0 0 (\d+)px; \}/)?.[1], fade);
-  assert.match(bar, /isMobile \? "nx-noscrollbar nx-fade-edge" : undefined/);
-  assert.match(bar, /isMobile \? \[<span key="end" aria-hidden="true" className="nx-fade-end" \/>\] : \[\]/);
+  assert.match(bar, /if \(isMobile\) \{[\s\S]*?flexDirection: "column"[\s\S]*?flexWrap: "wrap"/);
+  assert.match(bar, /Read →/);
 });
 
 test("Orderly's chart arrow and checkboxes on Trade have a finger-sized hit area, sized to touch no neighbour (2026-12-22)", () => {

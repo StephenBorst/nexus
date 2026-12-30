@@ -1344,7 +1344,7 @@ function AgentPanel() {
                 <button type="button" className="nx-pill-dark"
                   onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:assistant-open")); } catch { /* non-browser */ } }}
                   style={{ minHeight: 30, padding: "0 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: 600, color: C.text.bright }}>
-                  Ask ◆
+                  Ask Nexus
                 </button>
               </div>
             </div>
