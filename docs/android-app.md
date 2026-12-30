@@ -123,30 +123,41 @@ Steps:
 7. Updates later: bump `versionCode`/`versionName`, sign with the dApp Store key, submit a new release.
 
 
-## Alerts showing Chrome's name or icon
+## Alerts missing or showing the browser's name or icon
 That means notification delegation is not happening on that phone. The shipped Play bundle
 (v1.0.0, version code 2, checked 2026-12-29 from Play Console's signed universal APK) already
 contains `DelegationService`, the `TRUSTED_WEB_ACTIVITY_SERVICE` intent, the small-icon metadata,
 `NotificationPermissionRequestActivity`, and `POST_NOTIFICATIONS`, so a rebuild is not the first
 fix. The live assetlinks file also names the Play package and its signing fingerprint.
 
+Verified on Stephen's S24 Ultra on 2026-12-30: Brave was the default browser and Brave
+notifications were blocked, so the first test never posted. After allowing Brave notifications, the
+test arrived but Android recorded it under Brave's package. Switching the default browser to Chrome,
+closing and reopening the Play build, and turning alerts on in Chrome's profile made the next test
+post under Nexus Trading Labs (`com.nexustradinglabs.nexus`). Delegation works with Chrome hosting
+the TWA. Brave is listed as supporting delegation in Android Browser Helper's table, but on this
+phone it posted the alert itself.
+
 Check the phone in this order:
 1. Open the Play Store build (`com.nexustradinglabs.nexus`) once. If the dApp Store build
    (`com.nexustradinglabs.trade.twa`) is also installed, both claim the same origin and Chrome keeps
    one delegation app for that origin, so the build opened most recently can win. For a clean test,
    use only the Play build or open it last.
-2. Android Settings, Apps, Nexus: allow notifications. With delegation, the app permission is the
-   one that counts. Do not turn Chrome's site notifications off as a test: that can block the origin
-   instead of proving delegation.
-3. Make sure the TWA provider browser supports notification delegation (Chrome, Brave, and Vivaldi
-   do; Samsung Internet and Edge do not in Android Browser Helper's support table).
-4. In the Play build, bell, PHONE ALERTS: switch alerts off and on if needed, then Send test. Close
-   Nexus, tap the notification, and confirm it is attributed to Nexus and lands in the app.
+2. Android Settings, Apps: allow notifications for Nexus and for the browser hosting the TWA. A
+   blocked host browser can stop the alert posting at all. Do not turn Chrome's site notifications
+   off as a test: that can block the origin instead of proving delegation.
+3. Make sure the TWA provider browser supports notification delegation. Chrome is verified here.
+   Samsung Internet and Edge do not support it in Android Browser Helper's support table. Treat
+   Brave as unproven for Nexus identity until a test posts under the Nexus package.
+4. After switching the default browser, close Nexus completely and reopen it. The old browser's
+   session and push subscription do not migrate. Connect the wallet if the new profile asks, turn
+   alerts on, then Send test. Close Nexus, tap the notification, and confirm it is attributed to
+   Nexus and lands in the app.
 
-Still Chrome after that: download the signed universal APK from Play Console's bundle explorer and
-inspect its manifest for `DelegationService` before rebuilding. If a future bundle is missing it,
-rebuild in PWABuilder with Notification delegation ON, the SAME package ID and signing key, and a
-higher version code.
+Still browser-branded after that: download the signed universal APK from Play Console's bundle
+explorer and inspect its manifest for `DelegationService` before rebuilding. If a future bundle is
+missing it, rebuild in PWABuilder with Notification delegation ON, the SAME package ID and signing
+key, and a higher version code.
 
 Taps: on Android the alerts worker only focuses a window running as the installed app, else it opens the link.
 
