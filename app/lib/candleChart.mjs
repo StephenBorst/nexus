@@ -9,7 +9,7 @@
 
 import { hourlyBarsFromTv, dedupeBars, fourHourBars, ORDERLY_TV } from "./fourHourBars.mjs";
 import { tickPrice, decimalsOf } from "./tickPrice.mjs";
-import { backOf } from "./chartView.mjs";
+import { MAX_Y_SCALE, MIN_Y_SCALE, backOf, clampPriceCenter } from "./chartView.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, WEEK = 7 * DAY;
 
@@ -104,7 +104,7 @@ export function timeLabel(t, tf, zone) {
  *   tick?: number | null, tf: (typeof TIMEFRAMES)[number], zone?: string, lines?: import("./chartLines.mjs").Line[],
  *   view?: import("./chartView.mjs").View, clock?: boolean }} o  clock = leave room for the countdown by the mark's tag
  */
-export function chartLayout({ bars, width, height, mark = null, tick = null, tf, zone, lines = [], view = { count: null, back: 0, from: null }, clock = false }) {
+export function chartLayout({ bars, width, height, mark = null, tick = null, tf, zone, lines = [], view = { count: null, back: 0, from: null, yScale: null, priceCenter: null }, clock = false }) {
   if (!bars?.length || !(width > 120) || !(height > 60)) return null;
   const m = Number(mark) > 0 ? Number(mark) : null;
   const tag = m == null ? null : plain(m, tick);
@@ -114,7 +114,8 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   const n = bars.length, slot = view.count ? plotW / view.count : Math.min(plotW / Math.min(n, Math.max(2, Math.min(MAX_BARS, Math.floor(plotW / MIN_SLOT)))), 14);
   const back = backOf(view, bars), first = Math.max(0, Math.floor(n - 1 - back - plotW / slot + 1e-6) + 1), last = Math.max(first, Math.min(n, Math.ceil(n - back - 1e-6)) - 1);
   const shown = bars.slice(first, last + 1), x0 = plotW - slot * (n - first - back);
-  let lo = Math.min(...shown.map((b) => b.l)), hi = Math.max(...shown.map((b) => b.h));
+  const candleLo = Math.min(...shown.map((b) => b.l)), candleHi = Math.max(...shown.map((b) => b.h));
+  let lo = candleLo, hi = candleHi;
   // the mark is always in view on the live edge; scrolled back, only when it wouldn't flatten the candles
   if (m != null && (back < 1 || Math.max(hi, m) - Math.min(lo, m) <= (hi - lo) * LINE_STRETCH)) { lo = Math.min(lo, m); hi = Math.max(hi, m); }
   // the nearest of your levels come into view; one that would flatten the candles doesn't
@@ -123,8 +124,20 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
     const a = Math.min(lo, l.price), b = Math.max(hi, l.price);
     if (b - a <= room) { lo = a; hi = b; }
   }
-  const pad = (hi - lo) * 0.07 || hi * 0.002;
+  const pad = (hi - lo) * 0.07 || hi * 0.002 || 1e-6;
   lo -= pad; hi += pad;
+  const autoSpan = hi - lo, autoCenter = (lo + hi) / 2;
+  const yScale = typeof view.yScale === "number" && Number.isFinite(view.yScale) && view.yScale > 0
+    ? Math.min(Math.max(view.yScale, MIN_Y_SCALE), MAX_Y_SCALE)
+    : null;
+  if (yScale != null) {
+    const minSpan = Math.max(autoSpan / MAX_Y_SCALE, tick > 0 ? tick * 2 : 0, Math.abs(autoCenter) * 1e-6, 1e-12);
+    const maxSpan = Math.max(autoSpan / MIN_Y_SCALE, minSpan);
+    const span = Math.min(Math.max(autoSpan / yScale, minSpan), maxSpan);
+    const center = clampPriceCenter(view.priceCenter, span, candleLo, candleHi);
+    lo = center - span / 2;
+    hi = center + span / 2;
+  }
   // leave breathing room above the plot so the live price badge doesn't hug the line over it; levels past an edge keep their own strip
   const HEADROOM = 8, strip = (n) => Math.min(n, 2) * TAG_GAP, top = HEADROOM + strip(lines.filter((l) => l.price > hi).length), inner = plotH - top - strip(lines.filter((l) => l.price < lo).length);
   const y = (p) => r1(top + ((hi - p) / (hi - lo)) * inner);
@@ -147,9 +160,11 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   const markY = m == null ? null : m > hi ? 8 : m < lo ? r1(plotH - 8) : y(m);
   const clockY = markY == null || !clock ? null : r1(markY + 15 > plotH - 6 ? markY - 15 : markY + 15);
   for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
-    const at = y(p);
+    if (candleLo > 0 && p < 0) continue;
+    const pv = Object.is(p, -0) || Math.abs(p) < step * 1e-9 ? 0 : p;
+    const at = y(pv);
     // a line too close to the top edge or to the mark's tag keeps its line and drops its number
-    const label = at < 8 || at > plotH - 4 || (markY != null && Math.abs(at - markY) < 13) || (clockY != null && Math.abs(at - clockY) < 12) ? null : p.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const label = at < 8 || at > plotH - 4 || (markY != null && Math.abs(at - markY) < 13) || (clockY != null && Math.abs(at - clockY) < 12) ? null : pv.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
     prices.push({ y: at, label });
   }
   const everyMs = (TIME_STEPS[tf.id].find((h) => ((h * HOUR) / tf.step) * slot >= LABEL_GAP) ?? TIME_STEPS[tf.id].at(-1)) * HOUR;
@@ -157,7 +172,9 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   const off = tf.step < 4 * HOUR ? zoneOffsetMs(shown.at(-1).t, zone) : tf.step >= WEEK ? -4 * DAY : 0, edge = tf.step >= WEEK ? 26 : 18;
   const times = shown.flatMap((b, i) => ((b.t + off) % everyMs === 0 && x(i) > edge && x(i) < plotW - (edge - 4) ? [{ x: x(i), label: timeLabel(b.t, tf, zone) }] : []));
   return {
-    width, height, plotW: r1(plotW), plotH: r1(plotH), up: path.up, down: path.down, volUp: vol.up, volDown: vol.down, prices, times, slot, first,
+    width, height, axisW: r1(axisW), plotW: r1(plotW), plotH: r1(plotH), plotTop: r1(top), plotInner: r1(inner),
+    priceLo: lo, priceHi: hi, autoSpan, candleLo, candleHi, yScaled: yScale != null,
+    up: path.up, down: path.down, volUp: vol.up, volDown: vol.down, prices, times, slot, first,
     mark: markY == null ? null : { y: markY, label: tag, off: m > hi || m < lo, clockY },
     /** The picked candle's time on the time axis, kept inside the plot. */
     tagW, tagX: (at, words) => r1(Math.max(0, Math.min(at - tagW(words) / 2, plotW - tagW(words)))),

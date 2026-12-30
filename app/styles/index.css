@@ -1906,6 +1906,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-simple-price > :last-child { font-size: 11.5px; }
 .nx-simple-tfs { display: flex; gap: 4px; height: 36px; align-items: center; }
 .nx-candles { position: relative; height: 269px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.nx-chart-axis { touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* seven sizes in the row they share with Simple | Pro at 360; each takes its own width of the tap area, none of its neighbour's */
 @media (max-width: 479px) {
   .nx-simple-tfs { gap: 1px; }

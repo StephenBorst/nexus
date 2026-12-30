@@ -8,7 +8,7 @@ import { useCandles } from "@/hooks/useCandles";
 import { useChartGestures } from "@/hooks/useChartGestures";
 import { useNow } from "@/hooks/useLabFeed";
 import { STRIP_H, barAt, chartLayout, chartName, chartNote, readout, timeframeOf } from "@/lib/candleChart.mjs";
-import { LIVE_VIEW, isBack, panBy, strip, timeLeft, wantsOlder, zoomBy, type View } from "@/lib/chartView.mjs";
+import { LIVE_VIEW, axisDragFactor, isBack, panBy, pinchMetrics, pinchView, resetY, scaleYBy, strip, timeLeft, wantsOlder, zoomBy, type View } from "@/lib/chartView.mjs";
 import type { Line } from "@/lib/chartLines.mjs";
 
 // your levels: ink, liquidation amber; a level still being typed is dashed finer (app/lib/chartLines.mjs)
@@ -27,6 +27,7 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
   symbol: string; market: string; tfId: string; mark: number | null; tick: number | null; lines: Line[]; full?: boolean; instead?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
+  const axisBox = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { tf, bars, data, more, loading } = useCandles(symbol, tfId);
   // both belong to one market and candle size: another one starts live, with nothing picked
@@ -47,14 +48,32 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
   const older = wantsOlder(v);
   useEffect(() => { if (older) more(); }, [older, more, view]);
 
+  const snap = useRef<{ view: View; layout: NonNullable<typeof v>; yUnlocked: boolean; yPanActive: boolean } | null>(null);
   const move = useCallback((next: (view: View) => View) => setHeld((h) => ({ key, view: next(h.key === key ? h.view : LIVE_VIEW) })), [key]);
   const left = () => box.current?.getBoundingClientRect().left ?? 0;
+  const top = () => (box.current?.getBoundingClientRect().top ?? 0) + STRIP_H;
   useChartGestures(box, {
     pan: (dx) => move((w) => panBy(w, dx, v, bars)),
     zoom: (factor, x) => move((w) => zoomBy(w, factor, x - left(), v, bars)),
+    pinchStart: () => { snap.current = v ? { view, layout: v, yUnlocked: false, yPanActive: false } : null; },
+    pinch: (start, cur) => {
+      const s = snap.current;
+      if (!s) return;
+      const m = pinchMetrics(start, cur, { yUnlocked: s.yUnlocked, yPanActive: s.yPanActive, hasManualY: s.view.yScale != null });
+      s.yUnlocked = m.yUnlocked;
+      s.yPanActive = m.yPanActive;
+      move(() => pinchView(s.view, { ...m, midX: m.midX - left(), anchorY: m.anchorY - top() }, s.layout, bars));
+    },
+    axisStart: () => { snap.current = v ? { view, layout: v, yUnlocked: true, yPanActive: false } : null; },
+    axisDrag: (dy) => {
+      const s = snap.current;
+      if (!s) return;
+      move(() => scaleYBy(s.view, axisDragFactor(dy), null, s.layout));
+    },
     read: (x) => { const i = x == null ? null : barAt(v, x - left()); setPicked(v && i != null ? { key, t: v.bars[i].t } : null); },
-    reset: () => move(() => LIVE_VIEW),
-  }, full);
+    resetY: () => { snap.current = null; move((w) => resetY(w)); },
+    reset: () => { snap.current = null; move(() => LIVE_VIEW); },
+  }, full, axisBox);
 
   const note = instead || chartNote(bars, data);
   const bar = v && pick != null ? v.bars.find((b) => b.t === pick) ?? null : null;
@@ -71,8 +90,8 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
       <div role="img" aria-label={chartName(market, tf, mark, tick)} style={{ position: "absolute", inset: `${STRIP_H}px 0 0` }}>
         {v && (
           <svg width={v.width} height={v.height} aria-hidden="true" style={{ position: "absolute", inset: 0, display: "block" }}>
-            {/* its own svg, so a candle half scrolled out is cut at the plot's edge */}
-            <svg width={v.plotW} height={v.plotH} overflow="hidden">
+            {/* its own svg, so a candle half scrolled out or stretched vertically is cut at the plot's edge */}
+            <svg width={v.plotW} height={v.plotH} overflow="hidden" style={{ display: "block", overflow: "hidden" }}>
               {v.prices.map((p) => <line key={p.y} x1={0} x2={v.plotW} y1={p.y} y2={p.y} stroke={C.border} strokeWidth={1} opacity={0.6} shapeRendering="crispEdges" />)}
               <path d={v.volUp} fill={C.pos} opacity={0.3} />
               <path d={v.volDown} fill={C.neg} opacity={0.3} />
@@ -113,8 +132,15 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
         )}
         {note && <div role="status" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: UI, fontSize: 13, color: C.text.fog }}>{note}</div>}
       </div>
+      {/* Always mounted so native listeners attach once; sized strictly to the right-hand price axis strip. */}
+      <div
+        ref={axisBox}
+        className="nx-chart-axis"
+        aria-label="Price axis (drag to scale, double-tap to auto-fit)"
+        style={{ position: "absolute", top: STRIP_H, right: 0, width: v ? v.width - v.plotW : 0, height: v ? v.plotH : 0, pointerEvents: v ? "auto" : "none" }}
+      />
       {v && isBack(view, bars) && (
-        <button type="button" className="nx-chart-live" aria-label="Back to the live candle" onClick={() => move((w) => ({ ...LIVE_VIEW, count: w.count }))} style={{ right: v.width - v.plotW + 4, color: C.text.bright }}>
+        <button type="button" className="nx-chart-live" aria-label="Back to the live candle" onClick={() => { snap.current = null; move(() => LIVE_VIEW); }} style={{ right: v.width - v.plotW + 4, color: C.text.bright }}>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 7h9M7.5 3.5L11 7l-3.5 3.5" /></svg>
         </button>
       )}
