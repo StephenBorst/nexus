@@ -120,9 +120,9 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
   const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");
   // The narrow bar keeps one FIXED height: a height that changes when its data lands pushes Trade down (CLS up to 0.37).
-  assert.match(chip, /height: isNarrow \? 40 : 28 \}\}/, "a fixed height in every state");
+  assert.match(chip, /height: isNarrow \? 68 : 28 \}\}/, "a fixed height in every state");
   assert.doesNotMatch(chip, /flexWrap/, "never a second row");
-  assert.match(chip, /flexDirection: isNarrow \? "column"/, "two rows under 1024 px, nothing cut");
+  assert.match(chip, /flexDirection: isNarrow \? "column"/, "record on its own row under 1024 px, nothing cut");
   assert.match(strip, /flex: isMobile \? "0 0 auto"/, "the paper counts are never squeezed");
   assert.match(strip, /aria-label=\{isMobile \? line/, "the short label keeps the whole sentence as its name");
 });

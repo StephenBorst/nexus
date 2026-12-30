@@ -7,7 +7,8 @@
 // no key, no money: a link and a GET. `trailing` (Trade only) = the "post your position as a call"
 // button, a sibling of the link (never nested inside it). `paper` (Trade only, 2026-12-06) = the coin's paper line as
 // a second segment of the SAME bar, so Trade carries one Lab strip, not two.
-// Under 1024 px: TWO rows at a FIXED 40 px in every state. A height that changes when the data lands pushes the whole
+// Under 1024 px: THREE rows at a FIXED 68 px (counts, counts, then paper line + call button + "See the record"),
+// so nothing beside the record can squeeze or cut it. A height that changes when the data lands pushes the whole
 // Trade page down (CLS 0.03 to 0.37, 2026-12-22).
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -46,13 +47,13 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
   const dot = <span style={{ color: C.text.muted }}>·</span>;
 
   return (
-    <div style={{ display: "flex", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, height: isNarrow ? 40 : 28 }}>
+    <div style={{ display: "flex", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, flexDirection: isNarrow ? "column" : "row", height: isNarrow ? 68 : 28 }}>
     <Link
       to="/proof"
       title={title}
       aria-label={segments ? `Lab. ${segments.map((s) => `${s.label}: ${s.text}`).join(". ")}. See the record.` : "Lab. Every call is scored from public price. See the record."}
       style={{
-        display: "flex", flexDirection: isNarrow ? "column" : "row", alignItems: isNarrow ? "stretch" : "center", justifyContent: isNarrow ? "center" : undefined, gap: isNarrow ? 2 : 8, flex: 1, minWidth: 0,
+        display: "flex", flexDirection: isNarrow ? "column" : "row", alignItems: isNarrow ? "stretch" : "center", justifyContent: isNarrow ? "center" : undefined, gap: isNarrow ? 2 : 8, flex: isNarrow ? "0 0 40px" : 1, minWidth: 0,
         padding: isNarrow ? "0 8px 0 12px" : "0 16px", fontFamily: UI, fontSize: 12,
         color: C.text.fog, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden",
       }}
@@ -72,14 +73,19 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
         return (
           <>
             <span style={row}>{lab}{parts[0]}</span>
-            <span style={row}>{parts[1]}{record}</span>
+            <span style={row}>{parts[1]}</span>
           </>
         );
       })()}
     </Link>
     {/* Trade only: this coin's paper line, a sibling of the link (a button never nests inside it). */}
-    {paper}
-    {trailing}
+    {isNarrow ? (
+      <div style={{ display: "flex", alignItems: "stretch", flex: "1 0 0", minHeight: 0, borderTop: `1px solid ${C.border}` }}>
+        {paper}
+        {trailing}
+        <Link to="/proof" style={{ marginLeft: "auto", display: "flex", alignItems: "center", flexShrink: 0, padding: "0 8px", fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>See the record →</Link>
+      </div>
+    ) : <>{paper}{trailing}</>}
     </div>
   );
 }
