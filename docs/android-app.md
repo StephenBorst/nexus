@@ -124,13 +124,29 @@ Steps:
 
 
 ## Alerts showing Chrome's name or icon
-That means notification delegation is not happening on that phone.
-1. Open the Play Store app once.
-2. Android Settings, Apps, Nexus: allow notifications.
-3. In the app, switch phone alerts off and on, then Send test.
+That means notification delegation is not happening on that phone. The shipped Play bundle
+(v1.0.0, version code 2, checked 2026-12-29 from Play Console's signed universal APK) already
+contains `DelegationService`, the `TRUSTED_WEB_ACTIVITY_SERVICE` intent, the small-icon metadata,
+`NotificationPermissionRequestActivity`, and `POST_NOTIFICATIONS`, so a rebuild is not the first
+fix. The live assetlinks file also names the Play package and its signing fingerprint.
 
-Still Chrome: check the shipped .aab's manifest for DelegationService. If it is missing, rebuild in PWABuilder
-with Notification delegation ON, the SAME package ID and signing key, and a higher version code.
+Check the phone in this order:
+1. Open the Play Store build (`com.nexustradinglabs.nexus`) once. If the dApp Store build
+   (`com.nexustradinglabs.trade.twa`) is also installed, both claim the same origin and Chrome keeps
+   one delegation app for that origin, so the build opened most recently can win. For a clean test,
+   use only the Play build or open it last.
+2. Android Settings, Apps, Nexus: allow notifications. With delegation, the app permission is the
+   one that counts. Do not turn Chrome's site notifications off as a test: that can block the origin
+   instead of proving delegation.
+3. Make sure the TWA provider browser supports notification delegation (Chrome, Brave, and Vivaldi
+   do; Samsung Internet and Edge do not in Android Browser Helper's support table).
+4. In the Play build, bell, PHONE ALERTS: switch alerts off and on if needed, then Send test. Close
+   Nexus, tap the notification, and confirm it is attributed to Nexus and lands in the app.
+
+Still Chrome after that: download the signed universal APK from Play Console's bundle explorer and
+inspect its manifest for `DelegationService` before rebuilding. If a future bundle is missing it,
+rebuild in PWABuilder with Notification delegation ON, the SAME package ID and signing key, and a
+higher version code.
 
 Taps: on Android the alerts worker only focuses a window running as the installed app, else it opens the link.
 
