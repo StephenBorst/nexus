@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { setupStep, dialogIdFor, DIALOG_IDS, STATUS, shortAddress } from "./accountSetupBar.mjs";
+import { setupStep, dialogIdFor, setupBannerMinKey, collapsedBannerLabel, DIALOG_IDS, STATUS, shortAddress } from "./accountSetupBar.mjs";
 
 const A = "0x1234567890abcdef1234567890abcdef12345678";
 
@@ -39,6 +39,26 @@ test("trading on: Deposit only when the balance READ 0, never on an unread one",
 test("short address", () => {
   assert.equal(shortAddress(A), "0x1234…5678");
   assert.equal(shortAddress(""), "");
+});
+
+test("minimize key is lowercased and scoped by wallet and setup step", () => {
+  const upper = A.toUpperCase();
+  assert.equal(setupBannerMinKey(upper, "deposit"), `nx_setup_min:${A}:deposit`);
+  assert.equal(setupBannerMinKey(A, "deposit"), setupBannerMinKey(upper, "deposit"));
+  assert.notEqual(setupBannerMinKey(A, "deposit"), setupBannerMinKey(A, "enable"));
+  assert.notEqual(setupBannerMinKey(A, "deposit"), setupBannerMinKey("0x" + "9".repeat(40), "deposit"));
+  assert.equal(setupBannerMinKey("", "deposit"), null);
+  assert.equal(setupBannerMinKey(A, ""), null);
+});
+
+test("collapsed banner label keeps 0 USDC and formats non-zero dust cleanly", () => {
+  const d = setupStep({ address: A, status: STATUS.ENABLE_TRADING, usdc: { read: true, holding: 0 } });
+  assert.equal(collapsedBannerLabel(d, 0), "0 USDC");
+  assert.equal(collapsedBannerLabel(d, 0.00004), "<0.0001 USDC");
+  assert.equal(collapsedBannerLabel(d, 0.0042), "0.0042 USDC");
+  assert.equal(collapsedBannerLabel(d, 0.5), "0.5 USDC");
+  assert.equal(collapsedBannerLabel(setupStep({ address: A, status: STATUS.NOT_SIGNED_IN })), "No account yet");
+  assert.equal(collapsedBannerLabel(setupStep({ address: A, status: STATUS.SIGNED_IN })), "Trading off");
 });
 
 test("mounted on the Trade page", () => {

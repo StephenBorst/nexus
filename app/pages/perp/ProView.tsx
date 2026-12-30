@@ -7,10 +7,7 @@ import { TradingPage } from "@orderly.network/trading";
 import { updateSymbol } from "@/utils/storage";
 import { useOrderlyConfig } from "@/utils/config";
 import { phoneChartHeight, PHONE_CHART } from "@/lib/labReserve.mjs";
-import LabPulseChip from "@/components/LabPulseChip";
-import PositionCallButton from "@/components/PositionCallButton";
 import MarketStripBar from "@/components/MarketStripBar";
-import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
 import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 import { TimeStopSlot } from "./TimeStopSlot";
@@ -53,8 +50,6 @@ export default function ProView() {
         <TradeDeskFirst />
         <TradeDeskSwitch desk="perps" />
       </div>
-      {/* One Lab bar: the record, then this coin's paper line (only when a read holds / just closed a trade here), then the call button. */}
-      <LabPulseChip paper={<TradePaperSegment />} trailing={<PositionCallButton />} />
       {/* The read on the market on screen, one line; tap → the drawer with every lens and its grade. */}
       <MarketStripBar />
       {/* Your risk on this market, only while you hold it: liquidation, stop, funding a day. */}

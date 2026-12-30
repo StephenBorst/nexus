@@ -8,6 +8,7 @@
 import { alertShareText, alertShareUrl } from "./priceAlerts.mjs";
 
 export const INBOX_MAX = 30;
+export const INBOX_PREVIEW = 10;
 
 /** The row's label: the same words the phone shows (lab-api push.mjs TITLES). */
 export const INBOX_LABELS = Object.freeze({
