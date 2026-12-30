@@ -1,197 +1,97 @@
-// ── Where Simple's chart is looking (borst 2026-12-30): how far back, how many candles, and the older ones it asks for ──────
-// A view is { count, back, from }: candles across the plot (null = the default for the width), candles scrolled back from the
-// newest, and the newest candle's time when that was set. Counting from the NEWEST end is what keeps the picture still while
-// older candles are put in front; `from` keeps it still when a new candle opens.
-// Pure, tested (chartView.test.mjs). The fingers are app/hooks/useChartGestures.ts, the reads app/hooks/useCandles.ts.
+// ── What Simple's chart is told to show (borst 2026-12-30), and the older candles it asks for ──────────────────────────────
+// TradingView Lightweight Charts owns the drawing, the zoom and the fingers (app/components/candleEngine.ts). Here: bars in its
+// shape, what changed since the last read, which prices the axis has to fit, and where our own labels sit.
+// Pure, tested (chartView.test.mjs). The reads: app/hooks/useCandles.ts.
 
 import { dedupeBars, ORDERLY_TV } from "./fourHourBars.mjs";
-import { barsFrom } from "./candleChart.mjs";
+import { LINE_STRETCH, MAX_BARS, MIN_SLOT, TAG_GAP, axisPrice, barsFrom, placeTags } from "./candleChart.mjs";
 
-/** @typedef {{ count: number|null, back: number, from: number|null, yScale?: number|null, priceCenter?: number|null }} View */
 /** @typedef {{ t: number, o: number, h: number, l: number, c: number, v: number|null }} Bar */
-
-/** @type {Readonly<Required<View>>} */
-export const LIVE_VIEW = Object.freeze({ count: null, back: 0, from: null, yScale: null, priceCenter: null });
-export const MIN_COUNT = 12;
-export const MAX_COUNT = 600;
-const MIN_ZOOM_SLOT = 1.5;
-
-/** Manual Y-scale bounds (1 = auto-fit span; >1 = taller candles / narrower range; <1 = flatter candles / wider range). */
-export const MIN_Y_SCALE = 0.1;
-export const MAX_Y_SCALE = 12;
-export const AXIS_DRAG_SENS = 0.008;
-export const PINCH_MIN_SPAN = 24;
-export const PINCH_Y_SLOP = 10;
-export const PINCH_PAN_SLOP = 14;
+/** @typedef {import("./chartLines.mjs").Line} Line */
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-/** At the start of a market's history, half the plot stays filled. */
-const limit = (back, bars, count) => clamp(back, 0, bars.length - Math.ceil(Math.min(count, bars.length) / 2));
 
-const validYScale = (s) => (typeof s === "number" && Number.isFinite(s) && s > 0 ? clamp(s, MIN_Y_SCALE, MAX_Y_SCALE) : null);
+/** @param {Bar} b */
+export const toCandle = (b) => ({ time: b.t / 1000, open: b.o, high: b.h, low: b.l, close: b.c });
+/** Unread volume is a gap, never a 0. @param {Bar} b @param {string} up @param {string} down */
+export const toVolume = (b, up, down) => (b.v == null ? { time: b.t / 1000 } : { time: b.t / 1000, value: b.v, color: b.c >= b.o ? up : down });
 
-/** Keep manual price scale valid and overlap visible candles so panning never produces a blank canvas. */
-export function clampPriceCenter(center, span, candleLo, candleHi) {
-  if (!Number.isFinite(candleLo) || !Number.isFinite(candleHi)) return Number.isFinite(center) ? center : 0;
-  const mid = (candleLo + candleHi) / 2;
-  if (!Number.isFinite(span) || !(span > 0)) return mid;
-  const c = Number.isFinite(center) ? center : mid;
-  const candleSpan = Math.max(0, candleHi - candleLo);
-  const keep = candleSpan > 0 ? Math.min(span, candleSpan) * 0.25 : 0;
-  const lo = candleLo + keep - span / 2;
-  const hi = candleHi - keep + span / 2;
-  return clamp(c, lo, hi);
+/**
+ * What to hand the library: everything (`all`), or only the candles from `from` on. Older candles in front, a tape that started over
+ * and a corrected old candle need everything; a tick or a new candle is one write, so nothing on screen moves.
+ * @param {Bar[]} had @param {Bar[]} next @returns {{ all: boolean, from: number }}
+ */
+export function barsChange(had, next) {
+  if (!had.length || next.length < had.length || had[0].t !== next[0].t) return { all: true, from: 0 };
+  const same = (a, b) => a.t === b.t && a.o === b.o && a.h === b.h && a.l === b.l && a.c === b.c && a.v === b.v;
+  let from = 0;
+  while (from < had.length && same(had[from], next[from])) from++;
+  return from < had.length - 1 || (from < had.length && had[from].t !== next[from].t) ? { all: true, from: 0 } : { all: false, from };
 }
 
-/** Reset only manual Y scaling back to auto-fit while keeping current X zoom and scroll position. @returns {View} */
-export function resetY(view) {
-  if (!view) return LIVE_VIEW;
-  return { count: view.count ?? null, back: view.back ?? 0, from: view.from ?? null, yScale: null, priceCenter: null };
-}
+/** Pixels a candle opens on: as many as fit, a short tape at a normal width on the right. */
+export const defaultSlot = (plotW, n) => (plotW > 0 && n > 0 ? Math.min(plotW / Math.min(n, clamp(Math.floor(plotW / MIN_SLOT), 2, MAX_BARS)), 14) : 6);
 
-/** Compute Y-zoom multiplier from vertical drag distance on the price axis (up / negative dy = stretch > 1, down = compress < 1). */
-export function axisDragFactor(dy) {
-  if (!Number.isFinite(dy)) return 1;
-  return Math.exp(-dy * AXIS_DRAG_SENS);
+/** The library's smallest price step. A market whose tick isn't read yet gets one from its price. */
+export const minMoveOf = (tick, price) => (tick > 0 ? tick : price > 0 ? 10 ** (Math.floor(Math.log10(price)) - 4) : 0.01);
+
+/** `position` = candles between the right edge and the newest one, under zero when scrolled back: the → button shows. */
+export const isBack = (position) => position <= -1;
+
+/** Less than a screen of candles left of the plot: time to read older ones. @param {{ from: number, to: number } | null} range */
+export const wantsOlder = (range) => !!range && range.from < range.to - range.from;
+
+/**
+ * Who a finger moving up or down belongs to. Auto-fit: the page, unless it landed on the price axis (`armed`). Set by hand: the chart.
+ * @param {boolean} auto @param {boolean} [armed]
+ */
+export const yMode = (auto, armed = false) => ({ name: auto ? "auto" : "manual", vertTouchDrag: !auto || armed });
+
+/**
+ * The prices auto-fit shows: the candles, the live mark, and the nearest of your levels. One that would flatten the candles stays out.
+ * @param {number} lo @param {number} hi @param {{ mark?: number|null, live?: boolean, lines?: Line[] }} o
+ */
+export function fitRange(lo, hi, { mark = null, live = true, lines = [] }) {
+  if (mark != null && (live || Math.max(hi, mark) - Math.min(lo, mark) <= (hi - lo) * LINE_STRETCH)) { lo = Math.min(lo, mark); hi = Math.max(hi, mark); }
+  const room = (hi - lo) * LINE_STRETCH, lo0 = lo, hi0 = hi, away = (p) => Math.max(lo0 - p, p - hi0, 0);
+  for (const l of [...lines].sort((a, b) => away(a.price) - away(b.price))) {
+    const a = Math.min(lo, l.price), b = Math.max(hi, l.price);
+    if (b - a <= room) { lo = a; hi = b; }
+  }
+  return { lo, hi };
 }
 
 /**
- * Compute independent X/Y pinch scale factors and two-finger vertical pan from a gesture-start snapshot.
- * Guards against near-zero division and accidental Y-unlock on diagonal horizontal pinches.
+ * Your levels' labels, on their lines and pushed apart; one past an edge waits there with an arrow.
+ * @param {Line[]} lines @param {(price: number) => number|null} toY @param {number} plotH @param {number|null} tick
  */
-export function pinchMetrics(start, cur, state = {}) {
-  const dx0 = Math.abs(start.dx), dy0 = Math.abs(start.dy);
-  const dx = Math.abs(cur.dx), dy = Math.abs(cur.dy);
-  const xFactor = dx0 >= PINCH_MIN_SPAN && dx >= PINCH_MIN_SPAN ? dx / dx0 : 1;
-  const yDelta = Math.abs(dy - dy0);
-  const xDelta = Math.abs(dx - dx0);
-  const panDy = cur.midY - start.midY;
-  const panDx = Math.abs(cur.midX - start.midX);
-  const yUnlocked = Boolean(state.yUnlocked)
-    || (dy0 >= PINCH_MIN_SPAN && dy >= PINCH_MIN_SPAN && yDelta >= PINCH_Y_SLOP && yDelta >= xDelta * 0.45);
-  const yFactor = yUnlocked && dy0 >= PINCH_MIN_SPAN && dy >= PINCH_MIN_SPAN ? dy / dy0 : 1;
-  const yPanActive = Boolean(state.yPanActive)
-    || Boolean(state.hasManualY)
-    || yUnlocked
-    || (Math.abs(panDy) >= PINCH_PAN_SLOP && Math.abs(panDy) > xDelta && Math.abs(panDy) > panDx);
-  return { xFactor, yFactor, yUnlocked, yPanActive, midX: cur.midX, midY: cur.midY, anchorY: start.midY, panDy };
+export function placeLevels(lines, toY, plotH, tick) {
+  if (!(plotH > 0)) return [];
+  return placeTags(lines.flatMap((l) => {
+    const y = toY(l.price);
+    if (y == null) return [];
+    const off = y < 0 ? "↑" : y > plotH ? "↓" : "", label = `${l.label} ${axisPrice(l.price, tick)}${off && ` ${off}`}`;
+    return [{ kind: l.kind, label, y: off ? null : y, at: off === "↑" ? 0 : off ? plotH : y, w: Math.ceil(label.length * 6.1 + 10) }];
+  }), plotH);
 }
 
-/** Candles between the right edge and the newest one, counting any that opened since the view was set. */
-export function backOf(view, bars) {
-  if (!(view.back > 0) || !bars?.length) return 0;
-  let opened = 0;
-  if (view.from != null) while (opened < bars.length && bars[bars.length - 1 - opened].t > view.from) opened++;
-  return view.back + opened;
+/** The countdown sits under the mark's badge, or over it at the bottom; null = the mark is off the axis. */
+export function clockAt(y, plotH) {
+  if (y == null || y < 0 || y > plotH) return null;
+  return Math.round((y + TAG_GAP > plotH - 6 ? y - TAG_GAP : y + TAG_GAP) * 10) / 10;
 }
 
-/** Scrolled far enough back that the newest candle is off the edge: the → button shows. */
-export const isBack = (view, bars) => backOf(view, bars) >= 1;
-
-/** Visible candle high/low range for a target back/count slice, used to keep manual Y center safely on the candles. */
-function sliceBounds(bars, back, count, plotW) {
-  const n = bars.length, slot = count ? plotW / count : plotW / Math.max(2, n);
-  const first = Math.max(0, Math.floor(n - 1 - back - plotW / slot + 1e-6) + 1);
-  const last = Math.max(first, Math.min(n, Math.ceil(n - back - 1e-6)) - 1);
-  let lo = Infinity, hi = -Infinity;
-  for (let i = first; i <= last; i++) {
-    const b = bars[i];
-    if (b.l < lo) lo = b.l;
-    if (b.h > hi) hi = b.h;
-  }
-  return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
+/**
+ * One line on the chart a level: moved while it is typed, taken off when it goes, never stacked.
+ * @param {{ createPriceLine: (o: any) => any, removePriceLine: (l: any) => void }} series @param {Map<string, any>} held
+ * @param {Line[]} lines @param {(l: Line) => any} style
+ */
+export function syncLines(series, held, lines, style) {
+  const next = new Map(), seen = new Map();
+  for (const l of lines) { const k = `${l.kind} ${l.label}`, n = seen.get(k) ?? 0; seen.set(k, n + 1); next.set(`${k} ${n}`, l); }
+  for (const [k, line] of held) if (!next.has(k)) { series.removePriceLine(line); held.delete(k); }
+  for (const [k, l] of next) { const line = held.get(k); if (line) line.applyOptions(style(l)); else held.set(k, series.createPriceLine(style(l))); }
 }
-
-function keepYOnSlice(view, nextBack, nextCount, layout, bars) {
-  const yScale = validYScale(view.yScale);
-  if (yScale == null) return { yScale: null, priceCenter: null };
-  const bounds = sliceBounds(bars, nextBack, nextCount ?? layout.plotW / layout.slot, layout.plotW);
-  const span = layout.priceHi - layout.priceLo;
-  const priceCenter = bounds
-    ? clampPriceCenter(view.priceCenter ?? (layout.priceHi + layout.priceLo) / 2, span, bounds.lo, bounds.hi)
-    : view.priceCenter ?? null;
-  return { yScale, priceCenter };
-}
-
-/** The chart dragged `dx` px; to the right = back in time. @returns {View} */
-export function panBy(view, dx, layout, bars) {
-  if (!layout || !bars?.length) return view;
-  const count = view.count ?? null;
-  const back = limit(backOf(view, bars) + dx / layout.slot, bars, layout.plotW / layout.slot);
-  return { count, back, from: bars[bars.length - 1].t, ...keepYOnSlice(view, back, count, layout, bars) };
-}
-
-/** Zoomed by `factor` (over 1 = closer) around `px`, which stays put; at the live edge the newest candle stays put. @returns {View} */
-export function zoomBy(view, factor, px, layout, bars) {
-  if (!layout || !bars?.length || !(factor > 0)) return view;
-  const count = clamp(layout.plotW / layout.slot / factor, MIN_COUNT, Math.min(MAX_COUNT, layout.plotW / MIN_ZOOM_SLOT));
-  const slot = layout.plotW / count, right = clamp(layout.plotW - px, 0, layout.plotW), back = backOf(view, bars);
-  const nextBack = back < 1 ? 0 : limit(back + right / layout.slot - right / slot, bars, count);
-  return { count, back: nextBack, from: bars[bars.length - 1].t, ...keepYOnSlice(view, nextBack, count, layout, bars) };
-}
-
-/** Scale vertical price range by `factor` (>1 = taller candles / narrower range) anchored at `anchorY` (null = plot center). @returns {View} */
-export function scaleYBy(view, factor, anchorY, layout) {
-  if (!layout || !(factor > 0) || !Number.isFinite(factor)) return view;
-  const curSpan = layout.priceHi - layout.priceLo;
-  if (!(curSpan > 0) || !Number.isFinite(curSpan)) return view;
-  const autoSpan = layout.autoSpan > 0 && Number.isFinite(layout.autoSpan) ? layout.autoSpan : curSpan;
-  const curYScale = validYScale(view.yScale) ?? clamp(autoSpan / curSpan, MIN_Y_SCALE, MAX_Y_SCALE);
-  const nextYScale = clamp(curYScale * factor, MIN_Y_SCALE, MAX_Y_SCALE);
-  const ratio = nextYScale / curYScale;
-  const nextSpan = curSpan / ratio;
-  const top = layout.plotTop ?? 0;
-  const inner = layout.plotInner > 0 ? layout.plotInner : layout.plotH;
-  const frac = anchorY != null && inner > 0 ? clamp((anchorY - top) / inner, 0, 1) : 0.5;
-  const anchorPrice = layout.priceHi - frac * curSpan;
-  const rawCenter = anchorPrice + (frac - 0.5) * nextSpan;
-  const priceCenter = clampPriceCenter(rawCenter, nextSpan, layout.candleLo, layout.candleHi);
-  return { count: view.count ?? null, back: view.back ?? 0, from: view.from ?? null, yScale: nextYScale, priceCenter };
-}
-
-/** Shift manual `priceCenter` vertically by `dy` px (moving fingers down pulls higher prices down into view). @returns {View} */
-export function panYBy(view, dy, layout) {
-  if (!layout || !Number.isFinite(dy)) return view;
-  const curSpan = layout.priceHi - layout.priceLo;
-  const inner = layout.plotInner > 0 ? layout.plotInner : layout.plotH;
-  if (!(curSpan > 0) || !(inner > 0)) return view;
-  const autoSpan = layout.autoSpan > 0 && Number.isFinite(layout.autoSpan) ? layout.autoSpan : curSpan;
-  const yScale = validYScale(view.yScale) ?? clamp(autoSpan / curSpan, MIN_Y_SCALE, MAX_Y_SCALE);
-  const rawCenter = (layout.priceHi + layout.priceLo) / 2 + (dy / inner) * curSpan;
-  const priceCenter = clampPriceCenter(rawCenter, curSpan, layout.candleLo, layout.candleHi);
-  return { count: view.count ?? null, back: view.back ?? 0, from: view.from ?? null, yScale, priceCenter };
-}
-
-/** Apply a combined two-finger pinch + optional vertical pan from a gesture-start snapshot without compounding drift. @returns {View} */
-export function pinchView(baseView, metrics, baseLayout, bars) {
-  if (!baseLayout || !bars?.length || !metrics) return baseView;
-  let next = baseView;
-  if (metrics.xFactor > 0 && Math.abs(metrics.xFactor - 1) > 1e-4) {
-    next = zoomBy(next, metrics.xFactor, metrics.midX, baseLayout, bars);
-  }
-  if (metrics.yUnlocked || metrics.yPanActive) {
-    const curSpan = baseLayout.priceHi - baseLayout.priceLo;
-    const autoSpan = baseLayout.autoSpan > 0 && Number.isFinite(baseLayout.autoSpan) ? baseLayout.autoSpan : curSpan;
-    const curYScale = validYScale(baseView.yScale) ?? (curSpan > 0 ? clamp(autoSpan / curSpan, MIN_Y_SCALE, MAX_Y_SCALE) : 1);
-    const factor = metrics.yUnlocked && metrics.yFactor > 0 && Number.isFinite(metrics.yFactor) ? metrics.yFactor : 1;
-    const nextYScale = clamp(curYScale * factor, MIN_Y_SCALE, MAX_Y_SCALE);
-    const ratio = curYScale > 0 ? nextYScale / curYScale : 1;
-    const nextSpan = curSpan / ratio;
-    const top = baseLayout.plotTop ?? 0;
-    const inner = baseLayout.plotInner > 0 ? baseLayout.plotInner : baseLayout.plotH;
-    const frac = inner > 0 ? clamp((metrics.anchorY - top) / inner, 0, 1) : 0.5;
-    const anchorPrice = baseLayout.priceHi - frac * curSpan;
-    const shift = metrics.yPanActive && inner > 0 && Number.isFinite(metrics.panDy) ? (metrics.panDy / inner) * nextSpan : 0;
-    const rawCenter = anchorPrice + (frac - 0.5) * nextSpan + shift;
-    const bounds = sliceBounds(bars, backOf(next, bars), next.count ?? baseLayout.plotW / baseLayout.slot, baseLayout.plotW);
-    const priceCenter = clampPriceCenter(rawCenter, nextSpan, bounds?.lo ?? baseLayout.candleLo, bounds?.hi ?? baseLayout.candleHi);
-    next = { ...next, yScale: nextYScale, priceCenter };
-  }
-  return next;
-}
-
-/** Less than a screen of candles left of the plot: time to read older ones. */
-export const wantsOlder = (layout) => !!layout && layout.first < layout.plotW / layout.slot;
 
 /** Orderly's candles start in October 2023; nothing is asked for before this. */
 export const HISTORY_START = Date.UTC(2023, 8, 1);

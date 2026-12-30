@@ -2968,9 +2968,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **Full screen** = our own layer (`.nx-chart-full`; an iPhone has no full screen for part of a page), closed by its × or Esc, everything behind it hidden. The volume bars are a
   muted up / down backdrop put on in candleChart.mjs: `fourHourBars.mjs` is shared with the graders and stays prices only. Unread volume = "—", never 0.
   The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
-  **Moving the chart** (borst 2026-12-30; `chartView.mjs`, tested; `useChartGestures.ts`, `useCandles.ts`): up / down scrolls the page, sideways goes back in time, a finger held 150 ms
-  reads candles until it lifts, two fingers zoom, two taps reset, → returns to live. Mouse: drag, double click, Ctrl / ⌘ + wheel (plain wheel in full screen). O / H / L / C / Vol is one line
-  over the plot, never a box on it. 500 candles first, 900 more a page near the left edge. A view counts from the NEWEST candle, so a page put in front moves nothing.
+  **Moving the chart** (borst 2026-12-30; `candleEngine.ts`, `chartView.mjs`, tested; `useCandles.ts`): TradingView Lightweight Charts v5 draws it and owns the gestures, in its own chunk (never
+  import `lightweight-charts` anywhere else, or /perp's first load pays for it). Its corner logo is the licence's link to TradingView: keep it. Up / down over the plot scrolls the page until the
+  price axis is set by hand; then it moves the candles and Auto (or two taps on the axis) gives the page back. **The library ignores a finger on the price axis while `vertTouchDrag` is off**, so the
+  engine turns it on as a touch lands there. Axis = `touch-action: none` always, in CSS. A held finger reads candles, two fingers zoom, two taps reset, → returns to live. Mouse: drag, double click,
+  Ctrl / ⌘ + wheel (plain wheel in full screen). O / H / L / C / Vol is one line over the plot. 500 candles first, 900 more a page near the left edge.
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders
