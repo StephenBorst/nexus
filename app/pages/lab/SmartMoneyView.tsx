@@ -247,27 +247,34 @@ const STAGE_TONE: Record<Stage, { color: string; opacity: number }> = {
   BUILDING: { color: C.text.faint, opacity: 1 },
 };
 
+const STAR_LINE = "Star ★ a wallet for a note when its Orderly positions open or close (bell; phone under Wallets in alerts).";
+
 function WalletStrip({ counts }: { counts: StripCounts }) {
+  const isMobile = useIsMobile();
+  const [tiers, setTiers] = useState<boolean | null>(null); // null = the device default: closed on a phone
+  const showTiers = tiers ?? !isMobile;
   const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "GAPS", "UNTIERED", "FLAT", "BUILDING"];
   const segments = stripSegments(counts) as { stage: Stage; word: string; count: number; pct: number }[];
   return (
-    <section aria-label="The wallets on the board" style={{ borderTop: "1px solid #232327", borderBottom: "1px solid #232327", padding: "12px 0", marginBottom: 14, display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 22, color: "#ededf0", fontVariantNumeric: "tabular-nums" }}>{counts.total}</span>
-        <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#71717a" }}>wallets watched · Orderly {counts.orderly} · Hyperliquid {counts.hl}</span>
+    <section aria-label="The wallets on the board" style={{ borderTop: "1px solid #232327", borderBottom: "1px solid #232327", padding: "6px 0 8px", marginBottom: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><b style={{ color: "#ededf0", fontWeight: 600 }}>{counts.total} wallets</b> · Orderly {counts.orderly} · HL {counts.hl}</span>
+        <button type="button" onClick={() => setTiers(!showTiers)} aria-expanded={showTiers}
+          style={{ marginLeft: "auto", background: "none", border: "none", padding: "0 2px", minHeight: 28, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", whiteSpace: "nowrap" }}>
+          Tiers {showTiers ? "▴" : "▾"}
+        </button>
       </div>
       <div role="img" aria-label={segments.map((g) => `${g.count} ${g.word}`).join(", ")} style={{ display: "flex", gap: 2, height: 6, width: "100%", maxWidth: 520 }}>
         {segments.map((g) => <span key={g.stage} title={`${g.word}: ${g.count}`} style={{ flex: `${g.count} 1 0`, minWidth: 3, height: "100%", borderRadius: 999, background: STAGE_TONE[g.stage].color, opacity: STAGE_TONE[g.stage].opacity }} />)}
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
+      {showTiers && <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
         {order.map((st) => (
           <span key={st} style={{ display: "inline-flex", alignItems: "center", gap: 5, color: counts.byStage[st] ? STAGE_INK[st].text : C.text.faint }}>
             <span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: STAGE_TONE[st].color, opacity: counts.byStage[st] ? STAGE_TONE[st].opacity : 0.35 }} />
             {STAGE_WORD[st]} {counts.byStage[st]}
           </span>
         ))}
-      </div>
-      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>{STRIP_LINE}</div>
+      </div>}
     </section>
   );
 }
@@ -293,6 +300,9 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   // Moves under FEED_MIN_USD ($15 closes, $23 opens) fold behind a toggle (app/lib/smartFeed.mjs).
   const [feedSmall, setFeedSmall] = useState(false);
   const [boardAll, setBoardAll] = useState(false);
+  const [about, setAbout] = useState(false);
+  // Phones: a wallet's open positions sit behind a tap, so several wallets fit on one screen.
+  const [openPos, setOpenPos] = useState<Record<string, boolean>>({});
   const [trackMap, setTrackMap] = useState<Record<string, TrackChip>>({});
   const [trackedSignals, setTrackedSignals] = useState<XrayEvent[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -531,26 +541,15 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         </div>
       )}
       </>, document.body)}
-      {/* Header */}
-      {/* Header: the title, then ONE line — what this is and how to read it. (It used to be an
-          eyebrow, an intro, a "How to read this" box and a one-time LOOP coachmark: four blocks,
-          one idea.) */}
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 22, fontWeight: 600, color: C.text.bright, lineHeight: 1.1 }}>Smart Money</div>
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", marginTop: 6, lineHeight: 1.45, maxWidth: 660 }}>
-          Top traders on Orderly and Hyperliquid from public on-chain data. Context, not signals.
-        </div>
-      </div>
-
       {/* The strip (visual pass 2026-11-21): the wallets on the board, one mark each by stage. One source: the board + its records. */}
       {board && board.length > 0 && <WalletStrip counts={stripCounts(board, trackMap) as StripCounts} />}
 
       {/* Scored-wallet consensus strip */}
       {/* Records read and nothing qualifies = said. No records yet = nothing (unread is not empty). */}
       {board && board.length > 0 && Object.keys(trackMap).length > 0 && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10, marginBottom: 4 }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#a1a1aa" }}>
-            Scored consensus
+        <div className="nx-sm-consensus" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "nowrap", overflowX: "auto", scrollbarWidth: "none", whiteSpace: "nowrap", marginBottom: 8 }}>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#a1a1aa", flexShrink: 0 }} title="Scored consensus">
+            Consensus
           </span>
           {scoredConsensus.length === 0 && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: C.text.muted }}>{NO_CONSENSUS_LINE}</span>}
           {scoredConsensus.map((item) => (
@@ -572,6 +571,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                 alignItems: "center",
                 gap: 5,
                 lineHeight: 1.4,
+                flexShrink: 0,
               }}
               title={`Open ${item.coin} bracket ticket`}
             >
@@ -645,7 +645,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           // positions as coin · side · size with Trade. The record's detail (the score with its facts and bars, or the
           // "building a record" count), the last move, account size, entries and uPnL sit behind Details.
           return (
-              <div key={t.address} style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div key={t.address} style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span role="button" tabIndex={0} onClick={() => openDetail(t.address, t.source, t.accountId)} onKeyDown={pressKey(() => openDetail(t.address, t.source, t.accountId))} title="View trader detail" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(t.address)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: t.source === "orderly" ? "#a1a1aa" : "#71717a", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "ORDERLY" : "HL"}</span>
@@ -664,10 +664,16 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 20, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: t.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{usd(t.pnl)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, letterSpacing: "0.12em", color: "#71717a", textTransform: "uppercase" }}>{t.pnlLabel}</span>
                   {t.roi != null && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", fontVariantNumeric: "tabular-nums" }}>{(t.roi * 100).toFixed(0)}% ROI</span>}
+                  {isMobile && t.positions.length > 0 && (
+                    <button type="button" onClick={() => setOpenPos((o) => ({ ...o, [t.address]: !o[t.address] }))} aria-expanded={!!openPos[t.address]}
+                      style={{ marginLeft: "auto", alignSelf: "center", background: "none", border: "1px solid #232327", borderRadius: 999, minHeight: 32, padding: "0 10px", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>
+                      {t.positions.length} open {openPos[t.address] ? "▴" : "▾"}
+                    </button>
+                  )}
                 </div>
                 {/* Open positions: coin · side · size · Trade. */}
                 {t.positions.length > 0 ? (
-                  <div style={{ display: "flex", flexDirection: "column" }}>
+                  (!isMobile || openPos[t.address]) && <div style={{ display: "flex", flexDirection: "column" }}>
                     {t.positions.slice(0, 5).map((p, j) => {
                       const b = bracketOffer(p.coin);
                       return (
@@ -753,18 +759,22 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         return (
         <div className="nx-obsidian" style={{ ...MERC_CARD, marginBottom: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <div style={agentLabelStyle}>THE WALLETS <span style={{ color: C.text.fog }}>— by stage, then days watched · Orderly + Hyperliquid</span></div>
+            <div style={agentLabelStyle}>WALLETS <span style={{ color: C.text.fog }}>by stage</span></div>
+            <button type="button" onClick={() => setAbout((v) => !v)} aria-expanded={about} aria-label="About these wallets"
+              style={{ width: 24, height: 24, borderRadius: 999, border: "1px solid #33333a", background: "none", color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: 0, flexShrink: 0 }}>?</button>
             <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0} aria-pressed={watchOnly} className={watchOnly ? "nx-pill-silver" : "nx-pill-dark"}
               title={watch.length === 0 ? "Star traders below to build a watchlist" : "Show only your watchlist"}
               style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: watchOnly ? 600 : 500, color: watchOnly ? TRACKED : C.text.fog, minHeight: 30, padding: "0 11px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
               ★ Watchlist{watch.length > 0 ? ` (${watch.length})` : ""}
             </button>
           </div>
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
-            Star ★ a wallet for a note when its Orderly positions open or close (bell; phone under Wallets in alerts).
-          </div>
+          {about && (
+            <div role="note" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}>
+              Top traders on Orderly and Hyperliquid from public on-chain data, ordered by stage, then days watched. Context, not signals. {STRIP_LINE} {STAR_LINE}
+            </div>
+          )}
           {watchOnly && base.length === 0 && (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", padding: "16px 0", textAlign: "center" }}>No watched traders in the current board. Star ★ any trader to track them.</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", padding: "16px 0", textAlign: "center" }}>No watched traders in the current board. {STAR_LINE}</div>
           )}
           {noneScored && <div style={{ marginTop: 10, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.5 }}>{NONE_SCORED_LINE}</div>}
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>

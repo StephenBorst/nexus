@@ -128,7 +128,7 @@ test("exact .nx-pill-silver counts: only selected chips and toggles, never links
 test("fog ink on headers and sub-heads, tabular-nums on the numeric readouts", () => {
   assert.match(agent, /color: C\.text\.fog, letterSpacing: "0\.18em", textTransform: "uppercase", marginBottom: 8 \}\}>Automate/);
   assert.doesNotMatch(agent, />Your setup</, "redundant Your setup strip was removed under AGENT BLUEPRINT");
-  assert.match(smart, /THE WALLETS <span style=\{\{ color: C\.text\.fog \}\}>/);
+  assert.match(smart, /WALLETS <span style=\{\{ color: C\.text\.fog \}\}>/);
   assert.match(feed, /color: C\.text\.fog, marginTop: 3 \}\}>\{s\.label\}/);
   assert.equal(count(agent, /tabular-nums/g), ORIG.agent.tab + 1, "leaderboard readouts (Your setup removed)");
   assert.equal(count(smart, /tabular-nums/g), ORIG.smart.tab + 1, "ROI");

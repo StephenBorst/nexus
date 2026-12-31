@@ -102,7 +102,7 @@ test("the page: copy through edgeGate, score never green or alone, stage sort, b
   assert.match(agree, /to="\/lab\?lens=crowd"/, "the fused board is a link");
   assert.doesNotMatch(agree, /tradeBtn|thesisBtn|shareBtn/, "no second set of actions per coin");
   assert.doesNotMatch(v, /graded on-chain/, "anchoring is off: nothing here is graded on-chain");
-  const order = ["<WalletStrip", "THE WALLETS", "{/* ── THE SHOVEL LINE", "WHERE TRACKED TRADERS AGREE", "LIVE SIGNAL FEED", '<Fold title="More"'].map((t) => v.indexOf(t));
+  const order = ["<WalletStrip", "WALLETS <span", "{/* ── THE SHOVEL LINE", "WHERE TRACKED TRADERS AGREE", "LIVE SIGNAL FEED", '<Fold title="More"'].map((t) => v.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "strip → wallets → shovel → agree → feed → More");
   for (const line of [SCORE_LINE, STRIP_LINE]) assert.doesNotMatch(line, /proven|guarantee/i);
   assert.doesNotMatch(STRIP_LINE, /edge/i);
@@ -130,7 +130,7 @@ test("buildingLine never counts snapshots as graded windows", () => {
 
 test("one card a wallet: P&L + positions + Trade up front, the record's detail behind Details (visual pass 2026-11-26)", () => {
   const v = readFileSync(new URL("../pages/lab/SmartMoneyView.tsx", import.meta.url), "utf8");
-  const card = v.slice(v.indexOf("const walletCard"), v.indexOf("THE WALLETS <span"));
+  const card = v.slice(v.indexOf("const walletCard"), v.indexOf("WALLETS <span"));
   const det = card.indexOf("<Details>"), end = card.indexOf("</Details>");
   assert.ok(det > 0 && end > det, "one Details per card");
   for (const t of ["{usd(t.pnl)}", "tradeBtn(", "STAGE_WORD[stage]", "toggleWatch(", "{p.coin}"]) assert.ok(card.indexOf(t) > 0 && card.indexOf(t) < det, `${t} in the first view`);
