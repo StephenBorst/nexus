@@ -2,7 +2,7 @@
 // refresh", "updated 4m ago · couldn’t refresh, retrying", or, for a board that never read, `unreadText` (never an
 // empty box, never 0). Words from feedAge (app/lib/labFeed.mjs); this only draws them, in ink (amber only when a live
 // board has stopped refreshing, the caution colour's own job).
-import { C, MONO, SIGNAL } from "@/config/theme";
+import { C, MONO, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import type { FeedEntry } from "@/hooks/useLabFeed";
 import { useFeedAge } from "@/hooks/useLabFeed";
 

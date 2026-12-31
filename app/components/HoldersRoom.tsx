@@ -11,7 +11,7 @@
  * says a private holders call isn't graded.
  */
 
-import { C, SIGNAL } from "@/config/theme";
+import { C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLabWallet, type LabWallet } from "@/hooks/useLabAuth";

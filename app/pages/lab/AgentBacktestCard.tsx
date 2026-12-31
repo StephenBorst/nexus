@@ -9,7 +9,7 @@ import type { AgentConfig } from "./types";
 import type { BacktestResult, SweepResult, ValidationResult, OiCoverage as OiCoverageField } from "./backtestTypes";
 import { strategyLabel, backtestGateSupport } from "@/lib/strategyLabel.mjs";
 import { agentCardStyle, agentLabelStyle, btnPrimary, navBtnStyle } from "./styles";
-import { L as C, SIGNAL } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "./useIsMobile";

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
 import { Sparkline } from "@/pages/lab/components";
-import { C, SIGNAL, UI, sideColor } from "@/config/theme";
+import { C, LAB_SIGNAL as SIGNAL, UI, sideColor } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";

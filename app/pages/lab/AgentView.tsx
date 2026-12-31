@@ -1,6 +1,7 @@
 // The Trading Agent tab: config / status / history / leaderboard, the agent
 // track-record panels, and the Orderly delegated-key readers.
 // Extracted from index.tsx (god-file split).
+import { Bolt } from "@/components/Bolt";
 import { callPx } from "@/lib/callPx.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
@@ -59,7 +60,7 @@ import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
-import { L as C, SIGNAL, CHIP_SCROLL_GAP, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, CHIP_SCROLL_GAP, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { ProLockNote } from "./ProLockNote";
 
@@ -2099,7 +2100,7 @@ function AgentPanel() {
           {import.meta.env.DEV && isActive && config.mode === "PAPER" && (
             <div style={{ ...agentCardStyle, borderColor: "#33333a", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#d4d4d8" }}>
-                ⚡ DEV — inject a synthetic PAPER signal (refused outside paper mode)
+                <Bolt />DEV — inject a synthetic PAPER signal (refused outside paper mode)
               </span>
               <button onClick={forceTestSignal} disabled={saving} style={{ ...navBtnStyle, fontSize: 10, padding: "6px 14px", color: "#d4d4d8", borderColor: "#33333a", opacity: saving ? 0.5 : 1 }}>
                 FORCE TEST SIGNAL
@@ -2284,7 +2285,7 @@ function AgentPanel() {
                   ))}
                 </div>
                 <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: C.text.muted, lineHeight: 1.5 }}>
-                  Order-only key. The agent <strong style={{ color: C.text.fog }}>cannot withdraw or transfer funds</strong>. ⚡ KILL on the config tab flattens and stops it.
+                  Order-only key. The agent <strong style={{ color: C.text.fog }}>cannot withdraw or transfer funds</strong>. <Bolt />KILL on the config tab flattens and stops it.
                 </div>
               </div>
             );
@@ -2661,11 +2662,11 @@ function AgentPanel() {
             </div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
               Ranked by risk-adjusted score (win rate + profit factor, weighted by sample size) over <strong style={{ color: "#a1a1aa" }}>≥10 live trades spanning ≥3 days</strong>. Paper excluded.
-              {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Their record comes from settled exchange trades, not self-reported.
+              {" "}<strong style={{ color: "#a1a1aa" }}><Bolt />Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Their record comes from settled exchange trades, not self-reported.
             </div>
             {(config.autocopy?.leaders?.length ?? 0) > 0 && (
               <div style={{ marginTop: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.02em" }}>
-                ⚡ Autocopying {config.autocopy!.leaders.length} agent{config.autocopy!.leaders.length === 1 ? "" : "s"}
+                <Bolt />Autocopying {config.autocopy!.leaders.length} agent{config.autocopy!.leaders.length === 1 ? "" : "s"}
                 {!agentState?.active && <span style={{ color: SIGNAL.watch }}> — activate your agent to start mirroring</span>}
               </div>
             )}
@@ -2739,7 +2740,7 @@ function AgentPanel() {
                         </div>
                         {(e.copiers ?? 0) > 0 && (
                           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, color: "#a1a1aa", marginTop: 3, letterSpacing: "0.02em" }}>
-                            ⚡ {e.copiers} copier{e.copiers === 1 ? "" : "s"}
+                            <Bolt />{e.copiers} copier{e.copiers === 1 ? "" : "s"}
                           </div>
                         )}
                       </div>
@@ -2770,7 +2771,7 @@ function AgentPanel() {
                           cursor: isMe ? "default" : "pointer", whiteSpace: "nowrap",
                         }}
                       >
-                        {isMe ? "Your agent" : isCopying ? "⚡ Copying" : "⚡ Autocopy"}
+                        {isMe ? "Your agent" : isCopying ? <><Bolt />Copying</> : <><Bolt />Autocopy</>}
                       </button>
                       {!isMe && (
                         <button

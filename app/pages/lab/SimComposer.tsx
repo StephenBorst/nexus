@@ -8,7 +8,7 @@
 // Placed in the highest-leverage decision spots: the Thesis Engine.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp } from "lucide-react";
 import { useState } from "react";
-import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { Simulate } from "./Simulate";
 import { SideWords } from "@/components/SideWords";
 

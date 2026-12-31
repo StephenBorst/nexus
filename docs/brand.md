@@ -80,7 +80,7 @@ A conflict warning ("⚡ they disagree", "· SMART LONG") is a caution, not a st
 
 | Where | Exception | Rule it bends |
 |---|---|---|
-| Flow | "Short covering" is amber and "Long liquidation" silver: dot and whole name, in the plot, summary, buckets and legend | Amber means caution; sides are green / red |
+| Flow | "Short covering" is bright ink (amber until 2026-12-31) and "Long liquidation" silver: dot and whole name, in the plot, summary, buckets and legend | Sides are green / red |
 | Simple on `/perp` | The side's colour sits on the text of the selected Long / Short pill. The order button is `.nx-pill-silver` and names the order ("Confirm Long ETH · $250"); its words wear the side's colour while waiting for the second tap | Confirm buttons are filled green / red |
 | Funding phrases ("longs pay 12%/yr", "shorts pay longs", "paying to stay long") | Ink everywhere; `sideParts` skips the whole phrase | Side words are coloured |
 | Market snapshot bar | The "24 longs / 4 shorts" labels under it keep green and red: they name the bar's halves | None: listed so the funding rule is not applied to them |
@@ -133,4 +133,5 @@ resolve; nothing may point at them again.
 | 2026-12-27 | Direction named Smoky Obsidian Mercury. Libre Baskerville dropped. Footer Operational indicator stays green (monochrome made it unreadable) |
 | 2026-12-28 | Sides are coloured everywhere, reversing "a side is not money" greying |
 | 2026-12-29 | Funding phrases in ink. Flow: Short covering amber, Long liquidation silver |
+| 2026-12-31 | Lab only: soft amber is retired for bright ink (`LAB_SIGNAL`); hard amber stays for live-money faults |
 | 2026-12-29 | Ribbons on the landing hero only. LIVE status dots green, other dots monochrome. "Against" stance monochrome. Blacks described as cool obsidian / charcoal. Type families and silver moved into the main rules. Landing points to `obsidian-mercury.css` |

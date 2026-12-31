@@ -300,7 +300,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now(), window: w
     legend: [
       copy.sub,
       copy.trail,
-      `Ring = funding (dashed when shorts pay); amber past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
+      `Ring = funding (dashed when shorts pay); white past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
       "Diamond = a strategy holds an open paper trade on this coin",
     ],
     unread,

@@ -8,7 +8,7 @@
 import { useState } from "react";
 import type { ThesisTrade, ThesisUpdate } from "./types";
 import { navBtnStyle, inputStyle } from "./styles";
-import { SIGNAL } from "@/config/theme";
+import { LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { UPDATE_KINDS, appendUpdate, lifecycleState, describeUpdate, updateKind, MAX_NOTE_LEN } from "@/lib/lifecycle.mjs";
 
 const ago = (ms: number) => {

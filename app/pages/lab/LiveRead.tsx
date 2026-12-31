@@ -8,7 +8,7 @@ import { fetchDeribitTerm } from "@/lib/deribit.mjs";
 import { Simulate } from "./Simulate";
 import { useIsMobile } from "./useIsMobile";
 import type { ProcessedTrade } from "./types";
-import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { xShareHref } from "@/lib/xShare.mjs";
 

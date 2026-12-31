@@ -8,7 +8,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
-import { L as C, MONO, UI, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { CoinLogo } from "@/components/CoinLogo";
 import { OiVenues } from "@/components/OiVenues";

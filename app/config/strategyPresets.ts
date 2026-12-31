@@ -30,7 +30,7 @@ export const STAGED_BASIS_SMART: StrategyPreset = {
   id: "basis-smart-stack",
   name: "Basis × Smart Money Stack",
   tag: "EXPERIMENTAL · PAPER",
-  accent: "#e0a458",
+  accent: "#ededf0",
   blurb: "Fades extreme perp-spot basis when smart money leans the same way. 12h hold, paper only.",
   config: {
     symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
@@ -47,7 +47,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     id: "basis-extreme-fade",
     name: "Basis Extreme Fade",
     tag: "EXPERIMENTAL · PAPER",
-    accent: "#e0a458",
+    accent: "#ededf0",
     blurb: "Fades perp prices stretched far from spot vs. their trailing week. 12h hold, paper only.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
@@ -63,7 +63,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     id: "basis-cvd-stack",
     name: "Basis × CVD Stack",
     tag: "EXPERIMENTAL · PAPER",
-    accent: "#e0a458",
+    accent: "#ededf0",
     blurb: "Fades extreme perp-spot basis only when aggressor flow diverges. 12h hold, paper only.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
@@ -78,7 +78,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     id: "regime-gated-invert",
     name: "Regime-Gated Invert",
     tag: "LOSING SO FAR",
-    accent: "#e0a458",
+    accent: "#ededf0",
     blurb: "Inverts funding + OI confluence in volatile US/Europe sessions. Fresh signals only.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_HYPE_USDC"],

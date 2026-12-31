@@ -15,7 +15,7 @@ import { ChevronRight } from "lucide-react";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
-import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { feeFirst } from "@/lib/intelLenses.mjs";
 import {

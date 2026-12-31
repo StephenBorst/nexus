@@ -11,7 +11,7 @@ import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
 import { AGENT_API, TG_BOT } from "./agentTypes";
-import { SIGNAL } from "@/config/theme";
+import { LAB_SIGNAL as SIGNAL } from "@/config/theme";
 
 type Ready = { url: string; command: string };
 

@@ -168,3 +168,7 @@ export const label: CSSProperties = { ...TYPE.micro, letterSpacing: "0.12em", te
 export const value: CSSProperties = { ...TYPE.value, color: C.text.bright };
 export const body: CSSProperties = { ...TYPE.body, color: C.text.fog };
 export const hint: CSSProperties = { ...TYPE.micro, textTransform: "none", color: C.text.faint };
+
+// The Lab is monochrome (borst 2026-12-31): caution there is bright mercury ink, not amber. C.warn (live-money faults) stays.
+export const LAB_SIGNAL = { ...SIGNAL, watch: "#ededf0", watchBg: "#141416" } as const;
+export const LAB_LINE = { ...LINE, watch: "#33333a" } as const;

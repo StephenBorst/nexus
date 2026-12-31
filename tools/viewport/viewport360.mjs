@@ -404,13 +404,21 @@ async function checkSimplePhone(route) {
     const gap = await page.evaluate(() => document.querySelector(".nx-ticket-sides").getBoundingClientRect().top - document.querySelector(".nx-simple-stats").getBoundingClientRect().bottom);
     if (gap > 12) problems.push(`${Math.round(gap)}px of dead space between the chart's stats and the ticket`);
     const head = await page.locator(".nx-simple-head").boundingBox(), chart = page.locator(".nx-candles"), b = await chart.boundingBox();
-    if (!(b.height >= 220 && b.height <= 300)) problems.push(`the chart is ${b.height}px tall (220 to 300)`);
+    if (!(b.height >= 220)) problems.push(`the chart is ${b.height}px tall (220 at least)`);
     // the line under the main button ends above the dock on every height down to 720 (a phone browser's own bars take the rest)
     for (const h of [720, 745, 760, 780, 800]) {
       await page.setViewportSize({ width: VIEWPORT.width, height: h });
       await page.waitForTimeout(200);
       const how = await page.locator(".nx-ticket-how").boundingBox(), top = (await page.locator(".nx-bottom-nav").boundingBox()).y;
       if (how.y + how.height > top) problems.push(`the line under the main button is cut ${Math.round(how.y + how.height - top)}px by the bottom bar at 360x${h}`);
+    }
+    // the chart takes the spare height, so the ticket ends just above the dock on tall phones too
+    for (const [w, h] of [[360, 800], [412, 915], [540, 1170]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      const gap = await page.evaluate(() => document.querySelector(".nx-bottom-nav").getBoundingClientRect().top - document.querySelector(".nx-ticket-how").getBoundingClientRect().bottom);
+      console.log(`simple ticket to dock at ${w}x${h}: ${Math.round(gap)}px`);
+      if (!(gap >= 4 && gap <= 16)) problems.push(`the ticket ends ${Math.round(gap)}px above the bottom bar at ${w}x${h} (4 to 16)`);
     }
     // Perps | Spot sits in the header row (2026-12-24): a row of its own put the order button under the dock at 360x800.
     await page.setViewportSize(VIEWPORT);
