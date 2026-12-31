@@ -1,0 +1,26 @@
+/* Pro Trade, Smoky Obsidian Mercury. Every rule is under .nx-trade-hold, so nothing reaches Simple, Lab, Proof or Markets.
+   Paint and type only: hairlines are inset shadows, so no box changes size. */
+.nx-trade-hold {
+  --oui-color-base-9: 5 6 8;
+  --oui-color-base-10: 5 6 8;
+  --oui-color-base-8: 12 13 15;
+  --oui-color-base-6: 18 20 23;
+}
+.nx-trade-hold :is(.oui-trading-symbolInfoBar-container, .oui-trading-markets-container, .oui-trading-tradingview-container,
+  .oui-trading-orderBook-container, .oui-trading-orderEntry-container > .oui-box, .oui-trading-dataList-container) {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.nx-trade-hold :is(.oui-tabs-trigger, .oui-badge) { font-family: var(--nx-font-ui); }
+.nx-trade-hold .oui-tabs-trigger { color: var(--nx-muted); }
+.nx-trade-hold .oui-tabs-trigger[data-state="active"] { color: var(--nx-bright); }
+.nx-trade-hold :is(.oui-orderEntry-side-buy-btn, .oui-orderEntry-side-sell-btn, .oui-orderEntry-submit-btn, .oui-orderEntry-leverage-btn, .oui-badge) { border-radius: 9999px !important; }
+.nx-trade-hold :is(.oui-tabular-nums, .oui-trading-orderBook-container, .oui-orderEntry input) { font-variant-numeric: tabular-nums; }
+/* Desktop only: swapping the face on a phone-width Pro screen crashed the test browser. */
+@media (min-width: 1024px) {
+  .nx-trade-hold :is(.oui-tabular-nums, .oui-trading-orderBook-container, .oui-orderEntry input) { font-family: var(--nx-font-mono); }
+}
+.nx-trade-hold .oui-trading-orderBook-container .oui-tabs-trigger { font-family: var(--nx-font-ui); }
+/* Chart | Trades | Data as pills. */
+.nx-trade-hold .oui-trading-topTab .oui-tabs-trigger { padding-inline: 10px; border-radius: 9999px !important; }
+.nx-trade-hold .oui-trading-topTab .oui-tabs-trigger[data-state="active"] { background: rgba(255, 255, 255, 0.07); }

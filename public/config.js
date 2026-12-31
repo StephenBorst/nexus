@@ -41,7 +41,7 @@ window.__RUNTIME_CONFIG__ = {
   "VITE_SOL_INAPP_BUY": "true",
   "VITE_USE_CUSTOM_PNL_POSTERS": "true",
   "VITE_CUSTOM_PNL_POSTER_COUNT": "1",
-  "VITE_TRADING_VIEW_COLOR_CONFIG": "{\"upColor\":\"#3ecf8e\",\"downColor\":\"#F7525F\",\"pnlUpColor\":\"#3ecf8e\",\"pnlDownColor\":\"#F7525F\",\"chartBG\":\"#0a0a0a\"}",
+  "VITE_TRADING_VIEW_COLOR_CONFIG": "{\"upColor\":\"#3ecf8e\",\"downColor\":\"#F7525F\",\"pnlUpColor\":\"#3ecf8e\",\"pnlDownColor\":\"#F7525F\",\"chartBG\":\"#050608\"}",
   "VITE_ANALYTICS_SCRIPT": "",
   "VITE_SYMBOL_LIST": "",
   "VITE_RESTRICTED_REGIONS": "",

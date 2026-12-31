@@ -12,7 +12,7 @@
 export const CHART_UP = "#3ecf8e";
 export const CHART_DOWN = "#f7525f";
 /** The trade page's canvas: true neutral, one step off the status bar's pure black. */
-export const CHART_BG = "#0a0a0a";
+export const CHART_BG = "#050608";
 
 /** On the phone layout a thumb dragged up or down the chart scrolls the page instead of moving the candles, which trapped it
  *  there. A touch-only switch: sideways pan, pinch zoom, the price scale's own drag and every mouse wheel stay TradingView's. */
@@ -35,8 +35,8 @@ export const CHART_COLOR_CONFIG = Object.freeze({
 export const CHART_OVERRIDES = Object.freeze({
   "paneProperties.background": CHART_BG,
   "paneProperties.backgroundType": "solid",
-  "paneProperties.vertGridProperties.color": "#161616",
-  "paneProperties.horzGridProperties.color": "#161616",
+  "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0.04)",
+  "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0.04)",
   "paneProperties.separatorColor": "#262626",
   "paneProperties.crossHairProperties.color": "#737373",
   "scalesProperties.textColor": "#8a8a8a",
@@ -104,6 +104,7 @@ const rgbOf = (c) => {
 };
 /** True neutral: R = G = B. An unparseable colour is not neutral. */
 export function isNeutral(c) {
+  if (String(c).trim().toLowerCase() === CHART_BG) return true; // the brand canvas (docs/brand.md)
   const rgb = rgbOf(c);
   return !!rgb && rgb[0] === rgb[1] && rgb[1] === rgb[2];
 }
