@@ -108,6 +108,16 @@ test("the header on phones: language moved to the drawer, dots instead of counts
   assert.match(src("components/MessagesNavButton.tsx"), /\{phone && unread > 0 && <span className="nx-nav-dot"/);
 });
 
+test("header icons: one 10px gap between what is drawn, tap padding taken back out by the margins", () => {
+  assert.match(css, /\.nx-nav-utils \{ display: inline-flex; align-items: center; gap: 10px !important; \}/);
+  assert.doesNotMatch(css, /\.nx-nav-utils \{ gap:/, "no second gap on phones");
+  // phone: bell 44 = 22 + 18 + 4, envelope 28 = 6 + 18 + 4
+  assert.match(src("components/SignalsNavButton.tsx"), /padding: phone \? "0 0 0 18px" : 0/);
+  assert.match(src("components/MessagesNavButton.tsx"), /width: phone \? 28 : 26,/);
+  assert.match(css, /\.nx-nav-msg \{ margin: 0 -4px 0 -6px; \}/);
+  assert.match(css, /\.nx-nav-msg \{ margin: 0 -5px 0 -3px; \}/);
+});
+
 test("the contract: one block of variables, desktop-neutral, the offset drops back when the bar hides", () => {
   assert.match(css, /--nx-nav-row: 56px;/);
   assert.match(css, /--nx-nav-float: 10px;/);

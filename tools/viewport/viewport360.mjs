@@ -690,6 +690,8 @@ function readBadge() {
   if ([...face.querySelectorAll(".oui-absolute")].some((e) => e.getBoundingClientRect().width > 0)) out.push("the network badge still shows its corner triangle");
   const w = parseFloat(t.width), h = parseFloat(t.height);
   if (w < 44 || h < 44) out.push(`the network badge's tap area is ${w}×${h}, expected 44×44`);
+  const bell = document.querySelector(".nx-nav-bell svg"), gap = bell && r.left - bell.getBoundingClientRect().right;
+  if (bell && !document.querySelector(".nx-nav-msg") && (gap < 8 || gap > 12)) out.push(`the bell sits ${gap}px from the network badge, expected 8 to 12`);
   const mid = r.left + r.width / 2;
   for (const o of btn.closest(".nx-nav-chain").parentElement.querySelectorAll("button")) {
     const q = o.getBoundingClientRect();

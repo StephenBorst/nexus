@@ -61,6 +61,17 @@ test("collapsed banner label keeps 0 USDC and formats non-zero dust cleanly", ()
   assert.equal(collapsedBannerLabel(setupStep({ address: A, status: STATUS.SIGNED_IN })), "Trading off");
 });
 
+test("one layout open or closed: the action and chevron stay put, no stray middot, a 37px closed row", () => {
+  const src = readFileSync(new URL("../components/AccountSetupBar.tsx", import.meta.url), "utf8");
+  assert.equal(src.match(/className="nx-setup-acts"/g).length, 1, "the same buttons serve both states");
+  assert.equal(src.match(/onClick=\{open\}/g).length, 1);
+  assert.doesNotMatch(src, />·</);
+  assert.doesNotMatch(src, /flexWrap/, "the buttons never drop to a second line");
+  assert.match(src, /minHeight: !minimized && isMobile \? 45 : 37/);
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(css, /\.nx-setup-acts \{[^}]*height: 36px; margin-left: auto; \}/);
+});
+
 test("mounted on the Trade page", () => {
   const src = readFileSync(new URL("../pages/perp/Layout.tsx", import.meta.url), "utf8");
   assert.match(src, /<AccountSetupBar \/>/);

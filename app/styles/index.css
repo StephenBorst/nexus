@@ -1865,16 +1865,24 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   /* The wallet button is a capsule like the dock. Bone while there is a step to take (connect, create, enable); once the wallet
      is trading it is a quiet outline. "Wrong network" keeps the SDK's amber. */
   .nx-nav-wallet { display: inline-flex; }
-  /* The network badge: 2px each side keeps its 44px tap area off its neighbours'. */
-  .nx-nav-chain:not(:empty) { display: inline-flex; margin: 0 2px; }
+  /* The network badge: its 44px tap area reaches 6px into the 10px gap; the bell and envelope boxes stop 4px in. */
+  .nx-nav-chain:not(:empty) { display: inline-flex; }
   .nx-nav-chain button { position: relative; }
   .nx-nav-chain button::after { content: ""; position: absolute; inset: -6px; }
   .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
   .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
 }
+/* The setup line under the header (AccountSetupBar.tsx). The action and the chevron sit in the same spot open or closed. Each button
+   fills the 36px row and draws a smaller pill inside it; open on a phone, the tap area reaches 44px. */
+.nx-setup-acts { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 36px; margin-left: auto; }
+.nx-setup-acts > button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; height: 36px; min-width: 36px; padding: 0; border: none; background: none; cursor: pointer; }
+.nx-setup-acts > button:focus-visible { outline: none; }
+.nx-setup-acts > button:focus-visible > span { box-shadow: 0 0 0 2px var(--nx-canvas), 0 0 0 3.5px rgba(237,237,240,0.65); }
+@media (max-width: 767px) { .nx-setup-acts[data-open="true"] > button::after { content: ""; position: absolute; inset: 0 0 -8px; } }
 /* Unified right-side header utility cluster (bell + envelope + chain + wallet/Connect).
-   Desktop pulls padded icon hit-boxes inward slightly; mobile keeps zero overlap for the 44×44 network badge tap area. */
-.nx-nav-utils { display: inline-flex; align-items: center; gap: 6px !important; }
+   The gap is what the eye sees, icon edge to icon edge: each icon's tap box is wider than its 18px drawing, and a negative margin
+   takes that padding back out. The boxes meet without overlapping. On a phone the bell's 44px box grows to its left, where there is room. */
+.nx-nav-utils { display: inline-flex; align-items: center; gap: 10px !important; }
 .nx-nav-bell { position: relative; }
 .nx-nav-bell[data-open="true"] { background: none !important; }
 .nx-nav-bell[data-open="true"]::before {
@@ -1887,10 +1895,12 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   pointer-events: none;
   z-index: -1;
 }
-.nx-nav-bell, .nx-nav-msg { margin: 0 -2px; }
+.nx-nav-bell { margin-right: -7px; }
+.nx-nav-utils > :not(:first-child) > .nx-nav-bell { margin-left: -7px; } /* first in the row it would be clipped */
+.nx-nav-msg { margin: 0 -5px 0 -3px; }
 @media (max-width: 767px) {
-  .nx-nav-utils { gap: 4px !important; }
-  .nx-nav-bell, .nx-nav-msg { margin: 0; }
+  .nx-nav-bell, .nx-nav-utils > :not(:first-child) > .nx-nav-bell { margin: 0 -4px 0 0; }
+  .nx-nav-msg { margin: 0 -4px 0 -6px; }
   .nx-nav-bell[data-open="true"]::before { width: 34px; height: 34px; }
   .nx-lab-title-actions .nx-ask { height: 36px; padding: 0 9px; font-size: 11px; }
 }
@@ -2092,7 +2102,7 @@ html:has(.nx-simple) .nx-tv-credit, html:has(.nx-simple) div:has(+ .nx-tv-credit
 .nx-nav-dot {
   position: absolute;
   top: 11px;
-  right: 12px;
+  right: 3px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

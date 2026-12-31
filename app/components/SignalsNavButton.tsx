@@ -193,7 +193,7 @@ export default function SignalsNavButton() {
         aria-haspopup="dialog"
         title={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
         aria-label={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
-        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", zIndex: open ? 9501 : undefined, display: "inline-flex", alignItems: "center", justifyContent: "center", width: phone ? 44 : 32, height: phone ? 44 : 32, borderRadius: 9999, background: open ? "rgba(255,255,255,0.09)" : "none", border: "none", cursor: "pointer", color: open ? C.text.bright : "var(--oui-color-base-contrast-54, #d4d4d8)", padding: 0 }}
+        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", zIndex: open ? 9501 : undefined, display: "inline-flex", alignItems: "center", justifyContent: "center", width: phone ? 44 : 32, height: phone ? 44 : 32, borderRadius: 9999, background: open ? "rgba(255,255,255,0.09)" : "none", border: "none", cursor: "pointer", color: open ? C.text.bright : "var(--oui-color-base-contrast-54, #d4d4d8)", padding: phone ? "0 0 0 18px" : 0 }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
