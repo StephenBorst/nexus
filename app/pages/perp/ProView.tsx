@@ -13,6 +13,7 @@ import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 import { TimeStopSlot } from "./TimeStopSlot";
 import { TradeModeSwitch } from "./TradeModeSwitch";
 import { TwapPanel } from "./TwapPanel";
+import "@/styles/proTrade.css";
 
 // The chart height this device will draw, read once: the CSS holds it until the chart is in (.nx-trade-hold, index.css).
 function storedChartHeight() {

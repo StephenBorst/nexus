@@ -14,9 +14,9 @@ span {
    app/lib/chartTheme.mjs (TV_CSS_VARS + TV_TRADE_VARS); app/lib/chartTheme.test.mjs pins this block to it and
    tools/check-palette.mjs fails on any tinted structural colour here. */
 .theme-dark:root {
-    --tv-color-platform-background: #0a0a0a;
-    --tv-color-pane-background: #0a0a0a;
-    --tv-color-toolbar-button-background: #0a0a0a;
+    --tv-color-platform-background: #050608;
+    --tv-color-pane-background: #050608;
+    --tv-color-toolbar-button-background: #050608;
     --tv-color-toolbar-button-background-hover: #1f1f1f;
     --tv-color-toolbar-button-background-expanded: #262626;
     --tv-color-toolbar-button-background-clicked: #262626;

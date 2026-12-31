@@ -136,6 +136,7 @@ for (const [rel, mode] of Object.entries(NEUTRAL_FILES)) {
       for (const m of line.matchAll(/#[0-9a-fA-F]{6}\b|rgba?\([^)]*\)/g)) found.push({ c: m[0], structural: false });
     }
     for (const f of found) {
+      if (String(f.c).toLowerCase() === "#050608") continue; // the brand canvas (docs/brand.md)
       const k = toKey(f.c);
       if (isGray(k)) continue;
       if (!f.structural && PRICE_ACTION.includes(k)) continue; // green / red = price action, allowed outside the surfaces
