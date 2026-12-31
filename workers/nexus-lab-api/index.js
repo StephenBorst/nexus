@@ -2299,7 +2299,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
 
     // Feed / comments / reactions family → routes-feed.mjs.
     {
-      const feedRes = await handleFeed(parts, request, env);
+      const feedRes = await handleFeed(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (feedRes) return feedRes;
     }
     // ⚠️ REMOVED: a SECOND, unreachable copy of /comments/:id and /reactions/:id lived

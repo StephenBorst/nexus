@@ -1,32 +1,96 @@
 diff --git a/dist/index.js b/dist/index.js
-index 8814a1042652329627eaad93c3f21dfecbe64b11..0c7f18eac63805e97fd2ea056d47c5a56fe9aaf9 100644
+index 8814a10..3328872 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -5214,7 +5214,10 @@
+@@ -4302,7 +4302,8 @@ var useMarketsStream = () => {
+   });
+   const value = React.useMemo(() => {
+     if (!futures) return null;
+-    if (!tickers) return futures;
++    const withMark = globalThis.__NX_QUIET_MARKETS?.withMark ?? ((row) => row);
++    if (!tickers) return futures.map(withMark);
+     return futures.map((item) => {
+       const ticker = tickers.find(
+         (t) => t.symbol === item.symbol
+@@ -4324,9 +4325,9 @@ var useMarketsStream = () => {
+         if (ticker.close !== void 0 && ticker.open !== void 0) {
+           data["change"] = new utils.Decimal(ticker.close).minus(ticker.open).div(ticker.open).toNumber();
+         }
+-        return data;
++        return withMark(data);
+       }
+-      return item;
++      return withMark(item);
+     });
+   }, [futures, tickers]);
+   return { data: value, ...requestStatus };
+@@ -5214,7 +5215,11 @@ var useTickerStream = (symbol) => {
    }, [markPrices, symbol]);
    const value = React.useMemo(() => {
      if (!info) return null;
 -    if (!ticker || ticker.symbol !== symbol) return info;
 +    if (!ticker || ticker.symbol !== symbol) {
 +      const derive = globalThis.__NX_PUBLIC_TICKER_24H;
-+      return typeof derive === "function" ? derive(info) : info;
++      const row = typeof derive === "function" ? derive(info) : info;
++      return globalThis.__NX_QUIET_MARKETS?.withMark(row) ?? row;
 +    }
      const config = {
        ...info,
        mark_price: markPrice,
+@@ -5241,7 +5246,7 @@ var useTickerStream = (symbol) => {
+       config["change"] = new utils.Decimal(ticker.close).minus(ticker.open).div(ticker.open).toNumber();
+       config["24h_change"] = new utils.Decimal(ticker.close).minus(ticker.open).toNumber();
+     }
+-    return config;
++    return globalThis.__NX_QUIET_MARKETS?.withMark(config) ?? config;
+   }, [info, symbol, ticker, openInterest, marketMap]);
+   return value;
+ };
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 384087d1dbfd3074d2e167ab9511594e84a33d65..7aa09b39926a249d36bf35c847562f06678e5b28 100644
+index 384087d..a4e5caa 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -5188,7 +5188,10 @@
+@@ -4276,7 +4276,8 @@ var useMarketsStream = () => {
+   });
+   const value = useMemo(() => {
+     if (!futures) return null;
+-    if (!tickers) return futures;
++    const withMark = globalThis.__NX_QUIET_MARKETS?.withMark ?? ((row) => row);
++    if (!tickers) return futures.map(withMark);
+     return futures.map((item) => {
+       const ticker = tickers.find(
+         (t) => t.symbol === item.symbol
+@@ -4298,9 +4299,9 @@ var useMarketsStream = () => {
+         if (ticker.close !== void 0 && ticker.open !== void 0) {
+           data["change"] = new Decimal(ticker.close).minus(ticker.open).div(ticker.open).toNumber();
+         }
+-        return data;
++        return withMark(data);
+       }
+-      return item;
++      return withMark(item);
+     });
+   }, [futures, tickers]);
+   return { data: value, ...requestStatus };
+@@ -5188,7 +5189,11 @@ var useTickerStream = (symbol) => {
    }, [markPrices, symbol]);
    const value = useMemo(() => {
      if (!info) return null;
 -    if (!ticker || ticker.symbol !== symbol) return info;
 +    if (!ticker || ticker.symbol !== symbol) {
 +      const derive = globalThis.__NX_PUBLIC_TICKER_24H;
-+      return typeof derive === "function" ? derive(info) : info;
++      const row = typeof derive === "function" ? derive(info) : info;
++      return globalThis.__NX_QUIET_MARKETS?.withMark(row) ?? row;
 +    }
      const config = {
        ...info,
        mark_price: markPrice,
+@@ -5215,7 +5220,7 @@ var useTickerStream = (symbol) => {
+       config["change"] = new Decimal(ticker.close).minus(ticker.open).div(ticker.open).toNumber();
+       config["24h_change"] = new Decimal(ticker.close).minus(ticker.open).toNumber();
+     }
+-    return config;
++    return globalThis.__NX_QUIET_MARKETS?.withMark(config) ?? config;
+   }, [info, symbol, ticker, openInterest, marketMap]);
+   return value;
+ };

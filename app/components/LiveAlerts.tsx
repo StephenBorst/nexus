@@ -16,6 +16,7 @@
 // now pings you the moment they call, not just when they take a position.
 import { X as LxX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { FEED_FIRST_URL } from "@/lib/feedFirst.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { bareTicker } from "@/utils/utils";
@@ -112,7 +113,7 @@ export default function LiveAlerts() {
       if (!alive || follows.size === 0) return;
       if (seenTheses.current !== null && tick.current % 3 !== 0) return;
       try {
-        const raw = await (await fetch(`${API_BASE}/feed`)).json();
+        const raw = await (await fetch(FEED_FIRST_URL)).json(); // the newest calls are enough: only one posted minutes ago alerts
         const rows: FeedThesis[] = Array.isArray(raw) ? raw : (raw?.feed ?? raw?.items ?? []);
         if (!alive) return;
         const now = Date.now();

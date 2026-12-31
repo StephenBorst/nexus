@@ -1,0 +1,26 @@
+diff --git a/dist/index.js b/dist/index.js
+index 505e522..530e86c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -890,7 +890,7 @@ function useDataSource() {
+     [markets, showLowVolume]
+   );
+   const news = React8.useMemo(
+-    () => sortList(filteredMarkets.visibleMarkets, {
++    () => sortList(filteredMarkets.visibleMarkets.filter(globalThis.__NX_QUIET_MARKETS?.traded ?? (() => true)), {
+       sortKey: "created_time",
+       sortOrder: "desc"
+     }).slice(0, 5),
+diff --git a/dist/index.mjs b/dist/index.mjs
+index d63023f..dc2737a 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -884,7 +884,7 @@ function useDataSource() {
+     [markets, showLowVolume]
+   );
+   const news = useMemo(
+-    () => sortList(filteredMarkets.visibleMarkets, {
++    () => sortList(filteredMarkets.visibleMarkets.filter(globalThis.__NX_QUIET_MARKETS?.traded ?? (() => true)), {
+       sortKey: "created_time",
+       sortOrder: "desc"
+     }).slice(0, 5),

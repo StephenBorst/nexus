@@ -7,6 +7,11 @@
  */
 
 import { Fragment, useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { FEED_FIRST_COPY, FEED_FIRST_URL, FEED_PAGE, FEED_URL, feedRows, firstOk, firstPage } from "@/lib/feedFirst.mjs";
+import { writeLastCopy } from "@/lib/lastCopy.mjs";
+import { sharedJson } from "@/lib/sharedJson.mjs";
+import { labFeed, useFeed } from "@/hooks/useLabFeed";
+import { agoShort } from "@/lib/callPulse.mjs";
 import { feedRecords, recordLine, repeatedOnFeed, watchedFeed } from "@/lib/feedRecord.mjs";
 import { leverageInline } from "@/lib/leverageText.mjs";
 import { readWatch } from "@/lib/watchStore";
@@ -1498,8 +1503,25 @@ function FeedPulse({ feed, isMobile = false }: { feed: FeedThesis[]; isMobile?: 
 type FilterStatus = "ALL" | "ACTIVE" | "HIT_TP" | "STOPPED_OUT" | "INVALIDATED";
 type DirFilter = "ALL" | "LONG" | "SHORT";
 
-// Calls per page of the feed (see `shown` in FeedPage).
-const FEED_PAGE = 20;
+type CallerRecord = { graded: number; wins: number; netR: number };
+type FirstPage = { v: 1; builtAt: number; feed: FeedThesis[]; records: Record<string, CallerRecord>; total: number };
+const FIRST = { everyMs: 5 * 60_000, copyKey: FEED_FIRST_COPY, valid: firstOk };
+const WHOLE = { ttlMs: 5_000 }; // only the read started below is shared: a call you just posted is there when you come back
+// Both reads start with this file, not after the page has mounted (feedFirst.mjs has the why).
+if (typeof window !== "undefined") {
+  setTimeout(labFeed().watch(FEED_FIRST_URL, FIRST), 15_000);
+  void sharedJson(FEED_URL, WHOLE);
+}
+// Numeric fields made safe, so an agent row with no entry or R:R can't crash a card's .toFixed() (as on the trader + call pages).
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const cleanCall = (t: FeedThesis): FeedThesis => ({
+  ...t,
+  entryPrice: num(t.entryPrice), stopLoss: num(t.stopLoss),
+  takeProfit1: num(t.takeProfit1), takeProfit2: num(t.takeProfit2),
+  riskReward: num(t.riskReward), positionSize: num(t.positionSize),
+  leverage: num(t.leverage),
+  actualPnl: t.actualPnl == null ? null : num(t.actualPnl),
+});
 const SORTS = [{ id: "latest", label: "Latest" }, { id: "trending", label: "Most copied" }] as const;
 const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
@@ -1625,63 +1647,44 @@ export default function FeedPage() {
     if (!r?.ok) setFollowing(prev);
   }
 
+  // The whole feed: the search, the filters, Ranks and everything past the first page. Until it lands the newest calls stand in (`early`).
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let live = true;
     setLoading(true);
     setError(false);
-    fetch(`${API_BASE}/feed`)
-      .then((r) => r.json())
-      .then((data: { feed: (FeedThesis & { resolution?: boolean })[] }) => {
-        // Coerce numeric fields so an agent-feed entry missing entryPrice/riskReward/etc
-        // can't crash a FeedCard's .toFixed() (same guard as the trader + thesis pages).
-        const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-        const all = (data.feed ?? []).map((t) => t.resolution ? t : ({
-          ...t,
-          entryPrice: num(t.entryPrice), stopLoss: num(t.stopLoss),
-          takeProfit1: num(t.takeProfit1), takeProfit2: num(t.takeProfit2),
-          riskReward: num(t.riskReward), positionSize: num(t.positionSize),
-          leverage: num(t.leverage),
-          actualPnl: t.actualPnl == null ? null : num(t.actualPnl),
-        }));
-        setFeed(all.filter((t) => !t.resolution) as FeedThesis[]);
-        setResolutions(all.filter((t) => t.resolution) as unknown as ResolutionEvent[]);
-      })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Batched social summary (🔥-likes + comment counts + whether YOU liked) for the
-  // visible calls. One call, off the hot /feed path; refetches when the feed loads or
-  // the wallet connects, and POLLS every 30s so likes + comment counts update LIVE
-  // across the feed (skips while the tab is hidden — no wasted requests in the bg).
-  useEffect(() => {
-    const ids = feed.map((t) => t.id).filter(Boolean);
-    if (!ids.length) return;
-    let dead = false;
-    const load = () => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      fetch(`${API_BASE}/comments/counts`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids, wallet: walletAddress }),
-      }).then((r) => r.json()).then((d) => { if (!dead) setSocialData(d?.counts ?? {}); }).catch(() => {});
-    };
-    load();
-    const iv = setInterval(load, 30000);
-    return () => { dead = true; clearInterval(iv); };
-  }, [feed, walletAddress]);
+    sharedJson(FEED_URL, WHOLE).then((body) => {
+      if (!live) return;
+      const all = feedRows(body) as (FeedThesis & { resolution?: boolean })[] | null;
+      setLoading(false);
+      if (!all) { setError(true); return; }
+      setFeed(all.filter((t) => !t.resolution).map(cleanCall));
+      setResolutions(all.filter((t) => t.resolution) as unknown as ResolutionEvent[]);
+      writeLastCopy(FEED_FIRST_COPY, firstPage(all), { valid: firstOk });
+    });
+    return () => { live = false; };
+  }, [attempt]);
+  const whole = !loading && !error;
+  const firstRead = useFeed<FirstPage>(whole ? null : FEED_FIRST_URL, FIRST);
+  const firstCalls = useMemo(() => (firstRead.data ? firstRead.data.feed.map(cleanCall) : null), [firstRead.data]);
+  // Only the plain newest-first list can be drawn from the first page. A search or a filter over 20 calls would say "no results" when there are some.
+  const plain = view === "feed" && filter === "ALL" && dirFilter === "ALL" && !search && sortMode === "latest";
+  const early = whole || !plain ? null : firstCalls;
+  const calls = early ?? feed;
 
   // Live prices for all active feed theses
   const activeSymbols = useMemo(
-    () => [...new Set(feed.filter((t) => t.status === "ACTIVE").map((t) => t.symbol))],
-    [feed]
+    () => [...new Set(calls.filter((t) => t.status === "ACTIVE").map((t) => t.symbol))],
+    [calls]
   );
   const livePrices = useLivePrices(activeSymbols);
 
   // Ph24: following feed is the full feed filtered to followed wallets
   const followingFeed = feed.filter((t) => following.has(t.wallet.toLowerCase()));
 
-  const baseForFilter = view === "following" ? followingFeed : view === "coins" ? (watchedFeed(feed, watchCoins) as FeedThesis[]) : feed;
+  const baseForFilter = view === "following" ? followingFeed : view === "coins" ? (watchedFeed(feed, watchCoins) as FeedThesis[]) : calls;
   // Each caller's whole graded record in the feed (losses included), shown on every card.
-  const records = useMemo(() => feedRecords(feed), [feed]);
+  const records = useMemo<Map<string, CallerRecord>>(() => (early ? new Map(Object.entries(firstRead.data?.records ?? {})) : feedRecords(feed)), [early, firstRead.data, feed]);
   const filtered = baseForFilter.filter((t) => {
     if (filter !== "ALL" && t.status !== filter) return false;
     if (dirFilter !== "ALL" && t.direction !== dirFilter) return false; // Ph23
@@ -1705,7 +1708,31 @@ export default function FeedPage() {
   const repeats = repeatedOnFeed(visibleCalls);
   const hiddenCalls = sortedFiltered.length - visibleCalls.length;
   useEffect(() => { setShown(FEED_PAGE); }, [view, filter, dirFilter, search, sortMode]);
-  const showMore = hiddenCalls > 0 && (
+  // Likes and comment counts for the calls on screen, in one request, re-read every 30 s while the tab shows. It used to ask
+  // about every call in the feed; the server answers 200 at most, so the older ones always read 0.
+  const shownIds = visibleCalls.map((t) => t.id).filter(Boolean).join("\n");
+  useEffect(() => {
+    if (!shownIds) return;
+    let dead = false;
+    const load = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      fetch(`${API_BASE}/comments/counts`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: shownIds.split("\n"), wallet: walletAddress }),
+      }).then((r) => r.json()).then((d) => { if (!dead && d?.counts) setSocialData((s) => ({ ...s, ...d.counts })); }).catch(() => {});
+    };
+    load();
+    const iv = setInterval(load, 30000);
+    return () => { dead = true; clearInterval(iv); };
+  }, [shownIds, walletAddress]);
+  const showMore = early ? (
+    <div role="status" style={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, fontFamily: "var(--nx-font-mono)", fontSize: 12, color: C.text.fog }}>
+      {error ? <>
+        Couldn’t load the rest. These were read {agoShort(firstRead.data?.builtAt, Date.now())} ago.
+        <Button onClick={() => setAttempt((n) => n + 1)}>Retry</Button>
+      </> : "Loading the rest…"}
+    </div>
+  ) : hiddenCalls > 0 && (
     <Button full onClick={() => setShown((n) => n + FEED_PAGE)} style={{ marginTop: 4 }}>
       Show {Math.min(FEED_PAGE, hiddenCalls)} more · {hiddenCalls} left
     </Button>
@@ -1795,7 +1822,7 @@ export default function FeedPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           {view !== "ranks" && !isMobile && (
             <span style={{ marginRight: 6, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-              {loading ? "loading…" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
+              {loading ? "loading…" : error ? "not loaded" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
               {onChainCount !== null && onChainCount > 0 ? ` · ⛓ ${onChainCount} onchain` : ""}
             </span>
           )}
@@ -1956,13 +1983,13 @@ export default function FeedPage() {
               );
             })()}
 
-            {loading && (
+            {loading && !early && (
               <div role="status" style={listHold}>
                 loading feed...
               </div>
             )}
 
-            {error && !loading && (
+            {error && !loading && !early && (
               <div role="status" style={{ ...listHold, color: C.text.fog }}>
                 Feed didn’t load. Check your connection.
               </div>
@@ -1983,7 +2010,7 @@ export default function FeedPage() {
             {/* THE CALLS LEAD — the whole point of opening /feed. Everything else
                 (live positions, the just-resolved tape, pulse stats, token strip)
                 now follows below so a visitor sees calls first, not chrome. */}
-            {!loading && !error && filtered.length > 0 && (
+            {(whole || early) && filtered.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {visibleCalls.map((t, i) => (
                   <FeedCard
@@ -2002,7 +2029,7 @@ export default function FeedPage() {
                 {showMore}
                 {/* Thin feed → invite contribution instead of just trailing off.
                     (Skip when very sparse — the prominent top nudge already shows.) */}
-                {feed.length >= 3 && feed.length < 12 && <ContributePrompt />}
+                {whole && feed.length >= 3 && feed.length < 12 && <ContributePrompt />}
               </div>
             )}
 
