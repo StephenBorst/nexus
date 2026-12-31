@@ -84,7 +84,8 @@ test("the wiring: auto-fit before new candles, its own chunk, the axis never scr
   assert.match(e, /addEventListener\("touchstart", down, \{ capture: true/);
   assert.match(e, /attributionLogo: false/);
   assert.match(src("components/SiteLinks.tsx"), /href="https:\/\/www\.tradingview\.com\/"/, "the licence link moved off the plot, not away");
-  assert.match(src("components/CustomLeftNav.tsx"), /<ChartCredit place="menu" \/>/);
+  assert.doesNotMatch(src("components/CustomLeftNav.tsx"), /ChartCredit/);
+  assert.match(readFileSync(new URL("../../public/licenses.html", import.meta.url), "utf8"), /href="https:\/\/www\.tradingview\.com\/"/);
   assert.match(ui, /import\("@\/components\/candleEngine"\)/);
   assert.doesNotMatch(ui, /from "lightweight-charts"|^import \{.*candleEngine/m);
   assert.match(css, /\.nx-lwc tr:first-child > td:last-child canvas \{ touch-action: none; \}/);

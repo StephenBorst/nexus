@@ -6,8 +6,8 @@ import { SITE_LINKS, SUPPORT_EMAIL, SUPPORT_X } from "./siteLinks.mjs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("the app says where help and the privacy page are: phone menu, desktop footer, crash screen, PRO card", () => {
-  assert.deepEqual(SITE_LINKS.map((l) => l.id), ["support", "privacy", "terms"]);
-  for (const l of SITE_LINKS) assert.match(l.href, /^(https:\/\/|mailto:)/, l.id);
+  assert.deepEqual(SITE_LINKS.map((l) => l.id), ["support", "privacy", "terms", "licenses"]);
+  for (const l of SITE_LINKS) assert.match(l.href, /^(https:\/\/|mailto:|\/licenses\.html$)/, l.id);
   assert.match(read("../components/CustomLeftNav.tsx"), /<SiteLinks place="menu" \/>/);
   assert.match(read("../utils/config.tsx"), /<SiteLinks place="footer" \/>\s*<span className="nx-tv-credit/, "before the chart credit, which Simple hides with the divider in front of it");
   const crash = read("../components/ErrorBoundary.tsx");

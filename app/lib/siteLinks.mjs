@@ -7,4 +7,5 @@ export const SITE_LINKS = Object.freeze([
   { id: "support", label: "Support", href: `mailto:${SUPPORT_EMAIL}` },
   { id: "privacy", label: "Privacy", href: "https://nexustradinglabs.com/privacy" },
   { id: "terms", label: "Orderly terms", href: "https://orderly.network/docs/introduction/terms-of-service" },
+  { id: "licenses", label: "Licenses", href: "/licenses.html" },
 ]);

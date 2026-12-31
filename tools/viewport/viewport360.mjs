@@ -389,12 +389,19 @@ async function checkSimplePhone(route) {
     await ctx.route(/\/tv\/history\b/, (r) => r.fulfill({ status: 200, body: JSON.stringify(chartReply(new URL(r.request().url()))),
       headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
     await ctx.route(/\/v1\/public\/(info|futures)$/, (r) => r.fulfill({ status: 200, body: JSON.stringify(/info$/.test(r.request().url()) ? ethRules() : ethPrice()), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
+    await openDrawn(page, "/markets");
+    await page.waitForSelector('#oui-markets-list [role="tablist"] > button', { timeout: 20000 });
+    const mk = await page.evaluate(() => ({ rows: new Set([...document.querySelectorAll('#oui-markets-list [role="tablist"] > button')].map((e) => Math.round(e.getBoundingClientRect().top))).size, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    if (mk.rows !== 1) problems.push(`the /markets category tabs take ${mk.rows} rows`);
+    if (mk.over > 0) problems.push(`/markets scrolls sideways by ${mk.over}px`);
     await openDrawn(page, route);
     const tap = (name) => page.getByRole("group", { name: "Trade view" }).getByRole("button", { name }).tap();
     await page.waitForSelector(".nx-candles[data-shown]", { timeout: 20000 }); // Simple is what a new device opens on
     for (const [q, what] of [["iframe", "TradingView"], [".oui-orderBook", "the order book"], [".nx-trade-hold", "Pro's page"], [".nx-pro-top", "Pro's top row"]]) {
       if (await page.locator(`#root ${q}`).count()) problems.push(`${what} is still on the page in Simple`);
     }
+    const gap = await page.evaluate(() => document.querySelector(".nx-ticket-sides").getBoundingClientRect().top - document.querySelector(".nx-simple-stats").getBoundingClientRect().bottom);
+    if (gap > 12) problems.push(`${Math.round(gap)}px of dead space between the chart's stats and the ticket`);
     const head = await page.locator(".nx-simple-head").boundingBox(), chart = page.locator(".nx-candles"), b = await chart.boundingBox();
     if (!(b.height >= 220 && b.height <= 300)) problems.push(`the chart is ${b.height}px tall (220 to 300)`);
     // the line under the main button ends above the dock on every height down to 720 (a phone browser's own bars take the rest)
