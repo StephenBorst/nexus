@@ -2496,6 +2496,20 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-ticket { min-height: calc(clamp(470px, calc(100dvh - 225px), 900px) + 78px); }
 }
 
+/* Flow: the tapped coin's sheet. Its place is under the plot; until that is on screen it sticks above the phone's bottom bar. */
+.nx-flow-sheet {
+  position: sticky; bottom: calc(var(--nx-nav-offset, 0px) + 8px); z-index: 5; display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px;
+  background: var(--nx-surface); border: 1px solid var(--nx-border-strong); border-radius: 16px;
+}
+/* Orderly's phone page wrapper is overflow: hidden, which stops anything inside from sticking. clip cuts the same and doesn't. */
+.oui-scaffold-container:has(.nx-flow-sheet) { overflow: clip !important; }
+.nx-flow-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+@media (min-width: 1024px) {
+  .nx-flow-sheet { bottom: 44px; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; column-gap: 24px; }
+  .nx-flow-sheet > :first-child { grid-row: 1; }
+  .nx-flow-sheet > :last-child { grid-column: 1 / -1; }
+}
+
 /* Desktop congruence (borst 2026-12-29): Arena, Proof, Flow, Feed, X-Ray and Portfolio on the shared container. Desktop only. */
 .nx-portfolio-shell { display: contents; }
 @media (min-width: 1024px) {
@@ -2607,17 +2621,3 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 .nx-grid-5 > :nth-child(-n + 2) { grid-column: span 3; }
 @media (min-width: 600px) { .nx-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .nx-grid-5 > :nth-child(n) { grid-column: auto; } }
 html.nx-lab-route body, html.nx-feed-route body { font-variant-numeric: tabular-nums; }
-
-/* Flow: the tapped coin's sheet. Its place is under the plot; until that is on screen it sticks above the phone's bottom bar. */
-.nx-flow-sheet {
-  position: sticky; bottom: calc(var(--nx-nav-offset, 0px) + 8px); z-index: 5; display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px;
-  background: var(--nx-surface); border: 1px solid var(--nx-border-strong); border-radius: 16px;
-}
-/* Orderly's phone page wrapper is overflow: hidden, which stops anything inside from sticking. clip cuts the same and doesn't. */
-.oui-scaffold-container:has(.nx-flow-sheet) { overflow: clip !important; }
-.nx-flow-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-@media (min-width: 1024px) {
-  .nx-flow-sheet { bottom: 44px; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; column-gap: 24px; }
-  .nx-flow-sheet > :first-child { grid-row: 1; }
-  .nx-flow-sheet > :last-child { grid-column: 1 / -1; }
-}
