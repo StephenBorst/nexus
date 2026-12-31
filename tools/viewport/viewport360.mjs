@@ -67,6 +67,7 @@ try {
   for (const w of [VIEWPORT.width, 540]) barResults.push(await checkLabStrips("/lab", w));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
+  barResults.push(await checkSimpleKeyboard("/perp/PERP_ETH_USDC"));
   for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [540, 900], [1440, 900], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
   barResults.push(await checkSmartFold("/lab?tab=smart"));
   barResults.push(await checkSpotPhone("/token"));
@@ -484,6 +485,10 @@ async function checkSimplePhone(route) {
     if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_ticket.png"), fullPage: true });
     // typing hides the bottom bar and a tap brings it back: the tap must still reach the button that was there (2026-12-23)
     await ticket.getByLabel("Size (USD)", { exact: true }).fill("25");
+    // the keyboard, as the page sees it: the viewport gets 300px shorter
+    const tall = page.viewportSize().height;
+    await page.setViewportSize({ width: VIEWPORT.width, height: tall - 300 });
+    await page.waitForTimeout(200);
     const at = await ticket.locator("button.nx-ticket-auth, button.nx-pill-silver").evaluate((b) => {
       window.scrollBy(0, b.getBoundingClientRect().bottom - (window.innerHeight - 24));
       document.addEventListener("click", (e) => { window.__tapHit = b.contains(e.target); e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, once: true });
@@ -494,6 +499,8 @@ async function checkSimplePhone(route) {
     await page.touchscreen.tap(at.x, at.y);
     await page.waitForTimeout(600);
     if ((await page.evaluate(() => window.__tapHit)) !== true) problems.push("the bottom bar came back under the finger and took the tap meant for the ticket's button");
+    await page.setViewportSize({ width: VIEWPORT.width, height: tall });
+    await page.waitForTimeout(600);
     if (await page.evaluate(() => document.documentElement.classList.contains("nx-bottom-nav-hidden"))) problems.push("the bottom bar never came back after typing");
     await tap("Pro");
     await page.waitForSelector(".nx-trade-hold", { timeout: 20000 });
@@ -507,6 +514,47 @@ async function checkSimplePhone(route) {
   }
   await ctx.close();
   return { route: `Simple Trade on a phone ${route}`, ok: problems.length === 0, problems };
+}
+
+// The bar follows the keyboard, not focus (2026-12-31): a ticket staged from a board, TP / SL open, typed into, keyboard closed.
+async function checkSimpleKeyboard(route) {
+  const ctx = await barContext(VIEWPORT.width, 800);
+  const page = await ctx.newPage();
+  const problems = [];
+  const bar = () => page.evaluate(() => {
+    const nav = document.querySelector(".nx-bottom-nav");
+    if (!nav || document.documentElement.classList.contains("nx-bottom-nav-hidden")) return "hidden";
+    const r = nav.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (r.bottom > window.innerHeight + 1 || r.top < 0) return "outside the viewport";
+    return nav.contains(hit) ? "shown" : "covered";
+  });
+  const expect = async (want, when) => { await page.waitForTimeout(600); const got = await bar(); if (got !== want) problems.push(`the bottom bar is ${got}, not ${want}, ${when}`); };
+  try {
+    await openDrawn(page, route + "?src=boards_all&side=long&tp=5&sl=2");
+    const ticket = page.locator(".nx-ticket");
+    await ticket.waitFor({ timeout: 20000 });
+    if (!(await ticket.locator(".nx-ticket-exits").count())) await ticket.locator(".nx-ticket-fold").tap();
+    for (const name of ["2×", "5×"]) { await ticket.getByRole("button", { name, exact: true }).tap(); await expect("shown", `after the ${name} preset`); }
+    for (const label of ["Leverage", "Size (USD)", "Stop loss"]) {
+      const field = ticket.getByLabel(label, { exact: true });
+      await field.tap();
+      await field.fill("3");
+      await expect("shown", `with ${label} focused and no keyboard`);
+      await page.setViewportSize({ width: VIEWPORT.width, height: 480 });
+      await expect("hidden", `with the keyboard up on ${label}`);
+      await page.setViewportSize({ width: VIEWPORT.width, height: 800 });
+      await expect("shown", `after the keyboard closed on ${label}`);
+      if (await field.evaluate((e) => e === document.activeElement)) problems.push(`${label} keeps the caret after the keyboard closed`);
+      await field.tap();
+      await ticket.getByRole("button", { name: /Take profit 5%/ }).tap();
+      if (await field.evaluate((e) => e === document.activeElement)) problems.push(`${label} stays focused after a chip tap`);
+      await expect("shown", `after a TP chip from ${label}`);
+    }
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `the bottom bar through typing on Simple ${route}`, ok: problems.length === 0, problems };
 }
 
 // Simple's chart under a finger and a mouse (2026-12-30): a tap leaves nothing behind, a held finger reads and lets go on lift, sideways goes

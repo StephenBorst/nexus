@@ -46,6 +46,20 @@ export function keyboardOpen({ layoutHeight, viewportHeight } = {}) {
   return l - v > KEYBOARD_PX;
 }
 
+/** The tallest visual viewport seen at this width: what "no keyboard" looks like. A new width (rotation, fold) starts over. */
+export function nextBaseline(base, { width, height }) {
+  return base && base.width === width ? { width, height: Math.max(base.height, height) } : { width, height };
+}
+
+/**
+ * Is the keyboard up? From the viewport's size, never from focus alone: Android closes its keyboard without a blur.
+ * Either the visual viewport is well short of the layout one (keyboard drawn over the page), or a focused field's viewport is
+ * well short of its own baseline (webviews that resize the whole page, so the two stay equal).
+ */
+export function keyboardUp({ layoutHeight, viewportHeight, baselineHeight, typing } = {}) {
+  return keyboardOpen({ layoutHeight, viewportHeight }) || (!!typing && keyboardOpen({ layoutHeight: baselineHeight, viewportHeight }));
+}
+
 /**
  * Hide decision. No route hides the bar by pathname: Trade lives on /perp/:symbol, so hiding there would remove the Trade tab
  * from its own page. Only state does: keyboard, a Radix dialog / bottom sheet (role=dialog open, body scroll lock), one of our own

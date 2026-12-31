@@ -1,7 +1,7 @@
 // Run: node --test app/lib/bottomNavRules.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NAV_ITEMS, tradeHref, activeTabFor, keyboardOpen, hideBottomNav, DEFAULT_PERP_SYMBOL, KEYBOARD_PX } from "./bottomNavRules.mjs";
+import { NAV_ITEMS, tradeHref, activeTabFor, keyboardOpen, keyboardUp, nextBaseline, hideBottomNav, DEFAULT_PERP_SYMBOL, KEYBOARD_PX } from "./bottomNavRules.mjs";
 
 test("five tabs, in the spec's order, every one labelled", () => {
   assert.deepEqual(NAV_ITEMS.map((i) => i.id), ["markets", "proof", "trade", "lab", "menu"]);
@@ -51,4 +51,13 @@ test("hide matrix: any one state hides; none shows; no pathname input exists", (
   assert.equal(hideBottomNav({}), false);
   for (const k of ["keyboard", "dialog", "scrollLock", "overlay", "fullscreen"]) assert.equal(hideBottomNav({ [k]: true }), true, k);
   assert.equal(hideBottomNav({ pathname: "/perp/PERP_ETH_USDC" }), false, "Trade's own page keeps the bar");
+});
+
+test("keyboard: viewport size decides, and focus alone never does", () => {
+  assert.equal(keyboardUp({ layoutHeight: 800, viewportHeight: 800, baselineHeight: 800, typing: true }), false);
+  assert.equal(keyboardUp({ layoutHeight: 800, viewportHeight: 480, baselineHeight: 800 }), true);
+  assert.equal(keyboardUp({ layoutHeight: 480, viewportHeight: 480, baselineHeight: 800, typing: true }), true);
+  assert.equal(keyboardUp({ layoutHeight: 480, viewportHeight: 480, baselineHeight: 800 }), false);
+  assert.deepEqual(nextBaseline({ width: 360, height: 800 }, { width: 360, height: 480 }), { width: 360, height: 800 });
+  assert.deepEqual(nextBaseline({ width: 360, height: 800 }, { width: 800, height: 360 }), { width: 800, height: 360 });
 });

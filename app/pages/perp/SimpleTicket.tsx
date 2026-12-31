@@ -37,13 +37,20 @@ const TYPES: Array<{ id: OrderType; label: string }> = [{ id: "MARKET", label: "
 // the stored text as it is: the rules read it, broken values included
 const asStored = { parseJSON: (<T,>(v: string | null) => v as T) };
 
+// Done / Enter closes the keyboard; so does tapping any of the ticket's own buttons.
+const doneOnEnter = (e: { key: string; currentTarget: HTMLInputElement }) => { if (e.key === "Enter") e.currentTarget.blur(); };
+function letGo(e: { target: EventTarget; currentTarget: HTMLElement }) {
+  const field = document.activeElement;
+  if (field instanceof HTMLInputElement && e.currentTarget.contains(field) && (e.target as Element).closest("button")) field.blur();
+}
+
 function Field({ label, value, onChange, right, unit = "$" }: { label: string; unit?: string | null; value: string; onChange: (v: string) => void; right?: ReactNode }) {
   const id = useId();
   return (
     <div className="nx-ticket-field">
       <label htmlFor={id} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{label}</label>
       {unit && <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 16, color: C.text.fog }}>{unit}</span>}
-      <input id={id} type="text" inputMode="decimal" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="0" value={value}
+      <input id={id} type="text" inputMode="decimal" enterKeyHint="done" onKeyDown={doneOnEnter} autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="0" value={value}
         onChange={(e) => onChange(e.target.value)} style={{ fontFamily: MONO, color: C.text.bright }} />
       {right}
     </div>
@@ -167,7 +174,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
     </div>
   );
   return (
-    <section aria-label={`Trade ${t.coin}`} className="nx-ticket">
+    <section aria-label={`Trade ${t.coin}`} className="nx-ticket" onClickCapture={letGo}>
       {handoff && (
         <div role="status" className="nx-obsidian" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 10px 6px 12px", borderRadius: 10, fontFamily: UI, fontSize: 11.5, color: C.text.fog, minWidth: 0 }}>
           <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -199,7 +206,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
             <label htmlFor={levId} style={{ fontSize: 12.5 }}>Leverage</label>{" "}
             <span id={`${levId}-range`} aria-label={t.leverageBox.range ? `${t.coin} takes ${t.leverageBox.range}` : undefined} style={{ fontSize: 11.5 }}>{t.leverageBox.maxText}</span>
           </span>
-          <input id={levId} type="text" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={levOpen ? levText ?? t.leverageBox.shown : t.leverageBox.shown} aria-describedby={`${levId}-range`}
+          <input id={levId} type="text" inputMode="numeric" enterKeyHint="done" onKeyDown={doneOnEnter} autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={levOpen ? levText ?? t.leverageBox.shown : t.leverageBox.shown} aria-describedby={`${levId}-range`}
             onClick={(e) => e.currentTarget.select()} onFocus={(e) => { if (levText != null) setLev(t.leverageBox.shown); setLevOpen(true); e.currentTarget.select(); }} onChange={(e) => { const v = cleanNumber(e.target.value, 1).slice(0, 5); edit(() => setLev(v)); }}
             onBlur={() => { setLevOpen(false); if (t.leverage == null) setLev(null); else if (levText != null) saveLeverage(symbol, t.leverage); }} style={{ fontFamily: MONO, color: C.text.bright }} />
           <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>×</span>

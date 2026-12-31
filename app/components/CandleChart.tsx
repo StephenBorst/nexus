@@ -73,7 +73,7 @@ export function CandleChart({ symbol, market, tfId, mark, tick, lines, full = fa
         {v?.tags.map((t, i) => (
           <span key={i} className="nx-chart-tag" style={{ top: t.at, width: t.w, fontFamily: MONO, color: INK[t.kind], background: C.canvas, borderColor: C.border }}>{t.label}</span>
         ))}
-        {v?.clockY != null && <span className="nx-chart-clock" style={{ top: v.clockY, width: v.axisW, fontFamily: MONO, color: C.text.fog, background: C.canvas }}><CandleClock tfId={tf.id} /></span>}
+        {v?.clockY != null && <span className="nx-chart-clock" style={{ top: v.clockY, width: v.axisW, fontFamily: MONO, color: C.text.fog }}><CandleClock tfId={tf.id} /></span>}
         {v && loading && v.back && <span className="nx-chart-older" style={{ fontFamily: MONO, color: C.text.fog }}>Reading older candles…</span>}
         {note && <div role="status" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: UI, fontSize: 13, color: C.text.fog }}>{note}</div>}
         {v && (v.back || !v.auto) && (

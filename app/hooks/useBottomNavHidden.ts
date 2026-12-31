@@ -2,8 +2,8 @@
 // bottom thing (launcher, toasts, sticky buy bar, announcements card) back down through --nx-nav-offset (index.css).
 // Rules: app/lib/bottomNavRules.mjs. Page scroll never hides the bar: it is docked.
 import { useEffect, useState } from "react";
-import { useTypingFocus } from "@/hooks/useTypingFocus";
-import { hideBottomNav, keyboardOpen } from "@/lib/bottomNavRules.mjs";
+import { isTypingTarget, TAP_DONE_MS } from "@/lib/typingTarget.mjs";
+import { hideBottomNav, keyboardUp, nextBaseline } from "@/lib/bottomNavRules.mjs";
 
 const DIALOG = '[role="dialog"][data-state="open"]';
 
@@ -22,7 +22,6 @@ function readDom() {
 }
 
 export function useBottomNavHidden(enabled: boolean): boolean {
-  const typing = useTypingFocus(enabled);
   const [keyboard, setKeyboard] = useState(false);
   const [dom, setDom] = useState({ dialog: false, scrollLock: false, overlay: false, fullscreen: false });
 
@@ -30,10 +29,26 @@ export function useBottomNavHidden(enabled: boolean): boolean {
     if (!enabled) { setKeyboard(false); return undefined; }
     const vv = window.visualViewport;
     if (!vv) return undefined;
-    const sync = () => setKeyboard(keyboardOpen({ layoutHeight: window.innerHeight, viewportHeight: vv.height }));
+    let base: { width: number; height: number } | undefined, up = false, back = 0;
+    const sync = () => {
+      // times the scale: a pinch zoom shrinks the visual viewport too, and is not a keyboard
+      const height = vv.height * vv.scale;
+      base = nextBaseline(base, { width: window.innerWidth, height });
+      const field = document.activeElement as HTMLElement | null;
+      const next = keyboardUp({ layoutHeight: window.innerHeight, viewportHeight: height, baselineHeight: base.height, typing: isTypingTarget(field) });
+      if (next === up) return;
+      up = next;
+      window.clearTimeout(back);
+      if (next) { setKeyboard(true); return; }
+      // the keyboard is gone: let go of the ticket's field, so no caret stays behind
+      if (isTypingTarget(field) && field?.closest(".nx-ticket")) field.blur();
+      // the bar returns after a tap is over, so it never lands under a finger and takes the click
+      back = window.setTimeout(() => setKeyboard(false), TAP_DONE_MS);
+    };
     sync();
     vv.addEventListener("resize", sync);
-    return () => vv.removeEventListener("resize", sync);
+    document.addEventListener("focusin", sync, true);
+    return () => { window.clearTimeout(back); vv.removeEventListener("resize", sync); document.removeEventListener("focusin", sync, true); };
   }, [enabled]);
 
   useEffect(() => {
@@ -53,7 +68,7 @@ export function useBottomNavHidden(enabled: boolean): boolean {
     return () => { mo.disconnect(); document.removeEventListener("fullscreenchange", schedule); if (raf) cancelAnimationFrame(raf); };
   }, [enabled]);
 
-  const hidden = enabled && hideBottomNav({ keyboard: typing || keyboard, ...dom });
+  const hidden = enabled && hideBottomNav({ keyboard, ...dom });
 
   useEffect(() => {
     const root = document.documentElement;
