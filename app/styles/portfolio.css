@@ -112,7 +112,10 @@ html.nx-ptf .nx-page-head { padding-inline: 0 !important; }
 @media (max-width: 1023.98px) {
   html.nx-ptf .nx-page-head { padding-inline: 12px !important; }
   html.nx-ptf .nx-portfolio-shell :is(.nx-portfolio-box, .oui-card):not(.nx-settings *) { width: auto !important; margin-inline: 12px; }
-  html.nx-ptf .nx-portfolio-shell .nx-portfolio-box { padding-inline: 14px; }
+  html.nx-ptf .nx-portfolio-shell .nx-portfolio-box { padding-inline: 11px; }
+  /* Orderly pins "Market close" over the table: keep it off the entry price beside it */
+  html.nx-ptf .nx-portfolio-shell td button.oui-button.oui-border { padding-inline: 6px; }
+  html.nx-ptf .nx-portfolio-shell td { letter-spacing: -0.02em; }
   html.nx-ptf .nx-portfolio-shell .oui-card.oui-bg-transparent { padding: 0; border: none; }
 }
 @media (min-width: 1024px) { html.nx-ptf .nx-portfolio-shell .nx-obsidian-card { width: 100% !important; max-width: none !important; } }
