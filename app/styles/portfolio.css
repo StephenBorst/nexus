@@ -1,0 +1,130 @@
+/* /portfolio and its tabs in Obsidian Mercury. Orderly's portfolio widgets, paint and layout only: no handler, number or word
+   changes. Loaded by the portfolio layout alone, every rule scoped to html.nx-ptf (that layout's class). */
+
+/* Digits wear IBM Plex Mono and letters stay Manrope, inside Orderly's own text: the same files, digits only. */
+@font-face { font-family: 'IBM Plex Mono Digits'; src: url('/fonts/IBMPlexMono/IBMPlexMono-Medium.woff2') format('woff2'); font-weight: 400 500; font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: 'IBM Plex Mono Digits'; src: url('/fonts/IBMPlexMono/IBMPlexMono-SemiBold.woff2') format('woff2'); font-weight: 600 700; font-display: swap; unicode-range: U+30-39; }
+
+/* The ladder: canvas for pages and cards, recessed for wells, raised for pop-ups. Orderly's greys are read from these. */
+html.nx-ptf .oui-scaffold-container,
+html.nx-ptf [data-radix-popper-content-wrapper],
+html.nx-ptf :is(.oui-dialog-content, .oui-sheet-content.oui-bottom-0) {
+  --oui-color-base-10: 5 6 8;
+  --oui-color-base-9: 5 6 8;
+  --oui-color-base-8: 18 20 23;
+  --oui-color-base-7: 24 27 32;
+  --oui-color-base-6: 24 27 32;
+  --oui-color-base-5: 24 27 32;
+  --oui-gradient-neutral-start: 18 20 23;
+  --oui-gradient-neutral-end: 18 20 23;
+  --oui-rounded-sm: 6px;
+  --oui-rounded: 8px;
+  --oui-rounded-md: 10px;
+  --oui-rounded-lg: 12px;
+  --oui-rounded-xl: 18px;
+  --oui-rounded-2xl: 18px;
+  --nx-inset: #050608;
+  font-family: 'IBM Plex Mono Digits', var(--nx-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+html.nx-ptf .oui-scaffold-container h1 { font-family: var(--nx-font-ui); }
+html.nx-ptf .oui-scaffold-container svg text { font-family: 'IBM Plex Mono Digits', var(--nx-font-ui); font-variant-numeric: tabular-nums; }
+/* the phone page's own shell sits outside the container */
+html.nx-ptf main .oui-bg-base-10:has(> .oui-scaffold-container) { background-color: var(--nx-canvas) !important; }
+
+/* Cards */
+html.nx-ptf .oui-scaffold-container :is(.oui-card, .nx-portfolio-box) { background: var(--nx-canvas) !important; border: 1px solid var(--nx-border); border-radius: 18px !important; box-shadow: none; }
+html.nx-ptf .oui-scaffold-container .oui-table-root { --oui-table-background-color: #050608 !important; background: transparent !important; }
+html.nx-ptf .nx-portfolio-shell .oui-bg-base-9:is(.oui-rounded-xl, .oui-rounded-full, .oui-rounded-2xl):not(.oui-card, .nx-portfolio-box, [class~="oui-size-[48px]"]) { border: 1px solid var(--nx-border) !important; }
+html.nx-ptf .oui-scaffold-container .oui-card[class~="oui-h-[240px]"] { height: auto; min-height: 240px; }
+html.nx-ptf .oui-scaffold-container .oui-gradient-neutral { background: #121417 !important; border: 1px solid var(--nx-border); border-radius: 12px !important; }
+
+/* Settings: Orderly's cards and our sessions card share one edge and one surface */
+html.nx-ptf .nx-portfolio-shell .nx-obsidian-card { background: var(--nx-canvas); border-color: var(--nx-border); border-radius: 18px; box-shadow: none; }
+
+/* Side menu: on the canvas, a pill for the page you are on */
+html.nx-ptf .nexus-portfolio-side { background: var(--nx-canvas) !important; border: 1px solid var(--nx-border) !important; border-radius: 18px !important; align-self: start; }
+html.nx-ptf .nexus-portfolio-side li button { min-height: 40px; border: 1px solid transparent; border-radius: 9999px !important; color: var(--nx-fog) !important; }
+html.nx-ptf .nexus-portfolio-side li button span { font-family: var(--nx-font-ui); font-size: 14px !important; }
+html.nx-ptf .nexus-portfolio-side li button:hover { background: #121417 !important; color: var(--nx-bright) !important; }
+html.nx-ptf .nexus-portfolio-side li button.oui-bg-base-5 { background: #181b20 !important; border-color: var(--nx-border-strong); color: var(--nx-bright) !important; }
+html.nx-ptf .nexus-portfolio-side ul { --tw-space-y-reverse: 0; }
+html.nx-ptf .nexus-portfolio-side ul > li + li { margin-top: 6px !important; }
+
+/* Small labels: fog, never a faint grey */
+html.nx-ptf .oui-scaffold-container :is([class~="oui-text-base-contrast-54"], [class~="oui-text-base-contrast-36"], [class~="oui-text-primary-contrast/[0.54]"]):not(.nexus-portfolio-side *, [data-state="active"]) { color: var(--nx-fog); }
+
+/* Buttons: one dark pill. Deposit and the main step carry the brighter silver rim. Buy, sell and danger keep Orderly's colour. */
+html.nx-ptf .oui-scaffold-container button.oui-button { border-radius: 9999px !important; padding-inline: 14px; }
+html.nx-ptf .oui-scaffold-container button.oui-button:is(.oui-bg-primary-darken, .oui-bg-base-4, .oui-bg-base-2, .oui-border-base-4, .oui-border-primary-darken, .oui-gradient-brand) {
+  color: var(--nx-bright) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)), rgba(15, 15, 18, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+html.nx-ptf .oui-scaffold-container button.oui-button:is(.oui-bg-primary-darken, .oui-gradient-brand) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)), rgba(10, 10, 11, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.26);
+}
+html.nx-ptf .oui-scaffold-container button.oui-button:is(.oui-bg-primary-darken, .oui-bg-base-4, .oui-bg-base-2, .oui-gradient-brand):not(:disabled) :is(span, svg, path) { color: var(--nx-bright) !important; }
+html.nx-ptf .oui-scaffold-container button.oui-button:not(:disabled):hover { border-color: rgba(255, 255, 255, 0.42) !important; }
+html.nx-ptf .oui-scaffold-container button.oui-button:disabled { color: var(--nx-muted) !important; border-color: var(--nx-border) !important; box-shadow: none; }
+html.nx-ptf .oui-scaffold-container button:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+/* outlined ones ("Market close", "Transfer") sit on the canvas, so a table's cell never shows through */
+html.nx-ptf .oui-scaffold-container button.oui-button.oui-border { background: var(--nx-canvas) !important; }
+
+/* Tabs and filters: pills */
+html.nx-ptf .oui-scaffold-container .oui-tabs-trigger { border-radius: 9999px !important; border: 1px solid var(--nx-border) !important; background: transparent !important; color: var(--nx-fog); padding-inline: 14px; font-size: 13px; }
+html.nx-ptf .oui-scaffold-container .oui-tabs-trigger[data-state="active"] { background: #181b20 !important; border-color: var(--nx-border-strong) !important; color: var(--nx-bright); }
+html.nx-ptf .oui-scaffold-container :is(button.oui-shadow-sm.oui-px-2, .oui-datepicker-trigger, div.oui-cursor-pointer.oui-border-line-6[class~="oui-h-[22px]"]) {
+  border: 1px solid var(--nx-border) !important; border-radius: 9999px !important; background: #121417 !important; color: var(--nx-fog); min-height: 30px; padding-inline: 12px !important; align-items: center;
+}
+html.nx-ptf .oui-scaffold-container :is(button.oui-shadow-sm.oui-px-2, .oui-datepicker-trigger):is(:hover, [data-state="open"]) { border-color: var(--nx-border-strong) !important; color: var(--nx-bright); }
+
+html.nx-ptf .oui-scaffold-container button.oui-shadow-sm.oui-px-2:has(.oui-datepicker-trigger-icon) { min-width: max-content; }
+
+/* Small tags ("Limit", "Cross", "Main account") */
+html.nx-ptf .oui-scaffold-container :is(.oui-bg-line, .oui-bg-base-contrast-6).oui-text-2xs { background: none !important; border: 1px solid var(--nx-border-strong); border-radius: 9999px !important; color: var(--nx-fog); }
+
+/* Pop-ups the page opens: date picker, menus */
+html.nx-ptf [data-radix-popper-content-wrapper] > * { background: #181b20 !important; border: 1px solid var(--nx-border-strong) !important; border-radius: 14px !important; color: var(--nx-bright); }
+html.nx-ptf [data-radix-popper-content-wrapper] :is([role="option"], [role="menuitem"]) { border-radius: 9999px; }
+html.nx-ptf [data-radix-popper-content-wrapper] { --oui-color-base-4: 51 51 58; }
+html.nx-ptf [data-radix-popper-content-wrapper] > * :is(.oui-bg-base-7, .oui-bg-base-8) { background: transparent !important; }
+html.nx-ptf [data-radix-popper-content-wrapper] :is(.day-range-start, .day-range-end) { background: var(--nx-accent) !important; color: var(--nx-canvas) !important; }
+
+/* Deposit / Withdraw / Transfer and the page's other windows: canvas, hairline, pills. Their buttons already wear the silver pill. */
+html.nx-ptf .oui-dialog-content { background: var(--nx-canvas) !important; border: 1px solid var(--nx-border-strong) !important; border-radius: 20px !important; }
+html.nx-ptf .oui-sheet-content.oui-bottom-0 { background: var(--nx-canvas) !important; border-top: 1px solid var(--nx-border-strong); border-radius: 20px 20px 0 0 !important; }
+html.nx-ptf :is(.oui-dialog-content, .oui-sheet-content.oui-bottom-0) .oui-tabs-trigger { border-radius: 9999px !important; border: 1px solid var(--nx-border) !important; background: transparent !important; color: var(--nx-fog); }
+html.nx-ptf :is(.oui-dialog-content, .oui-sheet-content.oui-bottom-0) .oui-tabs-trigger[data-state="active"] { background: #181b20 !important; border-color: var(--nx-border-strong) !important; color: var(--nx-bright); }
+html.nx-ptf :is(.oui-dialog-content, .oui-sheet-content.oui-bottom-0) :is(.oui-bg-base-5, .oui-bg-base-6, .oui-bg-base-7):not(button) { background-color: #121417 !important; }
+html.nx-ptf :is(.oui-dialog-content, .oui-sheet-content.oui-bottom-0) :is([class~="oui-text-base-contrast-54"], [class~="oui-text-base-contrast-36"]) { color: var(--nx-fog); }
+
+/* Phone overview: the account strip and the Affiliates card lose Orderly's light and red washes */
+html.nx-ptf .oui-portfolio-page [class*="linear-gradient(15deg"] { background: #121417 !important; border: 1px solid var(--nx-border); border-radius: 14px !important; box-sizing: border-box; }
+html.nx-ptf .oui-portfolio-page :is(.oui-portfolio-affiliate-card, .oui-portfolio-trader-card) { background: var(--nx-canvas) !important; border-color: var(--nx-border) !important; border-radius: 18px !important; }
+
+/* The page title starts on the cards' own edge */
+html.nx-ptf .nx-page-head { padding-inline: 0 !important; }
+@media (max-width: 1023.98px) {
+  html.nx-ptf .nx-page-head { padding-inline: 12px !important; }
+  html.nx-ptf .nx-portfolio-shell :is(.nx-portfolio-box, .oui-card):not(.nx-settings *) { width: auto !important; margin-inline: 12px; }
+  html.nx-ptf .nx-portfolio-shell .nx-portfolio-box { padding-inline: 14px; }
+  html.nx-ptf .nx-portfolio-shell .oui-card.oui-bg-transparent { padding: 0; border: none; }
+}
+@media (min-width: 1024px) { html.nx-ptf .nx-portfolio-shell .nx-obsidian-card { width: 100% !important; max-width: none !important; } }
+@media (max-width: 767px) {
+  html.nx-ptf .oui-scaffold-container .oui-tabs-trigger { padding-inline: 11px; }
+  html.nx-ptf .oui-scaffold-container .oui-gradient-neutral { padding-inline: 10px; }
+  /* the filter row scrolls: its date filter was cut off and out of reach on a phone */
+  html.nx-ptf .oui-scaffold-container .oui-data-filter-bar { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 8px; }
+  html.nx-ptf .oui-scaffold-container .oui-data-filter-bar > * { flex-shrink: 0; }
+  /* "Collateral contribution" was cut at 360px */
+  html.nx-ptf .nx-portfolio-shell .oui-truncate > .oui-text-2xs.oui-text-end { white-space: normal; }
+  /* 44px to tap without growing the row */
+  html.nx-ptf .oui-scaffold-container :is(.oui-tabs-trigger, button.oui-button, button.oui-shadow-sm.oui-px-2, .oui-datepicker-trigger) { position: relative; }
+  html.nx-ptf .oui-scaffold-container :is(.oui-tabs-trigger, button.oui-shadow-sm.oui-px-2, .oui-datepicker-trigger)::after { content: ""; position: absolute; inset: -6px 0; }
+}

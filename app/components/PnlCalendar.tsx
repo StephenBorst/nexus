@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { C, SIGNAL, STATUS_TINT, LINE, MONO, UI } from "@/config/theme";
+import { C, SIGNAL, STATUS_TINT, LINE, MONO, UI, SURFACE } from "@/config/theme";
 import { Button, Pill } from "@/components/ui";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { errText } from "@/pages/lab/helpers";
@@ -31,7 +31,7 @@ const TINT: Record<Tone, { bg: string; border: string; ink: string }> = {
   out:  { bg: "transparent", border: "transparent", ink: C.text.faint },
 };
 
-const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase" as const };
+const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase" as const };
 
 export type YearMonth = { year: number; month: number };
 export type CalendarStatus = "connect" | "loading" | "ready";
@@ -76,7 +76,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
 
   return (
     <section aria-label="Monthly trading log" style={{ width: "100%", maxWidth: "100%", overflowX: "clip", boxSizing: "border-box", padding: framed ? (isMobile ? "12px 8px" : "16px 0") : 0 }}>
-      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: isMobile ? 10 : 16, minWidth: 0 }}>
+      <div style={{ background: SURFACE.canvas, border: `1px solid ${C.border}`, borderRadius: 18, padding: isMobile ? 10 : 16, minWidth: 0 }}>
         {/* Header: month switcher left, KPI strip right */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -91,7 +91,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
             {cal.kpis.map((k) => (
               <div key={k.id} title={k.title} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <span style={eyebrow}>{k.label}</span>
-                <span style={{ fontFamily: UI, fontSize: isMobile ? 13 : 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: k.tone === "pos" || k.tone === "neg" ? TINT[k.tone].ink : C.text.bright }}>
+                <span style={{ fontFamily: MONO, fontSize: isMobile ? 13 : 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: k.tone === "pos" || k.tone === "neg" ? TINT[k.tone].ink : C.text.bright }}>
                   {st.kind === "ready" ? k.value : "—"}
                 </span>
               </div>
@@ -102,7 +102,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
             </div>
           </div>
         </div>
-        {hideMoney && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginBottom: 8 }}>{HIDE_MONEY_HINT}</div>}
+        {hideMoney && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginBottom: 8 }}>{HIDE_MONEY_HINT}</div>}
         {shareMsg && <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginBottom: 8 }}>{shareMsg}</div>}
 
         {st.kind !== "ready" ? (
@@ -130,7 +130,7 @@ export function PnlCalendarView({ rows, status, error, onOpenDay, month: control
               {cal.hasFlat && <Swatch tone="flat" label="Flat ($0)" />}
               <Swatch tone="none" label="No trades" />
             </div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}>
               {[emptyMonthLine(cal), onOpenDay && !cal.empty ? "Tap a day to see its trades." : null, SOURCE_LINE, WEEK_NOTE, capLine(rows?.length ?? 0)].filter(Boolean).join(" ")}
             </div>
           </>
@@ -155,13 +155,13 @@ function DayCell({ c, mobile, onOpen }: { c: Cell; mobile: boolean; onOpen?: (ke
       style={{ height: h, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "5px 3px" : "8px 10px", cursor: target ? "pointer" : "default", touchAction: "manipulation",
         background: t.bg, border: `1px solid ${c.isToday ? C.accent : t.border}`, borderRadius: 12,
         display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-      <span style={{ fontFamily: MONO, fontSize: mobile ? 9.5 : 11, color: traded ? C.text.fog : C.text.faint }}>{c.day}</span>
+      <span style={{ fontFamily: MONO, fontSize: mobile ? 9.5 : 11, color: traded ? C.text.bright : C.text.fog }}>{c.day}</span>
       {traded && (
         <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-          <span style={{ fontFamily: UI, fontSize: mobile ? 9.5 : 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: mobile ? "-0.03em" : undefined, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>
+          <span style={{ fontFamily: MONO, fontSize: mobile ? 9 : 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: mobile ? "-0.05em" : undefined, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>
             {mobile ? c.pnlBare : c.pnlShort}
           </span>
-          <span style={{ fontFamily: MONO, fontSize: mobile ? 8.5 : 10, color: C.text.muted, whiteSpace: "nowrap" }}>{mobile ? c.tradesShort : c.tradesLabel}</span>
+          <span style={{ fontFamily: MONO, fontSize: mobile ? 9 : 10, color: C.text.fog, whiteSpace: "nowrap" }}>{mobile ? c.tradesShort : c.tradesLabel}</span>
         </div>
       )}
     </div>
@@ -176,12 +176,12 @@ function WeekCell({ w, mobile }: { w: Week; mobile: boolean }) {
       style={{ height: mobile ? 52 : 76, minWidth: 0, overflow: "hidden", boxSizing: "border-box", padding: mobile ? "5px 3px" : "8px 10px",
         background: C.surfaceAlt, border: `1px solid ${traded ? t.border : C.border}`, borderRadius: 12,
         display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-      <span style={{ ...eyebrow, fontSize: mobile ? 8.5 : 9.5, color: C.text.fog }}>{mobile ? w.short : w.label}</span>
+      <span style={{ ...eyebrow, fontSize: mobile ? 9 : 9.5, color: C.text.fog }}>{mobile ? w.short : w.label}</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-        <span style={{ fontFamily: UI, fontSize: mobile ? 9.5 : 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: mobile ? "-0.03em" : undefined, whiteSpace: "nowrap", overflow: "hidden", color: traded ? t.ink : C.text.faint }}>
+        <span style={{ fontFamily: MONO, fontSize: mobile ? 9 : 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: mobile ? "-0.05em" : undefined, whiteSpace: "nowrap", overflow: "hidden", color: traded ? t.ink : C.text.fog }}>
           {traded ? (mobile ? w.pnlBare : w.pnlShort) : "—"}
         </span>
-        <span style={{ fontFamily: MONO, fontSize: mobile ? 8.5 : 10, color: C.text.muted, whiteSpace: "nowrap" }}>{mobile ? w.tradesShort : w.tradesLabel}</span>
+        <span style={{ fontFamily: MONO, fontSize: mobile ? 9 : 10, color: C.text.fog, whiteSpace: "nowrap" }}>{mobile ? w.tradesShort : w.tradesLabel}</span>
       </div>
     </div>
   );
@@ -212,11 +212,11 @@ async function shareCardImage(card: ShareCard): Promise<string> {
   g.fillStyle = C.text.bright; g.font = `600 38px ${mono}`; g.fillText(card.title, 64, 150);
   g.fillStyle = card.tone === "pos" ? C.pos : card.tone === "neg" ? C.neg : C.text.bright;
   g.font = `700 ${card.hideMoney ? 72 : 96}px ${mono}`; g.fillText(card.headline, 64, 270);
-  g.fillStyle = C.text.muted; g.font = `500 20px ${mono}`; g.fillText(card.headlineLabel, 64, 306);
+  g.fillStyle = C.text.fog; g.font = `500 20px ${mono}`; g.fillText(card.headlineLabel, 64, 306);
   card.stats.forEach(([k, v], i) => {
     const x = 64 + i * 270;
     g.fillStyle = C.text.bright; g.font = `600 40px ${mono}`; g.fillText(v, x, 400);
-    g.fillStyle = C.text.muted; g.font = `500 18px ${mono}`; g.fillText(k.toUpperCase(), x, 430);
+    g.fillStyle = C.text.fog; g.font = `500 18px ${mono}`; g.fillText(k.toUpperCase(), x, 430);
   });
   const sq = 26, sgap = 6;
   card.strip.forEach((tone: string, i: number) => {
@@ -224,7 +224,7 @@ async function shareCardImage(card: ShareCard): Promise<string> {
     g.fillStyle = t.bg; g.fillRect(64 + i * (sq + sgap), 480, sq, sq);
     g.strokeStyle = t.border; g.lineWidth = 1; g.strokeRect(64.5 + i * (sq + sgap), 480.5, sq - 1, sq - 1);
   });
-  g.fillStyle = C.text.muted; g.font = `500 18px ${mono}`; g.fillText(card.note, 64, 572);
+  g.fillStyle = C.text.fog; g.font = `500 18px ${mono}`; g.fillText(card.note, 64, 572);
 
   const blob: Blob | null = await new Promise((res) => cv.toBlob(res, "image/png"));
   if (!blob) throw new Error("image not made");

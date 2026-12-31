@@ -2,8 +2,10 @@ import { Outlet } from "react-router-dom";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
 
 export default function VaultsLayout() {
+  useDockedNotice();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
 

@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
 
 /**
  * Messages keeps the site shell (top nav) like every other surface, so a
@@ -9,6 +10,7 @@ import { useNav } from "@/hooks/useNav";
  * still ships its own conversation header and compose bar inside the shell.
  */
 export default function MessagesLayout() {
+  useDockedNotice();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   return (

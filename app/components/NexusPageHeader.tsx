@@ -17,7 +17,7 @@ export default function NexusPageHeader({
   backLabel?: string;
 }) {
   return (
-    <div style={{ width: "100%", overflowX: "clip", overflowWrap: "anywhere", padding: "20px 20px 12px", boxSizing: "border-box" }}>
+    <div className="nx-page-head" style={{ width: "100%", overflowX: "clip", overflowWrap: "anywhere", padding: "20px 20px 12px", boxSizing: "border-box" }}>
       {backHref && (
         <a
           href={backHref}
@@ -26,13 +26,13 @@ export default function NexusPageHeader({
           ← {backLabel ?? "Back"}
         </a>
       )}
-      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>
+      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 }}>
         {eyebrow}
       </div>
       <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
         {title}
       </h1>
-      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, marginTop: 6 }}>
+      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, lineHeight: 1.5, marginTop: 6 }}>
         {sub}
       </div>
     </div>
