@@ -796,8 +796,9 @@ async function checkSmartFold(route) {
     const m = await page.evaluate(() => {
       const rows = [...document.querySelectorAll(".nx-sm-wallet")].map((e) => e.getBoundingClientRect());
       const strip = document.querySelector(".nx-sm-consensus");
-      const bar = document.querySelector(".oui-scaffold-bottomNav");
-      return { rows: rows.map((r) => [Math.round(r.top), Math.round(r.bottom)]), bar: bar ? bar.getBoundingClientRect().top : innerHeight,
+      const bar = document.querySelector(".nx-bottom-nav");
+      if (!bar) throw new Error("no bottom bar to measure against");
+      return { rows: rows.map((r) => [Math.round(r.top), Math.round(r.bottom)]), bar: Math.round(bar.getBoundingClientRect().top),
         pills: strip ? new Set([...strip.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size : 0,
         overflow: document.documentElement.scrollWidth - innerWidth };
     });
