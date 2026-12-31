@@ -645,7 +645,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           // positions as coin · side · size with Trade. The record's detail (the score with its facts and bars, or the
           // "building a record" count), the last move, account size, entries and uPnL sit behind Details.
           return (
-              <div key={t.address} style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
+              <div key={t.address} className="nx-sm-wallet" style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span role="button" tabIndex={0} onClick={() => openDetail(t.address, t.source, t.accountId)} onKeyDown={pressKey(() => openDetail(t.address, t.source, t.accountId))} title="View trader detail" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(t.address)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: t.source === "orderly" ? "#a1a1aa" : "#71717a", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "ORDERLY" : "HL"}</span>

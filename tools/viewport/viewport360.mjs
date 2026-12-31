@@ -67,6 +67,7 @@ try {
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
   for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [540, 900], [1440, 900], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
+  barResults.push(await checkSmartFold("/lab?tab=smart"));
   barResults.push(await checkSpotPhone("/token"));
   barResults.push(...await Promise.all([[1024, 768], [1280, 800], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
   barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
@@ -775,4 +776,37 @@ function readBar() {
     left: r.left, rightGap: doc.clientWidth - r.right, bottomGap: vh - r.bottom, lastBottom: last,
     tabs: [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect().width),
     gutterHit: hit && hit.closest(".nx-bottom-nav, .nx-bottom-fade") ? "the dock" : null }, scrollable };
+}
+
+// Lab Smart on a phone: consensus on one row, no sideways scroll, the first wallet in the upper half and two above the bar.
+async function checkSmartFold(route) {
+  const ctx = await barContext(360, 800);
+  const json = (body) => ({ status: 200, body: JSON.stringify(body), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+  const coins = ["ETH", "BTC", "HYPE", "SOL"];
+  const traders = Array.from({ length: 8 }, (_, i) => ({ address: "0x1337" + String(i).padStart(36, "0"), source: "hl", pnl: 125000 - i * 1000, pnlLabel: "30d realized", roi: 0.4,
+    positions: coins.map((coin) => ({ coin, sym: "PERP_" + coin + "_USDC", side: "LONG", szUsd: 50000, entry: 100, uPnl: 10, tradeable: true })) }));
+  const tracked = Object.fromEntries(traders.map((t) => [t.address, { scored: true, tier: { tier: "POSITIVE" }, operatorScore: 55, gradedWindows: 8, winWindows: 5, netRealized: 1000, netWatched: 500, daysTracked: 9 }]));
+  await ctx.route(/\/smart\/board/, (r) => r.fulfill(json({ traders })));
+  await ctx.route(/\/smart\/events/, (r) => r.fulfill(json({ events: [] })));
+  await ctx.route(/\/smart\/xray\/tracked/, (r) => r.fulfill(json({ tracked })));
+  const problems = [];
+  try {
+    const page = await ctx.newPage();
+    await openDrawn(page, route);
+    const m = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll(".nx-sm-wallet")].map((e) => e.getBoundingClientRect());
+      const strip = document.querySelector(".nx-sm-consensus");
+      const bar = document.querySelector(".oui-scaffold-bottomNav");
+      return { rows: rows.map((r) => [Math.round(r.top), Math.round(r.bottom)]), bar: bar ? bar.getBoundingClientRect().top : innerHeight,
+        pills: strip ? new Set([...strip.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size : 0,
+        overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    console.log("smart fold " + JSON.stringify(m));
+    if (m.pills !== 1) problems.push("consensus pills are on " + m.pills + " rows, not 1");
+    if (m.overflow > 0) problems.push("the page scrolls sideways by " + m.overflow + "px");
+    if (!m.rows.length || m.rows[0][0] > 400) problems.push("the first wallet does not start in the upper half: " + JSON.stringify(m.rows[0]));
+    if (m.rows.filter((r) => r[1] <= m.bar).length < 2) problems.push("fewer than 2 full wallets above the bottom bar");
+  } catch (e) { problems.push(String(e.message).split("\n")[0]); }
+  await ctx.close();
+  return { route: route + " first fold", ok: !problems.length, problems };
 }
