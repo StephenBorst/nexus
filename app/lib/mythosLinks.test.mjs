@@ -20,7 +20,7 @@ test("a Trade link opens the market Orderly lists, suffix and all", () => {
   assert.equal(resolvePerpSymbol("ETH", [...LISTED, "PERP_ETH_USDC_mythos"]), "PERP_ETH_USDC", "the plain market wins when both exist");
   assert.equal(tradePath("PERP_NATGAS_USDC_mythos"), "/perp/PERP_NATGAS_USDC_mythos");
   assert.equal(tradePath("eth"), "/perp/PERP_ETH_USDC");
-  assert.match(code("../components/MarketDrawer.tsx"), /navigate\(`\/perp\/\$\{resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\)\}`\)/);
+  assert.match(code("../components/MarketDrawer.tsx"), /navigate\(simpleHref\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\)\)\)/);
   assert.match(code("../pages/lab/CommandPalette.tsx"), /navigate\(tradePath\(resolvePerpSymbol\(i\.coin, Object\.keys\(liveRows \|\| \{\}\)\)\)\)/);
 });
 
@@ -28,7 +28,7 @@ test("Spot only where a spot pair exists; a board row is listed by its own symbo
   assert.equal(hasSpotPair("PERP_ETH_USDC"), true);
   assert.equal(hasSpotPair("PERP_NATGAS_USDC_mythos"), false);
   // Every market's sheet trades each row by the market's own symbol.
-  assert.match(code("../pages/lab/CoinSheet.tsx"), /boardTradeHref\(\{ symbol: r\.symbol, chip: sourceChip, row \}\) : `\/perp\/\$\{r\.symbol\}`/);
+  assert.match(code("../pages/lab/CoinSheet.tsx"), /boardTradeHref\(\{ symbol: r\.symbol, chip: sourceChip, row \}\) : simpleHref\(r\.symbol\)/);
   assert.match(code("./crowdBoard.mjs"), /symbol: t\.symbol \?\? perpSymbolOf\(t\)/);
 });
 

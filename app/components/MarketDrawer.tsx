@@ -5,6 +5,7 @@
 // Inputs, not a verdict (house rule).
 // The body is MarketPanel (2026-11-20, terminal desktop layout): the same coin view docks beside the market table on a
 // wide Lab home (MarketDock.tsx), where openMarket() fills the dock instead of opening this overlay.
+import { simpleHref } from "@/lib/quickTicket.mjs";
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOverlayLock } from "@/hooks/useOverlayLock";
@@ -195,7 +196,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
         <div style={{ padding: "10px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
           <CoinPaperStrip coin={coin} quiet target={PANEL_CARD_ID} style={{ marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="nx-pill-silver" style={pill} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
+            <button type="button" className="nx-pill-silver" style={pill} onClick={() => { close(); navigate(simpleHref(resolvePerpSymbol(coin, Object.keys(live || {})))); }}>Trade</button>
             <button type="button" className="nx-pill-silver" style={{ ...pill, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>Post call</button>
             <button type="button" aria-pressed={watchList.includes(coin)} className="nx-pill-silver" title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
               onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}

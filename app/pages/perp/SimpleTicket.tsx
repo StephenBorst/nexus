@@ -22,6 +22,7 @@ import {
   cleanNumber, collateralRead, confirmLabel, CONFIRM_KEY, CONFIRM_TTL_MS, DEFAULT_SLIPPAGE_PCT, midPrice, needsConfirm, sameOrder, simpleTicket, SIZE_PCTS, SL_PCTS, SLIPPAGE_KEY, slippagePct, tapResult, TP_PCTS, waitingFor,
 } from "@/lib/simpleTicket.mjs";
 import { decimalsOf, inputPrice } from "@/lib/tickPrice.mjs";
+import { clipDisabled, readLeverage, readOneTap, readSizeMode, saveLeverage, saveOneTap, saveSizeMode, USD_CLIPS } from "@/lib/quickTicket.mjs";
 import { TONE } from "./tone";
 
 // From 1024px the ticket is a card as tall as the chart, so it carries more rows. A phone and a tablet keep the short list.
@@ -51,14 +52,17 @@ function Field({ label, value, onChange, right, unit = "$" }: { label: string; u
 
 export type StagedHandoff = { key: string; src: string; label: string; side: Side | null; tpPct: number; slPct: number };
 
-export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, clock = null, handoff = null, onClearHandoff, onLines }: {
-  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; onClearHandoff?: () => void; onLines: OnLines;
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, clock = null, handoff = null, initialSide = null, onClearHandoff, onLines }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; initialSide?: Side | null; onClearHandoff?: () => void; onLines: OnLines;
 }) {
   const wide = useWide();
-  const [side, setSide] = useState<Side>(() => handoff?.side ?? "LONG");
+  const [side, setSide] = useState<Side>(() => handoff?.side ?? initialSide ?? "LONG");
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
   const [pct, setPct] = useState<number | null>(null);
+  const [sizeMode, setSizeMode] = useState(readSizeMode);
+  const [oneTap, setOneTap] = useState(readOneTap);
+  const savedLev = readLeverage(symbol);
   const [priceText, setPrice] = useState("");
   const [levText, setLev] = useState<string | null>(null); // null = the account's own
   const [levOpen, setLevOpen] = useState(false); // typing: the box keeps the typed text, or a 25 typed after a clamped 100 reads 10025 and stays at the max
@@ -103,9 +107,13 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
 
   const balanceRead = canTrade && !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding);
 
+  // With a position open here the account's own leverage stands: a remembered one must never move it on its own.
+  const openHere = canTrade && ((positions as unknown as Array<{ symbol?: string; position_qty?: number; pending_long_qty?: number; pending_short_qty?: number }> | null) ?? []).some((p) => p?.symbol === symbol && [p.position_qty, p.pending_long_qty, p.pending_short_qty].some((q) => Number(q) > 0 || Number(q) < 0));
+  const restoredLev = openHere ? null : savedLev;
+
   const t = simpleTicket({
     preview: !canTrade && !account.validating, tpPct: exits ? tpPct : null, slPct: exits ? slPct : null, armed: armed?.plan ?? null, free: balanceRead ? freeCollateral : null,
-    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
+    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText ?? restoredLev, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
     accountInfo, rwaMarkets, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding, clock,
     waiting: canTrade ? waitingFor({
       priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: balanceRead, positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
@@ -132,15 +140,18 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
   const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && type !== next) setPrice(inputPrice(mark, t.tick)); });
   const mid = midPrice({ best: useBestPrices(symbol, type === "LIMIT")(), side, mark, tick: t.tick, now });
+  // With Pro's order confirmation off, one tap already sends: the toggle says so.
+  const confirmOff = !needsConfirm(confirmRaw), fast = oneTap || confirmOff;
   const go = async (button: HTMLElement) => {
     if (t.pro) { setTradeMode("pro", false); return; }
     if (t.deposit) { openDeposit(isMobile); return; }
     if (!plan || orders.placing) return;
-    const tap = tapResult({ confirm: needsConfirm(confirmRaw), armedAt: asking?.at ?? null, now: Date.now() });
+    const tap = tapResult({ confirm: !fast, armedAt: asking?.at ?? null, now: Date.now() });
     if (tap === "ignore") return;
     if (tap === "arm") { clearLine(); setArmed({ plan, at: Date.now() }); button.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     const send = asking?.plan ?? plan;
     setArmed(null);
+    saveLeverage(symbol, send.leverage);
     if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setTpPct(null); setSlPct(null); setLev(null); }
   };
 
@@ -190,12 +201,12 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
           </span>
           <input id={levId} type="text" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={levOpen ? levText ?? t.leverageBox.shown : t.leverageBox.shown} aria-describedby={`${levId}-range`}
             onClick={(e) => e.currentTarget.select()} onFocus={(e) => { if (levText != null) setLev(t.leverageBox.shown); setLevOpen(true); e.currentTarget.select(); }} onChange={(e) => { const v = cleanNumber(e.target.value, 1).slice(0, 5); edit(() => setLev(v)); }}
-            onBlur={() => { setLevOpen(false); if (t.leverage == null) setLev(null); }} style={{ fontFamily: MONO, color: C.text.bright }} />
+            onBlur={() => { setLevOpen(false); if (t.leverage == null) setLev(null); else if (levText != null) saveLeverage(symbol, t.leverage); }} style={{ fontFamily: MONO, color: C.text.bright }} />
           <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>×</span>
         </div>
         <div role="group" aria-label="Leverage shortcuts" className="nx-ticket-pcts">
           {t.choices.map((l) => (
-            <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => setLev(String(l)))}
+            <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => { setLev(String(l)); saveLeverage(symbol, l); })}
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: l === t.leverage ? C.text.bright : C.text.fog }}>{l}×</button>
           ))}
         </div>
@@ -208,17 +219,35 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
           right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(mid.text))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>{mid.label}</button>} />
       )}
       <Field label="Size (USD)" unit={null} value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
-        right={<span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{wide ? t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}` : t.qtyText ?? t.maxText}</span>} />
-      <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
-        {SIZE_PCTS.map((p) => (
+        right={<>
+          <span style={{ fontFamily: MONO, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{wide ? t.qtyText ? `≈ ${t.qtyText}` : t.maxText ?? `≈ 0.000 ${t.coin}` : t.qtyText ?? t.maxText}</span>
+          <span role="group" aria-label="Size shortcuts in" className="nx-ticket-mode">
+            {(["pct", "usd"] as const).map((m) => (
+              <button key={m} type="button" className="nx-hit" aria-pressed={m === sizeMode} aria-label={m === "pct" ? "Percent of maximum" : "Dollar amounts"}
+                onClick={() => edit(() => { if (pct != null) setSize(t.sizeShown ?? ""); setPct(null); setSizeMode(m); saveSizeMode(m); })}
+                style={{ fontFamily: UI, color: m === sizeMode ? C.text.bright : C.text.fog }}>{m === "pct" ? "%" : "$"}</button>
+            ))}
+          </span>
+        </>} />
+      <div role="group" aria-label={sizeMode === "usd" ? "Size in dollars" : "Size as a share of your maximum"} className="nx-ticket-pcts">
+        {sizeMode === "usd" ? USD_CLIPS.map((c) => (
+          <button key={c} type="button" className="nx-hit" aria-pressed={pct == null && sizeText === String(c)} disabled={clipDisabled(c, t.maxUsd)} onClick={() => edit(() => { setPct(null); setSize(String(c)); })}
+            style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: pct == null && sizeText === String(c) ? C.text.bright : C.text.fog }}>${c}</button>
+        )) : SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
             style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: p === pct ? C.text.bright : C.text.fog }}>{p === 100 ? "Max" : `${p}%`}</button>
         ))}
       </div>
 
+      <div className="nx-ticket-foldrow">
       <button type="button" className="nx-ticket-fold" aria-expanded={exits} onClick={() => edit(() => setExits(!exits))} style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.fog }}>
         {exits ? "Remove TP / SL" : "Add TP / SL"}<Chevron open={exits} />
       </button>
+      <button type="button" className="nx-hit nx-ticket-onetap" aria-pressed={fast} disabled={confirmOff} title={confirmOff ? "Order confirmation is off in Pro, so one tap already sends" : oneTap ? "1-tap is on: the button sends the order at once" : "1-tap is off"}
+        onClick={() => edit(() => { setOneTap(!oneTap); saveOneTap(!oneTap); })} style={{ fontFamily: UI, color: fast ? C.text.bright : C.text.fog }}>
+        1-tap {fast ? "on" : "off"}
+      </button>
+      </div>
       {exits && (
         <div className="nx-ticket-exits">
           <Field label="Take profit" value={t.tpShown ?? tpText} onChange={(v) => edit(() => { setTpPct(null); setTp(cleanNumber(v, priceDp)); })} right={legLine(t.tp)} />

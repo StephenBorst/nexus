@@ -25,7 +25,7 @@ const held = (qty, o = {}) => ({ symbol: ETH, position_qty: qty, mark_price: 300
 test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", () => {
   const t = tk();
   assert.equal(t.ready, true);
-  assert.equal(t.label, "Long ETH");
+  assert.equal(t.label, "Long ETH · $250 · 5×");
   assert.equal(T.confirmLabel(t.plan), "Confirm Long ETH · $250");
   assert.equal(t.plan.qty, 0.0833, "snapped DOWN to the market's step, never over what was typed");
   assert.equal(t.qtyText, "0.0833 ETH");

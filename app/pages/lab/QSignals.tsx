@@ -1,4 +1,5 @@
 import { Bolt } from "@/components/Bolt";
+import { simpleHref } from "@/lib/quickTicket.mjs";
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -206,7 +207,7 @@ export function QSignals({ address }: { address?: string | null }) {
   };
 
   // Q read → perp actions (only on the crypto price-target slice that maps to a listed perp).
-  const goTrade = (s: QSignal) => { if (s.perp) navigate(`/perp/${s.perp.perpSymbol}`); };
+  const goTrade = (s: QSignal) => { if (s.perp) navigate(simpleHref(s.perp.perpSymbol)); };
   const stakeThesis = (s: QSignal) => {
     if (!s.perp) return;
     const draft = {

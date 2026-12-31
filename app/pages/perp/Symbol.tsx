@@ -1,15 +1,19 @@
 // The Trade page. Simple or Pro (app/lib/tradeMode.mjs), each its own chunk; Simple is what a new visitor opens on.
-import { Suspense, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import { formatSymbol, generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
-import { useTradeMode } from "@/hooks/useTradeMode";
+import { setTradeMode, useTradeMode } from "@/hooks/useTradeMode";
+import { wantsSimple } from "@/lib/quickTicket.mjs";
 import { ProView, SimpleView } from "./views";
 
 export default function PerpSymbol() {
   const symbol = useParams().symbol!;
   const mode = useTradeMode();
+  // A Lab Trade link opens Simple for this visit; the device keeps the view they picked.
+  const { search } = useLocation();
+  useLayoutEffect(() => { if (wantsSimple(search)) setTradeMode("simple", false); }, [search]);
   // A switch starts at the top: Simple's cards sit far down its page, and the same spot in Pro is the middle of another page.
   const top = useRef<HTMLDivElement | null>(null), shown = useRef(mode);
   useEffect(() => {

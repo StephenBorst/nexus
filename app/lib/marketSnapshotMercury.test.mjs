@@ -89,7 +89,7 @@ test("top markets table: 24h % and 24h volume from the rows already fetched, wid
   assert.match(row, /fmtOI\(asset\.volume\)/);
   assert.match(row, /fmtChange\(asset\.change24h\)/);
   assert.match(row, /<div style=\{\{ textAlign: "right" \}\}>\{tradeBtn\(asset\)\}<\/div>/);
-  assert.match(page, /e\.stopPropagation\(\); navigate\(`\/perp\/\$\{asset\.symbol\}`\)/, "Trade never also opens the drawer");
+  assert.match(page, /e\.stopPropagation\(\); navigate\(simpleHref\(asset\.symbol\)\)/, "Trade never also opens the drawer");
   assert.match(page, /\["", true\]/, "the action column has no label");
 });
 
