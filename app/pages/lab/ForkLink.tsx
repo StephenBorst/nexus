@@ -11,7 +11,7 @@ export default function ForkLink({ search, connected }: { search: string; connec
   useEffect(() => { if (connected && name) loadForkLink(search, navigate); }, [search, connected, name, navigate]);
   if (connected && name) return null;
   return (
-    <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
+    <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 12, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
       {name ? `Connect a wallet to run your version of ${name}. This link keeps your picks.` : "This fork can’t be run: its strategy is stopped, or its settings are out of range. Pick it again on Proof."}
     </div>
   );

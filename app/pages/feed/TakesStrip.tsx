@@ -70,17 +70,17 @@ export default function TakesStrip() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5 }}>
                 <span style={{ fontSize: 12, fontWeight: "bold", color: "#fff" }}>${t.sym || "—"}</span>
-                <span style={{ fontSize: 8.5, fontWeight: "bold", letterSpacing: "0.04em", color: sideColor(t.direction) }}>{bull ? "↑ " : "↓ "}{t.direction}</span>
+                <span style={{ fontSize: 9, fontWeight: "bold", letterSpacing: "0.04em", color: sideColor(t.direction) }}>{bull ? "↑ " : "↓ "}{t.direction}</span>
                 <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
-                  {t.fire ? <span style={{ fontSize: 8.5, color: SIGNAL.heat }}>🔥 {t.fire}</span> : null}
-                  <span style={{ fontSize: 8, color: "#52525b" }}>{ago(t.createdAt)}</span>
+                  {t.fire ? <span style={{ fontSize: 9, color: SIGNAL.heat }}>🔥 {t.fire}</span> : null}
+                  <span style={{ fontSize: 9, color: "#a1a1aa" }}>{ago(t.createdAt)}</span>
                 </span>
               </div>
               <div style={{ fontSize: 11, color: "#d4d4d8", lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.text}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, overflow: "hidden" }}>
-                <span style={{ fontSize: 8, color: "#52525b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.displayName || shortAddr(t.wallet)}</span>
-                {m && <span title={`${m.title} caller · ${m.hitRate}% hit`} style={{ flexShrink: 0, fontSize: 7.5, fontWeight: "bold", letterSpacing: "0.03em", color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "1px 4px" }}>{m.glyph !== "▪" && `${m.glyph} `}{m.hitRate}%</span>}
-                {t.target ? <span style={{ flexShrink: 0, fontSize: 8, color: "#52525b" }}>target {t.target}</span> : null}
+                <span style={{ fontSize: 9, color: "#a1a1aa", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.displayName || shortAddr(t.wallet)}</span>
+                {m && <span title={`${m.title} caller · ${m.hitRate}% hit`} style={{ flexShrink: 0, fontSize: 9, fontWeight: "bold", letterSpacing: "0.03em", color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "1px 4px" }}>{m.glyph !== "▪" && `${m.glyph} `}{m.hitRate}%</span>}
+                {t.target ? <span style={{ flexShrink: 0, fontSize: 9, color: "#a1a1aa" }}>target {t.target}</span> : null}
               </div>
             </div>
           );

@@ -12,6 +12,6 @@ export function FeedAgeLine({ entry, everyMs = 60_000, label, unreadText, style 
   const age = useFeedAge(entry, everyMs);
   if (age.state === "reading") return null;
   const text = age.state === "unread" ? (unreadText ?? "Couldn’t read this right now. It retries on its own and when you come back to this tab.") : `${label ? `${label} ` : ""}${age.text}`;
-  const tone = age.state === "live" ? C.text.muted : age.state === "stale" ? SIGNAL.watch : C.text.fog;
+  const tone = age.state === "stale" ? SIGNAL.watch : C.text.fog;
   return <span role="status" style={{ fontFamily: MONO, fontSize: 11, color: tone, lineHeight: 1.5, ...style }}>{text}</span>;
 }

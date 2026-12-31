@@ -1,7 +1,7 @@
 // The agent Ask Nexus drafted from a sentence, under its answer (borst 2026-12-27): every setting, what nobody said, what was left out
 // and why, and one button that opens the fork sheet filled in. Every line is written by app/lib/agentDraft.mjs, never by the AI, so
 // the card is right even when the prose above it isn't. Nothing here starts an agent.
-import { UI, C, SIGNAL } from "@/config/theme";
+import { UI, C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 
 export type AgentDraft = {
@@ -11,7 +11,8 @@ export type AgentDraft = {
   | { ok: false; line: string; options: { id: string; name: string }[] }
 );
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 const small: React.CSSProperties = { margin: 0, fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: FOG, overflowWrap: "anywhere" };
 
 function Lines({ title, lines }: { title: string; lines: string[] }) {

@@ -8,7 +8,7 @@
 // entry left without its stop/target is an alert box, never a quiet line, with a one-tap reduce-only close. Ink only
 // (no green / red: nothing here is P&L), one column so it fits a 360 px phone.
 import { useEffect, useRef, useState } from "react";
-import { C, MONO, UI, RADIUS, sideColor } from "@/config/theme";
+import { C, MONO, UI, sideColor } from "@/config/theme";
 import { useBracketTicket } from "@/hooks/useBracketTicket";
 import { useBracketExec, type BracketPlan } from "@/hooks/useBracketExec";
 import { useReadBlock } from "@/components/ReadBlock";
@@ -36,11 +36,11 @@ const lastRuns = new Map<string, { view: Outcome; side: "LONG" | "SHORT"; coin: 
 type Side = "LONG" | "SHORT";
 type Line = { label: string; value: string; note?: string };
 
-const label: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted };
+const label: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog };
 // A side pick stays dark, so its green / red reads (green on a bone fill fails contrast): the pick is the bright rim.
 const sideChip = (on: boolean, s: Side): React.CSSProperties => ({ ...chip(false), flex: 1, color: sideColor(s), fontWeight: on ? 700 : 500, background: on ? C.surface : "transparent", border: `1px solid ${on ? C.accent : C.borderStrong}` });
 const chip = (on: boolean): React.CSSProperties => ({
-  minHeight: 40, minWidth: 48, padding: "8px 12px", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: UI, fontSize: 13.5, fontWeight: 600,
+  minHeight: 40, minWidth: 48, padding: "8px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: 13.5, fontWeight: 600,
   background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.bright, border: `1px solid ${on ? C.accent : C.borderStrong}`,
 });
 
@@ -52,7 +52,7 @@ function Rows({ rows }: { rows: Line[] }) {
           <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}><SideWords text={r.label} /></span>
           <span style={{ textAlign: "right", marginLeft: "auto" }}>
             <span style={{ display: "block", fontFamily: MONO, fontSize: 14, color: C.text.bright }}><SideWords text={r.value} /></span>
-            {r.note && <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: C.text.muted }}><SideWords text={r.note} /></span>}
+            {r.note && <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: C.text.fog }}><SideWords text={r.note} /></span>}
           </span>
         </div>
       ))}
@@ -168,8 +168,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
         <span style={label}>Bracket ticket</span>
         <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 700, color: C.text.bright }}><SideWords text={v.heading.title} /></span>
-        {v.heading.chip && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.canvas, background: C.accent, borderRadius: RADIUS.sm, padding: "2px 6px" }}>{v.heading.chip}</span>}
-        {onClose && <button type="button" onClick={onClose} disabled={inFlight} aria-label="Close the ticket" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontFamily: UI, fontSize: 13, cursor: inFlight ? "not-allowed" : "pointer", minHeight: 32 }}>Close</button>}
+        {v.heading.chip && <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.canvas, background: C.accent, borderRadius: 999, padding: "2px 6px" }}>{v.heading.chip}</span>}
+        {onClose && <button type="button" onClick={onClose} disabled={inFlight} aria-label="Close the ticket" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.fog, fontFamily: UI, fontSize: 13, cursor: inFlight ? "not-allowed" : "pointer", minHeight: 32 }}>Close</button>}
       </div>
       <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}><SideWords text={v.heading.line} /></div>
       {v.macro && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{v.macro}</div>}
@@ -180,11 +180,11 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
         <button type="button" aria-pressed={side === "LONG"} onClick={() => setSide("LONG")} style={sideChip(side === "LONG", "LONG")}><SideWords text={`Long ${v.coin}`} /></button>
         <button type="button" aria-pressed={side === "SHORT"} onClick={() => setSide("SHORT")} style={sideChip(side === "SHORT", "SHORT")}><SideWords text={`Short ${v.coin}`} /></button>
       </div>
-      {v.sidePrompt && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 6 }}><SideWords text={v.sidePrompt} /></div>}
+      {v.sidePrompt && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6 }}><SideWords text={v.sidePrompt} /></div>}
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Dollars you’re willing to lose</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 4, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "0 10px", minHeight: 40, background: C.inset }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, border: `1px solid ${C.borderStrong}`, borderRadius: 12, padding: "0 10px", minHeight: 40, background: C.inset }}>
           <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>$</span>
           <input aria-label="Risk in dollars" inputMode="decimal" value={risk} onChange={(e) => setRisk(e.target.value)}
             style={{ width: 72, background: "transparent", border: "none", outline: "none", color: C.text.bright, fontFamily: MONO, fontSize: 14 }} />
@@ -197,7 +197,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Leverage</div>
       <div role="group" aria-label="Leverage" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 4, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "0 10px", minHeight: 40, background: C.inset }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, border: `1px solid ${C.borderStrong}`, borderRadius: 12, padding: "0 10px", minHeight: 40, background: C.inset }}>
           <input aria-label="Leverage, whole number" inputMode="numeric" value={levText} onChange={(e) => setLevText(e.target.value)}
             onBlur={() => { if (lv.value !== null) setLevText(String(lv.value)); }}
             style={{ width: 40, background: "transparent", border: "none", outline: "none", color: C.text.bright, fontFamily: MONO, fontSize: 14, textAlign: "right" }} />
@@ -207,7 +207,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <button key={n} type="button" aria-pressed={leverage === n} onClick={() => setLevText(String(n))} style={chip(leverage === n)}>{n}×</button>
         ))}
       </div>
-      {lv.helper && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 4 }}><SideWords text={lv.helper} /></div>}
+      {lv.helper && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 4 }}><SideWords text={lv.helper} /></div>}
       {lv.note && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}><SideWords text={lv.note} /></div>}
 
       {v.levels.length > 0 && (
@@ -250,7 +250,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
                 isMobile={true}
               />
             )}
-            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.45, color: C.text.muted, marginTop: 6 }}>
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.45, color: C.text.fog, marginTop: 6 }}>
               Orderly has no native time stop. If price reaches neither level, the call is settled at hour 168’s close; the position stays open until you close it.
             </div>
           </div>
@@ -258,7 +258,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
       })()}
 
       {(v.reading || v.unread || v.stale || v.accountNote || v.blockers.length > 0) && (
-        <div role="status" style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, background: C.inset }}>
+        <div role="status" style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.borderStrong}`, borderRadius: 12, background: C.inset }}>
           {v.reading && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, lineHeight: 1.5 }}>{v.reading}</div>}
           {v.unread && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5 }}>{v.unread}</div>}
           {v.stale && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.5, marginTop: v.unread ? 4 : 0 }}>{v.stale}</div>}
@@ -269,17 +269,17 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
 
       {!done && (
         <button type="button" onClick={openConfirm} disabled={!v.button.enabled} aria-disabled={!v.button.enabled}
-          style={{ width: "100%", marginTop: 12, minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700,
+          style={{ width: "100%", marginTop: 12, minHeight: 44, borderRadius: 999, fontFamily: UI, fontSize: 14, fontWeight: 700,
             cursor: v.button.enabled ? "pointer" : "not-allowed",
-            background: v.button.enabled ? C.accent : "transparent", color: v.button.enabled ? C.canvas : C.text.muted,
+            background: v.button.enabled ? C.accent : "transparent", color: v.button.enabled ? C.canvas : C.text.fog,
             border: v.button.enabled ? `1px solid ${C.accent}` : `1px dashed ${C.borderStrong}` }}>
           {v.button.label}
         </button>
       )}
-      {!done && !confirm && !inFlight && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 6 }}><SideWords text={v.live} /></div>}
+      {!done && !confirm && !inFlight && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog, marginTop: 6 }}><SideWords text={v.live} /></div>}
 
       {confirm && conf && (
-        <div role="group" aria-label="Confirm the bracket" style={{ marginTop: 12, padding: "12px 12px 10px", border: `1px solid ${C.text.bright}`, borderRadius: RADIUS.md, background: C.inset }}>
+        <div role="group" aria-label="Confirm the bracket" style={{ marginTop: 12, padding: "12px 12px 10px", border: `1px solid ${C.text.bright}`, borderRadius: 12, background: C.inset }}>
           <div style={{ ...label, color: C.text.bright, marginBottom: 6 }}>Confirm · this places real orders</div>
           <ol style={{ margin: 0, paddingLeft: 18 }}>
             {conf.lines.map((l: string) => <li key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright, marginBottom: 4 }}><SideWords text={l} /></li>)}
@@ -291,7 +291,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
             <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready || needAck}
               className={conf.blocked || !v.ready || needAck ? undefined : "nx-pill-silver"}
               style={{ flex: "1 1 160px", minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
-                ...(conf.blocked || !v.ready || needAck ? { background: "transparent", color: C.text.muted, border: `1px solid ${C.borderStrong}` } : { color: C.text.bright }) }}>
+                ...(conf.blocked || !v.ready || needAck ? { background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` } : { color: C.text.bright }) }}>
               Confirm · place it
             </button>
             <button type="button" onClick={() => setConfirm(null)}
@@ -303,14 +303,14 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
       )}
 
       {inFlight && (
-        <div role="status" aria-live="polite" style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright }}>
+        <div role="status" aria-live="polite" style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.borderStrong}`, borderRadius: 12, fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright }}>
           {stepWords || "Starting…"} Keep this panel open.
         </div>
       )}
 
       {done && (
         <div role={done.view.tone === "alarm" ? "alert" : "status"}
-          style={{ marginTop: 12, padding: "12px 12px 10px", borderRadius: RADIUS.md, background: C.inset,
+          style={{ marginTop: 12, padding: "12px 12px 10px", borderRadius: 12, background: C.inset,
             border: done.view.tone === "alarm" ? `2px solid ${C.text.bright}` : `1px solid ${C.borderStrong}` }}>
           <div style={{ fontFamily: UI, fontSize: done.view.tone === "alarm" ? 15 : 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}><SideWords text={done.view.title} /></div>
           {done.view.lines.map((l: string) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: done.view.tone === "alarm" ? C.text.bright : C.text.fog, marginTop: 6 }}><SideWords text={l} /></div>)}
@@ -322,7 +322,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           )}
           {closeMsg && <div role="status" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}><SideWords text={closeMsg} /></div>}
           <button type="button" onClick={startOver}
-            style={{ width: "100%", marginTop: 10, minHeight: 40, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 13, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` }}>
+            style={{ width: "100%", marginTop: 10, minHeight: 40, borderRadius: 999, fontFamily: UI, fontSize: 13, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` }}>
             {done.view.tone === "alarm" ? "I’ve handled it · start a new ticket" : "Start a new ticket"}
           </button>
         </div>

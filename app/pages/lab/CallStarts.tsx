@@ -8,7 +8,8 @@ import { startingPoints, prePostFacts } from "@/lib/callStart.mjs";
 import { SideWords } from "@/components/SideWords";
 
 const API = "https://og.nexustradinglabs.com";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 
 type Group = { key: string; title: string; note: string; chips: { coin: string; fact: string }[] };
 

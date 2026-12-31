@@ -30,7 +30,7 @@ const RED:    string = C.neg;    // loss / down
 // Regime scale reads by TONE, not hue: the label already says bullish/bearish, so only
 // the extremes take colour (GREEN/RED) and the middle stays neutral. No blue — that is
 // reserved for teaching copy (Coachmark/Telegram) and nothing else.
-const DIM:    string = C.text.muted;
+const DIM:    string = C.text.fog;
 const MUTED:  string = C.text.fog;
 const BRIGHT: string = C.text.bright;
 

@@ -49,7 +49,8 @@ const REFRESH_MS = 60_000;
 const FIRST = 20;
 const FEE_SORT = { col: "funding", dir: "desc" };
 const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", funding: "funding", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper trades" };
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 
 type Table = { rows: Row[]; venue?: Row[]; others?: Row[]; leftOut: number; unread: string[]; builtAt: number };
 

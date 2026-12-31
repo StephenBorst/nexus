@@ -21,7 +21,7 @@ export function RunsBoard({ isMobile }: { isMobile: boolean }) {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>{toggle}</div>
-      <Suspense fallback={<div style={{ minHeight: "60vh", fontFamily: UI, fontSize: 13, color: C.text.muted }}>Reading every market…</div>}><HeroTable /></Suspense>
+      <Suspense fallback={<div style={{ minHeight: "60vh", fontFamily: UI, fontSize: 13, color: C.text.fog }}>Reading every market…</div>}><HeroTable /></Suspense>
     </div>
   );
 }

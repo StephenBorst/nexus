@@ -62,7 +62,7 @@ import { SideWords } from "@/components/SideWords";
 
 const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 // Reading, or not loaded: one line in a block as tall as the list's first screen, so nothing under it jumps and no void is left.
-const listHold: React.CSSProperties = { display: "flex", justifyContent: "center", paddingTop: 60, boxSizing: "border-box", minHeight: "calc(100svh - 190px)", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: C.text.muted };
+const listHold: React.CSSProperties = { display: "flex", justifyContent: "center", paddingTop: 60, boxSizing: "border-box", minHeight: "calc(100svh - 190px)", fontFamily: "var(--nx-font-mono)", fontSize: 12, color: C.text.fog };
 const silverCls = (on: boolean): string | undefined => (on ? "nx-pill-silver" : undefined);
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
@@ -271,8 +271,8 @@ function CopyModal({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 8,
-    color: "#52525b",
+    fontSize: 9,
+    color: "#a1a1aa",
     fontFamily: "var(--nx-font-mono)",
     marginBottom: 4,
     letterSpacing: "0.05em",
@@ -363,13 +363,13 @@ function CopyModal({
                 <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
               </span>
             </div>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 2 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 2 }}>
               copying from {traderName}
             </div>
           </div>
           <button
             onClick={onClose}
-            style={{ background: "none", border: "none", color: "#52525b", cursor: "pointer", fontSize: 16, padding: 0 }}
+            style={{ background: "none", border: "none", color: "#a1a1aa", cursor: "pointer", fontSize: 16, padding: 0 }}
           >✕</button>
         </div>
 
@@ -382,7 +382,7 @@ function CopyModal({
             { label: "R:R",   val: fmtRR(callRR(thesis)), color: "#ededf0" },
           ].map(({ label, val, color }) => (
             <div key={label}>
-              <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
               <div style={{ fontSize: 11, color, fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{val}</div>
             </div>
           ))}
@@ -391,27 +391,27 @@ function CopyModal({
         {/* Editable: account size + risk + funding */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))", gap: 10, marginBottom: 4 }}>
           <div>
-            <div style={labelStyle}>ACCOUNT SIZE ($){usingAutoSize && <span style={{ color: "#71717a", letterSpacing: 0 }}> · from your balance</span>}</div>
+            <div style={labelStyle}>ACCOUNT SIZE ($){usingAutoSize && <span style={{ color: "#a1a1aa", letterSpacing: 0 }}> · from your balance</span>}</div>
             <input
-              style={{ ...inputStyle, borderColor: accErr ? "#4a1e22" : "#232327" }}
+              style={{ ...inputStyle, borderColor: accErr ? "#d4d4d8" : "#232327" }}
               type="number"
               placeholder="10000"
               value={accountSize}
               onChange={(e) => setAccountSize(e.target.value)}
             />
-            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#f7525f", marginTop: 3 }}>{accErr}</div>}
+            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{accErr}</div>}
           </div>
           <div>
             <div style={labelStyle}>RISK %</div>
             <input
-              style={{ ...inputStyle, borderColor: riskErr ? "#4a1e22" : "#232327" }}
+              style={{ ...inputStyle, borderColor: riskErr ? "#d4d4d8" : "#232327" }}
               type="number"
               placeholder="1.5"
               step="0.1"
               value={riskPct}
               onChange={(e) => setRiskPct(e.target.value)}
             />
-            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#f7525f", marginTop: 3 }}>{riskErr}</div>}
+            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{riskErr}</div>}
           </div>
           <div>
             <div style={labelStyle}>FUNDING %</div>
@@ -452,7 +452,7 @@ function CopyModal({
               </div>
             </div>
           ) : (
-            <div style={{ padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "center" }}>
+            <div style={{ padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", textAlign: "center" }}>
               enter account size + risk % to calculate your position
             </div>
           )}
@@ -539,7 +539,7 @@ function Avatar({ pfp, displayName, size = 32 }: { pfp: string | null; displayNa
       width: size, height: size, borderRadius: "50%",
       border: "1px solid #232327", background: "#121417",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
-      color: "#52525b", flexShrink: 0,
+      color: "#a1a1aa", flexShrink: 0,
     }}>
       {pfp && !err ? (
         <img src={pfp} alt={displayName ?? ""} onError={() => setErr(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -603,7 +603,7 @@ function FeedCard({
     : runnerExit ? { label: `${runnerExit.charAt(0)}${runnerExit.slice(1).toLowerCase().replace("tp1", "TP1").replace("tp2", "TP2")}${rTxt}`, color: C.pos, border: C.borderStrong }
     : eff === "HIT_TP" ? { label: `Won${rTxt}`, color: C.pos, border: C.borderStrong }
     : eff === "STOPPED_OUT" ? { label: `Stopped out${rTxt}`, color: C.neg, border: C.borderStrong }
-    : eff === "INVALIDATED" ? { label: "Invalidated", color: C.text.faint, border: C.border }
+    : eff === "INVALIDATED" ? { label: "Invalidated", color: C.text.fog, border: C.border }
     : awaitingLabel(thesis) ? { label: awaitingLabel(thesis)!, color: C.text.fog, border: C.borderStrong, dashed: true }
     : { label: "Open", color: C.text.bright, border: C.borderStrong };
   const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui)";
@@ -628,12 +628,12 @@ function FeedCard({
         style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: isMobile ? "11px 12px" : "12px 20px", cursor: "pointer" }}>
         <span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}><span style={{ color: sideColor(thesis.direction) }}>{thesis.direction === "LONG" ? "↑" : "↓"}{isMobile ? "" : ` ${thesis.direction}`}</span></span>
-        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap", flex: "1 1 0", lineHeight: 1.35 }}>{isMobile ? <><span style={{ display: "block" }}>{who}</span><span style={{ display: "block", fontSize: 11.5 }}>{timeAgo}</span></> : <>{who} · {timeAgo}</>}</span>
+        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap", flex: "1 1 0", lineHeight: 1.35 }}>{isMobile ? <><span style={{ display: "block" }}>{who}</span><span style={{ display: "block", fontSize: 11.5 }}>{timeAgo}</span></> : <>{who} · {timeAgo}</>}</span>
         {desk && levels.slice(0, 4).map((l) => (
-          <span key={l.label} className="nx-feed-done-lv"><span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted }}>{l.label}</span><span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.bright }}>{l.val}</span></span>
+          <span key={l.label} className="nx-feed-done-lv"><span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.fog }}>{l.label}</span><span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.bright }}>{l.val}</span></span>
         ))}
         <span style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: 26, display: "inline-flex", alignItems: "center", borderRadius: 999, border: `1px solid ${pill.border}`, color: pill.color, flexShrink: 0 }}>{pill.label}</span>
-        <span aria-hidden style={{ color: C.text.faint, fontSize: 14, flexShrink: 0 }}>›</span>
+        <span aria-hidden style={{ color: C.text.fog, fontSize: 14, flexShrink: 0 }}>›</span>
       </div>
     );
   }
@@ -668,7 +668,7 @@ function FeedCard({
               <span style={{ flexShrink: 0 }}><NexusTierBadge address={thesis.wallet} /></span>
             )}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, fontFamily: MONO, fontSize: 11, color: C.text.faint, whiteSpace: "nowrap", minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, fontFamily: MONO, fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", minWidth: 0 }}>
             <span style={{ flexShrink: 0 }}>{thesis.agent ? "autonomous agent" : thesis.displayName ? shortAddr : "wallet"}</span>
             <span aria-hidden>·</span>
             <span>{timeAgo}</span>
@@ -680,7 +680,7 @@ function FeedCard({
               thesis.onChainTxHash ? (
                 <a href={`https://arbiscan.io/tx/${thesis.onChainTxHash}`} target="_blank" rel="noopener noreferrer"
                   title={`Registered on Arbitrum · call #${thesis.onChainId}`} onClick={(e) => e.stopPropagation()}
-                  style={{ color: C.text.muted, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>· ⛓{isMobile ? "" : " onchain"}</a>
+                  style={{ color: C.text.fog, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>· ⛓{isMobile ? "" : " onchain"}</a>
               ) : (
                 <span title={`Registered on Arbitrum · call #${thesis.onChainId}`}>· ⛓{isMobile ? "" : " onchain"}</span>
               )
@@ -714,13 +714,13 @@ function FeedCard({
               borderRadius: 999, cursor: "pointer",
               border: `1px solid ${isFollowing ? C.border : C.accent}`,
               background: isFollowing ? "none" : C.accent,
-              color: isFollowing ? C.text.muted : C.canvas,
+              color: isFollowing ? C.text.fog : C.canvas,
             }}
           >{isFollowing ? "Following" : "Follow"}</button>
         )}
         {/* The record gets the card's full width, and breaks only between its parts: beside the status pill it was cut mid-word. */}
         {!thesis.agent && !repeat?.record && (
-          <div title="Every closed call of this caller in the feed, losses included. Settled from public price." style={{ flexBasis: "100%", marginTop: -2, fontFamily: UI, fontSize: 12, lineHeight: 1.4, color: C.text.muted }}>
+          <div title="Every closed call of this caller in the feed, losses included. Settled from public price." style={{ flexBasis: "100%", marginTop: -2, fontFamily: UI, fontSize: 12, lineHeight: 1.4, color: C.text.fog }}>
             {`Record here: ${recordLine(record)}`.split(" · ").map((part, i) => <Fragment key={part}>{i > 0 && " · "}<span style={{ whiteSpace: "nowrap" }}>{part}</span></Fragment>)}
           </div>
         )}
@@ -732,8 +732,8 @@ function FeedCard({
         <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 7px" }}>
           <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
         </span>
-        {(Number(thesis.leverage) || 0) > 0 && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>{thesis.leverage.toFixed(1)}x</span>}
-        {size && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>· {size} size</span>}
+        {(Number(thesis.leverage) || 0) > 0 && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>{thesis.leverage.toFixed(1)}x</span>}
+        {size && <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>· {size} size</span>}
         {(thesis.copyCount ?? 0) > 0 && (
           <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>
             · {thesis.copyCount} {thesis.copyCount === 1 ? "copy" : "copies"}
@@ -746,7 +746,7 @@ function FeedCard({
         {levels.map(({ label, val }) => (
           <div key={label} style={{ minWidth: 0 }}>
             <div style={{ fontFamily: UI, fontSize: isMobile ? 13 : 15, letterSpacing: isMobile ? "-0.01em" : undefined, fontWeight: 600, color: C.text.bright, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{val}</div>
-            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, marginTop: 3 }}>{label}</div>
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.fog, marginTop: 3 }}>{label}</div>
           </div>
         ))}
       </div>
@@ -760,8 +760,8 @@ function FeedCard({
         const weak = isRev ? br.revertedPct! <= 42 : (br.hitRate ?? 0) < 40 || (br.expectancyR ?? 0) < 0;
         return (
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 12, fontFamily: MONO, fontSize: 11.5, lineHeight: 1.5 }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>BASE RATE AT ENTRY</span>
-            <span style={{ color: weak ? SIGNAL.watch : C.text.muted }}>taken vs <b style={{ color: weak ? SIGNAL.watch : C.text.fog }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
+            <span style={{ fontSize: 10, letterSpacing: "0.12em", color: C.text.fog }}>BASE RATE AT ENTRY</span>
+            <span style={{ color: weak ? SIGNAL.watch : C.text.fog }}>taken vs <b style={{ color: weak ? SIGNAL.watch : C.text.fog }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
           </div>
         );
       })()}
@@ -790,7 +790,7 @@ function FeedCard({
             ].map(({ label, val, color }) => (
               <div key={label} style={{ minWidth: 0 }}>
                 <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{val}</div>
-                <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, marginTop: 3 }}>{label}</div>
+                <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.fog, marginTop: 3 }}>{label}</div>
               </div>
             ))}
           </div>
@@ -842,12 +842,12 @@ function FeedCard({
         const recent = st.timeline.slice(-2);
         return (
           <div style={{ borderTop: "1px solid #232327", paddingTop: 8, marginTop: 6 }}>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#52525b", letterSpacing: "0.1em", marginBottom: 5 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 5 }}>
               UPDATES · {st.count}{!st.closed && <span> · {st.size}% still on</span>}{st.closed && <span> · closed</span>}
             </div>
             {recent.map((u: { at: number; kind: string; note?: string }, i: number) => (
               <div key={`${u.at}-${i}`} style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2 }}>
-                <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{updateKind(u.kind)?.glyph}</span>
+                <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{updateKind(u.kind)?.glyph}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#d4d4d8" }}><SideWords text={describeUpdate(u)} /></span>
                 {u.note && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>— {u.note}</span>}
               </div>
@@ -1064,7 +1064,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
   }, [board, graded, emerging]);
 
   if (gradedState === "loading") {
-    return <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED CALLERS…</div>;
+    return <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.fog, padding: "12px 2px" }}>LOADING VERIFIED CALLERS…</div>;
   }
   if (gradedState === "error") {
     return <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>The verified callers board didn’t load. Nothing is ranked until it does.</div>;
@@ -1086,7 +1086,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
         </div>
         {callLedger?.ledgerHash && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.muted }}>CALL LEDGER</span>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.fog }}>CALL LEDGER</span>
             <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, borderRadius: 999, padding: "2px 7px" }}>
               {callLedger.ledgerHash.slice(0, 10)}…{callLedger.ledgerHash.slice(-8)}
             </code>
@@ -1136,7 +1136,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   <ProfileLink wallet={trader.wallet} label={trader.displayName ?? shortAddr} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {trader.displayName ?? shortAddr}
                   </ProfileLink>
-                  {isOwn && <span style={{ fontFamily: "var(--nx-font-mono)", color: C.text.muted, fontSize: 10, letterSpacing: "0.1em", flexShrink: 0 }}>YOU</span>}
+                  {isOwn && <span style={{ fontFamily: "var(--nx-font-mono)", color: C.text.fog, fontSize: 10, letterSpacing: "0.1em", flexShrink: 0 }}>YOU</span>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 5 }}>
                   <span className="nx-proof-pill nx-proof-pill-live" title="Closed calls, settled from public price.">✓ Verified</span>
@@ -1152,7 +1152,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   )}
                   <NexusTierBadge address={trader.wallet} />
                 </div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, marginTop: 5, lineHeight: 1.45 }}>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog, marginTop: 5, lineHeight: 1.45 }}>
                   {g.hitRate.toFixed(0)}% hit · <span title="R = profit per call in multiples of what was risked. +1R made the risk back. +2R made twice it. Averaged across every closed call.">{g.avgR > 0 ? "+" : ""}{g.avgR.toFixed(2)}R avg</span> · {g.calls} closed call{g.calls !== 1 ? "s" : ""}
                   {g.regimeEdge && (
                     <span title="Their highest average R among market states with 5+ closed calls, classified from the candles before each call. A slice of their own record, not a rating.">
@@ -1168,7 +1168,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   <div className="nx-ranks-stat-label" title="Running profit across closed calls, in R. Up and to the right = right, consistently.">R CURVE</div>
                   {g.rSeries.length >= 2
                     ? <Sparkline points={g.rSeries} width={isMobile ? 64 : 76} height={22} />
-                    : <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.faint }}>—</span>}
+                    : <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog }}>—</span>}
                 </div>
                 <div className="nx-ranks-stat nx-ranks-stat-win">
                   <div className="nx-ranks-stat-label">WIN RATE</div>
@@ -1180,7 +1180,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   <div className="nx-ranks-stat-label">W / L</div>
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, whiteSpace: "nowrap" }}>
                     <span style={{ color: C.pos }}>{gWins}</span>
-                    <span style={{ color: C.text.faint }}>/</span>
+                    <span style={{ color: C.text.fog }}>/</span>
                     <span style={{ color: C.neg }}>{gLosses}</span>
                   </div>
                 </div>
@@ -1192,7 +1192,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                 </div>
                 <div className="nx-ranks-stat nx-ranks-stat-act">
                   <div className="nx-ranks-stat-label">ACTIVE</div>
-                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, color: trader.active > 0 ? C.text.bright : C.text.faint }}>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, color: trader.active > 0 ? C.text.bright : C.text.fog }}>
                     {trader.active}
                   </div>
                 </div>
@@ -1215,7 +1215,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                     {copyLeaders.has(trader.wallet.toLowerCase()) ? "Copying" : "Autocopy"}
                   </button>
                 )}
-                <div aria-hidden style={{ color: C.text.muted, fontSize: 14, width: 12, textAlign: "center", flexShrink: 0, transform: isExpanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
+                <div aria-hidden style={{ color: C.text.fog, fontSize: 14, width: 12, textAlign: "center", flexShrink: 0, transform: isExpanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
                   ›
                 </div>
               </div>
@@ -1250,7 +1250,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   </button>
                 </div>
                 {traderTheses.length === 0 ? (
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>no theses</div>
+                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>no theses</div>
                 ) : traderTheses.map((t) => {
                   const cfg = STATUS_CONFIG[effectiveStatus(t)] ?? STATUS_CONFIG.ACTIVE;
                   const ticker = bareTicker(t.symbol);
@@ -1272,13 +1272,13 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                           { label: "R:R",   val: fmtRR(callRR(t)), color: C.text.bright },
                         ].map(({ label, val, color }) => (
                           <div key={label}>
-                            <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+                            <div style={{ fontSize: 7, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
                             <div style={{ fontSize: 11, color, fontFamily: "var(--nx-font-mono)" }}>{val}</div>
                           </div>
                         ))}
                       </div>
                       <div style={{
-                        fontFamily: "var(--nx-font-mono)", fontSize: 8, padding: "2px 6px",
+                        fontFamily: "var(--nx-font-mono)", fontSize: 9, padding: "2px 6px",
                         borderRadius: 999, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color,
                       }}>{cfg.label}</div>
                       {walletAddress && !isOwn && (
@@ -1286,7 +1286,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                           onClick={(e) => { e.stopPropagation(); onCopy(t); }}
                           style={{
                             background: "none", border: "1px solid #232327", borderRadius: 999,
-                            color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12,
+                            color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12,
                             padding: "2px 6px", cursor: "pointer",
                           }}
                         >Copy</button>
@@ -1312,11 +1312,11 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
             <span style={{ color: C.text.bright, fontWeight: 500 }}>
               {emergingRows.length} emerging caller{emergingRows.length !== 1 ? "s" : ""}
             </span>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog }}>
               5 closed calls to rank
             </span>
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog }}>
             {showEmerging ? "Hide" : "Show"}
             <span aria-hidden style={{ display: "inline-block", fontSize: 13, transform: showEmerging ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>›</span>
           </span>
@@ -1354,7 +1354,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                       {info.toQualify} to verify
                     </span>
                   )}
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, flexShrink: 0, whiteSpace: "nowrap" }}>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog, flexShrink: 0, whiteSpace: "nowrap" }}>
                     {info ? `${info.calls} settled` : shortAddr}
                   </span>
                 </div>
@@ -1396,7 +1396,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
           <div key={s.n} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 18, padding: "12px 14px" }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", marginBottom: 6 }}>{s.n}</div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#fff", fontWeight: "bold", marginBottom: 4 }}>{s.title}</div>
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#52525b", lineHeight: 1.5 }}>{s.desc}</div>
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", lineHeight: 1.5 }}>{s.desc}</div>
           </div>
         ))}
       </div>
@@ -1747,12 +1747,12 @@ export default function FeedPage() {
   // no boxes/glyphs on desktop; compact chip on mobile).
   const feedTab = (active: boolean): React.CSSProperties => isMobile ? {
     background: active ? undefined : "none", border: active ? undefined : `1px solid ${C.border}`,
-    color: active ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 13,
+    color: active ? C.text.bright : C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 13,
     fontWeight: active ? 600 : 500, height: 32, padding: "0 12px", cursor: "pointer", borderRadius: 16,
     flexShrink: 0, whiteSpace: "nowrap",
   } : {
     background: "none", border: "none", borderBottom: `2px solid ${active ? C.brand : "transparent"}`,
-    color: active ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 13.5,
+    color: active ? C.text.bright : C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 13.5,
     fontWeight: active ? 600 : 500, padding: "10px 0 11px", marginBottom: -1,
     cursor: "pointer", borderRadius: 0, whiteSpace: "nowrap", transition: "color 140ms ease",
   };
@@ -1817,14 +1817,14 @@ export default function FeedPage() {
           <>
             {following.size === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 0" }}>
-                <div style={{ fontSize: 20, color: "#52525b", marginBottom: 8 }}>◈</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+                <div style={{ fontSize: 20, color: "#a1a1aa", marginBottom: 8 }}>◈</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa" }}>
                   not following anyone yet — hit + on a trader card to follow them
                 </div>
               </div>
             ) : filtered.length === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 0" }}>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa" }}>
                   no public theses from traders you follow
                 </div>
               </div>
@@ -1948,7 +1948,7 @@ export default function FeedPage() {
                         </button>
                       ))}
                       {activeBits.length > 0 && (
-                        <button type="button" onClick={() => { setFilter("ALL"); setDirFilter("ALL"); }} style={{ ...navBtnStyle(false), border: "none", color: C.text.muted }}>Clear</button>
+                        <button type="button" onClick={() => { setFilter("ALL"); setDirFilter("ALL"); }} style={{ ...navBtnStyle(false), border: "none", color: C.text.fog }}>Clear</button>
                       )}
                     </div>
                   )}
@@ -1973,7 +1973,7 @@ export default function FeedPage() {
                 ? <FeedEmptyState variant="feed" />
                 : (
                   <div style={{ textAlign: "center", padding: "60px 0" }}>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a" }}>
+                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa" }}>
                       no results for this filter
                     </div>
                   </div>

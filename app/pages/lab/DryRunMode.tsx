@@ -14,12 +14,12 @@ export function DryRunMode<T extends { mode: string }>({ config, onPick }: Props
     <div style={{ marginTop: 8, border: `1px solid ${picked ? C.text.bright : C.border}`, borderRadius: 16, overflow: "hidden", background: picked ? C.inset : C.surface }}>
       <button type="button" aria-pressed={picked} onClick={() => onPick(next)} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, width: "100%", minHeight: 44, padding: "10px 14px", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}>
         <span style={{ ...ui, fontSize: 13, fontWeight: 600, color: picked ? C.text.bright : C.text.fog }}>{DRY_RUN_LABEL}</span>
-        <span style={{ ...ui, fontSize: 12, color: picked ? C.text.fog : C.text.muted }}>{DRY_RUN_DESC}</span>
+        <span style={{ ...ui, fontSize: 12, color: C.text.fog }}>{DRY_RUN_DESC}</span>
       </button>
       {picked && (
         <div style={{ padding: "0 14px 12px" }}>
           <p style={{ ...ui, fontSize: 12, color: C.text.fog }}>{DRY_RUN_NOTE}</p>
-          <p style={{ ...ui, fontSize: 12, color: C.text.muted, marginTop: 6 }}>{DRY_RUN_LIMITS}</p>
+          <p style={{ ...ui, fontSize: 12, color: C.text.fog, marginTop: 6 }}>{DRY_RUN_LIMITS}</p>
           {paperAndDryOnly(config) && <p style={{ ...ui, fontSize: 12, color: C.text.muted, marginTop: 6 }}>{PAPER_AND_DRY_NOTE}</p>}
         </div>
       )}

@@ -14,7 +14,8 @@ import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
+const { bright: BRIGHT, fog: FOG, muted: TICK } = C.text;
+const MUTED = FOG, FAINT = FOG;
 const WATCH = SIGNAL.watch;
 
 export const fmtFunding = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(4)}%`;
@@ -32,7 +33,7 @@ function Rail({ pos, ticks = [], dot = BRIGHT, beyond = false, height = 12, spli
     <span style={{ position: "relative", display: "block", height }}>
       <span style={{ position: "absolute", left: 0, right: 0, top: height / 2 - 1, height: 2, borderRadius: 1, background: split && pos != null ? sideColor("SHORT") : C.border }} />
       {split && pos != null && <span style={{ position: "absolute", left: 0, right: `${100 - pos}%`, top: height / 2 - 1, height: 2, borderRadius: 1, background: sideColor("LONG") }} />}
-      {ticks.map((t, i) => <span key={i} style={{ position: "absolute", left: `${t}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: MUTED }} />)}
+      {ticks.map((t, i) => <span key={i} style={{ position: "absolute", left: `${t}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: TICK }} />)}
       {pos != null && <span style={{ position: "absolute", top: "50%", left: `${pos}%`, width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: dot, boxShadow: `0 0 0 2px ${C.canvas}` }} />}
       {beyond && <span aria-hidden style={{ position: "absolute", right: -2, top: height / 2 - 7, fontFamily: MONO, fontSize: 10, color: dot }}>▸</span>}
     </span>

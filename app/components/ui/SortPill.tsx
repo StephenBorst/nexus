@@ -19,7 +19,7 @@ export function SortPill<T extends string>({ label, options, value, onChange, di
     <span className="nx-sort-pill">
       <span className="nx-sort-pick nx-hit">
         <span aria-hidden="true" style={{ color: C.text.bright }}>{now.label}</span>
-        <ArrowUpDown size={12} strokeWidth={2} aria-hidden="true" style={{ color: C.text.muted, flexShrink: 0 }} />
+        <ArrowUpDown size={12} strokeWidth={2} aria-hidden="true" style={{ color: C.text.fog, flexShrink: 0 }} />
         <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>

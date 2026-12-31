@@ -135,9 +135,6 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
   const navigate = useNavigate();
   const eff = effectiveStatus(t); // objective grade wins over self-report — used everywhere the card branches on outcome
   const isClosed = CLOSED_STATUSES.includes(eff);
-  // 2px state left-rule (Proof/feed card signature). Win/loss carry the only
-  // chroma; active/other stay a quiet neutral.
-  const leftRule = eff === "HIT_TP" ? "#3ecf8e" : eff === "STOPPED_OUT" ? "#f7525f" : eff === "INVALIDATED" ? "#3f3f46" : "#33333a";
   const cardFunding = fundingFlow(t.direction, t.fundingRate);
   // A published call is a position only once its entry trades (the grader stamps fillState: every
   // minute for calls graded on minutes, app/lib/minuteGrade.mjs; hourly before).
@@ -171,7 +168,6 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
   return (
     <div className="nx-obsidian-card" style={{
       ...cardStyle,
-      borderLeft: `2px solid ${leftRule}`,
       opacity: eff === "INVALIDATED" ? 0.7 : 1,
     }}>
       {poster && <SharePoster data={poster} onClose={() => setPoster(null)} />}
@@ -187,7 +183,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(6, auto)", gap: isMobile ? "8px 12px" : "0 16px", flex: 1 }}>
             {[
               { label: "ENTRY", val: `$${nf(t.entryPrice, priceDp(t.entryPrice))}` },
-              { label: "STOP", val: `$${nf(t.stopLoss, priceDp(t.stopLoss))}`, color: "#f7525f" },
+              { label: "STOP", val: `$${nf(t.stopLoss, priceDp(t.stopLoss))}`, color: "#ededf0" },
               { label: "TP1", val: `$${nf(t.takeProfit1, priceDp(t.takeProfit1))}`, color: "#ededf0" },
               { label: "SIZE", val: (Number(t.positionSize) || 0) > 0 ? `$${nf(t.positionSize, 0)}` : "—" },
               // R:R from the levels (callRR), never the stored riskReward: the card and the grade agree.
@@ -197,14 +193,14 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               { label: "72H FUND", val: (Number(t.fundingCost72h) || 0) !== 0 ? `${cardFunding.youPay === true ? "−" : cardFunding.youPay === false ? "+" : ""}$${nf(Math.abs(Number(t.fundingCost72h)), 3)}` : "—", color: cardFunding.youPay === false ? "#3ecf8e" : "#a1a1aa" },
             ].map(({ label, val, color }) => (
               <div key={label}>
-                <div style={{ fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{label}</div>
+                <div style={{ fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{label}</div>
                 <div style={{ fontSize: 12, color: color ?? "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{val}</div>
               </div>
             ))}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", alignItems: isMobile ? "center" : "flex-end", justifyContent: isMobile ? "space-between" : "flex-start", gap: 6, flexShrink: 0 }}>
-          {!isMobile && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{new Date(t.createdAt).toLocaleDateString()}</div>}
+          {!isMobile && <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{new Date(t.createdAt).toLocaleDateString()}</div>}
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", minWidth: 0, justifyContent: isMobile ? "flex-start" : "flex-end" }}>
             {eff === "ACTIVE" && walletAddress && (
               <TelegramAlertsButton wallet={walletAddress} />
@@ -303,7 +299,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
                 SHORT→Sell). Flash exec itself lives on the Spot terminal now. */}
             <FlashBracketButton symbol={t.symbol} direction={t.direction} stopLoss={String(t.stopLoss ?? "")} takeProfit1={String(t.takeProfit1 ?? "")} />
             {!t.isPublic && (
-              <button onClick={() => onRemove(t.id)} className="nx-pill-dark" style={{ ...actionStyle, color: "#f7525f", borderColor: "#33333a" }}>Remove</button>
+              <button onClick={() => onRemove(t.id)} className="nx-pill-dark" style={{ ...actionStyle, color: "#a1a1aa" }}>Remove</button>
             )}
           </div>
         </div>
@@ -318,9 +314,9 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         const isRev = br.revertedPct != null;
         const weak = isRev ? br.revertedPct! <= 42 : (br.hitRate ?? 0) < 40 || (br.expectancyR ?? 0) < 0;
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10, fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5 }}>
-            <span style={{ fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>Base rate at entry</span>
-            <span style={{ color: weak ? SIGNAL.watch : "#71717a" }}>taken vs <b style={{ fontFamily: "var(--nx-font-mono)", color: weak ? SIGNAL.watch : "#a1a1aa" }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10, fontFamily: "var(--nx-font-ui)", fontSize: 10.5, lineHeight: 1.5 }}>
+            <span style={{ fontSize: 9, letterSpacing: "0.1em", color: "#a1a1aa", textTransform: "uppercase" }}>Base rate at entry</span>
+            <span style={{ color: weak ? SIGNAL.watch : "#a1a1aa" }}>taken vs <b style={{ fontFamily: "var(--nx-font-mono)", color: weak ? SIGNAL.watch : "#a1a1aa" }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
           </div>
         );
       })()}
@@ -335,11 +331,11 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           const win = t.gradedOutcome === "WIN";
           const color = win ? "#3ecf8e" : "#f7525f";
           return (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${C.border}`, background: C.inset, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: 700, color }}>
                 ✓ NEXUS SETTLED · {win ? "WIN" : "LOSS"}{t.gradedR != null && <span style={{ fontFamily: "var(--nx-font-mono)" }}> {t.gradedR >= 0 ? "+" : ""}{t.gradedR.toFixed(2)}R</span>}
               </span>
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a" }}>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#a1a1aa" }}>
                 first-touch {win ? "TP1" : "stop"} vs public price{t.gradedAt ? ` · ${new Date(t.gradedAt).toLocaleDateString()}` : ""} — the tape marked this, not you
               </span>
             </div>
@@ -348,10 +344,10 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         if (eff === "INVALIDATED") {
           return (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>◌ INVALIDATED · abandoned before it resolved. Excluded from your public record.</span>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa" }}>◌ INVALIDATED · abandoned before it resolved. Excluded from your public record.</span>
               {!t.isPublic && (
                 <button onClick={() => handleStatusClick("INVALIDATED")} title="Reopen. Put it back live so Nexus settles it from public price."
-                  style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>↺ Reopen</button>
+                  style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#a1a1aa", cursor: "pointer" }}>↺ Reopen</button>
               )}
             </div>
           );
@@ -363,23 +359,23 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           const win = eff === "HIT_TP";
           const color = win ? "#3ecf8e" : "#f7525f";
           return (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}33`, background: `${color}0c`, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: 700, color }}>● {win ? "WIN" : "LOSS"} <span style={{ color: "#71717a", fontWeight: 400 }}>· self-marked</span></span>
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a" }}>Every public call is settled from public price. The result lands on its own.</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${C.border}`, background: C.inset, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: 700, color }}>● {win ? "WIN" : "LOSS"} <span style={{ color: "#a1a1aa", fontWeight: 400 }}>· self-marked</span></span>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#a1a1aa" }}>Every public call is settled from public price. The result lands on its own.</span>
               {!t.isPublic && (
                 <button onClick={() => handleStatusClick(eff)} title="Reopen. Clear the self-mark and let Nexus settle it from public price."
-                  style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>↺ Reopen</button>
+                  style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#a1a1aa", cursor: "pointer" }}>↺ Reopen</button>
               )}
             </div>
           );
         }
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>◷ LIVE · settled from public price the moment it resolves. Nothing to mark.</span>
+            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa" }}>◷ LIVE · settled from public price the moment it resolves. Nothing to mark.</span>
             {/* A published call can't be abandoned: walking away from a live call is how a loser gets hidden. */}
             {!t.isPublic && (
               <button onClick={() => handleStatusClick("INVALIDATED")} title="Abandon this thesis. It's no longer valid. Price alone can't show that, so it's your call."
-                style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>◌ Invalidate</button>
+                style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 9999, border: "1px solid #232327", background: "transparent", color: "#a1a1aa", cursor: "pointer" }}>◌ Invalidate</button>
             )}
           </div>
         );
@@ -401,9 +397,9 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
             {picked ? (
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
                 <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                  <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.1em", marginBottom: 3 }}>WHY IT LOST</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.1em", marginBottom: 3 }}>WHY IT LOST</div>
                   <div style={{ fontSize: 12, color: "#d4d4d8", fontFamily: "var(--nx-font-ui)" }}>{picked.label}</div>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: 3, lineHeight: 1.5 }}>{picked.fix}</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginTop: 3, lineHeight: 1.5 }}>{picked.fix}</div>
                 </div>
                 <button
                   onClick={() => onUpdate(t.id, { lossReason: undefined })}
@@ -412,7 +408,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               </div>
             ) : (
               <>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.1em", marginBottom: 6 }}>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.1em", marginBottom: 6 }}>
                   WHY DID IT LOSE? <span>· optional · private · never affects your public record</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
@@ -424,7 +420,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
                       style={{
                         fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px",
                         cursor: "pointer", borderRadius: 9999, minHeight: 30,
-                        border: "1px solid #232327", background: "transparent", color: "#71717a",
+                        border: "1px solid #232327", background: "transparent", color: "#a1a1aa",
                       }}
                     >{r.label}</button>
                   ))}
@@ -443,10 +439,9 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         const sug = resolveSuggestion(t, markPrice);
         if (!sug || sug.graded) return null; // graded → shown by the grade banner above
         const isTp = sug.outcome === "HIT_TP";
-        const color = isTp ? "#3ecf8e" : "#f7525f";
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
-            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${C.border}`, background: C.inset, borderRadius: 12, padding: "8px 10px", marginBottom: 10 }}>
+            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#ededf0" }}>
               ◆ price {isTp ? "tagged your TP1" : "tagged your stop"}{markPrice != null && <> at <span style={{ fontFamily: "var(--nx-font-mono)" }}>${markPrice.toFixed(markPrice < 10 ? 4 : 2)}</span></>} — Nexus is settling this from public price…
             </span>
           </div>
@@ -466,26 +461,26 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           <div style={{ borderTop: "1px solid #232327", paddingTop: 10, marginBottom: 10 }}>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1fr 1fr 1fr 1fr", gap: "8px 16px" }}>
               <div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>MARK PRICE</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>MARK PRICE</div>
                 <div style={{ fontSize: 13, color: "#fff", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
                   ${markPrice.toFixed(markPrice < 10 ? 4 : 2)}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>UNREALIZED P&L</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>UNREALIZED P&L</div>
                 <div style={{ fontSize: 13, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: isWinning ? "#3ecf8e" : "#f7525f" }}>
                   {pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}
                   <span style={{ fontSize: 10, marginLeft: 4, opacity: 0.7 }}>({pct >= 0 ? "+" : ""}{pct.toFixed(2)}%)</span>
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>TO SL</div>
-                <div style={{ fontSize: 13, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>TO SL</div>
+                <div style={{ fontSize: 13, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
                   {toSL.toFixed(2)}%
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>TO TP1</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 2 }}>TO TP1</div>
                 <div style={{ fontSize: 13, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
                   {toTP.toFixed(2)}%
                 </div>
@@ -503,11 +498,11 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         if (shown == null) return null;
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, paddingTop: 8, borderTop: "1px solid #232327", flexWrap: "wrap" }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", whiteSpace: "nowrap" }}>P&amp;L</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", whiteSpace: "nowrap" }}>P&amp;L</div>
             <div style={{ fontSize: 16, color: shown >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
               {formatPnl(shown)}
             </div>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>est. at planned levels</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>est. at planned levels</div>
           </div>
         );
       })()}
@@ -540,13 +535,13 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
             </span>
           )}
           {t.targetWindow && (
-            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>⌛ exit by {t.targetWindow}</span>
+            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa" }}>⌛ exit by {t.targetWindow}</span>
           )}
         </div>
       )}
       {/* Notes */}
       {t.notes && (
-        <div style={{ marginTop: 6, paddingTop: 8, borderTop: "1px solid #232327", fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontStyle: "italic" }}>
+        <div style={{ marginTop: 6, paddingTop: 8, borderTop: "1px solid #232327", fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontStyle: "italic" }}>
           &quot;{t.notes}&quot;
         </div>
       )}
@@ -582,24 +577,24 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
     <div style={{ marginTop: 16, marginBottom: 16 }}>
       {/* Breakdown Card */}
       <div className="nx-obsidian-card" style={{ ...cardStyle, marginBottom: 8 }}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 16, fontFamily: "var(--nx-font-ui)" }}>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 16, fontFamily: "var(--nx-font-ui)" }}>
           ACCURACY BREAKDOWN
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+        <div className="nx-grid-2-4" style={{ gap: 8 }}>
           <div style={{ ...smokedTile, padding: "10px 12px" }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>HIT TP</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>HIT TP</div>
             <div style={{ fontSize: 28, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{hits}</div>
           </div>
           <div style={{ ...smokedTile, padding: "10px 12px" }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>STOPPED OUT</div>
-            <div style={{ fontSize: 28, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{stoppedOut}</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>STOPPED OUT</div>
+            <div style={{ fontSize: 28, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{stoppedOut}</div>
           </div>
           <div style={{ ...smokedTile, padding: "10px 12px" }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>INVALIDATED</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>INVALIDATED</div>
             <div style={{ fontSize: 28, color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{invalidated}</div>
           </div>
           <div style={{ ...smokedTile, padding: "10px 12px" }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>WIN RATE</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>WIN RATE</div>
             <div style={{ fontSize: 28, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{winRate}%</div>
             <div style={{ height: 3, background: "#232327", borderRadius: 2, marginTop: 8 }}>
               <div style={{ height: 3, background: "#d4d4d8", borderRadius: 2, width: `${winRate}%` }} />
@@ -610,23 +605,23 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
             size (congruent, easy on the eye) without ever overflowing a narrow tile. */}
         <div style={{ ...smokedTile, padding: "10px 14px", marginTop: 8, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>TOTAL ACTUAL P&amp;L</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginBottom: 6 }}>TOTAL ACTUAL P&amp;L</div>
             <div style={{ fontSize: 28, color: totalActualPnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold", whiteSpace: "nowrap" }}>
               {withPnl.length > 0 ? formatPnl(totalActualPnl) : "—"}
             </div>
           </div>
           {withPnl.length > 0 && (
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{withPnl.length} logged</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{withPnl.length} logged</div>
           )}
         </div>
       </div>
 
       {/* Best / Worst + Cumulative Chart */}
       {withPnl.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {/* Best Thesis */}
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>BEST THESIS</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>BEST THESIS</div>
             {bestThesis ? (
               <>
                 <div style={{ ...smokedTile, padding: "10px 12px", marginBottom: 8 }}>
@@ -638,7 +633,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                     <div style={{ fontSize: 10, color: sideColor(bestThesis.direction), fontFamily: "var(--nx-font-ui)" }}>
                       {bestThesis.direction === "LONG" ? "↑" : "↓"} {bestThesis.direction}
                     </div>
-                    <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>1:{bestThesis.riskReward.toFixed(2)} R:R</div>
+                    <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>1:{bestThesis.riskReward.toFixed(2)} R:R</div>
                   </div>
                 </div>
                 <div style={{ fontSize: 9, color: STATUS_CONFIG[effectiveStatus(bestThesis)].color, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.06em" }}>
@@ -646,13 +641,13 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                 </div>
               </>
             ) : (
-              <div style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>no P&L logged yet</div>
+              <div style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>no P&L logged yet</div>
             )}
           </div>
 
           {/* Worst Thesis */}
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>WORST THESIS</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>WORST THESIS</div>
             {worstThesis ? (
               <>
                 <div style={{ ...smokedTile, padding: "10px 12px", marginBottom: 8 }}>
@@ -664,7 +659,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                     <div style={{ fontSize: 10, color: sideColor(worstThesis.direction), fontFamily: "var(--nx-font-ui)" }}>
                       {worstThesis.direction === "LONG" ? "↑" : "↓"} {worstThesis.direction}
                     </div>
-                    <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>1:{worstThesis.riskReward.toFixed(2)} R:R</div>
+                    <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>1:{worstThesis.riskReward.toFixed(2)} R:R</div>
                   </div>
                 </div>
                 <div style={{ fontSize: 9, color: STATUS_CONFIG[effectiveStatus(worstThesis)].color, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.06em" }}>
@@ -672,7 +667,7 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
                 </div>
               </>
             ) : (
-              <div style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>
+              <div style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>
                 {withPnl.length === 1 ? "need 2+ results" : "no P&L logged yet"}
               </div>
             )}
@@ -681,10 +676,10 @@ function ThesisAnalyticsSection({ trades }: { trades: ThesisTrade[] }) {
           {/* Cumulative Thesis P&L Chart — spans the full row so the curve stretches
               across the frame (mirrors the P&L accuracy breakdown), not a half tile. */}
           <div className="nx-obsidian-card" style={{ ...cardStyle, gridColumn: "1 / -1" }}>
-            <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 4, fontFamily: "var(--nx-font-ui)" }}>THESIS P&amp;L</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 4, fontFamily: "var(--nx-font-ui)" }}>THESIS P&amp;L</div>
             <PnlChart points={cumulativePoints} />
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-              <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{sortedByDate.length} results plotted</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{sortedByDate.length} results plotted</div>
               <div style={{ fontSize: 10, color: totalActualPnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatPnl(totalActualPnl)}</div>
             </div>
           </div>
@@ -773,7 +768,7 @@ export function ThesisAnalyticsView() {
   const renderEquityCurve = () => {
     if (equityPoints.length < 2) {
       return (
-        <div style={{ padding: "20px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>
+        <div style={{ padding: "20px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>
           Not enough data yet.
         </div>
       );
@@ -808,10 +803,10 @@ export function ThesisAnalyticsView() {
       }}
     >
       <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#fff" }}>{a.sym}</span>
-      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, textAlign: "right", color: a.winRate >= 50 ? "#3ecf8e" : "#f7525f" }}>
+      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, textAlign: "right", color: "#ededf0" }}>
         {a.winRate.toFixed(0)}%
       </span>
-      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, textAlign: "right", color: "#71717a" }}>{a.total}</span>
+      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, textAlign: "right", color: "#a1a1aa" }}>{a.total}</span>
       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, textAlign: "right", color: C.text.fog }}>
         1:{a.avgRR.toFixed(1)}
       </span>
@@ -821,7 +816,7 @@ export function ThesisAnalyticsView() {
   const tableHeader = () => (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 54px 40px 54px", gap: 8, marginBottom: 6 }}>
       {["SYMBOL", "WR", "N", "AVG R:R"].map((col) => (
-        <span key={col} style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", textAlign: col !== "SYMBOL" ? "right" : "left" }}>
+        <span key={col} style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", textAlign: col !== "SYMBOL" ? "right" : "left" }}>
           {col}
         </span>
       ))}
@@ -831,23 +826,23 @@ export function ThesisAnalyticsView() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {/* Summary stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+      <div className="nx-grid-2-4" style={{ gap: 8 }}>
         {[
           { label: "TOTAL THESES", val: summaryStats.total.toString(), color: "#a1a1aa" as string },
           {
             label: "WIN RATE",
             val: closed.length > 0 ? `${summaryStats.winRate.toFixed(1)}%` : "—",
-            color: (closed.length > 0 ? (summaryStats.winRate >= 50 ? "#3ecf8e" : "#f7525f") : "#52525b") as string,
+            color: (closed.length > 0 ? "#ededf0" : "#a1a1aa") as string,
           },
           {
             label: "AVG R:R",
             val: theses.length > 0 ? `1:${summaryStats.avgRR.toFixed(2)}` : "—",
-            color: (theses.length > 0 ? C.text.bright : C.text.faint) as string,
+            color: (theses.length > 0 ? C.text.bright : C.text.fog) as string,
           },
           {
             label: "TOTAL P&L",
             val: closed.length > 0 ? `${summaryStats.totalPnl >= 0 ? "+" : "-"}$${Math.abs(summaryStats.totalPnl).toFixed(2)}` : "—",
-            color: (closed.length > 0 ? (summaryStats.totalPnl >= 0 ? "#3ecf8e" : "#f7525f") : "#52525b") as string,
+            color: (closed.length > 0 ? (summaryStats.totalPnl >= 0 ? "#3ecf8e" : "#f7525f") : "#a1a1aa") as string,
           },
         ].map(({ label, val, color }) => (
           <div key={label} className="nx-obsidian-card" style={cardStyle}>
@@ -860,7 +855,7 @@ export function ThesisAnalyticsView() {
       {/* Equity curve */}
       <div className="nx-obsidian-card" style={cardStyle}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-          <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em" }}>Equity curve</span>
+          <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em" }}>Equity curve</span>
           {equityPoints.length >= 2 && (
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: lineColor }}>
               {summaryStats.totalPnl >= 0 ? "+" : "-"}${Math.abs(summaryStats.totalPnl).toFixed(2)}
@@ -874,28 +869,28 @@ export function ThesisAnalyticsView() {
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
         {/* Win streak */}
         <div className="nx-obsidian-card" style={cardStyle}>
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 14 }}>Win streak</div>
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 14 }}>Win streak</div>
           <div style={{ marginBottom: 14 }}>
             <div style={statLabel}>CURRENT STREAK</div>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 28, fontWeight: "bold", color: streaks.current > 0 ? "#ededf0" : "#52525b" }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 28, fontWeight: "bold", color: streaks.current > 0 ? "#ededf0" : "#a1a1aa" }}>
               {streaks.current}
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginLeft: 6 }}>wins</span>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginLeft: 6 }}>wins</span>
             </div>
           </div>
           <div>
             <div style={statLabel}>BEST STREAK</div>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 22, fontWeight: "bold", color: streaks.best > 0 ? "#ededf0" : "#52525b" }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 22, fontWeight: "bold", color: streaks.best > 0 ? "#ededf0" : "#a1a1aa" }}>
               {streaks.best}
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginLeft: 6 }}>wins</span>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginLeft: 6 }}>wins</span>
             </div>
           </div>
         </div>
 
         {/* Best markets */}
         <div className="nx-obsidian-card" style={cardStyle}>
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 10 }}>Best markets</div>
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 10 }}>Best markets</div>
           {bestAssets.length === 0 ? (
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>no closed theses yet</div>
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa" }}>no closed theses yet</div>
           ) : (
             <>
               {tableHeader()}
@@ -906,9 +901,9 @@ export function ThesisAnalyticsView() {
 
         {/* Worst markets */}
         <div className="nx-obsidian-card" style={cardStyle}>
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 10 }}>Worst markets</div>
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 10 }}>Worst markets</div>
           {worstAssets.length === 0 ? (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>no closed theses yet</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>no closed theses yet</div>
           ) : (
             <>
               {tableHeader()}
@@ -1570,7 +1565,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
       {/* Header */}
       <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #232327", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>
+          <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>
             Plan
           </div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -1580,22 +1575,22 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         {thesisAccuracy !== null && (
           <div className="nx-obsidian-card" style={{ ...cardStyle, padding: "8px 16px", display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
             <div>
-              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>THESIS ACCURACY</div>
-              <div style={{ fontSize: 20, color: thesisAccuracy >= 50 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{thesisAccuracy}%</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>THESIS ACCURACY</div>
+              <div style={{ fontSize: 20, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{thesisAccuracy}%</div>
             </div>
             <div style={{ width: 1, background: "#232327" }} />
             <div title="Calls settled from public price. First touch of TP vs stop. This record builds your caller rank.">
-              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>SETTLED</div>
-              <div style={{ fontSize: 20, color: gradedCount > 0 ? "#3ecf8e" : "#52525b", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{gradedCount}</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>SETTLED</div>
+              <div style={{ fontSize: 20, color: gradedCount > 0 ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{gradedCount}</div>
             </div>
             <div style={{ width: 1, background: "#232327" }} />
             <div>
-              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>CLOSED</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>CLOSED</div>
               <div style={{ fontSize: 20, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{closedTrades.length}</div>
             </div>
             <div style={{ width: 1, background: "#232327" }} />
             <div>
-              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>ACTIVE</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>ACTIVE</div>
               <div style={{ fontSize: 20, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{trades.filter((t) => effectiveStatus(t) === "ACTIVE").length}</div>
             </div>
           </div>
@@ -1625,21 +1620,21 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div className="nx-obsidian-card" style={cardStyle}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}><Bolt />QUICK CALL</span>
-                  <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>settled from public price</span>
+                  <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>settled from public price</span>
                 </div>
                 {published && (
-                  <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 16, border: "1px solid #3ecf8e55", background: SIGNAL.posBg, fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#3ecf8e", lineHeight: 1.5 }}>
+                  <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 16, border: `1px solid ${C.border}`, background: C.inset, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", lineHeight: 1.5 }}>
                     ◆ Call posted. It settles against public price.
                   </div>
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 210px", gap: 8 }}>
                   <div>
                     <span style={fieldLabelStyle}>SYMBOL</span>
-                    <input style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }} placeholder="BTC, ETH, SOL…" value={form.symbol}
+                    <input style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#d4d4d8" }} placeholder="BTC, ETH, SOL…" value={form.symbol}
                       list="nexus-thesis-symbols" autoCapitalize="characters" autoComplete="off" onChange={(e) => set("symbol", e.target.value)} />
                   </div>
                   <div>
-                    <span style={fieldLabelStyle}>DIRECTION{!dirArmed && weakSetup && <span style={{ color: SIGNAL.watch }}> · WATCH</span>}{!dirArmed && !weakSetup && <span style={{ color: "#71717a" }}> · YOU PICK</span>}</span>
+                    <span style={fieldLabelStyle}>DIRECTION{!dirArmed && weakSetup && <span style={{ color: SIGNAL.watch }}> · WATCH</span>}{!dirArmed && !weakSetup && <span style={{ color: "#a1a1aa" }}> · YOU PICK</span>}</span>
                     <div style={{ display: "flex", gap: 4 }}>
                       {(["LONG", "SHORT"] as const).map((d) => {
                         const on = form.direction === d && dirArmed;           // committed side
@@ -1660,13 +1655,13 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     {symbolUpper} trades only as a venue market ({venueMarket}). Calls are settled on plain PERP_{symbolUpper}_USDC markets, so this one can’t be posted yet. You can still trade it.
                   </div>
                 ) : (
-                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 6 }}>⚠ Not a listed market — pick from the list so Nexus can settle it.</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: SIGNAL.watch, marginTop: 6 }}>⚠ Not a listed market — pick from the list so Nexus can settle it.</div>
                 ))}
                 {/* Started from: the board the trader came from and its numbers, by a fixed template (callLink.mjs). Our
                     words reach the trader's permanent call only through their tap on "Add to note". */}
                 {callLink && sameCoin(callLink, form.symbol) && (
                   <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5 }}>
-                    <span style={{ color: C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em" }}>STARTED FROM</span>
+                    <span style={{ color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em" }}>STARTED FROM</span>
                     <span style={{ color: C.text.fog, flex: "1 1 220px", minWidth: 0 }}>{callLink.line || (CALL_SOURCES as Record<string, string>)[callLink.source || ""]}</span>
                     {callLink.line && !form.notes.includes(callLink.line) && (
                       <button type="button" className="nx-text-action" onClick={() => set("notes", form.notes.trim() ? `${form.notes.trim()}\n${callLink.line}` : callLink.line!)}
@@ -1679,7 +1674,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 {/* WATCH gate (Grok): a weak base rate un-arms the direction so the trader
                     overrides a bad setup on purpose, not by our pre-check. Direction stays visible. */}
                 {!dirArmed && weakSetup && (
-                  <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 16, border: `1px solid ${SIGNAL.watch}55`, background: SIGNAL.watchBg, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: SIGNAL.watch, lineHeight: 1.55 }}>
+                  <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 16, border: `1px solid ${C.border}`, background: C.inset, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: SIGNAL.watch, lineHeight: 1.55 }}>
                     ⚠ WATCH — fading {form.symbol.toUpperCase()} has historically underperformed{weakSetup.histPct != null ? ` (reverted only ${weakSetup.histPct}% of recent stretched-funding instances)` : ""}. The <SideWords text={form.direction.toLowerCase()} /> side is shown, not pre-selected — tap it to commit.
                   </div>
                 )}
@@ -1695,12 +1690,12 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         levels={built ? { entryPrice: entryN, stopLoss: stopN, takeProfit1: tpN } : undefined} wallet={wallet} onWeakEdge={handleWeakEdge} onBaseRate={handleBaseRate} />
                     </div>
                   ) : null;
-                  const label: React.CSSProperties = { fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.06em" };
+                  const label: React.CSSProperties = { fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.06em" };
                   if (!built) return (
                     <>
                       <button onClick={() => { const sp = atrStopPct ?? quickStopPct; setQuickStopPct(sp); quickSetup(sp, quickTpR); }} disabled={!canBuild || quickBusy || !dirArmed}
                         className={pill(canBuild && dirArmed)} style={{ marginTop: 12, width: "100%", padding: "12px 10px", minHeight: 44, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, cursor: canBuild && dirArmed && !quickBusy ? "pointer" : "not-allowed",
-                          color: canBuild && dirArmed ? "#ededf0" : "#71717a" }}>
+                          color: canBuild && dirArmed ? "#ededf0" : "#a1a1aa" }}>
                         {quickBusy ? "Building…" : !form.symbol ? "Pick a coin to build" : !dirArmed ? (weakSetup ? "⚠ Pick a side to build" : "Pick a side to build") : atrStopPct != null ? <><Bolt />{`Build it · stop 1.2× H4 ATR (${atrStopPct}%)`}</> : <><Bolt />Build it from live price</>}
                       </button>
                       {readEl}
@@ -1708,7 +1703,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   );
                   const cells = [
                     { l: "ENTRY", v: entryN > 0 ? px(entryN) : "—", c: "#d4d4d8" },
-                    { l: `STOP ${long ? "−" : "+"}${stopPctShown.toFixed(1)}%`, v: stopN > 0 ? px(stopN) : "—", c: "#f7525f" },
+                    { l: `STOP ${long ? "−" : "+"}${stopPctShown.toFixed(1)}%`, v: stopN > 0 ? px(stopN) : "—", c: "#ededf0" },
                     { l: `TARGET ${quickTpR}R`, v: tpN > 0 ? px(tpN) : "—", c: "#ededf0" },
                     // R:R is fixed by the target knob (TP built at exactly tpR·risk). A number, not a verdict: ink.
                     { l: "R:R", v: `1:${quickTpR.toFixed(2)}`, c: C.text.bright },
@@ -1719,7 +1714,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 12, background: "#050608" }}>
                         {cells.map(({ l, v, c }) => (
                           <div key={l} style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: 8.5, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>{l}</div>
+                            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>{l}</div>
                             <div style={{ fontSize: 14, color: c, fontFamily: "var(--nx-font-mono)", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</div>
                           </div>
                         ))}
@@ -1730,10 +1725,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                           {/* The real-ATR stop leads (1.2× live H4 ATR); the flat %s are overrides. */}
                           {atrStopPct != null && (
-                            <button onClick={() => { setQuickStopPct(atrStopPct); rebuildLevels(atrStopPct, quickTpR); }} title={`Stop at 1.2× the live H4 ATR. ATR is ${atrPct}%, so the stop is ${atrStopPct}%. Real volatility, not a flat %.`} style={knob(Math.abs(quickStopPct - atrStopPct) < 0.05, "#f7525f")}>ATR {atrStopPct}%</button>
+                            <button onClick={() => { setQuickStopPct(atrStopPct); rebuildLevels(atrStopPct, quickTpR); }} title={`Stop at 1.2× the live H4 ATR. ATR is ${atrPct}%, so the stop is ${atrStopPct}%. Real volatility, not a flat %.`} className={pill(Math.abs(quickStopPct - atrStopPct) < 0.05)} style={knob(Math.abs(quickStopPct - atrStopPct) < 0.05, "#ededf0")}>ATR {atrStopPct}%</button>
                           )}
                           {[1, 2, 3].map((p) => (
-                            <button key={p} onClick={() => { setQuickStopPct(p); rebuildLevels(p, quickTpR); }} className={pill(Math.abs(quickStopPct - p) < 0.01)} style={knob(Math.abs(quickStopPct - p) < 0.01, "#f7525f")}>{p}%</button>
+                            <button key={p} onClick={() => { setQuickStopPct(p); rebuildLevels(p, quickTpR); }} className={pill(Math.abs(quickStopPct - p) < 0.01)} style={knob(Math.abs(quickStopPct - p) < 0.01, "#ededf0")}>{p}%</button>
                           ))}
                         </div>
                         <span style={label}>TARGET</span>
@@ -1747,7 +1742,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       {readEl}
                       {/* Size is optional: a call is graded from its levels. It only sizes a live order. */}
                       {parseFloat(form.accountSize) > 0 ? (
-                        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", marginTop: 10 }}>Sized off a ${Math.round(parseFloat(form.accountSize)).toLocaleString()} account at {form.riskPercent}% risk. Change it in Fine-tune.</div>
+                        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", marginTop: 10 }}>Sized off a ${Math.round(parseFloat(form.accountSize)).toLocaleString()} account at {form.riskPercent}% risk. Change it in Fine-tune.</div>
                       ) : sizeOpen ? (
                         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginTop: 10 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1761,7 +1756,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       ) : (
                         <button type="button" onClick={() => setSizeOpen(true)} className="nx-text-action"
                           style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", padding: "6px 0", cursor: "pointer" }}>
-                          + Size it <span style={{ color: "#71717a" }}>· optional, not needed to post</span>
+                          + Size it <span style={{ color: "#a1a1aa" }}>· optional, not needed to post</span>
                         </button>
                       )}
                       {formValid && (
@@ -1782,16 +1777,16 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       {formValid && postBandLine(postMark) && (
                         <div style={{ marginTop: 10, fontFamily: "var(--nx-font-mono)", fontSize: 11.5, color: "#d4d4d8", lineHeight: 1.5 }}>
                           {postBandLine(postMark)}
-                          {postMark != null && <span style={{ color: "#71717a" }}> · mark ${postMark < 1 ? Number(postMark.toPrecision(4)) : postMark.toLocaleString("en-US", { maximumFractionDigits: 2 })}{formLiveMark != null ? " live" : ""}</span>}
+                          {postMark != null && <span style={{ color: "#a1a1aa" }}> · mark ${postMark < 1 ? Number(postMark.toPrecision(4)) : postMark.toLocaleString("en-US", { maximumFractionDigits: 2 })}{formLiveMark != null ? " live" : ""}</span>}
                         </div>
                       )}
                       <button onClick={publishAsCall} disabled={!formValid || publishing}
                         className={formValid || published ? "nx-pill-silver" : "nx-pill-dark"} style={{ marginTop: 12, width: "100%", padding: "13px 10px", minHeight: 46, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, cursor: formValid && !publishing ? "pointer" : "not-allowed",
-                          color: formValid || published ? "#ededf0" : "#71717a" }}>
+                          color: formValid || published ? "#ededf0" : "#a1a1aa" }}>
                         {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid
                           ? <span>◆ {postButtonLabel(entryN, postMark) ?? <>Post {form.symbol.toUpperCase()} <SideWords text={long ? "long" : "short"} /></>}</span> : "◆ Post call"}
                       </button>
-                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
+                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#a1a1aa" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
                         {formValid || !ready.reason ? "One wallet signature, no funds moved. Settled from public price: first touch of target vs stop." : ready.reason}
                         {formValid && postMark != null && <><br />{SERVER_MARK_LINE}</>}
                       </div>
@@ -1809,7 +1804,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   </Collapsible>
                 )}
                 <div style={{ borderTop: "1px solid #232327", marginTop: 12, paddingTop: 8, textAlign: "center" }}>
-                  <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>Catalyst, charts, a second target or a live order: Fine-tune below.</span>
+                  <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>Catalyst, charts, a second target or a live order: Fine-tune below.</span>
                 </div>
               </div>
             );
@@ -1841,14 +1836,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     ✧ AUTOFILL FIELDS
                   </button>
                   {pasteResult && (
-                    <span style={{ fontSize: 11, color: pasteResult.length ? "#a1a1aa" : "#71717a", fontFamily: "var(--nx-font-ui)" }}>
+                    <span style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>
                       {pasteResult.length
                         ? `filled ${pasteResult.join(" · ")}. Review below.`
                         : "Couldn't read fields. Fill them in manually."}
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: 6, letterSpacing: "0.04em" }}>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginTop: 6, letterSpacing: "0.04em" }}>
                   Best-effort read of symbol / direction / entry / stop / targets. Always confirm the numbers before saving. Full text is kept in NOTES.
                 </div>
               </div>
@@ -1862,19 +1857,19 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               levels; collapsed for a fresh quick call. */}
           <Collapsible title="Fine-tune the call" subtitle="levels, sizing, catalyst, charts" defaultOpen={!!(form.catalyst || form.notes)} storageKey="nx_thesis_finetune">
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>INSTRUMENT</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>INSTRUMENT</div>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 160px", gap: 8 }}>
               <div>
                 <span style={fieldLabelStyle}>SYMBOL</span>
                 <input
-                  style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#4a1e22" }}
+                  style={{ ...textInputStyle, borderColor: symbolListed ? "#232327" : "#d4d4d8" }}
                   placeholder="BTC, ETH, SOL..." value={form.symbol}
                   list="nexus-thesis-symbols" autoCapitalize="characters" autoComplete="off"
                   onChange={(e) => set("symbol", e.target.value)}
                 />
                 {marketTickers && <datalist id="nexus-thesis-symbols">{marketTickers.map((s) => <option key={s} value={s} />)}</datalist>}
                 {!symbolListed && (
-                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>
                     ⚠ Not a listed market — this call can&apos;t be settled. Pick from the list.
                   </div>
                 )}
@@ -1897,7 +1892,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
           </div>
 
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>PRICE LEVELS</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>PRICE LEVELS</div>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 8 }}>
               {[
                 { key: "entryPrice", label: "ENTRY", placeholder: "95000" },
@@ -1934,7 +1929,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   <Pill key={label} active={String(form.fillWithinH ?? "") === h} onClick={() => set("fillWithinH", h)}>{label}</Pill>
                 ))}
               </div>
-              <span style={{ display: "block", fontFamily: "var(--nx-font-sans)", fontSize: 12, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
+              <span style={{ display: "block", fontFamily: "var(--nx-font-sans)", fontSize: 12, color: "#a1a1aa", marginTop: 6, lineHeight: 1.5 }}>
                 {fillWindowFromForm(form)
                   ? `An entry away from the market expires if price hasn’t reached it ${fillWindowFromForm(form)}h after you post: not a win, not a loss. A breakout entry whose stop is reached first is void.`
                   : "Only matters for an entry away from the market. Never = the order waits until price reaches it."}
@@ -1955,15 +1950,15 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       className="nx-pill-dark" style={chip({ fontFamily: "var(--nx-font-ui)", color: form.symbol ? "#d4d4d8" : "#71717a", cursor: form.symbol ? "pointer" : "not-allowed" })}>
                       {markBusy ? "…" : "⟳ ENTRY = MARK"}
                     </button>
-                    <span style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginLeft: 4 }}>STOP</span>
+                    <span style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginLeft: 4 }}>STOP</span>
                     {[1, 2, 5].map((p) => (
                       <button key={p} onClick={() => applyStopPct(p)} disabled={!hasEntry}
                         title={`Stop ${p}% ${form.direction === "LONG" ? "below" : "above"} entry`}
-                        className="nx-pill-dark" style={chip({ color: hasEntry ? "#f7525f" : "#71717a", cursor: hasEntry ? "pointer" : "not-allowed" })}>
+                        className="nx-pill-dark" style={chip({ color: hasEntry ? "#ededf0" : "#71717a", cursor: hasEntry ? "pointer" : "not-allowed" })}>
                         −{p}%
                       </button>
                     ))}
-                    <span style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginLeft: 4 }}>TP</span>
+                    <span style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginLeft: 4 }}>TP</span>
                     {[1, 2, 3].map((r) => (
                       <button key={r} onClick={() => applyTpR(r)} disabled={!hasEntry || !hasStop}
                         title={`Target at ${r}× the entry→stop risk`}
@@ -1978,14 +1973,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             {planWarnings.length > 0 && (
               <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
                 {planWarnings.map((msg, i) => (
-                  <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, lineHeight: 1.45 }}>⚠ <SideWords text={msg} /></div>
+                  <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: SIGNAL.watch, lineHeight: 1.45 }}>⚠ <SideWords text={msg} /></div>
                 ))}
               </div>
             )}
           </div>
 
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>RISK + FUNDING</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 12 }}>RISK + FUNDING</div>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               <div>
                 <span style={fieldLabelStyle}>ACCOUNT SIZE (USDC)</span>
@@ -2007,12 +2002,12 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div>
                 <span style={fieldLabelStyle}>FUNDING RATE (% per 8h)</span>
                 <input
-                  style={{ ...inputStyle, ...(formFunding.youPay === true ? { color: "#f7525f" } : formFunding.youPay === false ? { color: "#3ecf8e" } : {}) }}
+                  style={{ ...inputStyle }}
                   type="number" placeholder="0.01" step="0.001"
                   value={form.fundingRate} onChange={(e) => set("fundingRate", e.target.value)}
                 />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                  <span style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", minWidth: 0 }}>
+                  <span style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", minWidth: 0 }}>
                     {formFunding.payer === "LONG" ? "longs pay shorts" : formFunding.payer === "SHORT" ? "shorts pay longs" : "no funding"}
                     {formFunding.youPay === true ? " · you pay" : formFunding.youPay === false ? " · you collect" : ""}
                   </span>
@@ -2027,7 +2022,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
           </div>
 
           <div className="nx-obsidian-card" style={cardStyle}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 8 }}>THESIS / REASONING</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 8 }}>THESIS / REASONING</div>
             <textarea
               style={{ ...textInputStyle, height: 80, resize: "none" }}
               placeholder="Why are you taking this trade? What needs to be true for it to work? What invalidates it?"
@@ -2039,7 +2034,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 optional; they sharpen the call and surface on Proof of Edge. */}
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr) 140px", gap: 8, marginTop: 10, alignItems: "end" }}>
               <div>
-                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Bolt />CATALYST <span style={{ color: "#71717a" }}>(why now · optional)</span></div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Bolt />CATALYST <span style={{ color: "#a1a1aa" }}>(why now · optional)</span></div>
                 <input
                   style={textInputStyle} type="text"
                   placeholder="the near-term trigger — e.g. CPI Thu, funding reset, range breakout"
@@ -2047,7 +2042,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 />
               </div>
               <div>
-                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>⌛ EXIT BY <span style={{ color: "#71717a" }}>(optional)</span></div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>⌛ EXIT BY <span style={{ color: "#a1a1aa" }}>(optional)</span></div>
                 <input
                   style={textInputStyle} type="text"
                   placeholder="7D · 48h · FOMC"
@@ -2059,7 +2054,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             {/* Charts — the levels are the claim, the charts are the reasoning. Traders
                 usually show more than one timeframe, so this takes up to MAX_CHARTS.
                 Inputs grow as you fill them rather than showing four empty boxes. */}
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", margin: "14px 0 8px" }}>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", margin: "14px 0 8px" }}>
               CHARTS <span>(optional · up to {MAX_CHARTS})</span>
             </div>
             {(() => {
@@ -2108,27 +2103,27 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           readOnly={chartBusy === i}
                         />
                         {chartBusy === i && (
-                          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#a1a1aa", marginTop: 4 }}>⟳ uploading screenshot…</div>
+                          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: "#a1a1aa", marginTop: 4 }}>⟳ uploading screenshot…</div>
                         )}
                         {chartErr && i === 0 && chartBusy === null && (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>⚠ {chartErr}</div>
+                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>⚠ {chartErr}</div>
                         )}
                         {typed && !src && chartBusy !== i && (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>
+                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: SIGNAL.watch, marginTop: 4, lineHeight: 1.45 }}>
                             ⚠ Not a supported image link — use a {CHART_HOST_HINT} (https only). It won&apos;t be shown.
                           </div>
                         )}
                         {src && (
                           <img
                             src={src} alt={`chart ${i + 1} preview`} loading="lazy" referrerPolicy="no-referrer"
-                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 3, border: "1px solid #232327", background: "#050608" }}
+                            style={{ width: "100%", maxHeight: 170, objectFit: "contain", marginTop: 6, borderRadius: 12, border: "1px solid #232327", background: "#050608" }}
                           />
                         )}
                       </div>
                     );
                   })}
                   {filled === 0 && (
-                    <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#71717a", lineHeight: 1.45 }}>
+                    <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa", lineHeight: 1.45 }}>
                       Paste a screenshot straight into the box (Ctrl/⌘+V) and we&apos;ll host it — or drop a {CHART_HOST_HINT}.
                       In TradingView, the camera icon → &ldquo;Copy link to the chart image&rdquo;. Charts show on your call
                       in the public feed; the first one also goes on the share card.
@@ -2144,7 +2139,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         {/* Output Panel */}
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, position: stackCols ? "static" : "sticky", top: "calc(16px + var(--nx-lab-stick, 0px))" }}>
           <div className={calc ? "nx-obsidian-card" : undefined} style={calc ? cardStyle : { minWidth: 0 }}>
-            {calc && <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>CALCULATED OUTPUT</div>}
+            {calc && <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>CALCULATED OUTPUT</div>}
             {!calc ? (
               <>
                 {/* No placeholder card before there are levels (it took half a phone screen to say
@@ -2164,29 +2159,29 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             ) : (
               <>
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>POSITION SIZE</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>POSITION SIZE</div>
                   <div style={{ fontSize: 28, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>${calc.positionSize.toFixed(0)}</div>
-                  <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>usdc notional</div>
+                  <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>usdc notional</div>
                 </div>
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>LEVERAGE REQUIRED</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>LEVERAGE REQUIRED</div>
                   <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: calc.leverage > 10 ? SIGNAL.watch : C.text.bright }}>
                     {calc.leverage.toFixed(1)}x
                   </div>
                 </div>
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>RISK AMOUNT</div>
-                  <div style={{ fontSize: 18, color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>${calc.riskAmount.toFixed(2)}</div>
-                  <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{form.riskPercent}% of account</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>RISK AMOUNT</div>
+                  <div style={{ fontSize: 18, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>${calc.riskAmount.toFixed(2)}</div>
+                  <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{form.riskPercent}% of account</div>
                 </div>
                 <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: "1px solid #232327" }}>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>RISK / REWARD</div>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>RISK / REWARD</div>
                   <div style={{ fontSize: 22, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", color: C.text.bright }}>
                     1 : {calc.riskReward.toFixed(2)}
                   </div>
                 </div>
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 8 }}>
+                  <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 8 }}>
                     {formFunding.youPay === false ? "FUNDING YOU COLLECT" : formFunding.youPay === true ? "FUNDING YOU PAY" : "FUNDING"}
                     {formFunding.payer ? ` (${formFunding.payer === "LONG" ? "longs" : "shorts"} pay)` : ""}
                   </div>
@@ -2196,7 +2191,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     { label: "72h", val: calc.fundingCost72h },
                   ].map(({ label, val }) => (
                     <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                      <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{label}</span>
+                      <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</span>
                       <span style={{ fontSize: 13, color: formFunding.youPay === false ? "#3ecf8e" : "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formFunding.youPay === false ? "+" : ""}${val.toFixed(3)}</span>
                     </div>
                   ))}
@@ -2251,7 +2246,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           𝕏 Share your call
                         </a>
                         <button type="button" onClick={() => setJustPublished(null)} className="nx-text-action"
-                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", background: "none", border: "none", padding: "8px 2px", minHeight: 36, cursor: "pointer" }}>
+                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", padding: "8px 2px", minHeight: 36, cursor: "pointer" }}>
                           Not now
                         </button>
                       </div>
@@ -2274,7 +2269,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     }}>
                       {published ? "◆ Published · on the record" : publishing ? "Publishing…" : "◆ Publish as call"}
                     </button>
-                    <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#71717a", lineHeight: 1.45, marginBottom: 8 }}>
+                    <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa", lineHeight: 1.45, marginBottom: 8 }}>
                       Publishing registers the call on-chain (one wallet signature, no funds moved) and
                       starts settling it from public price. Reject the signature and it stays private.
                     </div>
@@ -2298,7 +2293,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       }}>
                       Trade it · Bracket {symbolUpper || "ticket"}
                     </button>
-                    <div style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 6 }}>{bracketOk.line}</div>
+                    <div style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 6 }}>{bracketOk.line}</div>
                   </>
                 )}
               </>
@@ -2314,7 +2309,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
       {trades.length > 0 && (
         <div style={{ marginTop: 16 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.12em" }}>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.12em" }}>
               Thesis log <span style={{ fontFamily: "var(--nx-font-mono)" }}>{filteredTrades.length}/{trades.length}</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -2334,12 +2329,12 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", border: "1px solid #33333a", background: C.surfaceAlt, borderRadius: 12, padding: "9px 12px", marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#d4d4d8" }}>
                 ◆ {resolveList.length} call{resolveList.length === 1 ? "" : "s"} ready to resolve
-                {gradedReady > 0 && <span style={{ color: "#71717a" }}> · {gradedReady} already settled by Nexus</span>}
+                {gradedReady > 0 && <span style={{ color: "#a1a1aa" }}> · {gradedReady} already settled by Nexus</span>}
               </span>
               {gradedReady > 0 && (
                 <button onClick={syncGraded}
                   title="Sync every closed call and fill in its P&L."
-                  className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 12px", color: "#3ecf8e" }}>
+                  className="nx-pill-dark" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 12px", color: "#ededf0" }}>
                   Sync {gradedReady} Settled <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
               )}

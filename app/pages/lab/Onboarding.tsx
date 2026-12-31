@@ -42,13 +42,13 @@ export function LabWelcome() {
         ))}
       </div>
       <div style={{ textAlign: "center" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", border: "1px solid #232327", borderRadius: 12, padding: "10px 18px", background: "#050608" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 12, padding: "10px 18px", background: "#050608" }}>
           <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#ededf0", boxShadow: "0 0 8px #ededf0", animation: "pulse 2s infinite" }} />
           Connect your wallet (top right) to load your trades and activate The Lab
         </div>
         {/* This screen is only ever seen DISCONNECTED — so point at the one thing
             that needs no wallet at all. Best conversion surface we have here. */}
-        <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>
+        <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa" }}>
           Nothing to connect yet?{" "}
           <a href="/analyze" style={{ color: "#ededf0", textDecoration: "none", borderBottom: "1px solid #33333a" }}>
             X-ray any wallet free <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
@@ -111,7 +111,7 @@ export function OnboardingChecklist({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px 12px", flexWrap: "wrap", marginBottom: open && !allDone ? 12 : 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "4px 10px", flexWrap: "wrap", minWidth: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5 }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.12em" }}>{allDone ? "SET UP" : "GET STARTED"}</span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>{doneCount}/{steps.length} done</span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>{doneCount}/{steps.length} done</span>
           {!allDone && next && (
             next.action
               ? <button type="button" onClick={next.action} style={{ all: "unset", cursor: "pointer", color: "#ededf0", fontSize: 12.5 }}>Next: {next.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
@@ -120,7 +120,7 @@ export function OnboardingChecklist({
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
           {!allDone && <button type="button" onClick={toggle} aria-expanded={open} style={barBtn}>{open ? "Collapse" : "Expand"}</button>}
-          <button type="button" onClick={dismiss} style={{ ...barBtn, color: C.text.muted }}>{allDone ? "Dismiss" : "Skip"}</button>
+          <button type="button" onClick={dismiss} style={{ ...barBtn, color: C.text.fog }}>{allDone ? "Dismiss" : "Skip"}</button>
         </div>
       </div>
       {/* Once every step is done the checklist has served its purpose: the one line above is all that is left (an
@@ -142,7 +142,7 @@ export function OnboardingChecklist({
             }}>{s.done ? "✓" : ""}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: s.done ? "#a1a1aa" : "#fff", textDecoration: s.done ? "line-through" : "none" }}>{s.label}</div>
-              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", marginTop: 1 }}>{s.hint}</div>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", marginTop: 1 }}>{s.hint}</div>
             </div>
             {!s.done && s.action && (
               <button onClick={s.action} style={{ ...navBtnStyle, fontSize: 11, padding: "0 14px", minHeight: 40, color: "#ededf0", borderColor: "#33333a", flexShrink: 0 }}>

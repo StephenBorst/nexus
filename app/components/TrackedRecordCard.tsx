@@ -56,7 +56,7 @@ function Sparkline({ data, positive }: { data: number[]; positive: boolean | nul
   const y = (v: number) => pad + (1 - (v - min) / range) * (h - 2 * pad);
   const path = data.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const zeroY = y(0);
-  const color = positive == null ? "#71717a" : positive ? "#3ecf8e" : "#f7525f"; // flat (no P&L) = grey
+  const color = positive == null ? "#a1a1aa" : positive ? "#3ecf8e" : "#f7525f"; // flat (no P&L) = grey
   return (
     // Fixed height: with only a width, the stretched viewBox grew to ~180px of empty box on desktop.
     <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: h }}>
@@ -166,7 +166,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
               <div key={r.k} style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", padding: "5px 0", borderTop: "1px solid #232327" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>{r.k}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, textAlign: "right", color: r.meWin === true ? (r.moneyPos ? "#3ecf8e" : "#f4f4f5") : "#d4d4d8" }}>{r.me}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, textAlign: "right", color: r.meWin === false ? "#ededf0" : "#71717a" }}>{r.them}</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, textAlign: "right", color: r.meWin === false ? "#ededf0" : "#a1a1aa" }}>{r.them}</span>
               </div>
             ))}
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>

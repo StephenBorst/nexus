@@ -95,7 +95,7 @@ function LockScreen({ address, balance }: { address: string; balance: number | n
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: lock.kind === "UNREAD" ? SIGNAL.watch : "#ededf0", lineHeight: 1.6, marginBottom: 16 }}>{lock.line}</div>
       {lock.kind === "BELOW" && <div style={{ marginBottom: 16 }}><BuyNexusButton size="sm" /></div>}
       {lock.kind === "UNREAD" && <div style={{ marginBottom: 16 }}><button onClick={() => window.location.reload()} className="nx-pill-dark" style={{ minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 14px", cursor: "pointer" }}>Try again</button></div>}
-      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.6 }}>
+      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.6 }}>
         $NEXUS is a community token. It pays for Nexus data and PRO. No yield. No revenue share.
         <br />
         Tiers unlock access &amp; status inside the Lab, nothing more.
@@ -175,7 +175,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
 
   if (tierLoading) {
     return (
-      <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>
+      <div style={{ textAlign: "center", padding: "48px 20px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa" }}>
         Checking $NEXUS balance…
       </div>
     );
@@ -188,7 +188,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
       {/* Welcome + burn counter */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Hold</div>
+          <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Hold</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>The Holders Room</span>
             <NexusTierBadge tier={tier} size="md" />
@@ -198,7 +198,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
       </div>
 
       {loadingFeed && (
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", padding: "20px 0", textAlign: "center" }}>
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", padding: "20px 0", textAlign: "center" }}>
           verifying signature &amp; loading holder theses…
         </div>
       )}
@@ -249,11 +249,11 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
                 <SideWords text={`${t.direction === "LONG" ? "↑" : "↓"} ${t.direction}`} />
               </span>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>{fmtRR(callRR(t))}</span>
-              {t.createdAt > 0 && <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a" }}>{ago(t.createdAt)}</span>}
+              {t.createdAt > 0 && <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa" }}>{ago(t.createdAt)}</span>}
             </div>
             {lv.length > 0 && (
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa" }}>
-                {lv.map(([k, v]) => <span key={k}><span style={{ color: "#71717a" }}>{k}</span> {fmtPrice(v)}</span>)}
+                {lv.map(([k, v]) => <span key={k}><span style={{ color: "#a1a1aa" }}>{k}</span> {fmtPrice(v)}</span>)}
               </div>
             )}
             {t.notes && t.notes.trim() && (
@@ -261,7 +261,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
                 {t.notes.trim().slice(0, 400)}{t.notes.trim().length > 400 ? "…" : ""}
               </div>
             )}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#71717a" }}><SideWords text={st.line} />{st.graded ? "" : " Not on the public record."}</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#a1a1aa" }}><SideWords text={st.line} />{st.graded ? "" : " Not on the public record."}</div>
           </div>
         );
       })}

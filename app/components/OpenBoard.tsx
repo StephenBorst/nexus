@@ -15,7 +15,8 @@ import { SideWords } from "@/components/SideWords";
 // Read only when a row opens: it carries the real-money rules, which a first screen never needs.
 const OpenBoardDetail = lazy(() => import("./OpenBoardDetail"));
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 const GRID = "minmax(0, 1fr) 72px 72px 72px 166px 52px 86px";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Money = { usd: string; tone: Tone } | null;

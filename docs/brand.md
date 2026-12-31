@@ -39,7 +39,7 @@ like ACTIVE, and agrees / against stances carry no colour.
 | Bone | `#ededf0` (`C.brand`, `C.accent`, `--brand`) | The accent mark and buttons |
 | Silver | `#B8BEC6` | The metallic secondary tone |
 | Green | `#3ecf8e` | Money, price, long / buy / bull, LIVE status dots |
-| Red | `#f7525f` | Money, price, short / sell / bear |
+| Red | `#f7525f` | Money, price, short / sell / bear, the Kill switch |
 | Soft amber | `#e0a458` (`SIGNAL.watch`) | Caution: watch this, experimental, a weak base rate, routine errors |
 | Hard amber | `#fbbf24` (`C.warn`) | A live-money fault only (liquidation risk, daily-loss cap nearly spent) |
 
@@ -56,6 +56,7 @@ followed, a muted outline when not.
 - Price moves (24h %, up / down ticks).
 - Status dots that mean LIVE, including the footer Operational indicator. Every other dot is monochrome.
 - Sides, everywhere: long / buy / bull is green, short / sell / bear is red.
+- Emergency stop: red also marks **Kill**, the button and its confirm (text and border, on the dark pill), so it can't be mistaken for a neutral control. Nothing else destructive is red.
 
 **How a side is worn** (code: `sideColor()` in `theme.ts`, `<SideWords>` for a finished sentence,
 never a typed hex):
@@ -135,3 +136,4 @@ resolve; nothing may point at them again.
 | 2026-12-29 | Funding phrases in ink. Flow: Short covering amber, Long liquidation silver |
 | 2026-12-31 | Lab only: soft amber is retired for bright ink (`LAB_SIGNAL`); hard amber stays for live-money faults |
 | 2026-12-29 | Ribbons on the landing hero only. LIVE status dots green, other dots monochrome. "Against" stance monochrome. Blacks described as cool obsidian / charcoal. Type families and silver moved into the main rules. Landing points to `obsidian-mercury.css` |
+| 2026-12-31 | Kill (button and confirm) is red, as a safety cue (borst) |

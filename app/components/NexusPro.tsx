@@ -58,7 +58,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
     return () => { alive = false; };
   }, []);
   const proProof = proCount != null && proCount >= 5
-    ? <span style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 3, padding: "2px 7px", letterSpacing: "0.04em" }}>◆ {proCount.toLocaleString()} on {TIER_NAME}</span>
+    ? <span style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "2px 7px", letterSpacing: "0.04em" }}>◆ {proCount.toLocaleString()} on {TIER_NAME}</span>
     : null;
 
   // Live $NEXUS quote (client-side DexScreener) → required tokens with a small buffer
@@ -153,7 +153,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
           last card at half width on phone; flex lets a lone last card stretch to fill its row. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {PRO_FEATURES.map((f) => (
-          <div key={f.key} className="nx-obsidian-card" style={{ flex: "1 1 160px", minWidth: 0, borderRadius: 10, padding: "10px 12px" }}>
+          <div key={f.key} className="nx-obsidian-card" style={{ flex: "1 1 160px", minWidth: 0, borderRadius: 12, padding: "10px 12px" }}>
             <div style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: "#ededf0", marginBottom: 3 }}>◇ {f.label}</div>
             <div style={{ fontFamily: ui, fontSize: 11.5, color: "#a1a1aa", lineHeight: 1.45 }}>{f.desc}</div>
           </div>
@@ -182,7 +182,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
             Pay in $NEXUS <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2, marginRight: 2, flexShrink: 0 }} /> <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums", color: "#ededf0" }}>${nexusDiscountedPrice()}/mo</span> ({NEXUS_PAY_DISCOUNT_PCT}% off).
           </div>
           {!PAYMENTS_LIVE ? (
-            <div style={{ fontFamily: ui, fontSize: 11.5, color: "#71717a", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 9999, padding: "6px 10px", textAlign: "center" }}>Coming soon</div>
+            <div style={{ fontFamily: ui, fontSize: 11.5, color: "#a1a1aa", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 9999, padding: "6px 10px", textAlign: "center" }}>Coming soon</div>
           ) : !subOpen ? (
             <button type="button" className="nx-pill-silver" onClick={() => setSubOpen(true)} style={{ fontFamily: ui, fontSize: 12.5, color: "#f4f4f5", borderRadius: 9999, minHeight: 38, padding: "0 14px", cursor: "pointer", fontWeight: 600 }}>Subscribe · USDC</button>
           ) : (
@@ -198,23 +198,23 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
                   ? <>1. Send <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums", color: "#ededf0" }}>${PRO_MONTHLY_USDC}</span> USDC on Arbitrum to:</>
                   : <>1. Send <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums", color: "#ededf0" }}>{nexusAmt ? `~${nexusAmt}` : "…"}</span> $NEXUS on Base to:</>}
               </div>
-              <button type="button" onClick={copyReceiver} title="Copy" style={{ fontFamily: ui, fontSize: 11, color: "#ededf0", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", cursor: "pointer", textAlign: "left", wordBreak: "break-all" }}>
+              <button type="button" onClick={copyReceiver} title="Copy" style={{ fontFamily: ui, fontSize: 11, color: "#ededf0", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "8px 10px", cursor: "pointer", textAlign: "left", wordBreak: "break-all" }}>
                 <span style={{ fontFamily: mono }}>{SUBSCRIPTION_RECEIVER}</span> {copied ? "✓ copied" : "⧉"}
               </button>
               <div style={{ fontFamily: ui, fontSize: 11.5, color: "#a1a1aa" }}>2. Paste the transaction hash:</div>
               <input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x…" spellCheck={false}
-                style={{ fontFamily: mono, fontSize: 11.5, color: "#fff", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 10px", outline: "none" }} />
+                style={{ fontFamily: mono, fontSize: 11.5, color: "#fff", background: "#050608", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "8px 10px", outline: "none" }} />
               <button type="button" className={subStatus === "ok" ? "nx-pill-dark" : "nx-pill-silver"} onClick={verifyPayment} disabled={subStatus === "verifying" || subStatus === "ok"}
                 style={{ fontFamily: ui, fontSize: 12.5, color: subStatus === "ok" ? "#a1a1aa" : "#f4f4f5", borderRadius: 9999, minHeight: 38, padding: "0 14px", cursor: subStatus === "verifying" ? "default" : "pointer", fontWeight: 600, opacity: subStatus === "verifying" ? 0.6 : 1 }}>
                 {subStatus === "verifying" ? "Verifying…" : subStatus === "ok" ? "✓ Activated" : `ACTIVATE ${TIER_NAME.toUpperCase()}`}
               </button>
-              {subMsg && <div style={{ fontFamily: ui, fontSize: 11.5, color: subStatus === "ok" ? "#ededf0" : "#f7525f", lineHeight: 1.45 }}>{subMsg}</div>}
+              {subMsg && <div style={{ fontFamily: ui, fontSize: 11.5, color: subStatus === "ok" ? "#ededf0" : "#d4d4d8", lineHeight: 1.45 }}>{subMsg}</div>}
             </div>
           )}
         </div>
       </div>
 
-      <div style={{ fontFamily: ui, fontSize: 11, color: "#71717a", marginTop: 12, lineHeight: 1.45 }}>
+      <div style={{ fontFamily: ui, fontSize: 11, color: "#a1a1aa", marginTop: 12, lineHeight: 1.45 }}>
         {TIER_NAME} is a software subscription. $NEXUS pays for it or unlocks it by holding. No yield. No revenue share.
       </div>
     </div>

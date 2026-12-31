@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { C } from "@/config/theme";
 
 const UI = "var(--nx-font-ui, sans-serif)";
-const MUTED = C.text.muted;
+const MUTED = C.text.fog;
 
 /** One Details tap for the depth. */
 export function Details({ label = "Details", children }: { label?: string; children: ReactNode }) {

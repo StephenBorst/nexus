@@ -11,14 +11,14 @@ import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
 import type { ThesisTrade } from "./types";
 
-const hint: React.CSSProperties = { fontSize: 10, color: C.text.muted, fontFamily: MONO, lineHeight: 1.6 };
+const hint: React.CSSProperties = { fontSize: 10, color: C.text.fog, fontFamily: MONO, lineHeight: 1.6 };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const day = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null);
 
 function Stat({ label, value, tone, sub }: { label: string; value: string; tone?: string; sub: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase" }}>{label}</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.fog, fontFamily: MONO, textTransform: "uppercase" }}>{label}</div>
       <div style={{ fontFamily: MONO, fontSize: 20, fontWeight: 700, color: tone ?? C.text.bright, fontVariantNumeric: "tabular-nums", marginTop: 2, whiteSpace: "nowrap" }}>{value}</div>
       <div style={{ ...hint, marginTop: 1 }}>{sub}</div>
     </div>
@@ -114,7 +114,7 @@ export function MoneyGoesCard({ orders }: { orders: ProcessedTrade[] }) {
 
   const column = (title: string, rows: typeof m.leaks, side: "neg" | "pos", empty: string) => (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, marginBottom: 2 }}>{title}</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.fog, fontFamily: MONO, marginBottom: 2 }}>{title}</div>
       {rows.length ? rows.map((s) => <SliceRow key={`${s.dim}|${s.key}`} s={s} side={side} />) : <div style={{ ...hint, padding: "8px 0" }}>{empty}</div>}
     </div>
   );
@@ -151,8 +151,8 @@ function LensRow({ label, g }: { label: string; g: G }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "7px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13 }}>
       <span style={{ flex: 1, minWidth: 0, color: C.text.fog }}>{label}</span>
-      <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, whiteSpace: "nowrap" }}>{g.n ? `${g.wins}/${g.n} won` : "none yet"}</span>
-      <span style={{ fontFamily: MONO, fontSize: 12.5, minWidth: 64, textAlign: "right", whiteSpace: "nowrap", color: g.n ? (g.netR > 0 ? C.pos : g.netR < 0 ? C.neg : C.text.fog) : C.text.faint }}>
+      <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, whiteSpace: "nowrap" }}>{g.n ? `${g.wins}/${g.n} won` : "none yet"}</span>
+      <span style={{ fontFamily: MONO, fontSize: 12.5, minWidth: 64, textAlign: "right", whiteSpace: "nowrap", color: g.n ? (g.netR > 0 ? C.pos : g.netR < 0 ? C.neg : C.text.fog) : C.text.fog }}>
         {g.n ? `${rText(g.netR)} net` : "—"}
       </span>
     </div>
@@ -179,13 +179,13 @@ export function LensRecordCard({ theses }: { theses: ThesisTrade[] }) {
         <>
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: isMobile ? 12 : 24, marginTop: 8 }}>
             <div>
-              <div style={{ ...hint, textTransform: "uppercase", letterSpacing: "0.12em", color: C.text.muted, marginBottom: 2 }}>Tracked traders (2× agreement)</div>
+              <div style={{ ...hint, textTransform: "uppercase", letterSpacing: "0.12em", color: C.text.fog, marginBottom: 2 }}>Tracked traders (2× agreement)</div>
               <LensRow label="With them" g={rec.smart.with} />
               <LensRow label="Against them" g={rec.smart.against} />
               <LensRow label="No clear agreement" g={rec.smart.none} />
             </div>
             <div>
-              <div style={{ ...hint, textTransform: "uppercase", letterSpacing: "0.12em", color: C.text.muted, marginBottom: 2 }}>Funding</div>
+              <div style={{ ...hint, textTransform: "uppercase", letterSpacing: "0.12em", color: C.text.fog, marginBottom: 2 }}>Funding</div>
               <LensRow label="With the fade" g={rec.funding.withFade} />
               <LensRow label="Against the fade" g={rec.funding.againstFade} />
               <LensRow label="Funding not stretched" g={rec.funding.calm} />

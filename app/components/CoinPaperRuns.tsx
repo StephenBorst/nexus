@@ -64,14 +64,14 @@ export function CoinPaperStrip({ coin, style, target = COIN_PAPER_ID, quiet = fa
   if (!line) {
     if (!quiet || v.state === "unread") return null;
     return (
-      <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, padding: "7px 12px", border: `1px solid ${C.border}`, borderRadius: 8, ...style }}>
+      <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, padding: "7px 12px", border: `1px solid ${C.border}`, borderRadius: 12, ...style }}>
         PAPER · <SideWords text={coinHeadline(v)} />
       </div>
     );
   }
   return (
     <button type="button" onClick={() => goToCard(target)} aria-controls={target}
-      style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "7px 12px", cursor: "pointer", ...style }}>
+      style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 12, padding: "7px 12px", cursor: "pointer", ...style }}>
       <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.bright, flex: 1, minWidth: 0, lineHeight: 1.45 }}>{line}</span>
       <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </button>
@@ -93,10 +93,10 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
       transition: "outline-color 0.4s", ...style,
     }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, flex: 1 }}>PAPER RUNS</span>
+        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.fog, flex: 1 }}>PAPER RUNS</span>
         <FeedAgeLine entry={entry} unreadText="unread right now" style={{ fontSize: 10.5 }} />
       </div>
-      <div style={{ fontFamily: UI, fontSize: 12.5, color: quiet ? C.text.muted : C.text.fog, marginTop: 4, lineHeight: 1.5 }}><SideWords text={coinHeadline(v)} /></div>
+      <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}><SideWords text={coinHeadline(v)} /></div>
       {v.state === "here" && (
         <>
           {v.entries.map((e) => {
@@ -110,7 +110,7 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
               </div>
             );
           })}
-          <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>{PEEKS_LINE}</div>
+          <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>{PEEKS_LINE}</div>
         </>
       )}
     </section>
@@ -150,7 +150,7 @@ type History = {
 
 const rCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12.5, fontWeight: 600, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", flexShrink: 0 };
 const tradeLine: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, color: C.text.fog, lineHeight: 1.5, minWidth: 0 };
-const smallNote: React.CSSProperties = { fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5 };
+const smallNote: React.CSSProperties = { fontFamily: UI, fontSize: 11.5, color: C.text.fog, lineHeight: 1.5 };
 
 /** The coin panel's PAPER HISTORY fold: one tap opens the content itself. The caller keys it by coin, so a new coin
  *  starts folded and on By strategy. */
@@ -160,7 +160,7 @@ export function CoinPaperHistory({ coin }: { coin: string }) {
     <details style={{ borderBottom: `1px solid ${C.border}` }}>
       <summary style={{ minHeight: 44, cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-          <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
+          <span style={{ fontSize: 9, color: C.text.fog }}>▶</span> Paper History
         </div>
         <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, textAlign: "right" }}><SideWords text={data === undefined ? "reading…" : data === null ? "unread right now" : data.head} /></span>
       </summary>

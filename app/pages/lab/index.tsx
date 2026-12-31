@@ -56,7 +56,7 @@ const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as
 
 /** While a tab's chunk is still on its way (only before the idle prefetch has fetched it). */
 function TabLoading({ hold = false }: { hold?: boolean }) {
-  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0", minHeight: hold ? "100vh" : undefined }}>Loading…</div>;
+  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.fog, padding: "14px 0", minHeight: hold ? "100vh" : undefined }}>Loading…</div>;
 }
 
 export default function TheLabPage() {
@@ -363,7 +363,7 @@ export default function TheLabPage() {
             order, a win-rate / stage sort, a direction filter and `Paper →` on each. The embedded page leaves its headline
             out: the runs above it lead. */}
         {activeTab === "proof" && (
-          <Suspense fallback={<div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: "#71717a", padding: "14px 0" }}>Reading the scoreboard…</div>}>
+          <Suspense fallback={<div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: "#a1a1aa", padding: "14px 0" }}>Reading the scoreboard…</div>}>
             <div style={{ marginTop: 28 }}><ProofPage embedded /></div>
           </Suspense>
         )}
@@ -404,7 +404,7 @@ export default function TheLabPage() {
           <SmartMoneyView myPositions={openPositions} />
         )}
         {activeTab === "agent" && paperAxis && (!connected || !canRunOnPaper(paperAxis)) && (
-          <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
+          <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 12, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
             {canRunOnPaper(paperAxis)
               ? `Connect a wallet to run ${readTitle(paperAxis)} on paper. This link keeps your pick: once connected it loads that read and starts it on paper (one signature, no orders).`
               : `${readTitle(paperAxis)} is stopped or not a strategy we run, so there is nothing to run on paper.`}
@@ -425,7 +425,7 @@ export default function TheLabPage() {
             140px black lake. Desktop spacing is unchanged. */}
         <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? (["analytics", "copies", "tradelog", "holders"].includes(activeTab) ? 52 : 24) : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
-          <Link to="/proof" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted, textDecoration: "none" }}>Definitions</Link>
+          <Link to="/proof" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, textDecoration: "none" }}>Definitions</Link>
           {connected && <Suspense fallback={null}><CreatorEarnings address={rootWalletAddress} /></Suspense>}
           {/* #nexus-pro: a PRO-locked click's "See PRO" scrolls here (ProLockNote.tsx). */}
           {/* Agent tab: the tier / unlock grid folds into one line ("Tier & unlocks"); a PRO lock's "See PRO" opens it (`nexus:open-pro`). */}

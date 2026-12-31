@@ -21,15 +21,15 @@ export function Tabs<T extends string>({ items, active, onChange, right, size = 
           <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.id)}
             style={{
               flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: size === "sm" ? 13 : 14, fontWeight: 600,
-              color: on ? C.text.bright : C.text.muted, background: "none", border: "none",
+              color: on ? C.text.bright : C.text.fog, background: "none", border: "none",
               borderBottom: `2px solid ${on ? C.brand : "transparent"}`, padding: size === "sm" ? "8px 10px" : "10px 12px",
               marginBottom: -1, cursor: "pointer", whiteSpace: "nowrap",
             }}>
-            {t.label}{t.count ? <span style={{ color: C.text.muted, fontWeight: 400 }}> · {t.count}</span> : null}
+            {t.label}{t.count ? <span style={{ color: C.text.fog, fontWeight: 400 }}> · {t.count}</span> : null}
           </button>
         );
       })}
-      {right && <span style={{ marginLeft: "auto", flexShrink: 0, paddingLeft: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted }}>{right}</span>}
+      {right && <span style={{ marginLeft: "auto", flexShrink: 0, paddingLeft: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog }}>{right}</span>}
     </div>
   );
 }

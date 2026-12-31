@@ -108,7 +108,7 @@ function FlowWords({ text, svg = false }: { text: string; svg?: boolean }) {
   })}</>;
 }
 
-const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 };
+const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.fog, lineHeight: 1.5 };
 
 function useWidth() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -295,7 +295,7 @@ export function FlowMap() {
           <button type="button" className="nx-pill-dark" onClick={() => setFilter("all")} style={pill}>Show all markets</button>
         </div>
       )}
-      {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
+      {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
         {flow && width > 0 && view === "chart" && <Plot flow={plotFlow ?? flow} width={width} phone={isMobile} fit={desk && !replayActive} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
@@ -394,7 +394,7 @@ export function FlowMap() {
               {flow.unreadCoins.map((u) => (
                 <div key={`${u.what}-${u.coin}`} style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>{u.coin} · {u.what}: {u.why}</div>
               ))}
-              {flow.notRecorded.line && <div style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.5 }}>{flow.notRecorded.line}</div>}
+              {flow.notRecorded.line && <div style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>{flow.notRecorded.line}</div>}
             </div>
           )}
         </>
@@ -412,7 +412,7 @@ function QuadCell({ g }: { g: Group }) {
       <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}><FlowWords text={g.label} /></div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
-          ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>
+          ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>No markets here right now. Coins appear here as price and open interest move.</span>
           : g.coins.map((c) => <button key={c} type="button" className="nx-pill-dark" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
       </div>
     </div>
@@ -427,19 +427,19 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
         <div key={g.id} className="nx-obsidian-card" style={{ padding: "10px 12px", minWidth: 0 }}>
           <div style={{ ...wireLabel, whiteSpace: "normal", ...(SEG_COLOR[g.id] ? { color: SEG_COLOR[g.id] } : {}) }}><FlowWords text={g.label} /></div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
-            {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>}
+            {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>No markets here right now. Coins appear here as price and open interest move.</span>}
             {(g.members ?? []).map((m) => (
               <button key={m.coin} type="button" onClick={() => openMarket(m.coin)} aria-label={`Open ${m.coin}: price ${m.price}, open interest ${m.oi}`}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.coin}</span>
                 <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title={`Price, ${win}`}>{m.price}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.muted }} title={`Open interest, ${win}`}>{m.oi}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title={`Open interest, ${win}`}>{m.oi}</span>
               </button>
             ))}
           </div>
         </div>
       ))}
-      <div style={{ gridColumn: "1 / -1", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.muted }}>{`Each row: coin · price ${win} · open interest ${win}.`}</div>
+      <div style={{ gridColumn: "1 / -1", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>{`Each row: coin · price ${win} · open interest ${win}.`}</div>
     </div>
   );
 }

@@ -55,14 +55,14 @@ export default function LivePreflightCard({ apiBase, walletAddress, config, refr
 
   return (
           <section aria-label="Go-live check" aria-live="polite" className="nx-obsidian" style={{ marginTop: 14, padding: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
-            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PRE-FLIGHT</div>
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.fog }}>PRE-FLIGHT</div>
             {report === "reading" ? (
               <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>Checking your key, balance, markets and price gap…</div>
             ) : "error" in report ? (
               <div style={{ fontFamily: UI, fontSize: 12, color: SIGNAL.watch, marginTop: 6, lineHeight: 1.5 }}>{report.error}</div>
             ) : report.rows.map((row) => (
               <div key={row.key} style={{ display: "flex", gap: 10, padding: "8px 0", borderTop: `1px solid ${C.border}`, marginTop: 6, alignItems: "baseline" }}>
-                <span style={{ fontFamily: MONO, fontSize: 10, width: 40, flexShrink: 0, color: row.status === "block" ? C.neg : row.status === "warn" ? SIGNAL.watch : C.text.muted }}>{row.status.toUpperCase()}</span>
+                <span style={{ fontFamily: MONO, fontSize: 10, width: 40, flexShrink: 0, color: row.status === "block" ? C.text.bright : row.status === "warn" ? SIGNAL.watch : C.text.fog }}>{row.status.toUpperCase()}</span>
                 <div style={{ minWidth: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: row.status === "pass" ? C.text.fog : C.text.bright, overflowWrap: "anywhere" }}>
                   <div style={{ fontWeight: 600 }}>{row.label}</div>
                   {monoParts(row.line).map((part, i) => (i % 2 ? <span key={i} style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{part}</span> : part))}

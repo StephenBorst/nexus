@@ -29,16 +29,16 @@ function RiskDeskInner() {
 export function RiskDeskView({ desk }: { desk: RiskDesk }) {
   const isMobile = useIsMobile();
 
-  const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.muted };
-  const box = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: isMobile ? "12px 14px" : "14px 18px", marginBottom: 8 };
-  const small = { fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.5 };
+  const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.fog };
+  const box = { border: `1px solid ${C.border}`, borderRadius: 12, background: C.surfaceAlt, padding: isMobile ? "12px 14px" : "14px 18px", marginBottom: 8 };
+  const small = { fontFamily: UI, fontSize: 12.5, color: C.text.fog, lineHeight: 1.5 };
   const n = desk.positions.length;
 
   return (
     <section aria-label="Your open risk" style={box}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <span style={label}>Your open risk</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{n} position{n === 1 ? "" : "s"}</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{n} position{n === 1 ? "" : "s"}</span>
       </div>
 
       {desk.flags.length > 0 && (
@@ -94,7 +94,7 @@ export function RiskDeskView({ desk }: { desk: RiskDesk }) {
 function Stat({ k, v, sub }: { k: string; v: React.ReactNode; sub?: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted }}>{k}</div>
+      <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.fog }}>{k}</div>
       <div style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</div>
       {sub && <div style={{ fontFamily: UI, fontSize: 11.5, color: SIGNAL.watch, marginTop: 2 }}>{sub}</div>}
     </div>

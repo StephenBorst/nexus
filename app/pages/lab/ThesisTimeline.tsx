@@ -50,7 +50,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
   return (
     <div style={{ borderTop: "1px solid #232327", paddingTop: 10, marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: state.count ? 8 : 0 }}>
-        <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em" }}>
+        <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em" }}>
           TIMELINE
           {state.count > 0 && <span> · {state.size}% still on{state.closed ? " · closed" : ""}</span>}
         </div>
@@ -68,10 +68,10 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
             const k = updateKind(u.kind);
             return (
               <div key={`${u.at}-${i}`} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <span style={{ flexShrink: 0, width: 12, textAlign: "center", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>{k?.glyph}</span>
+                <span style={{ flexShrink: 0, width: 12, textAlign: "center", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>{k?.glyph}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#d4d4d8" }}>{describeUpdate(u)}</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginLeft: 6 }}>{ago(u.at)}</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginLeft: 6 }}>{ago(u.at)}</span>
                   {u.note && <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.5, marginTop: 1 }}>{u.note}</div>}
                 </div>
               </div>
@@ -90,7 +90,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
                 borderRadius: 999, minHeight: 26,
                 border: `1px solid ${kind === k.key ? "#33333a" : "#232327"}`,
                 background: kind === k.key ? "#181b20" : "transparent",
-                color: kind === k.key ? "#ededf0" : "#52525b",
+                color: kind === k.key ? "#ededf0" : "#a1a1aa",
               }}>{k.glyph} {k.label}</button>
             ))}
           </div>
@@ -122,7 +122,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button onClick={submit} style={{ ...navBtnStyle, fontSize: 9, color: "#ededf0", borderColor: "#33333a", minHeight: 28, padding: "5px 12px" }}>APPEND</button>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#71717a", lineHeight: 1.5 }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", lineHeight: 1.5 }}>
               append-only · commentary, not evidence — your result still comes from the levels you originally posted
             </span>
           </div>

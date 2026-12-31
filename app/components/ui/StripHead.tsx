@@ -8,7 +8,7 @@ export function StripHead({ title, sub, right }: { title: string; sub?: ReactNod
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: "4px 10px", flexWrap: "wrap", marginBottom: 10 }}>
       <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", color: C.text.bright }}>{title}</span>
-      {sub && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted }}>{sub}</span>}
+      {sub && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog }}>{sub}</span>}
       {right && <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>{right}</span>}
     </div>
   );

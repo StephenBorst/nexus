@@ -102,7 +102,7 @@ function Avatar({ pfp, displayName, size = 48 }: { pfp: string | null; displayNa
       width: size, height: size, borderRadius: "50%",
       border: "2px solid #232327", background: "#050608",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
-      color: "#52525b", flexShrink: 0,
+      color: "#a1a1aa", flexShrink: 0,
     }}>
       {pfp && !err ? (
         <img src={pfp} alt={displayName ?? ""} onError={() => setErr(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -181,58 +181,64 @@ function ThesisRow({
         onClick={() => setExpanded(!expanded)} onKeyDown={pressKey(() => setExpanded(!expanded))}
         style={{ padding: "12px 16px", cursor: "pointer", display: "flex", flexDirection: "column", gap: 10 }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", rowGap: 6 }}>
-          {/* Ticker + side. The side wears its colour (docs/brand.md rule 5). */}
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 15, fontWeight: "bold", color: "#f4f4f5" }}>{ticker}</span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.04em", color: "#a1a1aa" }}>
-            <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
+        <div style={{ display: "flex", alignItems: "center", columnGap: 8, flexWrap: "wrap", rowGap: 6 }}>
+          {/* Name, result and status never wrap apart; the ▼ always sits at the end of this row. */}
+          <div style={{ display: "flex", alignItems: "center", flex: "1 1 0", minWidth: 0, gap: 8, flexWrap: "nowrap" }}>
+            {/* Ticker + side. The side wears its colour (docs/brand.md rule 5). */}
+            <span style={{ fontFamily: "var(--nx-font-mono)", flexShrink: 0, whiteSpace: "nowrap", fontSize: 15, fontWeight: "bold", color: "#f4f4f5" }}>{ticker}</span>
+            <span style={{ fontFamily: "var(--nx-font-mono)", flexShrink: 0, whiteSpace: "nowrap", fontSize: 10, letterSpacing: "0.04em", color: "#a1a1aa" }}>
+              <SideWords text={`${thesis.direction === "LONG" ? "↑" : "↓"} ${thesis.direction}`} />
+            </span>
+            {(thesis.copyCount ?? 0) > 0 && (
+              <span title={`Copied ${thesis.copyCount} time${thesis.copyCount === 1 ? "" : "s"}`} style={{
+                fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa",
+                background: "#121417", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px",
+              }}>
+                ⧉ {thesis.copyCount}
+              </span>
+            )}
+            <div style={{ flex: 1, minWidth: 0 }} />
+
+            {/* Result: the graded R once resolved; the live move while open; never a typed-in dollar figure
+                (public calls carry no size, so it read "+$0.00"). A sized call (owner's view) keeps its dollars. */}
+            {isGraded ? (
+              <span style={{ fontFamily: "var(--nx-font-mono)", flexShrink: 0, whiteSpace: "nowrap", fontSize: 12, fontWeight: 700, color: (thesis.gradedR as number) >= 0 ? "#3ecf8e" : "#f7525f" }}>
+                {(thesis.gradedR as number) >= 0 ? "+" : "−"}{Math.abs(thesis.gradedR as number).toFixed(2)}R
+              </span>
+            ) : pnlData && thesis.positionSize > 0 ? (
+              <span style={{ fontFamily: "var(--nx-font-mono)", flexShrink: 0, whiteSpace: "nowrap", fontSize: 11, fontWeight: "bold", color: pnlData.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>
+                {pnlData.pnl >= 0 ? "+" : ""}${pnlData.pnl.toFixed(2)}
+                <span style={{ fontSize: 9, opacity: 0.7, marginLeft: 3 }}>({pnlData.pct >= 0 ? "+" : ""}{pnlData.pct.toFixed(2)}%)</span>
+              </span>
+            ) : move ? (
+              <span style={{ fontFamily: "var(--nx-font-mono)", flexShrink: 0, whiteSpace: "nowrap", fontSize: 11, fontWeight: "bold", color: move.pct >= 0 ? "#3ecf8e" : "#f7525f" }}>
+                {fmtLiveMove(move)}
+              </span>
+            ) : null}
+
+            <span style={{
+              fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em",
+              padding: "2px 7px", borderRadius: 14, minWidth: 0, textAlign: "center",
+              background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color,
+            }}>{pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}</span>
+          </div>
+          {/* Time and Copy: one piece, on the row from 480px, under it on a phone (.nx-call-meta). */}
+          <span className="nx-call-meta" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "nowrap", flexShrink: 0, whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", whiteSpace: "nowrap" }}>{timeAgo}</span>
+
+            {walletAddress && !isOwn && onCopy && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onCopy(thesis); }}
+                className="nx-text-action"
+                style={{ background: "none", border: "none", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, padding: "4px 2px", cursor: "pointer" }}
+              >Copy</button>
+            )}
           </span>
-          {(thesis.copyCount ?? 0) > 0 && (
-            <span title={`Copied ${thesis.copyCount} time${thesis.copyCount === 1 ? "" : "s"}`} style={{
-              fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa",
-              background: "#121417", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px",
-            }}>
-              ⧉ {thesis.copyCount}
-            </span>
-          )}
-          <div style={{ flex: 1 }} />
-
-          {/* Result: the graded R once resolved; the live move while open; never a typed-in dollar figure
-              (public calls carry no size, so it read "+$0.00"). A sized call (owner's view) keeps its dollars. */}
-          {isGraded ? (
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, color: (thesis.gradedR as number) >= 0 ? "#3ecf8e" : "#f7525f" }}>
-              {(thesis.gradedR as number) >= 0 ? "+" : "−"}{Math.abs(thesis.gradedR as number).toFixed(2)}R
-            </span>
-          ) : pnlData && thesis.positionSize > 0 ? (
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: "bold", color: pnlData.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>
-              {pnlData.pnl >= 0 ? "+" : ""}${pnlData.pnl.toFixed(2)}
-              <span style={{ fontSize: 9, opacity: 0.7, marginLeft: 3 }}>({pnlData.pct >= 0 ? "+" : ""}{pnlData.pct.toFixed(2)}%)</span>
-            </span>
-          ) : move ? (
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: "bold", color: move.pct >= 0 ? "#3ecf8e" : "#f7525f" }}>
-              {fmtLiveMove(move)}
-            </span>
-          ) : null}
-
-          <span style={{
-            fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em",
-            padding: "2px 7px", borderRadius: 999,
-            background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color,
-          }}>{pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}</span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", whiteSpace: "nowrap" }}>{timeAgo}</span>
-
-          {walletAddress && !isOwn && onCopy && (
-            <button
-              onClick={(e) => { e.stopPropagation(); onCopy(thesis); }}
-              className="nx-text-action"
-              style={{ background: "none", border: "none", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, padding: "4px 2px", cursor: "pointer" }}
-            >Copy</button>
-          )}
-          <span aria-hidden style={{ color: "#52525b", fontSize: 10 }}>{expanded ? "▲" : "▼"}</span>
+          <span aria-hidden className="nx-call-chev" style={{ color: "#a1a1aa", fontSize: 10, flexShrink: 0 }}>{expanded ? "▲" : "▼"}</span>
         </div>
 
         {/* Levels — monochrome: a stop or a target is a level, not money. */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: "6px 12px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: "6px 12px" }} className="nx-call-levels">
           {[
             { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`, color: "#d4d4d8" },
             { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,   color: "#d4d4d8" },
@@ -353,7 +359,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
   }, [accountSize, riskPct, fundingRate, thesis, hasValidationErr]);
 
   const inputStyle: React.CSSProperties = {
-    background: "#121417", border: "1px solid #232327", borderRadius: 3,
+    background: "#121417", border: "1px solid #232327", borderRadius: 10,
     color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 11,
     padding: "6px 8px", outline: "none", width: "100%", boxSizing: "border-box",
   };
@@ -407,20 +413,20 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
             </div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 2 }}>copying from {traderName}</div>
           </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#52525b", cursor: "pointer", fontSize: 16 }}>✕</button>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "#a1a1aa", cursor: "pointer", fontSize: 16 }}>✕</button>
         </div>
 
         {/* Inputs */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 4 }}>
           <div>
             <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>ACCOUNT SIZE ($)</div>
-            <input style={{ ...inputStyle, borderColor: accErr ? "#4a1e22" : "#232327" }} type="number" placeholder="10000" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
-            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{accErr}</div>}
+            <input style={{ ...inputStyle, borderColor: accErr ? "#d4d4d8" : "#232327" }} type="number" placeholder="10000" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
+            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", marginTop: 3 }}>{accErr}</div>}
           </div>
           <div>
             <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>RISK %</div>
-            <input style={{ ...inputStyle, borderColor: riskErr ? "#4a1e22" : "#232327" }} type="number" placeholder="1.5" step="0.1" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
-            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{riskErr}</div>}
+            <input style={{ ...inputStyle, borderColor: riskErr ? "#d4d4d8" : "#232327" }} type="number" placeholder="1.5" step="0.1" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
+            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", marginTop: 3 }}>{riskErr}</div>}
           </div>
           <div>
             <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>FUNDING %</div>
@@ -446,7 +452,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
               </div>
               <div>
                 <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>MAX LOSS</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f7525f", fontWeight: "bold" }}>${calc.riskAmount.toFixed(2)}</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", fontWeight: "bold" }}>${calc.riskAmount.toFixed(2)}</div>
               </div>
             </div>
           ) : (
@@ -456,7 +462,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
           )}
         </div>
 
-        {err && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#f7525f", marginBottom: 10 }}>{err}</div>}
+        {err && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", marginBottom: 10 }}>{err}</div>}
         <button
           onClick={handleSave}
           disabled={saving || saved || !calc || hasValidationErr}
@@ -703,7 +709,7 @@ export default function TraderPage() {
             className={PILL_ACTION_CLASS}
             title={isFollowing ? "Unfollow. Stop starred alerts when they open a position" : "Follow. Their next open pings you in Live Alerts"}
             // Following = a filled star in bright silver-white; not following = a muted outline star.
-            style={{ ...PILL_ACTION, color: isFollowing ? "#f4f4f5" : "#71717a", cursor: followBusy ? "default" : "pointer" }}
+            style={{ ...PILL_ACTION, color: isFollowing ? "#f4f4f5" : "#a1a1aa", cursor: followBusy ? "default" : "pointer" }}
           >
             {isFollowing ? "★ Following" : "☆ Follow"}
           </button>
@@ -795,7 +801,7 @@ export default function TraderPage() {
 
             {theses.length === 0 ? (
               <div style={{ textAlign: "center", padding: "60px 0" }}>
-                <div aria-hidden style={{ fontSize: 20, color: "#52525b", marginBottom: 8 }}>◆</div>
+                <div aria-hidden style={{ fontSize: 20, color: "#a1a1aa", marginBottom: 8 }}>◆</div>
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>No public calls yet.</div>
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 4 }}>Calls appear here once this wallet publishes one. Each is settled from public price.</div>
               </div>
@@ -819,13 +825,13 @@ export default function TraderPage() {
                     label="WIN RATE"
                     value={tiles.winRate !== null ? `${tiles.winRate.toFixed(0)}%` : "—"}
                     sub={tiles.sub}
-                    color={tiles.winRate === null ? "#71717a" : "#ededf0"}
+                    color={tiles.winRate === null ? "#a1a1aa" : "#ededf0"}
                   />
                   <StatBox
                     label="AVG R"
                     value={tiles.avgR !== null ? `${tiles.avgR >= 0 ? "+" : "−"}${Math.abs(tiles.avgR).toFixed(2)}R` : "—"}
                     sub={tiles.avgR !== null ? (tiles.source === "grader" ? "the settled record" : `over ${tiles.calls} shown`) : "none resolved yet"}
-                    color={tiles.avgR === null ? "#71717a" : tiles.avgR >= 0 ? "#3ecf8e" : "#f7525f"}
+                    color={tiles.avgR === null ? "#a1a1aa" : tiles.avgR >= 0 ? "#3ecf8e" : "#f7525f"}
                   />
                   <StatBox
                     label="PLANNED R:R"
@@ -837,7 +843,7 @@ export default function TraderPage() {
                     label="ACTIVE"
                     value={String(stats.active)}
                     sub="unresolved calls"
-                    color={stats.active > 0 ? "#ededf0" : "#52525b"}
+                    color={stats.active > 0 ? "#ededf0" : "#a1a1aa"}
                   />
                   <StatBox
                     label="TOTAL"

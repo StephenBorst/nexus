@@ -89,11 +89,11 @@ export function CopiesView() {
   return (
     <div className="nx-stagger">
       <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: `1px solid ${C.border}` }}>
-        <div style={{ fontSize: 9, color: C.text.muted, fontFamily: MONO, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Follow</div>
+        <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Follow</div>
         <div style={{ fontFamily: UI, fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-          Copy Trades <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 400, color: C.text.muted, letterSpacing: "0.06em" }}>· {copiedTheses.length} copied</span>
+          Copy Trades <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 400, color: C.text.fog, letterSpacing: "0.06em" }}>· {copiedTheses.length} copied</span>
         </div>
-        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
           Each caller with their whole public record, losses included, beside your copies of them. A copy is private, so it
           is never settled on its own: each one shows how the original did, and what you changed from it.
         </div>
@@ -115,8 +115,8 @@ export function CopiesView() {
               <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 4 }}>
                 {records ? `Whole record: ${recordLine(l.record)}` : "Reading their record…"}
               </div>
-              {records && l.why && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 2 }}>{l.why}</div>}
-              {(risk.get(l.wallet) ?? []).map((line) => <div key={line} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 2 }}>{line}</div>)}
+              {records && l.why && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 2 }}>{l.why}</div>}
+              {(risk.get(l.wallet) ?? []).map((line) => <div key={line} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 2 }}>{line}</div>)}
               {(() => {
                 const st = l.copies.map((t) => originalState(findOriginal(t, rowsBy.get(l.wallet) ?? [])));
                 const line = records ? originalsLine(st) : null;
@@ -137,7 +137,7 @@ export function CopiesView() {
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap" }}>
                     <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
                     <span style={{ fontFamily: MONO, fontSize: 10, color: sideColor(t.direction), border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 8px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
-                    <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {px(t.entryPrice)} → {px(t.takeProfit1)} · stop {px(t.stopLoss)} · {fmtRR(rr)}
                     </span>
                     {t.actualPnl !== null && t.actualPnl !== undefined && effectiveStatus(t) !== "ACTIVE" && (
@@ -150,7 +150,7 @@ export function CopiesView() {
                       <span style={{ color: C.text.bright }}>{os.line}</span>
                       {orig?.id && <> <button type="button" className="nx-text-action" onClick={() => navigate(`/feed/thesis/${l.wallet}/${orig.id}`)}
                         style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.text.fog, fontFamily: UI, fontSize: 12.5 }}>See it <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button></>}
-                      {orig && <div style={{ color: drift.length ? C.text.fog : C.text.muted }}>{driftLine(drift)}{timing ? ` ${timing}` : ""}</div>}
+                      {orig && <div style={{ color: C.text.fog }}>{driftLine(drift)}{timing ? ` ${timing}` : ""}</div>}
                     </div>
                   )}
                   </div>

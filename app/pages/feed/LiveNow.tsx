@@ -61,7 +61,7 @@ export default function LiveNow() {
       <StripHead
         title="Live now"
         sub={<>{positions.length} position{positions.length !== 1 ? "s" : ""} open · P&amp;L from public price</>}
-        right={<><span className="nx-live-dot" style={{ width: 6, height: 6 }} /><span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>live</span></>}
+        right={<><span className="nx-live-dot" style={{ width: 6, height: 6 }} /><span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>live</span></>}
       />
 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
@@ -82,16 +82,16 @@ export default function LiveNow() {
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: "bold", color: "#fff" }}>{tk(p.symbol)}</span>
                 <span style={{ fontSize: 9, color: "#ededf0" }}><SideWords text={long ? "↑ LONG" : "↓ SHORT"} /></span>
-                <span style={{ marginLeft: "auto", fontSize: 8, color: p.agent ? "#d4d4d8" : "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{p.agent ? "AGENT" : "HUMAN"}</span>
+                <span style={{ marginLeft: "auto", fontSize: 9, color: p.agent ? "#d4d4d8" : "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{p.agent ? "AGENT" : "HUMAN"}</span>
               </div>
               <div style={{ fontSize: 15, fontWeight: "bold", color: pnlColor, marginTop: 5 }}>
                 {pct == null ? "—" : `${up ? "+" : ""}${pct.toFixed(2)}%`}
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 3, gap: 4 }}>
-                <span style={{ fontSize: 8, color: "#52525b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span style={{ fontSize: 9, color: "#a1a1aa", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {p.agent ? "Nexus Agent" : (p.displayName || shortAddr(p.wallet))}
                 </span>
-                <span style={{ fontSize: 8, color: "#52525b", flexShrink: 0 }}>{ago(p.opened_at)} ago</span>
+                <span style={{ fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{ago(p.opened_at)} ago</span>
               </div>
             </div>
           );

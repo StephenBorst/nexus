@@ -57,7 +57,7 @@ export function AgentStrategyLibrary({
             maxLength={40}
             style={{ ...agentInputStyle, flex: 1, minWidth: 160 }}
           />
-          <button onClick={saveStrategy} disabled={saving || !stratName.trim()} style={{ ...btnPrimary, fontSize: 10, padding: "6px 16px", opacity: (saving || !stratName.trim()) ? 0.5 : 1 }}>
+          <button onClick={saveStrategy} disabled={saving || !stratName.trim()} className="nx-pill-dark" style={{ ...btnPrimary, fontSize: 12, padding: "6px 16px", opacity: (saving || !stratName.trim()) ? 0.5 : 1 }}>
             SAVE
           </button>
         </div>
@@ -75,8 +75,8 @@ export function AgentStrategyLibrary({
                 </div>
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                   <button onClick={() => togglePublish(s)} title={s.public ? "Public — click to make private" : "Share to the community board"} className={s.public ? "nx-pill-silver" : undefined} aria-pressed={!!s.public} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: s.public ? C.accent : C.text.fog, ...(s.public ? { background: undefined, border: undefined } : { borderColor: "#232327" }) }}>{s.public ? "PUBLIC" : "SHARE"}</button>
-                  <button onClick={() => loadStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 12px" }}>{CLONE_LABEL}</button>
-                  <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#f7525f", borderColor: "#f7525f50" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
+                  <button onClick={() => loadStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} className="nx-pill-dark" style={{ ...btnPrimary, fontSize: 12, padding: "5px 12px" }}>{CLONE_LABEL}</button>
+                  <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#a1a1aa", borderColor: "#33333a" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
                 </div>
               </div>
             ))}
@@ -98,7 +98,7 @@ export function AgentStrategyLibrary({
           Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>settled live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
         </div>
         {community === null ? (
-          <button onClick={() => loadCommunity("")} style={{ ...btnPrimary, fontSize: 10, padding: "6px 16px", marginTop: 10 }}>▤ BROWSE STRATEGIES</button>
+          <button onClick={() => loadCommunity("")} className="nx-pill-dark" style={{ ...btnPrimary, fontSize: 12, padding: "6px 16px", marginTop: 10 }}>▤ BROWSE STRATEGIES</button>
         ) : community.length === 0 ? (
           <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11, marginTop: 10 }}>No public strategies{communityStyle ? ` for ${communityStyle}` : ""} yet — publish one from your library to seed the board.</div>
         ) : (
@@ -111,26 +111,26 @@ export function AgentStrategyLibrary({
                     {(() => {
                       const v = s.validation;
                       if (!v) return null;
-                      if (v.status === "validating") return <span title="Walk-forward validation running" style={{ fontSize: 8, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px" }}>⏳ VALIDATING</span>;
-                      if (v.status === "pending_oi") return <span title="Awaiting OI history to validate the confluence signal" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ OI PENDING</span>;
-                      if (v.status === "pending_basis") return <span title="Awaiting enough recorded basis history to walk-forward the basis stack" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ BASIS PENDING</span>;
+                      if (v.status === "validating") return <span title="Walk-forward validation running" style={{ fontSize: 9, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px" }}>⏳ VALIDATING</span>;
+                      if (v.status === "pending_oi") return <span title="Awaiting OI history to validate the confluence signal" style={{ fontSize: 9, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ OI PENDING</span>;
+                      if (v.status === "pending_basis") return <span title="Awaiting enough recorded basis history to walk-forward the basis stack" style={{ fontSize: 9, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ BASIS PENDING</span>;
                       if (v.status !== "done") return null;
                       // The walk-forward's own numbers, no verdict word.
-                      return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 8, color: C.info, border: `1px solid ${C.border}`, borderRadius: 999, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
+                      return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 9, color: C.info, border: `1px solid ${C.border}`, borderRadius: 999, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
                     })()}
                   </div>
                   <div className="nx-strat-meta" style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
                     by {s.owner.slice(0, 6)}…{s.owner.slice(-4)} · {humanSignalMode(s.config.signalMode)} · {s.config.leverage}x
                     {s.author && s.author.trades > 0
                       ? <span style={{ color: s.author.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  record ${s.author.winRate}% win, ${s.author.netPnl >= 0 ? "+" : ""}$${s.author.netPnl} (${s.author.trades}t)`}</span>
-                      : <span style={{ color: "#71717a" }}>  ·  no live record yet</span>}
-                    {s.backtest ? <span style={{ color: "#71717a" }}>{`  ·  bt ${s.backtest.netUsd >= 0 ? "+" : ""}$${s.backtest.netUsd}*`}</span> : ""}
+                      : <span style={{ color: "#a1a1aa" }}>  ·  no live record yet</span>}
+                    {s.backtest ? <span style={{ color: "#a1a1aa" }}>{`  ·  bt ${s.backtest.netUsd >= 0 ? "+" : ""}$${s.backtest.netUsd}*`}</span> : ""}
                   </div>
                 </div>
-                <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
+                <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} className="nx-pill-dark" style={{ ...btnPrimary, fontSize: 12, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
               </div>
             ))}
-            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real closed record. Tag = our walk-forward replay: markets net positive · share of time folds positive.</div>
+            <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real closed record. Tag = our walk-forward replay: markets net positive · share of time folds positive.</div>
           </div>
         )}
       </div>

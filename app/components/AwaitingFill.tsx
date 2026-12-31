@@ -47,11 +47,11 @@ const confirmLine = (t: Call) => (isMinuteGraded(t)
 /** An OPEN call whose live mark has reached its target or stop: one line, until the grade lands. */
 function TouchConfirming({ thesis, touch, style }: { thesis: Call; touch: "TARGET" | "STOP"; style?: React.CSSProperties }) {
   return (
-    <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "8px 12px", display: "grid", gap: 3, ...style }}>
+    <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 12, padding: "8px 12px", display: "grid", gap: 3, ...style }}>
       <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>
         {touch === "TARGET" ? "TARGET REACHED ON THE MARK · CONFIRMING" : "STOP REACHED ON THE MARK · CONFIRMING"}
       </div>
-      <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.fog, lineHeight: 1.5 }}>
         {"The mark is an index, not a trade. "}<SideWords text={confirmLine(thesis)} />
       </div>
     </div>
@@ -64,10 +64,10 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
   if (state === "OPEN") return touch === "TARGET" || touch === "STOP" ? <TouchConfirming thesis={thesis} touch={touch} style={style} /> : null;
   if (state === "INVALID") {
     return (
-      <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
+      <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 12, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
         <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>NOT COUNTED</div>
         <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>This call can’t be settled: <SideWords text={callInvalidReason(thesis)} />.</div>
-        <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
+        <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.fog, lineHeight: 1.5 }}>
           It stays published and counts nowhere: not a win, not a loss, not open.
         </div>
       </div>
@@ -77,7 +77,7 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
   const working = state === "WORKING";
   const hasMark = markPrice != null && Number(markPrice) > 0;
   return (
-    <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
+    <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 12, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
       <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>
         {touch === "ENTRY" ? `ENTRY $${callPx(thesis.entryPrice)} REACHED ON THE MARK · CONFIRMING`
           : working ? `AWAITING FILL AT $${callPx(thesis.entryPrice)}` : "FILL NOT CHECKED YET"}
@@ -87,7 +87,7 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
           Mark ${callPx(markPrice)} · <SideWords text={workingLine(thesis, markPrice)} />
         </div>
       )}
-      <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.fog, lineHeight: 1.5 }}>
         {touch === "ENTRY"
           ? `No P&L until the fill is confirmed: the mark is an index, not a trade. ${confirmLine(thesis)}`
           : working

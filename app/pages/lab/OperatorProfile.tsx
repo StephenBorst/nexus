@@ -95,7 +95,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           )}
           {/* Confidence, stated. A profile drawn from 6 calls should not look like one
               drawn from 60 — the meter is the honesty signal. */}
-          <span title={`${profile.gradedCalls} closed calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted }}>
+          <span title={`${profile.gradedCalls} closed calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.fog }}>
             {TIER_COPY[profile.tier]}
           </span>
           <span style={{ display: "inline-block", width: 44, height: 4, background: C.border, borderRadius: 2, overflow: "hidden" }}>
@@ -110,7 +110,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "clamp(19px, 2.6vw, 25px)", color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
             {profile.archetype.label}
           </div>
-          <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, marginTop: 4 }}>
+          <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.fog, marginTop: 4 }}>
             {profile.archetype.why.join(" · ")}
           </div>
         </div>
@@ -125,11 +125,11 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(108px, 1fr))", gap: 14, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
         {profile.headline.map((h) => (
           <div key={h.key}>
-            <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase" }}>{h.label}</div>
+            <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.fog, fontFamily: MONO, textTransform: "uppercase" }}>{h.label}</div>
             <div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: toneColor(h.tone), fontVariantNumeric: "tabular-nums", marginTop: 2 }}>
               {h.value ?? "—"}
             </div>
-            <div style={{ fontSize: 9, color: C.text.muted, fontFamily: MONO, marginTop: 1 }}>{h.sub}</div>
+            <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, marginTop: 1 }}>{h.sub}</div>
           </div>
         ))}
       </div>
@@ -149,7 +149,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
       {/* What would earn the next claim. The cold-start product, not an error state. */}
       {profile.unlocks.length > 0 && (
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.fog, fontFamily: MONO, textTransform: "uppercase", marginBottom: 6 }}>
             To sharpen this
           </div>
           {profile.unlocks.map((u, i) => (

@@ -39,7 +39,8 @@ export type CrowdRow = {
 // The charts, the reversion record and the draft behind one coin: loaded on the first tap that asks for them.
 const FundingRead = lazy(() => import("./FundingRead").then((m) => ({ default: m.FundingRead })));
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 const head: React.CSSProperties = { fontFamily: UI, fontSize: 12, fontWeight: 600, color: FOG, margin: "0 0 8px" };
 
 /** `onCall` / `onBracket` null = a venue-only market: no call can be posted on it yet and the ticket doesn't trade it, so neither is offered. */

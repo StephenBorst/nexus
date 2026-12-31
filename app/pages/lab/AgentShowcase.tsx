@@ -12,7 +12,8 @@ import { paperRows, publicShowcaseRows, haltLine, liveLine, runsSummary, readLab
 import { useIsMobile } from "./useIsMobile";
 import { SideWords } from "@/components/SideWords";
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 
 type Rows = ReturnType<typeof paperRows>;
 
@@ -32,7 +33,7 @@ export function AgentShowcase() {
 
   const shown = all ? ranked : ranked.slice(0, 8);
   return (
-    <div className="nx-show" style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px", marginTop: 8 }}>
+    <div className="nx-show" style={{ border: `1px solid ${C.border}`, borderRadius: 12, background: C.surfaceAlt, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px", marginTop: 8 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", color: MUTED }}>RUNNING NOW · IN PUBLIC</div>
         <Link to="/proof" style={{ fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none" }}>What each one made <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>

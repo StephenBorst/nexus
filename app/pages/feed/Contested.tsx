@@ -33,10 +33,10 @@ function Camp({ side, parties, count, record }: { side: "LONG" | "SHORT"; partie
     <div style={{ flex: "1 1 0", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 2 }}>
         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, color: tone, letterSpacing: "0.08em" }}><SideWords text={side} /></span>
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{count}</span>
+        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{count}</span>
       </div>
       {/* This side's combined graded record — who's actually been right */}
-      <div title="combined closed-call record of this side's callers" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: record && record.calls ? "#a1a1aa" : "#52525b", marginBottom: 6 }}>
+      <div title="combined closed-call record of this side's callers" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginBottom: 6 }}>
         {record && record.calls ? `${record.wins}-${record.calls - record.wins} · ${rStr(record.avgR ?? 0)}` : "no closed calls yet"}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -44,11 +44,11 @@ function Camp({ side, parties, count, record }: { side: "LONG" | "SHORT"; partie
           <div key={p.wallet} style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
             {p.meritRank && p.meritRank.glyph !== "▪" && <span title={p.meritRank.title} style={{ fontSize: 9, color: "#ededf0", flexShrink: 0 }}>{p.meritRank.glyph}</span>}
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name(p)}</span>
-            {p.record && <span title={`${p.record.calls} closed calls`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", flexShrink: 0 }}>{rStr(p.record.avgR)}</span>}
-            {p.sources.includes("position") && <span title="holds an open position" style={{ fontSize: 8, color: "#a1a1aa", flexShrink: 0 }}>●</span>}
+            {p.record && <span title={`${p.record.calls} closed calls`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{rStr(p.record.avgR)}</span>}
+            {p.sources.includes("position") && <span title="holds an open position" style={{ fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>●</span>}
           </div>
         ))}
-        {parties.length > 4 && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>+{parties.length - 4} more</span>}
+        {parties.length > 4 && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>+{parties.length - 4} more</span>}
       </div>
     </div>
   );

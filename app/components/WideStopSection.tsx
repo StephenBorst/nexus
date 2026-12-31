@@ -9,7 +9,8 @@ import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 const AGENT_API = "https://og.nexustradinglabs.com";
 const EVERY_MS = 5 * 60_000;
 

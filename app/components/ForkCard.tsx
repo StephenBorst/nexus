@@ -12,7 +12,8 @@ import type { ForkPicks } from "./ForkSheet";
 import { SideWords } from "@/components/SideWords";
 
 const ForkSheet = lazy(() => import("./ForkSheet"));
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 type Tone = "pos" | "neg" | "flat";
 type Side = { trades: number; wonText: string; net: string; netTone: Tone; avg: string; avgTone: Tone; leftOut?: string; byHand?: string };
 type Fork = { ok: true; of: string; changes: string[]; mine: Side; original: Side; open: number; line: string; basis: string };

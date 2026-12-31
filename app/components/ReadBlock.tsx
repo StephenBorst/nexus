@@ -42,7 +42,7 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
   const label = compact ? "YOUR RUN OF THIS READ" : "YOUR RUN VS THE READ’S OWN RUN";
   return (
     <div aria-label={label} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8, marginTop: 8, display: "grid", gap: 4 }}>
-      <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.muted }}>{label}</span>
+      <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.fog }}>{label}</span>
       {mine.unread ? <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}><SideWords text={mine.line} /></span> : (
         <>
           {mine.runs && (
@@ -58,7 +58,7 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
               <div>its own run {fmtR(p.refR)} · yours {fmtR(p.myR)}</div>
             </div>
           ))}
-          <span style={{ fontFamily: UI, fontSize: 11, lineHeight: 1.5, color: C.text.muted }}>
+          <span style={{ fontFamily: UI, fontSize: 11, lineHeight: 1.5, color: C.text.fog }}>
             {mine.own}{!compact && mine.note ? ` ${mine.note}` : ""}{!compact && mine.sign ? ` ${mine.sign}` : ""}{" "}
             {!compact && <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: C.text.fog }}>{mine.house ? "The read’s house run" : "The read’s own run"} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
           </span>
@@ -72,12 +72,12 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
 export function ReadBlockView({ block, size = "full", showNone = false, title }: { block: Block | undefined; size?: "compact" | "full"; showNone?: boolean; title?: string }) {
   const compact = size === "compact";
   if (block === undefined) {
-    return compact ? null : <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Reading the scoreboard…</p>;
+    return compact ? null : <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, color: C.text.fog }}>Reading the scoreboard…</p>;
   }
   const v = blockView(block, size) as View;
   const frame = compact
     ? { borderTop: `1px solid ${C.border}`, paddingTop: 8 }
-    : { border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", background: C.surface };
+    : { border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px", background: "transparent" };
   if (v.kind !== "read") {
     if (compact || (v.kind === "none" && !showNone)) return null;
     return <div style={frame}><span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}><SideWords text={v.line} /></span></div>;
@@ -85,11 +85,11 @@ export function ReadBlockView({ block, size = "full", showNone = false, title }:
   return (
     <section aria-label="Where this strategy stands" style={{ ...frame, display: "grid", gap: 4, minWidth: 0 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.muted }}>{title || "EVERY SIGNAL SO FAR"}</span>
+        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.fog }}>{title || "EVERY SIGNAL SO FAR"}</span>
         {!compact && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.bright }}>{v.statusWord}</span>}
       </div>
       <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}><SideWords text={v.line} /></span>
-      <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{v.money}</span>
+      <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.fog }}>{v.money}</span>
       {v.mine && v.read && <Mine mine={v.mine} read={v.read} compact={compact} />}
     </section>
   );

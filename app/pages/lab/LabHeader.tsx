@@ -39,7 +39,7 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
   const label = syncing ? "Saving" : "Local only";
   return (
     <span title="Saved on this device; syncs on the next save."
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap" }}>
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: 11, color: C.text.fog, whiteSpace: "nowrap" }}>
       <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: syncing ? C.text.muted : C.text.disabled }} />
       {label}
     </span>
@@ -69,12 +69,12 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
       <div className={isMobile ? "nx-lab-title-actions" : undefined} style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "nowrap", gap: isMobile ? 6 : 10, flex: isMobile ? "0 1 auto" : undefined, minWidth: 0, flexShrink: isMobile ? 1 : 0, alignSelf: inline ? "center" : undefined }}>
         {!isMobile && <SimCreditsBadge />}
         {/* The public feed & caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
-        <Link to="/feed?view=ranks" title="Public feed & caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: isMobile ? 11.5 : 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>Feed ↗</Link>
+        <Link to="/feed?view=ranks" title="Public feed & caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: isMobile ? 11.5 : 12, color: C.text.fog, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>Feed ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
         <AskNexusButton />
         {!isMobile && (
           <button type="button" onClick={openPalette} aria-label="Open command palette" title="Command palette"
-            style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9999, height: 36, padding: "0 12px", cursor: "pointer" }}>
+            style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9999, height: 36, padding: "0 12px", cursor: "pointer" }}>
             ⌘K
           </button>
         )}
@@ -101,7 +101,7 @@ export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats:
             <div style={{ fontFamily: UI, fontSize: isMobile ? 15 : 17, fontWeight: 600, color, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>
               {num == null ? "—" : <CountUp value={num} format={fmt} />}
             </div>
-            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, marginTop: 3, whiteSpace: "nowrap" }}>{label}</div>
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.fog, marginTop: 3, whiteSpace: "nowrap" }}>{label}</div>
           </div>
         );
       })}
@@ -138,7 +138,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     const pill = (active: boolean) => ({
       flexShrink: 0, height: 34, padding: "0 13px", borderRadius: 17, cursor: "pointer", whiteSpace: "nowrap" as const,
       fontFamily: UI, fontSize: 13, fontWeight: active ? 600 : 500,
-      color: active ? C.text.bright : C.text.muted,
+      color: active ? C.text.bright : C.text.fog,
       // the active pill's fill, rim and lower-edge flare come from .nx-pill-silver (app/styles/index.css)
       background: active ? undefined : "transparent",
       border: active ? undefined : `1px solid ${C.border}`,
@@ -168,7 +168,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
   const tabStyle = (active: boolean) => ({
     background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" as const,
     borderBottom: secondary ? `1px solid ${active ? C.text.fog : "transparent"}` : "none",
-    color: secondary ? (active ? C.text.fog : C.text.muted) : (active ? C.text.bright : C.text.muted),
+    color: active ? C.text.bright : C.text.fog,
     fontFamily: UI, fontSize: secondary ? 12 : 15.5, fontWeight: active ? 600 : 500,
     ...(secondary ? { padding: "5px 0 8px" } : { display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px 4px" }),
     transition: "color 140ms ease",
@@ -186,7 +186,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
         return (
           <button key={t.id} role="tab" aria-selected={active} className={secondary ? undefined : "nx-labtab"} onClick={() => onSelect(t.id)} style={{ ...tabStyle(active), flexShrink: 0 }}
             onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = C.text.fog; }}
-            onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.text.muted; }}>
+            onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.text.fog; }}>
             {t.label}
           </button>
         );

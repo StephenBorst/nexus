@@ -81,9 +81,9 @@ export default function XHandlePage() {
       <div style={{ width: "100%", overflowX: "clip", minHeight: "60svh" }}>
         <div style={shell}>
           <button type="button" onClick={() => navigate("/feed")} style={{ display: "inline-flex", background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>← Feed</button>
-          <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle</div>
+          <div style={{ ...TYPE.micro, color: C.text.fog, marginBottom: 8 }}>X handle</div>
           <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>That isn’t an X handle</h1>
-          <p style={{ ...TYPE.bodyLg, color: C.text.muted, margin: "10px 0 0" }}>Handles are 1 to 15 letters, numbers or underscores.</p>
+          <p style={{ ...TYPE.bodyLg, color: C.text.fog, margin: "10px 0 0" }}>Handles are 1 to 15 letters, numbers or underscores.</p>
         </div>
       </div>
     );
@@ -95,9 +95,9 @@ export default function XHandlePage() {
     <div style={{ width: "100%", overflowX: "clip", minHeight: "60svh" }}>
       <div style={shell}>
         <button type="button" onClick={() => navigate("/feed")} style={{ display: "inline-flex", background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>← Feed</button>
-          <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle · imported calls</div>
+          <div style={{ ...TYPE.micro, color: C.text.fog, marginBottom: 8 }}>X handle · imported calls</div>
         <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>@{shown}’s calls, settled on Nexus</h1>
-        <p style={{ ...TYPE.bodyLg, color: C.text.muted, margin: "10px 0 0", lineHeight: 1.5 }}>{PICKED_LINE}</p>
+        <p style={{ ...TYPE.bodyLg, color: C.text.fog, margin: "10px 0 0", lineHeight: 1.5 }}>{PICKED_LINE}</p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 16 }}>
           <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 600, color: rec?.verified ? C.text.bright : C.text.fog, border: `1px solid ${rec?.verified ? C.borderStrong : C.border}`, borderRadius: 999, padding: "4px 10px" }}>
@@ -115,7 +115,7 @@ export default function XHandlePage() {
             {err} <button type="button" onClick={() => setTick((t) => t + 1)} style={{ background: "none", border: "none", color: C.text.bright, cursor: "pointer", fontFamily: UI, fontSize: 13, padding: 0, textDecoration: "underline" }}>Try again</button>
           </div>
         )}
-        {!rec && !err && <div style={{ marginTop: 18, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Reading the record…</div>}
+        {!rec && !err && <div style={{ marginTop: 18, fontFamily: UI, fontSize: 13, color: C.text.fog }}>Reading the record…</div>}
 
         {rec && lines && (
           <>
@@ -125,7 +125,7 @@ export default function XHandlePage() {
               <Tile label="Win rate" value={lines.winRate} />
               <Tile label="Net R" value={lines.netR} money={rec.stats.netR} />
             </div>
-            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}>
               {lines.counts}. {lines.importers} Net R is the sum of each closed call’s own R; a win pays the R its levels set, a loss −1R.
             </div>
             {rec.verified && rec.author && (
@@ -144,10 +144,10 @@ export default function XHandlePage() {
             <ClaimBox handleKey={h.key} display={shown} verifiedWallet={rec.verified?.wallet || null} onVerified={() => { setClaimedAt(tick); setTick((t) => t + 1); }}
               authorTotal={rec.verifiedUnread ? null : rec.author?.total ?? null} onImport={() => setImportOpen(true)} />
 
-            <div style={{ ...TYPE.micro, color: C.text.muted, margin: "28px 0 10px" }}>Calls · newest first</div>
+            <div style={{ ...TYPE.micro, color: C.text.fog, margin: "28px 0 10px" }}>Calls · newest first</div>
             {rec.calls.length === 0 ? (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, padding: "16px 14px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18 }}>
-                <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, lineHeight: 1.5 }}>
+                <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>
                   No public calls imported from @{shown} yet.
                 </div>
                 <Button size="sm" onClick={() => setImportOpen(true)}>
@@ -170,7 +170,7 @@ export default function XHandlePage() {
                     <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 4 }}>
                       entry {price(c.entry)} · stop {price(c.stop)} · target {price(c.target)}
                     </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 4 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 4 }}>
                       <span>Posted on Nexus <span style={{ fontFamily: MONO }}>{day(c.publishedAt)}</span></span>
                       <span>{c.byAuthor ? "Verified author" : `Imported by ${short(c.wallet)}`}</span>
                       <a href={c.sourcePost} target="_blank" rel="noopener noreferrer nofollow" style={{ color: C.text.fog, textDecoration: "none" }}>Post on X ↗</a>
@@ -179,7 +179,7 @@ export default function XHandlePage() {
                 ))}
               </div>
             )}
-            <p style={{ fontFamily: UI, fontSize: 12, color: C.text.faint, marginTop: 18, lineHeight: 1.5 }}>{VERIFY_LINE}</p>
+            <p style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 18, lineHeight: 1.5 }}>{VERIFY_LINE}</p>
           </>
         )}
       </div>
@@ -214,7 +214,7 @@ function ShareOnX({ handleKey, rec }: { handleKey: string; rec: Rec }) {
       <button type="button" onClick={copy} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 999, color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
         Copy post + link
       </button>
-      {msg && <span role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, flexBasis: "100%" }}>{msg}</span>}
+      {msg && <span role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, flexBasis: "100%" }}>{msg}</span>}
     </>
   );
 }
@@ -235,7 +235,7 @@ function ClaimSharePrompt({ handleKey, rec, wallet, onImport, onRecheck, onClose
   return (
     <div role="status" style={{ marginTop: 22, border: `1px solid ${C.borderStrong}`, background: C.surface, padding: "14px 14px 12px", minWidth: 0 }}>
       <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{p.kind === "share" ? p.title : p.kind === "import" ? "You’re verified." : "Linked."}</div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>{p.line}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}>{p.line}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
         {p.kind === "share" && <a href={p.href} target="_blank" rel="noopener noreferrer" style={link} onClick={() => { trackFunnel("claim_share_click"); }}>𝕏 Share your verified record</a>}
         {p.kind === "import" && <Button size="sm" variant="primary" onClick={onImport}>Import your first call</Button>}
@@ -250,7 +250,7 @@ function Tile({ label, value, money }: { label: string; value: string; money?: n
   const tone = money == null || money === 0 ? C.text.bright : money > 0 ? C.pos : C.neg;
   return (
     <div style={{ background: C.surface, padding: "12px 12px 10px", minWidth: 0 }}>
-      <div style={{ ...TYPE.micro, color: C.text.muted }}>{label}</div>
+      <div style={{ ...TYPE.micro, color: C.text.fog }}>{label}</div>
       <div style={{ ...TYPE.valueLg, color: tone, marginTop: 4 }}>{value}</div>
     </div>
   );
@@ -329,7 +329,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
   return (
     <div style={{ marginTop: 22, border: `1px solid ${C.border}`, background: C.surfaceAlt, padding: "14px 14px 12px", minWidth: 0 }}>
       <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{mine ? "This handle is linked to your wallet." : "Is this your account?"}</div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}>
         {mine
           ? "Calls you import from its posts show “Verified author”. Calls other wallets imported stay community-imported."
           : `Prove you control @${display}: put a short code in its bio or in a post, then check. Calls you import from it will show “Verified author”.`}
@@ -372,7 +372,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
         </div>
       )}
       {verifiedWallet && !mine && (
-        <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>
+        <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>
           Linked now to <span style={{ fontFamily: MONO }}>{short(verifiedWallet)}</span>. A newer check from the account moves it.
         </div>
       )}

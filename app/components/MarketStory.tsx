@@ -47,7 +47,7 @@ const HOLD = [{ key: "d7", label: "This week" }, { key: "d30", label: "30 days" 
 export function StoryNumbers({ story, big = false }: { story: Story | null | undefined; big?: boolean }) {
   const rows = story ? story.windows : HOLD;
   const size = big ? 20 : 13, line = big ? "28px" : "18px";
-  const head = { fontFamily: UI, fontSize: big ? 12 : 11, lineHeight: big ? "18px" : "16px", color: C.text.muted } as const;
+  const head = { fontFamily: UI, fontSize: big ? 12 : 11, lineHeight: big ? "18px" : "16px", color: C.text.fog } as const;
   return (
     <div role="table" aria-label={`${STORY_TOTAL}, after fees and funding`} style={{ display: "grid", gridTemplateColumns: "max-content max-content max-content", columnGap: big ? 24 : 16, alignItems: "baseline" }}>
       <div role="row" style={{ display: "contents" }}>
@@ -59,7 +59,7 @@ export function StoryNumbers({ story, big = false }: { story: Story | null | und
         <div role="row" key={w.key} style={{ display: "contents" }}>
           <span role="rowheader" style={{ fontFamily: UI, fontSize: big ? 14 : 12, lineHeight: line, color: C.text.fog, whiteSpace: "nowrap" }}>{w.label}</span>
           {("sides" in w ? w.sides as Story["windows"][number]["sides"] : [null, null]).map((s, i) => (
-            <span role="cell" key={i} style={{ textAlign: "right", fontFamily: MONO, fontSize: s && s.closed === 0 ? 11 : size, lineHeight: line, minWidth: big ? 84 : 58, fontWeight: big ? 600 : 500, color: s ? toneInk(s.tone) : C.text.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{s ? s.usd : "—"}</span>
+            <span role="cell" key={i} style={{ textAlign: "right", fontFamily: MONO, fontSize: s && s.closed === 0 ? 11 : size, lineHeight: line, minWidth: big ? 84 : 58, fontWeight: big ? 600 : 500, color: s ? toneInk(s.tone) : C.text.fog, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{s ? s.usd : "—"}</span>
           ))}
         </div>
       ))}

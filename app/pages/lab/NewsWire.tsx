@@ -43,8 +43,8 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
     return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   }, [wire]);
 
-  if (failed && !wire) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>News unavailable right now.</div>;
-  if (!wire) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading the wire…</div>;
+  if (failed && !wire) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "8px 0" }}>News unavailable right now.</div>;
+  if (!wire) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "8px 0" }}>Reading the wire…</div>;
 
   const shown = wire.items
     .filter((s) => cat === "ALL" || s.category === cat)
@@ -72,7 +72,7 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
           </div>
           {coinsInNews.length > 0 && (
             <div role="group" aria-label="Coins in the news" className="nx-chip-rail" style={{ marginTop: 6, paddingRight: isMobile ? 20 : 0 }}>
-              <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted }}>IN THE NEWS</span>
+              <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.fog }}>IN THE NEWS</span>
               {coinsInNews.map(([c, n]) => {
                 const on = coinFilter === c;
                 return (
@@ -89,7 +89,7 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
       <div style={{ display: "flex", flexDirection: "column", marginTop: coin ? 0 : 10 }}>
         {shown.map((s) => (
           <article key={s.id} style={{ padding: "12px 0", borderTop: `1px solid ${C.border}` }}>
-            <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted }}>
+            <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog }}>
               <span style={{ color: C.text.fog, flexShrink: 0 }}>{s.source}</span>
               <span>{newsAge(s, now)}</span>
               {(s.coins ?? []).map((c) => (
@@ -109,13 +109,13 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
           </article>
         ))}
         {shown.length === 0 && (
-          <div style={{ padding: "12px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: C.text.muted }}>
+          <div style={{ padding: "12px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: C.text.fog }}>
             {wire.items.length === 0 ? "No stories read yet." : coin ? `No story names ${coin} in the last 48 hours.` : "No story matches this filter."}
           </div>
         )}
       </div>
 
-      {!compact && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted }}>
+      {!compact && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
         Read by our server from {read.length ? read.join(", ") : "no source right now"}. Headlines, not a call.
         {wire.unread.length > 0 && <> Unread: {wire.unread.join(", ")}.</>}
       </div>}

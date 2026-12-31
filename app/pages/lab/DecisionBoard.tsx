@@ -416,7 +416,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   const sortBtn = (mode: SortMode, label: string) => (
     <button onClick={() => setSort(mode)} aria-pressed={sort === mode} className={sort === mode ? "nx-pill-silver" : undefined} style={{
       ...(sort === mode ? {} : { background: "none", border: `1px solid ${C.border}` }),
-      color: sort === mode ? C.text.bright : C.text.muted, fontFamily: UI, fontSize: 12.5, fontWeight: sort === mode ? 600 : 500,
+      color: sort === mode ? C.text.bright : C.text.fog, fontFamily: UI, fontSize: 12.5, fontWeight: sort === mode ? 600 : 500,
       height: isMobile ? 34 : 30, padding: "0 12px", borderRadius: 15, cursor: "pointer", whiteSpace: "nowrap" as const,
       flexShrink: 0,
     }}>{label}</button>
@@ -445,7 +445,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       className="nx-press"
       disabled={!shareRow}
       style={{
-        marginLeft: isMobile ? 0 : "auto", background: "none", border: `1px solid ${C.border}`, color: C.text.muted,
+        marginLeft: isMobile ? 0 : "auto", background: "none", border: `1px solid ${C.border}`, color: C.text.fog,
         fontFamily: UI, fontSize: 12.5, fontWeight: 500, height: isMobile ? 30 : 30, padding: "0 12px", borderRadius: 15,
         cursor: shareRow ? "pointer" : "default", opacity: shareRow ? 1 : 0.5, flexShrink: 0, whiteSpace: "nowrap",
       }}
@@ -456,7 +456,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   const showOi = hasOiDelta(rows);
   const cols = boardGridCols(showOi);
   const cell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, display: "flex", alignItems: "center", minWidth: 0 };
-  const head: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, display: "flex", alignItems: "center" };
+  const head: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.fog, display: "flex", alignItems: "center" };
   // Numeric columns: right-aligned, tabular figures (the header cell takes the same alignment).
   const numCell: React.CSSProperties = { justifyContent: "flex-end", textAlign: "right", fontVariantNumeric: "tabular-nums" };
   // An actionable play (FADE) is a bordered pill; WATCH stays plain muted text so the rows that matter scan first.
@@ -478,7 +478,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       {/* One meta bar above the sort pills: the count, the Scoreboard link and a toggle. The rule, the "not graded" line and its
           closest relative's live grade sit behind the toggle (they were a four-line block that repeated the grade the lead item
           already carries), so nothing is dropped and the table starts higher. */}
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: 11, color: C.text.muted, marginBottom: howOpen ? 8 : 12 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: 11, color: C.text.fog, marginBottom: howOpen ? 8 : 12 }}>
         <span>
           {hideHeader && <>{noteText}<span aria-hidden="true"> · </span></>}
           <Link to="/proof" style={{ color: C.text.fog, textDecoration: "underline", textUnderlineOffset: 2, whiteSpace: "nowrap" }}>Scoreboard <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
@@ -487,14 +487,14 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>{howOpen ? "Hide how this works" : "How this works"}</button>
       </div>
       {howOpen && (
-        <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.muted, marginBottom: 14, maxWidth: 820 }}>
+        <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginBottom: 14, maxWidth: 820 }}>
           <b style={{ color: C.text.bright }}>FADE</b> only when the crowd is <b style={{ color: C.text.bright }}>stretched</b> vs its own funding range. Public facts, never advice.
           <div style={{ marginTop: 4 }}>
             <span style={{ color: SIGNAL.watch }}>Not measured yet.</span>
             {fadeLine ? ` ${fadeLine}` : ""}
           </div>
           {!isMobile && (
-            <div style={{ fontSize: 12, color: C.text.muted, marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: C.text.fog, marginTop: 4 }}>
               Other reads: callers, smart money, catalysts and forecasts, each in its own words. None is measured, so they are listed, never counted.
               {hasLoop && <> · ● your live call · ▸ your open position</>}
             </div>
@@ -509,7 +509,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       {isMobile ? (
         <div style={{ marginBottom: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.muted, letterSpacing: "0.14em" }}>SORT</span>
+            <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, letterSpacing: "0.14em" }}>SORT</span>
             {shareBtn}
           </div>
           <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }} className="nx-noscrollbar">
@@ -521,7 +521,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
         </div>
       ) : (
         <div style={{ display: "flex", gap: 6, marginBottom: 12, alignItems: "center" }}>
-          <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.muted, alignSelf: "center", letterSpacing: "0.14em", marginRight: 4 }}>SORT</span>
+          <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, alignSelf: "center", letterSpacing: "0.14em", marginRight: 4 }}>SORT</span>
           {hasLens && sortBtn("mine", "◆ Mine")}
           {sortBtn("actionable", "Actionable")}
           {sortBtn("funding", "Funding")}
@@ -540,7 +540,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             </button>
           </div>
         ) : (
-          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "18px 4px" }}>
+          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 4px" }}>
             {signalsFailed ? `Market data didn’t come back. Retrying (${signalsFails} of ${SIGNALS_MAX_QUICK_TRIES})…`
               : signalsSlow ? "Still waiting on market data. The first load can take up to 20 seconds…"
               : "Loading the board…"}
@@ -549,7 +549,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       ) : rows.length === 0 ? (
         // Real empty state (never vanish): /signals RESPONDED with no rows — a live-but-quiet
         // tick, not a slow load (that stays "loading…" above). Refreshes on the 30s interval.
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "18px 4px" }}>no rows this tick. The read refreshes every 30s.</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "18px 4px" }}>no rows this tick. The read refreshes every 30s.</div>
       ) : isMobile ? (
         // Mobile — the 720px table hid THE PLAY behind a side-swipe. Instead, one 2-line card per
         // row so the DECISION is the first paint: line 1 = market · funding/yr · the play · → ;
@@ -563,8 +563,8 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             // Plain words on a phone (app/lib/boardWords.mjs): who pays the funding, the other reads in words, the
             // trend's window. The desktop table keeps the compact columns.
             const tw = trendWords(r.trend, r.trendMove);
-            const trendEl = <span style={{ color: tw.tone === "pos" ? C.pos : tw.tone === "neg" ? C.neg : C.text.faint }}>{tw.text}</span>;
-            const dot = <span style={{ color: C.text.muted }}>·</span>;
+            const trendEl = <span style={{ color: tw.tone === "pos" ? C.pos : tw.tone === "neg" ? C.neg : C.text.fog }}>{tw.text}</span>;
+            const dot = <span style={{ color: C.text.fog }}>·</span>;
             return (
               <div key={r.sym} ref={(el: HTMLDivElement | null) => { rowRefs.current[r.sym] = el; }}
                 style={{ display: "flex", flexDirection: "column", gap: 4, padding: "10px 8px 10px 11px", borderBottom: `1px solid ${C.surfaceAlt}`, borderLeft: deepHit ? `3px solid ${C.accent}` : "3px solid transparent", background: deepHit ? `${C.accent}1c` : undefined }}>
@@ -573,17 +573,17 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontFamily: MONO }}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: C.text.bright, display: "inline-flex", alignItems: "center", gap: 4 }}>
                       <CoinLink coin={r.sym} />
-                      {liveCallBy[r.sym] && <span title={`Your live call: ${liveCallBy[r.sym].toLowerCase()}`} style={{ fontSize: 8, color: dirColor(liveCallBy[r.sym]) }}>●</span>}
+                      {liveCallBy[r.sym] && <span title={`Your live call: ${liveCallBy[r.sym].toLowerCase()}`} style={{ fontSize: 9, color: dirColor(liveCallBy[r.sym]) }}>●</span>}
                       {inPosBy[r.sym] && <span title={`You're ${inPosBy[r.sym].toLowerCase()} here`} style={{ fontSize: 9, color: dirColor(inPosBy[r.sym]) }}>▸</span>}
                     </span>
                     {dot}
-                    <span style={{ fontSize: 11, color: fundHot ? SIGNAL.watch : C.text.muted, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
+                    <span style={{ fontSize: 11, color: fundHot ? SIGNAL.watch : C.text.fog, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
                     {dot}
                     {r.play.klass === "FADE"
                       ? <span style={{ ...fadePill, color: sideColor(r.play.dir, C.accent) }}>{r.play.label}</span>
                       : r.play.klass === "WATCH"
-                      ? <span style={{ fontSize: 12, fontWeight: 600, color: C.text.muted, letterSpacing: "0.05em" }}>WATCH</span>
-                      : <span style={{ fontSize: 12, color: C.text.muted }}>—</span>}
+                      ? <span style={{ fontSize: 12, fontWeight: 600, color: C.text.fog, letterSpacing: "0.05em" }}>WATCH</span>
+                      : <span style={{ fontSize: 12, color: C.text.fog }}>—</span>}
                   </div>
                   {r.play.strong && r.play.dir && (
                     <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
@@ -596,7 +596,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                 {/* Line 2 — trend, then the other reads in their own words, then your record on the side. */}
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontFamily: MONO, fontSize: 11 }}>
                   {trendEl}
-                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not measured: listed, never counted" style={{ color: C.text.muted }}><SideWords text={otherReadsLine(r.lens)} /></span></>}
+                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not measured: listed, never counted" style={{ color: C.text.fog }}><SideWords text={otherReadsLine(r.lens)} /></span></>}
                   {r.mine && <>{dot}<span style={{ color: C.text.fog, fontSize: 10 }}><SideWords text={r.mine} /></span></>}
                 </div>
               </div>
@@ -627,7 +627,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   {/* Market + YOUR loop state: ● live call (plan) · ◆ in position (execute) */}
                   <div style={{ ...cell, fontSize: 13, fontWeight: 700, color: C.text.bright, gap: 5 }}>
                     <span><CoinLink coin={r.sym} /></span>
-                    {liveCallBy[r.sym] && <span title={`Your live call here: ${liveCallBy[r.sym].toLowerCase()}. A plan already staked`} style={{ fontSize: 8, color: dirColor(liveCallBy[r.sym]), lineHeight: 1 }}>●</span>}
+                    {liveCallBy[r.sym] && <span title={`Your live call here: ${liveCallBy[r.sym].toLowerCase()}. A plan already staked`} style={{ fontSize: 9, color: dirColor(liveCallBy[r.sym]), lineHeight: 1 }}>●</span>}
                     {inPosBy[r.sym] && <span title={`You're in a ${inPosBy[r.sym].toLowerCase()} position here. Executing`} style={{ fontSize: 9, color: dirColor(inPosBy[r.sym]), lineHeight: 1 }}>▸</span>}
                   </div>
                   {/* Last / 24h */}
@@ -637,20 +637,20 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   </div>
                   {/* Funding — annualized (%/yr) to match the ticket + share card; amber when the crowd is hot */}
                   <div style={{ ...cell, ...numCell }}>
-                    <span style={{ color: fundHot ? SIGNAL.watch : C.text.muted }}>{fundLabel(r.fundingAnnual, "%")}</span>
+                    <span style={{ color: fundHot ? SIGNAL.watch : C.text.fog }}>{fundLabel(r.fundingAnnual, "%")}</span>
                   </div>
                   {/* OI change — hidden when ~0 (a dead 0.0% column looked fake); "—" until it moves */}
-                  {showOi && <div style={{ ...cell, ...numCell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{!(Math.abs(r.oiChange) >= OI_FLOOR_PCT) ? <span style={{ color: C.text.muted }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>}
+                  {showOi && <div style={{ ...cell, ...numCell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.fog }}>{!(Math.abs(r.oiChange) >= OI_FLOOR_PCT) ? <span style={{ color: C.text.fog }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>}
                   {/* Trend */}
                   <div style={{ ...cell, fontSize: 10 }}>
                     {r.trend === "TREND_UP" ? <span style={{ color: C.pos }}>↑ up{r.trendMove != null ? ` ${r.trendMove.toFixed(1)}%` : ""}</span>
                     : r.trend === "TREND_DOWN" ? <span style={{ color: C.neg }}>↓ dn{r.trendMove != null ? ` ${Math.abs(r.trendMove).toFixed(1)}%` : ""}</span>
-                    : <span style={{ color: C.text.muted }}>chop</span>}
+                    : <span style={{ color: C.text.fog }}>chop</span>}
                   </div>
                   {/* OTHER READS — each lean in its own words (callers / smart money / catalysts / forecasts). Not graded,
                       so never counted (it used to print "2/4" and rank by it). */}
-                  <div style={{ ...cell, gap: 6, flexWrap: "wrap", color: C.text.muted, fontSize: 10, lineHeight: 1.4 }}>
-                    {otherReadsLine(r.lens) ? <SideWords text={otherReadsLine(r.lens)} /> : <span style={{ color: C.text.muted }}>—</span>}
+                  <div style={{ ...cell, gap: 6, flexWrap: "wrap", color: C.text.fog, fontSize: 10, lineHeight: 1.4 }}>
+                    {otherReadsLine(r.lens) ? <SideWords text={otherReadsLine(r.lens)} /> : <span style={{ color: C.text.fog }}>—</span>}
                   </div>
                   {/* THE PLAY — the ONE verdict word (Grok): FADE SHORT / FADE LONG / WATCH — the
                       SAME object as the ticket + share card. FADE wears the side it names; when smart money is
@@ -664,14 +664,14 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                           )}
                         </span>
                       : r.play.klass === "WATCH"
-                      ? <span style={{ color: C.text.muted, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>WATCH</span>
-                      : <span style={{ color: C.text.muted, fontSize: 11 }}>—</span>}
+                      ? <span style={{ color: C.text.fog, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>WATCH</span>
+                      : <span style={{ color: C.text.fog, fontSize: 11 }}>—</span>}
                     {r.mine ? (
-                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.fog }}><SideWords text={r.mine} /></span>
+                      <span style={{ fontSize: 9, letterSpacing: "0.02em", color: C.text.fog }}><SideWords text={r.mine} /></span>
                     ) : r.record ? (
-                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <span style={{ fontSize: 9, letterSpacing: "0.02em", color: C.text.fog, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         your record <b style={{ color: r.record.net >= 0 ? C.pos : C.neg }}>{r.record.net >= 0 ? "+" : "−"}${Math.abs(r.record.net) >= 1000 ? `${(Math.abs(r.record.net) / 1000).toFixed(1)}k` : Math.abs(r.record.net).toFixed(0)}</b>
-                        <span style={{ color: C.text.muted }}>· {r.record.n}t · {r.record.wr}%</span>
+                        <span style={{ color: C.text.fog }}>· {r.record.n}t · {r.record.wr}%</span>
                       </span>
                     ) : null}
                   </div>
@@ -683,7 +683,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                         <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
                           title="Draft this fade as a public call. Mark · 1.2× H4 ATR stop · 1.5R · 7d" style={{
                           background: "#181b20", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                          width: 26, height: 24, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1,
+                          width: 26, height: 24, borderRadius: 999, cursor: draftingSym ? "default" : "pointer", lineHeight: 1,
                           opacity: draftingSym && !busy ? 0.4 : 1,
                         }}>{busy ? "…" : "→"}</button>
                       );

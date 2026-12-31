@@ -43,7 +43,7 @@ const ARROW = <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" sty
 
 // The play on the hero: a bordered pill when it is actionable (FADE), plain muted text when it is only a WATCH.
 const PILL_ACTION: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11.5, fontWeight: 700, letterSpacing: "0.06em", color: C.text.bright, border: `1px solid ${C.text.fog}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap" };
-const PILL_WATCH: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11.5, fontWeight: 600, letterSpacing: "0.06em", color: C.text.muted, padding: "2px 0", whiteSpace: "nowrap" };
+const PILL_WATCH: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11.5, fontWeight: 600, letterSpacing: "0.06em", color: C.text.fog, padding: "2px 0", whiteSpace: "nowrap" };
 
 // The lead read, full width: an obsidian housing with the silver sheen as an overlay (the sheen class sets background-image,
 // so on the housing itself it would replace the glass), a left accent rail, the symbol and the play, the funding number big
@@ -70,7 +70,7 @@ function HeroSignal({ ins, onSelectTab }: { ins: Insight; onSelectTab: (t: TabId
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, flexShrink: 0 }}>
           {head?.value && (
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 24, fontWeight: 700, lineHeight: 1, color: C.text.bright, fontVariantNumeric: "tabular-nums" }}>
-              {head.value}<span style={{ fontSize: 11, fontWeight: 500, color: C.text.muted, marginLeft: 2 }}>{head.unit}</span>
+              {head.value}<span style={{ fontSize: 11, fontWeight: 500, color: C.text.fog, marginLeft: 2 }}>{head.unit}</span>
             </span>
           )}
           {ins.action?.tab && (
@@ -99,7 +99,7 @@ function SignalTile({ ins, onSelectTab, showLink }: { ins: Insight; onSelectTab:
 
 function GroupLabel({ text }: { text: string }) {
   return (
-    <div style={{ padding: "9px 14px 5px", fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: C.text.muted, textTransform: "uppercase", background: C.surfaceAlt }}>{text}</div>
+    <div style={{ padding: "9px 14px 5px", fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.2em", color: C.text.fog, textTransform: "uppercase", background: C.surfaceAlt }}>{text}</div>
   );
 }
 
@@ -258,15 +258,15 @@ export function NexusBriefing({
   }));
 
   const body = (
-        <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, overflow: "hidden", background: C.surfaceAlt }}>
+        <div style={{ border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", background: C.surfaceAlt }}>
           {/* ⭐ THE OPERATOR READ — who you are + your single costliest habit, leading the
               briefing so the you-engine greets you here, not just in Analytics. */}
           {operator && (
             <div style={{ padding: "12px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: "#71717a", textTransform: "uppercase" }}>Your operator read</span>
-                  {operator.meritRank && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{operator.meritRank.glyph} {operator.meritRank.title.toUpperCase()}</span>}
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.2em", color: "#a1a1aa", textTransform: "uppercase" }}>Your operator read</span>
+                  {operator.meritRank && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "0 4px" }}>{operator.meritRank.glyph} {operator.meritRank.title.toUpperCase()}</span>}
                 </span>
                 <button onClick={() => onSelectTab("analytics")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", cursor: "pointer", padding: 0 }}>full profile <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
               </div>
