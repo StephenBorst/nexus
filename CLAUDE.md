@@ -3239,7 +3239,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Orderly's announcements card** (borst 2026-12-31, tested `dockedNotice.test.mjs`): on every page that shows it but Trade (`useDockedNotice`: Portfolio, Spot, Markets, Rewards, Points, Messages, Leaderboard, Vaults, Intel, Ops) it is one slim row in the page under
   the header, folded once by its own arrow, covering nothing; Trade keeps Orderly's floating card; the Lab and the proof pages still hide it. Portfolio's skin = `portfolio.css`, loaded and scoped by its
   layout (`html.nx-ptf`), pop-ups included; its digits are Plex Mono by `unicode-range`. An SDK bump that renames a class fails the test.
-- **The secondary pages on the ladder** (borst 2026-12-31, tested `secondaryPages.test.mjs`): X-Ray, Arena, Spot, Messages, Leaderboard and Vaults take their surfaces from `app/styles/secondary.css`, scoped to
+- **The secondary pages on the ladder** (borst 2026-12-31, tested `secondaryPages.test.mjs`): X-Ray, Arena, Spot, Messages, Leaderboard and Vaults take their surfaces from the "secondary pages" block at the end of `app/styles/index.css` (never a sheet several lazy pages import: that is an empty chunk the bundle budget can't read), scoped to
   a class their own layout sets (`useRouteClass`), never a rule that can match Trade, the Lab or Feed. Small labels there and on /proof are fog `#a1a1aa`. Vaults' words are ours in all 17 languages
   (`public/locales/extend`): no yield, no "earn". Messages lights its own mail icon.
 - **Phone chart scroll** (borst 2026-12-22): `PHONE_CHART_OFF` (chartTheme.mjs) turns off TradingView's vertical touch drag in the

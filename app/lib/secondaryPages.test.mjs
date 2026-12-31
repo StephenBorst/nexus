@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const css = read("styles/secondary.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const sheet = read("styles/index.css");
+const css = sheet.slice(sheet.indexOf("/* == secondary pages: start == */"), sheet.indexOf("/* == secondary pages: end == */")).replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("every rule is scoped to these six pages, so Trade, the Lab and Feed never match one", () => {
+  assert.ok(css.length > 3000, "the block is there");
   const PAGE = /html(?:\.|:is\()(?:\.?nx-(?:analyze|arena|spot|messages|leaderboard|vaults)-route[,\s)]*\.?)+/;
   for (const rule of css.matchAll(/([^{}]+)\{/g)) {
     const sel = rule[1].trim();

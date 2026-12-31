@@ -3,7 +3,6 @@ import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
-import "@/hooks/useRouteClass"; // brings secondary.css; through that file, so the sheet never sits in a chunk with no code
 
 export default function ArenaLayout() {
   const config = useOrderlyConfig();

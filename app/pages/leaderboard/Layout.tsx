@@ -4,7 +4,6 @@ import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
 import { useDockedNotice } from "@/hooks/useDockedNotice";
-import "@/hooks/useRouteClass"; // brings secondary.css; through that file, so the sheet never sits in a chunk with no code
 
 export default function LeaderboardLayout() {
   useDockedNotice();
