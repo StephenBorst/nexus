@@ -460,7 +460,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
           onClick={handleSave}
           disabled={saving || saved || !calc || hasValidationErr}
           style={{
-            width: "100%", background: saved ? "#1a1a1e" : calc && !hasValidationErr ? "#1a1a1e" : "#0f0f11",
+            width: "100%", background: calc && !hasValidationErr ? "#181b20" : "#121417",
             border: `1px solid ${saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#232327"}`,
             color: saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#33333a",
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5,

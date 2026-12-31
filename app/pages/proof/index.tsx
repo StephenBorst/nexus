@@ -43,7 +43,7 @@ const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a";
 const POS = "#3ecf8e", NEG = "#f7525f";
-const BORDER = "#232327", SURFACE_ALT = "#0f0f11";
+const BORDER = "#232327", SURFACE_ALT = "#050608";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const usd = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(1)}K` : Math.abs(n).toFixed(2)}`;
@@ -119,7 +119,7 @@ const fmtDate = (ms?: number | null) => ms ? new Date(ms).toLocaleDateString(und
 function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
   const win = c.outcome === "WIN";
   const tone = win ? POS : NEG;
-  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.05em", color: BRIGHT, background: "#141416", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px", whiteSpace: "nowrap" };
+  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.05em", color: BRIGHT, background: "#121417", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px", whiteSpace: "nowrap" };
   return (
     <div role="button" tabIndex={0} onClick={onClick} onKeyDown={pressKey(onClick)} style={{
       background: SURFACE_ALT, border: `1px solid ${BORDER}`, borderLeft: `2px solid ${tone}`,
@@ -149,7 +149,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
       {/* Catalyst + exit window (the Signal framing) */}
       {(c.catalyst || c.targetWindow) && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          {c.catalyst && <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, background: "#141416", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px" }}><Bolt />{c.catalyst}</span>}
+          {c.catalyst && <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, background: "#121417", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px" }}><Bolt />{c.catalyst}</span>}
           {c.targetWindow && <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>⌛ {c.targetWindow}</span>}
         </div>
       )}
