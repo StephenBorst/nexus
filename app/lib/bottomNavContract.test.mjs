@@ -181,3 +181,10 @@ test("Trade on phones: the Markets row is off in CSS only (never drawn, then rem
   assert.match(css, /@media \(max-width: 767px\) \{ \.nx-perp-back \{ display: none; \} \}/);
   assert.match(src("pages/perp/ProView.tsx"), /<div className="nx-perp-back"[^>]*>\s*<a href="\/markets"/);
 });
+
+test("the bar follows the keyboard, not focus", () => {
+  const hook = src("hooks/useBottomNavHidden.ts");
+  assert.doesNotMatch(hook, /useTypingFocus/);
+  assert.match(hook, /keyboardUp\(/);
+  assert.match(src("pages/perp/SimpleTicket.tsx"), /onClickCapture=\{letGo\}/);
+});
