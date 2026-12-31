@@ -14,7 +14,7 @@ import { useBestPrices } from "@/hooks/useBestPrices";
 import { setTradeMode } from "@/hooks/useTradeMode";
 import type { Plan, SimpleOrders } from "@/hooks/useSimpleOrders";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { openDeposit } from "@/utils/openDeposit";
+import { openDeposit, preloadDeposit } from "@/utils/openDeposit";
 import { draftLines } from "@/lib/chartLines.mjs";
 import { LINKED_DEVICE } from "@/lib/simpleTrade.mjs";
 import { accountFresh, feedTicks } from "@/lib/priceFeedWatch.mjs";
@@ -112,6 +112,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
     }) : null,
   });
   const plan = t.plan as Plan | null;
+  // The Deposit window's code is fetched while the button is read, so the tap opens it at once.
+  useEffect(() => { if (t.deposit) preloadDeposit(); }, [t.deposit]);
   useReportLines(draftLines(t.draft, mark), onLines);
 
   // the confirm step lets go by itself: after a few seconds, or the moment the order is no longer the one it named

@@ -3,7 +3,7 @@
 // an id nobody registered, modal.show() opens nothing, logs nothing and never settles, so the tap did nothing in Simple. So the
 // package is loaded first, here, on demand (Simple's first load stays without it). It can't be fetched = Portfolio, which has its own.
 import { modal } from "@orderly.network/ui";
-import { DIALOG_IDS } from "@/lib/accountSetupBar.mjs";
+import { DEPOSIT_DIALOG } from "@/lib/depositDialog.mjs";
 import { shareLoad } from "@/lib/routePreload.mjs";
 
 const loadWindow = shareLoad(() => import("@orderly.network/ui-transfer"));
@@ -15,7 +15,7 @@ export function preloadDeposit() {
 
 export function openDeposit(isMobile: boolean) {
   void loadWindow().then(
-    () => { void Promise.resolve(modal.show(DIALOG_IDS.deposit[isMobile ? "mobile" : "desktop"], { activeTab: "deposit" })).catch(() => undefined); },
+    () => { void Promise.resolve(modal.show(DEPOSIT_DIALOG[isMobile ? "mobile" : "desktop"], { activeTab: "deposit" })).catch(() => undefined); },
     () => window.location.assign("/portfolio"),
   );
 }
