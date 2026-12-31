@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
 import LabPulseChip from "@/components/LabPulseChip";
 import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 
@@ -9,6 +10,7 @@ import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 // itself renders full-bleed inside the Scaffold content area. initialMenu = "/token" so the
 // Spot nav item reads as active here (was "/swap", copied from the retired swap page).
 export default function TokenLayout() {
+  useDockedNotice();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   return (

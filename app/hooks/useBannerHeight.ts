@@ -32,10 +32,22 @@ function findBanner(): HTMLElement | null {
   return (btn as HTMLElement).closest("div.oui-fixed") as HTMLElement | null;
 }
 
+// Pages that dock the card as a slim row under the header (useDockedNotice.ts).
+const docked = () => document.documentElement.classList.contains("nx-notice-docked");
+// Orderly always mounts the card open. On those pages it starts folded: its own arrow, pressed once per card.
+const folded = new WeakSet<Element>();
+function foldOnce(el: HTMLElement) {
+  const btn = el.querySelector<HTMLElement>(".oui-notification-expand-btn");
+  if (!btn || folded.has(btn)) return;
+  folded.add(btn);
+  if (el.querySelector<HTMLElement>(".oui-notification-content")?.style.gridTemplateRows === "1fr") btn.click();
+}
+
 function measure(el: HTMLElement | null): number {
   if (!el) return 0;
   if (el.dataset.state !== "open") return 0;
   if (getComputedStyle(el).visibility === "hidden") return 0;
+  if (docked()) return 0; // in the page's own flow: it covers nothing
   // The card floats 8px above the viewport bottom (SDK: bottom:
   // calc(env(safe-area-inset-bottom) + 8px)), so the clearance is the card's
   // height plus that gap plus an 8px buffer — otherwise content and the
@@ -54,8 +66,7 @@ const LIFT = "calc(var(--nx-nav-offset, 0px) + 8px)";
 const squash = (v: string) => v.replace(/\s+/g, "");
 function lift(el: HTMLElement) {
   try {
-    const docked = window.matchMedia(NAV_DOCK_QUERY).matches;
-    if (!docked) {
+    if (docked() || !window.matchMedia(NAV_DOCK_QUERY).matches) {
       if (el.dataset.nxLift) { el.style.removeProperty("bottom"); delete el.dataset.nxLift; }
       return;
     }
@@ -89,11 +100,15 @@ function start() {
       ro?.disconnect();
       current = el;
       if (el) {
-        ro = new ResizeObserver(() => publish(measure(el)));
+        ro = new ResizeObserver(() => {
+          publish(measure(el));
+          if (docked()) window.dispatchEvent(new Event("resize")); // /messages sizes itself to the room under the header
+        });
         ro.observe(el);
       }
     }
     if (current) lift(current);
+    if (current && docked()) foldOnce(current);
     publish(measure(current));
   };
   apply();

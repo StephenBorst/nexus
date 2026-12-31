@@ -51,7 +51,7 @@ export default function TradingSessionsCard() {
         {busy ? "Waiting for your wallet…" : "End all trading sessions"}
       </Button>
       {msg && <p style={{ ...body, margin: `${S.md}px 0 0` }} role="status">{msg}</p>}
-      <p style={{ ...hint, fontFamily: UI, fontSize: 11.5, letterSpacing: 0, textTransform: "none", color: C.text.muted, margin: `${S.md}px 0 0` }}>
+      <p style={{ ...hint, fontFamily: UI, fontSize: 11.5, letterSpacing: 0, textTransform: "none", color: C.text.fog, margin: `${S.md}px 0 0` }}>
         Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live uses the
         session and your trading key below. The older permanent signature has its own switch, under Old signature.
       </p>

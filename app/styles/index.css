@@ -563,6 +563,27 @@ body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
   background: none !important; color: #ededf0 !important; font-weight: 600;
 }
 
+/* My wallet, the same drawer once connected: Orderly's blue / purple / green address card on the recessed surface */
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"][class~="oui-rounded-2xl"] {
+  background: #121417 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: 16px !important; box-sizing: border-box;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"][class~="oui-border-[2px]"] { border-color: rgba(255,255,255,0.45) !important; }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [style*="wallet-card-bg"] { display: none; }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"] .oui-text-sm { font-family: var(--nx-font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: #ededf0 !important; }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"] .oui-text-2xs { color: #a1a1aa !important; }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"] svg[class~="oui-text-secondary/80"] {
+  box-sizing: border-box; width: 36px; height: 36px; padding: 9px; border-radius: 9999px; color: #ededf0 !important;
+  background: #181b20; border: 1px solid rgba(255,255,255,0.14);
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-h-[110px]"] svg[class~="oui-text-secondary/80"]:hover { border-color: rgba(255,255,255,0.28); }
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-rounded-[8px]"][class~="oui-bg-base-10"] {
+  background: none !important; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px !important; padding: 12px;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-cursor-pointer"][class~="oui-bg-base-9"] {
+  box-sizing: border-box; min-height: 44px; min-width: 0; background: #121417 !important; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+}
+.oui-sheet-content.oui-end-0:is([class~="oui-w-[280px]"], [class~="oui-w-[300px]"]) [class~="oui-cursor-pointer"][class~="oui-bg-base-9"]:hover { background: #181b20 !important; border-color: rgba(255,255,255,0.16); }
+
 /* ═══ Obsidian / mercury surfaces (2026-12-20, PR 1a) ═══════════════════════════════════════════════════════════════
    Smoked glass with a lit top edge, an edge-lit silver pill, a diagonal silver sheen and the Lab's chrome tab bar. Built ONLY
    from the token vars and white / black alpha (no new hue, no raw hex, so check:palette needs no baseline); light is a 1 px

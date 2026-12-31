@@ -1,9 +1,18 @@
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { PortfolioLayoutWidget } from "@orderly.network/portfolio";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
+import "@/styles/portfolio.css";
 
 export default function PortfolioLayout() {
+  useDockedNotice();
+  // Scopes portfolio.css, pop-ups included (they mount outside this layout).
+  useEffect(() => {
+    document.documentElement.classList.add("nx-ptf");
+    return () => document.documentElement.classList.remove("nx-ptf");
+  }, []);
   const location = useLocation();
   const pathname = location.pathname;
 

@@ -1,0 +1,64 @@
+/* Orderly's announcements card on Portfolio, Spot, Messages, Leaderboard and Vaults (useDockedNotice.ts): one slim row in the
+   page, under the header, so it covers nothing. Tap the arrow to read it, Close all to dismiss it (Orderly remembers that).
+   Paint and layout only: the card, its buttons and what it stores are Orderly's. Every rule is scoped to html.nx-notice-docked,
+   which the trade page and the Lab never carry. */
+html.nx-notice-docked .oui-scaffold-root:has(> div > .oui-notification) { display: flex; flex-direction: column; }
+html.nx-notice-docked .oui-scaffold-root:has(> div > .oui-notification) > * { flex-shrink: 0; order: 2; }
+html.nx-notice-docked .oui-scaffold-root > .oui-scaffold-topNavbar { order: 0 !important; }
+html.nx-notice-docked .oui-scaffold-root > div:has(> .oui-notification) {
+  order: 1 !important;
+  position: static !important;
+  width: auto !important;
+  margin: 8px 12px 0;
+  box-sizing: border-box;
+  background: #121417 !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: 16px !important;
+  /* Orderly's Close waits for a transition to end. The card no longer slides, so it fades instead. */
+  transform: none !important;
+  opacity: 1;
+}
+html.nx-notice-docked .oui-scaffold-root > div[style*="120%"]:has(> .oui-notification) { opacity: 0; }
+html.nx-notice-docked .oui-scaffold-root > div[data-state="closed"]:has(> .oui-notification) { display: none; }
+
+/* One row: category, title, arrow, Close all. */
+html.nx-notice-docked .oui-notification { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 2px 6px 2px 16px; box-sizing: border-box; font-family: var(--nx-font-ui); }
+html.nx-notice-docked :is(.oui-notification-header, .oui-notification-footer) { display: contents !important; }
+html.nx-notice-docked .oui-notification-divider { display: none; }
+html.nx-notice-docked .oui-notification-header-title { order: 1; flex: none; }
+html.nx-notice-docked .oui-notification-header-category { font-size: 12px; font-weight: 600; color: var(--nx-fog) !important; background: none !important; }
+html.nx-notice-docked .oui-notification-content { order: 5; flex: 1 0 100%; min-width: 0; transition: none !important; }
+html.nx-notice-docked .oui-notification-expand-btn { order: 3; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9999px; }
+html.nx-notice-docked .oui-notification-close-all-btn { order: 4; flex: none; display: inline-flex; align-items: center; min-height: 32px !important; padding: 0 12px; border: 1px solid var(--nx-border-strong); border-radius: 9999px; position: relative; }
+html.nx-notice-docked .oui-notification-close-all-btn::after { content: ""; position: absolute; inset: -6px 0; }
+html.nx-notice-docked .oui-notification-close-all-btn:hover { border-color: rgba(255, 255, 255, 0.28); }
+html.nx-notice-docked .oui-notification-close-all-label { color: var(--nx-bright) !important; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.nx-notice-docked .oui-notification :is(button):focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+/* Folded: the title alone, one line. */
+html.nx-notice-docked .oui-notification-content[style*="0fr"] { order: 2; flex: 1 1 0; grid-template-rows: 1fr !important; }
+html.nx-notice-docked .oui-notification-content[style*="0fr"] .oui-notification-content-body { padding: 0; }
+html.nx-notice-docked .oui-notification-content[style*="0fr"] :is(.oui-notification-sourceBadge, .oui-notification-content-time, .oui-notification-content-message, .oui-notification-contentCard-time) { display: none; }
+html.nx-notice-docked .oui-notification-content[style*="0fr"] .oui-notification-content-btn { gap: 0; min-height: 40px; justify-content: center; }
+html.nx-notice-docked .oui-notification-content[style*="0fr"] :is(.oui-notification-content-title, .oui-notification-contentCard-message) { display: block; width: 100%; font-size: 13px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html.nx-notice-docked .oui-notification:has(.oui-notification-content[style*="0fr"]) .oui-notification-pagination { display: none; }
+
+/* Open: the whole notice under the row. */
+html.nx-notice-docked .oui-notification-content[style*="1fr"] { border-top: 1px solid var(--nx-border); }
+html.nx-notice-docked .oui-notification-content[style*="1fr"] .oui-notification-content-viewport { max-height: 40vh; overflow-y: auto !important; }
+html.nx-notice-docked .oui-notification-content[style*="1fr"] .oui-notification-content-body { padding: 12px 10px 12px 0; }
+html.nx-notice-docked .oui-notification-content-title { font-family: var(--nx-font-ui); font-size: 15px; line-height: 22px; color: var(--nx-bright); }
+html.nx-notice-docked :is(.oui-notification-content-time, .oui-notification-contentCard-time) { font-family: var(--nx-font-mono); font-variant-numeric: tabular-nums; font-size: 11px; color: var(--nx-fog) !important; }
+html.nx-notice-docked .oui-notification-content-message { font-size: 13px; line-height: 20px; color: var(--nx-fog); -webkit-line-clamp: none; }
+html.nx-notice-docked .oui-notification-sourceBadge { height: auto; padding: 2px 8px; border: 1px solid var(--nx-border-strong); border-radius: 9999px; background: none !important; color: var(--nx-fog) !important; }
+html.nx-notice-docked .oui-notification-pagination { order: 6; padding: 0 0 8px; }
+html.nx-notice-docked .oui-notification-pagination-count { font-family: var(--nx-font-mono); font-variant-numeric: tabular-nums; color: var(--nx-fog) !important; }
+html.nx-notice-docked .oui-notification-pagination:has(.oui-notification-previous-btn:disabled):has(.oui-notification-next-btn:disabled) { display: none; }
+
+@media (max-width: 767px) {
+  html.nx-notice-docked .oui-notification { gap: 0 8px; padding-left: 12px; }
+}
+/* Spot on a phone ends its card at the dock (index.css .nx-spot-first): the row takes its height out of that. */
+@media (max-width: 767px) {
+  html.nx-notice-docked .oui-scaffold-root:has(> div[data-state="open"] > .oui-notification) .nx-spot-first { min-height: calc(100svh - 164px - var(--nav-dock-h, var(--nx-nav-reserve, 0px))); }
+}

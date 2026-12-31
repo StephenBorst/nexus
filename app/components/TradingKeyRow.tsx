@@ -16,7 +16,7 @@ import { C, S, SIGNAL, UI, label, body, hint } from "@/config/theme";
 // Obsidian Mercury: undefined lets the pill class paint over Button's inline fill and border.
 const darkPill = { borderRadius: 9999, background: undefined, border: undefined, minHeight: 40 };
 const heading = { ...label, fontFamily: UI };
-const fine = { ...hint, fontFamily: UI, fontSize: 11.5, letterSpacing: 0, color: C.text.muted };
+const fine = { ...hint, fontFamily: UI, fontSize: 11.5, letterSpacing: 0, color: C.text.fog };
 const prose = { ...body, overflowWrap: "anywhere" as const };
 
 export default function TradingKeyRow() {
