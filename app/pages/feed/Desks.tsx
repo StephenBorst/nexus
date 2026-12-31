@@ -9,7 +9,7 @@ import { StripHead } from "@/components/ui/StripHead";
 import { ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { useEffect, useState } from "react";
 import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
-import { SIGNAL } from "@/config/theme";
+import { LAB_SIGNAL as SIGNAL } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const green = "#ededf0";
@@ -120,7 +120,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{d.members}👤</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
               {myDeskId === d.id
-                ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#241012", color: "#f7525f", border: "1px solid #4a1e2255", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
+                ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "transparent", color: "#f7525f", border: "1px solid #33333a", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
                 : <button onClick={() => join(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#181b20", color: green, border: "1px solid #33333a", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Join</button>}
             </div>
           ))}

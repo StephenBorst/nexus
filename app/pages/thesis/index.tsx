@@ -26,11 +26,11 @@ import { publishMarkLine } from "@/lib/entryAtMark.mjs";
 import { MessageTraderButton } from "@/components/MessageTraderButton";
 import { SocialBar } from "@/components/SocialBar";
 import { callPx } from "@/lib/callPx.mjs";
-import { Button, TEXT_ACTION, TEXT_ACTION_BAR } from "@/components/ui";
+import { Button, TEXT_ACTION, PILL_ACTION, PILL_ACTION_BAR, PILL_ACTION_CLASS, PILL_ACTION_GROUP } from "@/components/ui";
 import { bareTicker } from "@/utils/utils";
 import { xShareHref } from "@/lib/xShare.mjs";
 import { PageMeta } from "@/components/PageMeta";
-import { C, SIGNAL } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sectionLabel } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -98,17 +98,17 @@ function gradeText(g?: { outcome: string; r: number } | null): string {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#1a1a1e", border: "#33333a" },
-  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
-  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
-  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
-  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
-  PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "#141416", border: "#33333a" },
+  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "transparent", border: "#33333a" },
+  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  HIT_TP:      { label: "HIT TP",      color: "#3ecf8e", bg: "transparent", border: "#33333a" },
+  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "transparent", border: "#33333a" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "transparent", border: "#33333a" },
 };
 
 // Neutral fallback for any unrecognized / future status value so the page never crashes.
-const STATUS_FALLBACK = { label: "UNKNOWN", color: "#a1a1aa", bg: "#141416", border: "#33333a" };
+const STATUS_FALLBACK = { label: "UNKNOWN", color: "#a1a1aa", bg: "transparent", border: "#33333a" };
 
 function setMeta(property: string, content: string) {
   let el = document.querySelector(`meta[property="${property}"]`);
@@ -136,7 +136,7 @@ function Avatar({ pfp, displayName, size = 40 }: { pfp: string | null; displayNa
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      border: "1px solid #232327", background: "#141416",
+      border: "1px solid #232327", background: "#050608",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
       color: "#52525b", flexShrink: 0,
     }}>
@@ -296,7 +296,7 @@ export default function ThesisPage() {
   if (loading) {
     return (
       <div style={{ background: "#050608", minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#71717a" }}>Loading call…</div>
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>Loading call…</div>
       </div>
     );
   }
@@ -331,12 +331,12 @@ export default function ThesisPage() {
   const pendingLabel = awaitingLabel(thesis)?.split(" · ")[0] ?? null; // the price is in the block below
   // A call posted without a size (Bankr, house calls) has no SIZE to show, not "$0".
   const levelCells = [
-    { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`,   color: "#a1a1aa" },
-    { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,      color: "#a1a1aa" }, // a level, not money: monochrome
+    { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`,   color: "#d4d4d8" },
+    { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,      color: "#d4d4d8" }, // a level, not money: monochrome
     { label: "TP1",   val: `$${callPx(thesis.takeProfit1)}`,   color: "#ededf0" },
     { label: "R:R",   val: fmtRR(callRR(thesis)),   color: "#ededf0" },
-    ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#a1a1aa" }] : []),
-    ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
+    ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#d4d4d8" }] : []),
+    ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#d4d4d8" }] : []),
   ];
 
   // Outbound share — pre-filled X posts that pull external eyes back
@@ -355,11 +355,11 @@ export default function ThesisPage() {
   const shareX = xShareHref(shareText, shareUrl);
 
   return (
-    <div style={{ background: "#050608", minHeight: "100svh", padding: 0 }}>
+    <div style={{ background: "#050608", minHeight: "100svh", padding: 0, fontVariantNumeric: "tabular-nums" }}>
       {/* Top bar — plain text actions, one style: no boxes, UI face, fog → bright on hover. */}
-      <div style={TEXT_ACTION_BAR}>
-        <button onClick={() => navigate("/feed")} className="nx-text-action" style={TEXT_ACTION}>← Back to the feed</button>
-        <div style={{ flex: 1 }} />
+      <div style={PILL_ACTION_BAR}>
+        <button onClick={() => navigate("/feed")} className={PILL_ACTION_CLASS} style={PILL_ACTION}>← Back to the feed</button>
+        <div style={PILL_ACTION_GROUP}>
         {/* Discuss THIS call with its author — seeds the DM with the call context */}
         <MessageTraderButton
           wallet={thesis.wallet}
@@ -367,14 +367,15 @@ export default function ThesisPage() {
           context={{ symbol: thesis.symbol, direction: thesis.direction }}
           label="Discuss"
           title="Discuss this call with the trader. Encrypted DM"
-          className="nx-text-action"
-          style={TEXT_ACTION}
+          className={PILL_ACTION_CLASS}
+          style={PILL_ACTION}
         />
         {/* Outbound share — X / copy link */}
-        <a href={shareX} target="_blank" rel="noopener noreferrer" title="Share on X" className="nx-text-action" style={TEXT_ACTION}>𝕏 Share</a>
-        <button onClick={handleShare} title="Copy link" className="nx-text-action" style={{ ...TEXT_ACTION, color: copied ? "#ededf0" : TEXT_ACTION.color }}>
+        <a href={shareX} target="_blank" rel="noopener noreferrer" title="Share on X" className={PILL_ACTION_CLASS} style={PILL_ACTION}>𝕏 Share</a>
+        <button onClick={handleShare} title="Copy link" className={PILL_ACTION_CLASS} style={{ ...PILL_ACTION, color: copied ? "#ededf0" : PILL_ACTION.color }}>
           {copied ? "✓ Copied" : "⧉ Link"}
         </button>
+        </div>
       </div>
 
       <div style={{ padding: 16, maxWidth: 720, margin: "0 auto" }}>
@@ -383,20 +384,20 @@ export default function ThesisPage() {
             payoff of the share loop. Gives instant "you're on Nexus + here's why + a path
             in" so the viral traffic explores instead of bouncing. Hidden once connected. */}
         {!myWallet && (
-          <div style={{ marginBottom: 12, border: "1px solid #232327", borderLeft: "2px solid #ededf0", borderRadius: 6, background: "#0f0f11", padding: "14px 16px" }}>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#71717a", marginBottom: 6 }}>NEXUS TRADING LABS</div>
+          <div style={{ marginBottom: 12, border: "1px solid #232327", borderRadius: 16, background: "#121417", padding: "14px 16px" }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#a1a1aa", marginBottom: 6 }}>NEXUS TRADING LABS</div>
             <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 12 }}>
               This call is settled <b style={{ color: "#f4f4f5" }}>from public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#71717a" }}>No login to look.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="nx-pill-silver" onClick={() => navigate("/feed")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#f4f4f5", borderRadius: 9999, padding: "8px 16px", cursor: "pointer", fontWeight: 600 }}>Explore the live feed →</button>
-              <a href="/analyze" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "8px 14px", textDecoration: "none" }}>X-ray any wallet free →</a>
+              <a href="/analyze" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 999, padding: "8px 14px", textDecoration: "none" }}>X-ray any wallet free →</a>
             </div>
           </div>
         )}
 
         {/* Thesis card */}
-        <div style={{ background: "#141416", border: `1px solid ${cfg.border}`, borderRadius: 4, padding: "20px 24px", marginBottom: 12 }}>
+        <div style={{ background: "#050608", border: "1px solid #232327", borderRadius: 16, padding: isMobile ? "16px" : "20px 24px", marginBottom: 12 }}>
 
           {/* Header */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
@@ -410,7 +411,7 @@ export default function ThesisPage() {
                 style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}
               >
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#a1a1aa" }}>{traderName}</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>{shortAddr}</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{shortAddr}</div>
               </button>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -419,7 +420,7 @@ export default function ThesisPage() {
               ) : thesis.onChainId !== undefined ? (
                 <span style={{ fontSize: 14 }} title="on-chain verified">⛓</span>
               ) : null}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{timeAgo}</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{timeAgo}</div>
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", padding: "3px 8px", borderRadius: 999, background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color }}>
                 {pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}
               </div>
@@ -443,11 +444,11 @@ export default function ThesisPage() {
             const color = win ? "#3ecf8e" : "#f7525f";
             const rTxt = typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : "";
             return (
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 6, padding: "12px 14px", marginBottom: 18 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: "1px solid #232327", background: "#121417", borderRadius: 12, padding: "12px 14px", marginBottom: 18 }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color }}>
                   ✓ NEXUS SETTLED · {win ? "WIN" : "LOSS"}{rTxt}
                 </span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
                   first-touch {win ? "TP1" : "stop"} vs public price. The tape marked this, not the trader
                 </span>
               </div>
@@ -455,10 +456,10 @@ export default function ThesisPage() {
           })()}
 
           {/* Key levels */}
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : `repeat(${levelCells.length}, minmax(0, 1fr))`, gap: "10px 16px", marginBottom: 16, padding: 14, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327" }}>
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : `repeat(${levelCells.length}, minmax(0, 1fr))`, gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
             {levelCells.map(({ label, val, color }) => (
               <div key={label}>
-                <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
                 <div style={{ fontSize: 14, color, fontFamily: "var(--nx-font-mono)", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{val}</div>
               </div>
             ))}
@@ -476,7 +477,7 @@ export default function ThesisPage() {
             const pm = publishMarkLine(thesis);
             if (!pm) return null;
             return (
-              <div style={{ marginTop: -8, marginBottom: 16, padding: "8px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", lineHeight: 1.6 }}>
+              <div style={{ marginTop: -8, marginBottom: 16, padding: "8px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", lineHeight: 1.6 }}>
                 <span style={{ color: "#52525b" }}>MARKET AT POST </span>
                 <span style={{ color: "#a1a1aa" }}>{pm.markText}</span>
                 <span> · Orderly mark, read by the server when this was published. <SideWords text={pm.line} /></span>
@@ -493,7 +494,7 @@ export default function ThesisPage() {
             const toSL = distancePct(markPrice, thesis.stopLoss);
             const toTP = distancePct(markPrice, thesis.takeProfit1);
             return (
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "10px 16px", marginBottom: 16, padding: 14, background: "#0f0f11", borderRadius: 4, border: "1px solid #33333a" }}>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #33333a" }}>
                 {[
                   { label: "MARK",       val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   // No size on a public call: the move in R and %, not a "$0.00" that ignores the mark.
@@ -504,7 +505,7 @@ export default function ThesisPage() {
                   { label: "TO TP1",     val: `${toTP.toFixed(2)}%`, color: "#ededf0" },
                 ].map(({ label, val, color }) => (
                   <div key={label}>
-                    <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+                    <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
                     <div style={{ fontSize: 13, color, fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{val}</div>
                   </div>
                 ))}
@@ -542,10 +543,10 @@ export default function ThesisPage() {
         </div>
 
         {/* Re-grade from candles: the real grader, run fresh, vs the stored grade. */}
-        <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 4, padding: "16px 20px" }}>
+        <div style={{ background: "#050608", border: "1px solid #232327", borderRadius: 16, padding: "16px 20px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 200 }}>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.05em" }}>CHECK THE RESULT</div>
+              <div style={sectionLabel}>CHECK THE RESULT</div>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 4, lineHeight: 1.5 }}>
                 {thesis && isMinuteGraded(thesis)
                   ? "Re-runs the price check on Orderly’s 1-minute bars (the copy we archived) and ignores the stored result."
@@ -577,24 +578,24 @@ export default function ThesisPage() {
                     <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5 }}>{v.note}</div>
                     <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
                       <div>
-                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>FRESH RESULT</div>
+                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>FRESH RESULT</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: money(fresh?.outcome) }}>
                           {fresh?.awaitingEntry ? "PENDING · entry not reached" : gradeText(fresh)}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>STORED RESULT</div>
+                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>STORED RESULT</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: money(verifyResult.stamped?.outcome) }}>
                           {gradeText(verifyResult.stamped)}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{minute ? "MINUTE BARS" : "CANDLES"}</div>
+                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{minute ? "MINUTE BARS" : "CANDLES"}</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#d4d4d8" }}>{verifyResult.candlesChecked ?? 0}</div>
                       </div>
                     </div>
                     {verifyResult.rule && (
-                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5 }}>{verifyResult.rule}</div>
+                      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.5 }}>{verifyResult.rule}</div>
                     )}
                     {verifyResult.source && (
                       <a href={verifyResult.source} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#d4d4d8" }}>
@@ -629,7 +630,7 @@ export default function ThesisPage() {
             surfaced here so a shared permalink is a place to talk, not a dead end.
             Posting notifies the author (comment → lifecycle notification). */}
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 8 }}>◆ DISCUSSION</div>
+          <div style={{ ...sectionLabel, marginBottom: 8 }}>DISCUSSION</div>
           {/* Same native SocialBar as the feed + profile — one-tap like, inline thread —
               expanded by default since a permalink IS the discussion page. */}
           <SocialBar
@@ -661,7 +662,7 @@ function XSourceLine({ url, handle, label, wallet }: { url: string; handle: stri
   }, [handle, wallet]);
   const record = `/feed/x/${encodeURIComponent(handle)}`;
   return (
-    <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, overflowWrap: "anywhere" }}>
+    <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5, overflowWrap: "anywhere" }}>
       <a href={url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "#a1a1aa", textDecoration: "none" }}>{label} ↗</a>
       <span>{verified ? " · Verified author: posted by the wallet that verified this handle." : " · Community-imported. The link is the source, not proof of who wrote it."}</span>
       <span> Settled from when it was posted here, not from the post’s time. </span>

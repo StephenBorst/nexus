@@ -14,7 +14,7 @@ export function LabStatsNote({ note, onSign, isMobile, inline = false }: { note:
       {note.action === "sign" && (
         <button type="button" onClick={onSign}
           title="Sign a message (no funds move) so Nexus can read your closed trades. Once a day."
-          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: SIGNAL.watch, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 6, padding: "0 10px", height: isMobile ? 32 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
+          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: SIGNAL.watch, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 999, padding: "0 10px", height: isMobile ? 32 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
           Sign to show
         </button>
       )}

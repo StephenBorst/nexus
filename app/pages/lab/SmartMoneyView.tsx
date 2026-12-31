@@ -607,7 +607,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           <div style={agentLabelStyle}>◎ YOU vs SMART MONEY <span style={{ color: "#71717a" }}>— your open positions vs where the smart money sits</span></div>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
             {alignment.map((a) => (
-              <div key={a.coin} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", borderRadius: 12, border: `1px solid ${a.aligned ? "#33333a" : "#4a1e22"}`, background: a.aligned ? "#121417" : "#121417", flexWrap: "wrap" }}>
+              <div key={a.coin} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", borderRadius: 12, border: "1px solid #232327", background: "#121417", flexWrap: "wrap" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", width: 56, flexShrink: 0 }}>{a.coin}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>you <span style={{ color: sideColor(a.yourSide) }}>{a.yourSide}</span></span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>smart money <span style={{ color: sideColor(a.smartSide) }}>{a.smartSide}</span> <span style={{ color: "#71717a" }}>({a.traders})</span></span>
@@ -646,7 +646,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           // positions as coin · side · size with Trade. The record's detail (the score with its facts and bars, or the
           // "building a record" count), the last move, account size, entries and uPnL sit behind Details.
           return (
-              <div key={t.address} className="nx-sm-wallet" style={{ border: "1px solid #1a1a1e", borderRadius: 18, background: "#121417", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
+              <div key={t.address} className="nx-sm-wallet" style={{ border: "1px solid #232327", borderRadius: 18, background: "#121417", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span role="button" tabIndex={0} onClick={() => openDetail(t.address, t.source, t.accountId)} onKeyDown={pressKey(() => openDetail(t.address, t.source, t.accountId))} title="View trader detail" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(t.address)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: t.source === "orderly" ? "#a1a1aa" : "#71717a", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "ORDERLY" : "HL"}</span>
@@ -678,7 +678,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                     {t.positions.slice(0, 5).map((p, j) => {
                       const b = bracketOffer(p.coin);
                       return (
-                        <div key={j} style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 6 : 10, padding: "7px 0", borderTop: "1px solid #1a1a1e" }}>
+                        <div key={j} style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 6 : 10, padding: "7px 0", borderTop: "1px solid #232327" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 0", minWidth: 0 }}>
                             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f4f4f5", fontWeight: 600, flexShrink: 0 }}>{p.coin}</span>
                             <span style={{ ...SIDE_PILL, color: sideColor(p.side), fontSize: 11, fontWeight: 600, flexShrink: 0 }}>{p.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}{lev(p)}</span>
@@ -866,7 +866,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
               const watched = watch.includes(e.addr);
               const isOpen = e.type === "OPEN";
               return (
-              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 6px", paddingLeft: watched ? 8 : 6, borderBottom: "1px solid #1a1a1e", background: watched ? "#ededf008" : "transparent", borderLeft: watched ? `2px solid ${TRACKED}` : "2px solid transparent" }}>
+              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 6px", paddingLeft: watched ? 8 : 6, borderBottom: "1px solid #232327", background: watched ? "#ededf008" : "transparent", borderLeft: watched ? `2px solid ${TRACKED}` : "2px solid transparent" }}>
                 {/* event dot — a fresh OPEN glows in the side's color, a CLOSE is muted */}
                 <span title={isOpen ? "Opened a position" : "Closed a position"} style={{ marginTop: 5, width: 7, height: 7, borderRadius: "50%", flexShrink: 0, background: isOpen ? sideColor(e.side) : "#3f3f46", boxShadow: "none" }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -945,7 +945,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
               const up = s.kind === "TIER_UP";
               return (
                 <div role="button" tabIndex={0} key={i} onClick={() => openDetail(s.wallet, "orderly")} onKeyDown={pressKey(() => openDetail(s.wallet, "orderly"))} title="Open the wallet's Tracked Record"
-                  style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", cursor: "pointer", padding: "5px 0", borderTop: i ? "1px solid #1a1a1e" : "none" }}>
+                  style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", cursor: "pointer", padding: "5px 0", borderTop: i ? "1px solid #232327" : "none" }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: up ? "#ededf0" : "#71717a", width: 16, flexShrink: 0 }}>{up ? "▲" : "▽"}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", flexShrink: 0, textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(s.wallet)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>

@@ -124,7 +124,7 @@ export default function ProfileAvatar() {
         >
           {/* Header */}
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#71717a", marginBottom: 12 }}>
-            ■ PROFILE
+            PROFILE
           </div>
 
           {/* PFP preview */}
@@ -208,7 +208,7 @@ export default function ProfileAvatar() {
           />
 
           {saveError && (
-            <div role="alert" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#e0a458", lineHeight: 1.45, marginBottom: 10, overflowWrap: "anywhere" }}>{saveError}</div>
+            <div role="alert" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#ededf0", lineHeight: 1.45, marginBottom: 10, overflowWrap: "anywhere" }}>{saveError}</div>
           )}
           <div style={{ display: "flex", gap: 8 }}>
             <button

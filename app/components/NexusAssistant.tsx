@@ -841,7 +841,7 @@ export default function NexusAssistant() {
                     }}
                   >
                     <div style={{ fontFamily: mono, fontSize: 9.5, color: "#ededf0", fontWeight: 600, letterSpacing: "0.08em", marginBottom: 3 }}>
-                      <span aria-hidden style={{ color: "#e0a458", marginRight: 5 }}>⚠</span>TRADING INSIGHT
+                      <span aria-hidden style={{ color: "#ededf0", marginRight: 5 }}>⚠</span>TRADING INSIGHT
                     </div>
                     <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5 }}>{personalInsight.text}</div>
                   </div>
@@ -908,7 +908,7 @@ export default function NexusAssistant() {
             />
             {loading ? (
               <button onClick={stop} title="Stop"
-                style={{ background: "#241012", border: "1px solid #f7525f", borderRadius: 4, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>■</button>
+                style={{ background: "transparent", border: "1px solid #33333a", borderRadius: 999, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>■</button>
             ) : (
               <button onClick={() => send()} disabled={!input.trim()}
                 style={{

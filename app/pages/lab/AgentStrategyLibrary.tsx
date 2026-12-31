@@ -64,7 +64,7 @@ export function AgentStrategyLibrary({
         {strategies.length > 0 && (
           <div className="nx-strat-list" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {strategies.map((s) => (
-              <div key={s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 12 }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="nx-strat-name" style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
                   <div className="nx-strat-meta" style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
@@ -104,19 +104,19 @@ export function AgentStrategyLibrary({
         ) : (
           <div className="nx-strat-list" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
             {community.map((s) => (
-              <div key={s.owner + s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
+              <div key={s.owner + s.id} className="nx-strat-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 12 }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="nx-strat-name" style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     {s.name} <span style={{ color: "#d4d4d8", fontSize: 9 }}>{s.style}</span>
                     {(() => {
                       const v = s.validation;
                       if (!v) return null;
-                      if (v.status === "validating") return <span title="Walk-forward validation running" style={{ fontSize: 8, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 3, padding: "1px 5px" }}>⏳ VALIDATING</span>;
-                      if (v.status === "pending_oi") return <span title="Awaiting OI history to validate the confluence signal" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>⏳ OI PENDING</span>;
-                      if (v.status === "pending_basis") return <span title="Awaiting enough recorded basis history to walk-forward the basis stack" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>⏳ BASIS PENDING</span>;
+                      if (v.status === "validating") return <span title="Walk-forward validation running" style={{ fontSize: 8, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px" }}>⏳ VALIDATING</span>;
+                      if (v.status === "pending_oi") return <span title="Awaiting OI history to validate the confluence signal" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ OI PENDING</span>;
+                      if (v.status === "pending_basis") return <span title="Awaiting enough recorded basis history to walk-forward the basis stack" style={{ fontSize: 8, color: "#d4d4d8", border: "1px solid #33333a", borderRadius: 999, padding: "1px 5px" }}>⏳ BASIS PENDING</span>;
                       if (v.status !== "done") return null;
                       // The walk-forward's own numbers, no verdict word.
-                      return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 8, color: C.info, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
+                      return <span title="Walk-forward replay: markets that ended net positive, and time slices (one market, one fold) that did" style={{ fontSize: 8, color: C.info, border: `1px solid ${C.border}`, borderRadius: 999, padding: "1px 5px" }}>{v.posSymbols}/{v.totalSymbols} markets+ · {v.foldConsistency}% folds+</span>;
                     })()}
                   </div>
                   <div className="nx-strat-meta" style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>

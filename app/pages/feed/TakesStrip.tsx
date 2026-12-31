@@ -7,7 +7,7 @@ import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchCallerMerit, type CallerMerit } from "@/pages/token/data";
-import { SIGNAL, sideColor } from "@/config/theme";
+import { LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 
 const API_BASE = "https://og.nexustradinglabs.com";

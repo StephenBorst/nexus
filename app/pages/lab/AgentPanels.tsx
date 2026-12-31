@@ -80,7 +80,7 @@ export function AgentToggleCard({ label, description, on, onToggle }: {
         </div>
         <button onClick={onToggle}
           style={{
-            flexShrink: 0, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11, borderRadius: 4, padding: "6px 16px",
+            flexShrink: 0, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11, borderRadius: 999, padding: "6px 16px",
             background: on ? `${accent}15` : "#050608",
             border: `1px solid ${on ? accent : "#232327"}`,
             color: on ? accent : "#71717a",
@@ -135,7 +135,7 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
   const lifetime = !!paper && useSummary;
 
   return (
-    <div style={{ ...agentCardStyle, borderColor: tr > 0 ? (net >= 0 ? "#33333a" : "#4a1e22") : "#232327" }}>
+    <div style={{ ...agentCardStyle, borderColor: "#232327" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ ...agentLabelStyle, color: accent }}>{title}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -245,7 +245,7 @@ export function PaperRecordCard({ address, refreshKey, lifetimeTrades, trades, s
       <div style={{ ...agentLabelStyle, color: "#ededf0" }}>{g.title}</div>
       <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.6, marginTop: 8 }}>{g.line}</div>
       {g.offerAssisted && (
-        <button onClick={onAssisted} style={{ marginTop: 12, background: "transparent", border: "1px solid #ededf0", borderRadius: 4, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "8px 16px", cursor: "pointer" }}>
+        <button onClick={onAssisted} style={{ marginTop: 12, background: "transparent", border: "1px solid #ededf0", borderRadius: 999, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "8px 16px", cursor: "pointer" }}>
           Switch to Assisted
         </button>
       )}
@@ -311,7 +311,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
     <div style={agentCardStyle}>
 
       {b.staleWindow && b.sizeDrift && (
-        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
+        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 12, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
           ⚠ These rows are not this agent. Typical retained size is {fmtUsdCompactAbs(b.sizeDrift.medianNotional)} notional
           vs {fmtUsdCompactAbs(b.sizeDrift.currentNotional)} now — the window describes an older configuration, so every
           percentage below is about a setup you are no longer running.
@@ -319,7 +319,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
       )}
 
       {b.anomalies.n > 0 && (
-        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
+        <div style={{ marginTop: 8, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 12, color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
           ⚠ {b.anomalies.n} profit-labelled exit{b.anomalies.n === 1 ? "" : "s"} closed RED
           {b.anomalies.byExit.length ? ` (${b.anomalies.byExit.map((x: { label: string; n: number }) => `${x.label} ${x.n}`).join(" · ")})` : ""}
           {b.anomalies.worst ? `, worst ${fmtUsdCompact(b.anomalies.worst.pnl)}` : ""}.

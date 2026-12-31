@@ -55,7 +55,7 @@ export function PrePostFacts(p: Parameters<typeof prePostFacts>[0]) {
   const facts = prePostFacts(p) as Fact[];
   if (!facts.length) return null;
   return (
-    <div style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 6, background: C.canvas }}>
+    <div style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 12, background: C.canvas }}>
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: MUTED, marginBottom: 6 }}>BEFORE YOU POST · FACTS, NOT ADVICE</div>
       {facts.map((f) => (
         <div key={f.key} style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: f.watch ? SIGNAL.watch : FOG, padding: "2px 0" }}>

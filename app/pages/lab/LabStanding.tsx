@@ -65,7 +65,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     body = (
       <>
         {r.meritRank && (
-          <span style={{ ...val, border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>
+          <span style={{ ...val, border: "1px solid #33333a", borderRadius: 999, padding: "2px 8px" }}>
             {r.meritRank.glyph} {r.meritRank.title.toUpperCase()}
           </span>
         )}
@@ -114,7 +114,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     <div style={{
       display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
       padding: "10px 16px", background: "#121417", border: "1px solid #232327",
-      borderRadius: 4, marginBottom: 12,
+      borderRadius: 12, marginBottom: 12,
     }}>
       <span style={label} title="Your published-thesis (CALL) record, settled first-touch vs public price — separate from your trade record in Analytics.">YOUR CALLER RECORD</span>
       {body}
