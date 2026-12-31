@@ -67,7 +67,11 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     interest by venue; news) | Board (`FundingRead embedded`), and a link to the full coin panel. Closes by ×, Esc, outside or a pull down.
   - **Switching a board never moves the page** (borst 2026-12-29): no scroll call in `DeepBoard` / `BoardPills`; a screen is held under the pills and the
     Suspense sits inside it, so a short or loading board can't pull the page up. The pill row scrolls sideways only.
-  - **Boards row order** (borst 2026-12-29, `BOARD_PILL_ORDER`, tested): Every market · Market snapshot · Q Signals · Prediction bets · What could move prices · Calendar · News.
+  - **Boards row** (borst 2026-12-31, `BOARD_PILL_ORDER`, tested): Every market · Snapshot · Macro · News; all four fit 360px without swiping.
+  - **Macro = Calendar + What could move prices + Prediction bets in one board** (borst 2026-12-31; rules `macroBoard.mjs`, UI `MacroBoard.tsx`, tested; wins over older lines here that name those three, `EventsCalendar.tsx` or
+    `CatalystBoard.tsx`): one list by day, an event on both feeds once, events past 45 days under Later; then the price bets (ending within 24h = folded; 0.3% or less, or 99.7% or more = left out and counted); then one line to
+    Q Signals. **It never names a side:** the catalyst mapping's LONG / SHORT is an unmeasured rule, so it is dropped and `Trade BTC →` opens the ticket with none picked. `?lens=calendar` / `catalysts` / `forecast` land here;
+    `?lens=qsignals` still opens Q Signals, and its Close goes back to Macro.
   - **The Lab's header row sticks from 1024px** (`.nx-lab-head`, `--nx-lab-stick`); phones and tablets get no second bar. Anything sticky inside the Lab adds that variable to its `top`.
   - The Crowd pill is gone. `?lens=crowd` / `funding` / `positioning` land here, biggest fee first (`feeFirst`); `&play=COIN` opens its sheet once.
   - **/markets wears the same row and opens the same sheet** (Orderly's own table, so the row is CSS only, `.nx-markets-shell`): our canvas, hairlines, mono

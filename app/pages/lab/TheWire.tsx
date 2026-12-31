@@ -184,7 +184,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
     background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}`,
   });
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
-  const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", calendar: "The week ahead", catalysts: "World events" };
+  const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", macro: "The week ahead" };
   const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 4, ...pretty };
   const blockGap = { marginTop: GAP };
 
@@ -275,7 +275,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
               </span>
             </div>
           ))}
-          {onOpenBoard && <CardFoot right={<button type="button" className="nx-text-action" style={wireAction} onClick={() => onOpenBoard("calendar")}>The week <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>} />}
+          {onOpenBoard && <CardFoot right={<button type="button" className="nx-text-action" style={wireAction} onClick={() => onOpenBoard("macro")}>The week <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>} />}
         </div>
       )}
 

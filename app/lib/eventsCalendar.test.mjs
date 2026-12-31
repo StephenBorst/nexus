@@ -63,9 +63,9 @@ test("no direction, no call, no grade in the words", () => {
 test("wired: a Calendar lens on Lab home reading /intel/calendar", async () => {
   const { readFileSync } = await import("node:fs");
   const { lensFromQuery } = await import("./intelLenses.mjs");
-  assert.equal(lensFromQuery("calendar"), "calendar");
-  assert.match(readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8"), /if \(id === "calendar"\) return <EventsCalendar \/>;/);
-  assert.match(readFileSync(new URL("../pages/lab/EventsCalendar.tsx", import.meta.url), "utf8"), /\/intel\/calendar`/);
+  assert.equal(lensFromQuery("calendar"), "macro", "an old Calendar link lands on Macro");
+  assert.match(readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8"), /if \(id === "macro"\) return <MacroBoard /);
+  assert.match(readFileSync(new URL("../pages/lab/MacroBoard.tsx", import.meta.url), "utf8"), /useFeed<Calendar>\(CALENDAR_URL/);
 });
 
 // ── Released prints, from the calendar's own rows (borst 2026-12-04, PR 2) ──
@@ -139,8 +139,9 @@ test("the Fed's rate never pends or polls (FRED posts it after the row has left)
 });
 
 test("the calendar page: re-reads only while a row pends, mono ink for the figure, no money colour", () => {
-  const src = readFileSync(new URL("../pages/lab/EventsCalendar.tsx", import.meta.url), "utf8");
-  assert.match(src, /if \(!pending\) return;[\s\S]*?\}, 60_000\);[\s\S]*?\}, \[pending\]\);/);
+  const src = readFileSync(new URL("../pages/lab/MacroBoard.tsx", import.meta.url), "utf8");
+  assert.match(src, /everyMs: waiting \? 60_000 : 300_000/);
+  assert.match(src, /setWaiting\(pending\)/);
   assert.doesNotMatch(src, /SIGNAL\.(up|down|long|short)|C\.(green|red|up|down|bull|bear)/);
   assert.match(src, /slot\?\.state !== "read" \? 0\.6 : 1/);
 });

@@ -23,6 +23,7 @@ const SOURCE_LABELS = Object.freeze({
   boards_fee: "Boards · Stretched funding",
   boards_divergent: "Boards · Divergent",
   boards_oivol: "Boards · High OI/Vol",
+  boards_macro: "Boards · Macro",
   flow_all: "Flow · Map",
   flow_watch: "Flow · Watchlist",
   flow_paper: "Flow · Strategies",
@@ -109,6 +110,9 @@ export function boardTradeHref({ symbol, chip = "all", row = null }) {
   const side = boardHandoffSide(chip, row);
   return buildHref(symbol, { src, side });
 }
+
+/** A market an event on the Macro board touches. Never a side: which way an event moves it isn't measured. */
+export const macroTradeHref = (symbol) => buildHref(symbol, { src: "boards_macro", side: null });
 
 /**
  * Build the safe /perp/:symbol URL from a Flow Map selected coin.

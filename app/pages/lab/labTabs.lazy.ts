@@ -25,9 +25,7 @@ export const LAB_TAB_LOADERS = {
   intel: shareLoad(() => import("./MarketIntel")),
   news: shareLoad(() => import("./NewsWire")),
   venues: shareLoad(() => import("./FundingVenues")),
-  calendar: shareLoad(() => import("./EventsCalendar")),
-  catalysts: shareLoad(() => import("./CatalystBoard")),
-  forecast: shareLoad(() => import("./ForecastDivergence")),
+  macro: shareLoad(() => import("./MacroBoard")),
   qsignals: shareLoad(() => import("./QSignals")),
 } as const;
 
@@ -47,9 +45,7 @@ export const DeepBoard = lazy(() => L.deepBoard().then((m) => ({ default: m.Deep
 export const MarketIntelView = lazy(() => L.intel().then((m) => ({ default: m.MarketIntelView })));
 export const NewsWire = lazy(() => L.news().then((m) => ({ default: m.NewsWire })));
 export const FundingVenues = lazy(() => L.venues().then((m) => ({ default: m.FundingVenues })));
-export const EventsCalendar = lazy(() => L.calendar().then((m) => ({ default: m.EventsCalendar })));
-export const CatalystBoard = lazy(() => L.catalysts().then((m) => ({ default: m.CatalystBoard })));
-export const ForecastDivergence = lazy(() => L.forecast().then((m) => ({ default: m.ForecastDivergence })));
+export const MacroBoard = lazy(() => L.macro().then((m) => ({ default: m.MacroBoard })));
 export const QSignals = lazy(() => L.qsignals().then((m) => ({ default: m.QSignals })));
 
 /**
@@ -80,7 +76,7 @@ export const PaperToasts = lazy(() => P.toasts().then((m) => ({ default: m.Paper
 /** The order the idle prefetch fetches in: the tabs people open first, then the deep boards. */
 export const PREFETCH_ORDER: readonly (keyof typeof LAB_TAB_LOADERS)[] = Object.freeze([
   "thesis", "agent", "smart", "flow", "analytics", "tradelog", "copies", "holders",
-  "marketTable", "deepBoard", "intel", "news", "venues", "calendar", "catalysts", "forecast", "qsignals",
+  "marketTable", "deepBoard", "intel", "news", "macro", "venues", "qsignals",
 ]);
 
 /** Is the visitor asking to save data (Android's Data Saver / Chrome Lite)? Then nothing is prefetched. */
