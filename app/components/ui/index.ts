@@ -8,4 +8,4 @@ export { Tabs, type TabItem } from "./Tabs";
 export { StripHead } from "./StripHead";
 export { SortPill } from "./SortPill";
 export { Chevron } from "./Chevron";
-export { TEXT_ACTION, TEXT_ACTION_BAR, TEXT_ACTION_CLASS } from "./textAction";
+export { TEXT_ACTION, TEXT_ACTION_BAR, TEXT_ACTION_CLASS, PILL_ACTION, PILL_ACTION_CLASS, PILL_ACTION_BAR, PILL_ACTION_GROUP } from "./textAction";

@@ -13,7 +13,7 @@
 //     independent evidence. Showing them side by side is the point: agreement is
 //     corroboration, disagreement is the most interesting thing on the page.
 import { useEffect, useMemo, useState } from "react";
-import { C, LINE, MONO, RADIUS, SIGNAL } from "@/config/theme";
+import { L as C, LAB_LINE as LINE, MONO, LAB_SIGNAL as SIGNAL, sectionLabel } from "@/config/theme";
 import { buildOperatorProfile, profileNarrative } from "@/lib/operatorProfile.mjs";
 import { callProgress, openCallsSummary, PROGRESS_LABEL } from "@/lib/callProgress.mjs";
 import { callLifecycle, showsLivePnl, workingLine } from "@/lib/callLifecycle.mjs";
@@ -26,12 +26,10 @@ import { SideWords } from "@/components/SideWords";
 const API_BASE = "https://og.nexustradinglabs.com";
 
 const card: React.CSSProperties = {
-  background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm,
-  padding: "14px 16px", marginBottom: 10, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)",
+  background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 16,
+  padding: "14px 16px", marginBottom: 10, fontVariantNumeric: "tabular-nums",
 };
-const eyebrow: React.CSSProperties = {
-  fontSize: 9, letterSpacing: "0.12em", color: C.text.faint, fontFamily: MONO, textTransform: "uppercase",
-};
+const eyebrow: React.CSSProperties = sectionLabel;
 
 type OpenCall = {
   symbol: string; direction: "LONG" | "SHORT"; entryPrice: number; stopLoss: number; takeProfit1: number;
@@ -67,7 +65,7 @@ export function PublicOperatorProfile({ wallet, isOwn = false }: { wallet: strin
   return (
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <span style={eyebrow}>■ Read</span>
+        <span style={eyebrow}>Read</span>
         <span style={{ ...eyebrow, letterSpacing: "0.06em" }}>
           from {profile.gradedCalls} closed call{profile.gradedCalls === 1 ? "" : "s"} · public price only
         </span>
@@ -100,7 +98,7 @@ export function PublicOperatorProfile({ wallet, isOwn = false }: { wallet: strin
         <button
           type="button"
           onClick={() => openIdentityShare(wallet, { established: profile.tier !== "UNKNOWN", archetypeLabel: profile.archetype?.label })}
-          style={{ marginTop: 12, width: "100%", background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "9px 14px", cursor: "pointer" }}
+          style={{ marginTop: 12, width: "100%", background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 999, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "9px 14px", cursor: "pointer" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = C.text.bright; e.currentTarget.style.borderColor = C.text.muted; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
         >↗ Share your trading identity</button>
@@ -134,8 +132,8 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
   return (
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <span style={eyebrow}>■ In flight</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint }}>
+        <span style={eyebrow}>In flight</span>
+        <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog }}>
           {summary && (
             <>
               {summary.winning}/{summary.open} in profit ·{" "}
@@ -155,10 +153,10 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0 }}>
                   <strong style={{ color: C.text.bright }}>{bareTicker(t.symbol)}</strong>{" "}
-                  <span style={{ color: C.text.faint }}><SideWords text={t.direction} /></span>
+                  <span style={{ color: C.text.fog }}><SideWords text={t.direction} /></span>
                 </span>
                 <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: tone, fontVariantNumeric: "tabular-nums" }}>
-                  {p.r > 0 ? "+" : ""}{p.r}R <span style={{ color: C.text.faint }}>{PROGRESS_LABEL[p.state as keyof typeof PROGRESS_LABEL]}</span>
+                  {p.r > 0 ? "+" : ""}{p.r}R <span style={{ color: C.text.fog }}>{PROGRESS_LABEL[p.state as keyof typeof PROGRESS_LABEL]}</span>
                 </span>
               </div>
               {/* stop ──────●────── target */}
@@ -167,8 +165,8 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
                 <div style={{ position: "absolute", left: `calc(${p.barPos * 100}% - 2px)`, top: -2, width: 4, height: 8, background: tone, borderRadius: 1 }} />
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
-                <span style={{ fontSize: 8, color: C.text.faint, fontFamily: MONO }}>stop {p.toSlPct}%</span>
-                <span style={{ fontSize: 8, color: C.text.faint, fontFamily: MONO }}>{p.toTpPct}% target</span>
+                <span style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO }}>stop {p.toSlPct}%</span>
+                <span style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO }}>{p.toTpPct}% target</span>
               </div>
             </div>
           );
@@ -181,7 +179,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0 }}>
                   <strong style={{ color: C.text.bright }}>{bareTicker(t.symbol)}</strong>{" "}
-                  <span style={{ color: C.text.faint }}><SideWords text={t.direction} /></span>
+                  <span style={{ color: C.text.fog }}><SideWords text={t.direction} /></span>
                 </span>
                 <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>
                   {working ? `awaiting fill at $${callPx(t.entryPrice)}` : "fill not checked yet"}
@@ -189,7 +187,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
               </div>
               {/* No position: a hollow track, nothing filled, no marker. */}
               <div style={{ height: 4, border: `1px dashed ${C.borderStrong}`, borderRadius: 2, boxSizing: "border-box" }} />
-              <div style={{ marginTop: 2, fontSize: 8, color: C.text.faint, fontFamily: MONO }}>
+              <div style={{ marginTop: 2, fontSize: 9, color: C.text.fog, fontFamily: MONO }}>
                 <SideWords text={mark != null ? workingLine(t, mark) : "no position until price reaches the entry"} />
               </div>
             </div>
@@ -198,7 +196,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
       </div>
 
       {/* The distinction that keeps this honest. */}
-      <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 10, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, marginTop: 10, lineHeight: 1.5 }}>
         unresolved — live mark vs the posted levels, only for calls whose entry was reached. only first touch of TP or SL settles a call.
       </div>
     </div>
@@ -253,7 +251,7 @@ export function VenueEvidence({ wallet, openCalls }: { wallet: string | null; op
   return (
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <span style={eyebrow}>■ Venue record</span>
+        <span style={eyebrow}>Venue record</span>
         <span style={{ ...eyebrow, letterSpacing: "0.06em" }}>independent of the calls above</span>
       </div>
 
@@ -268,7 +266,7 @@ export function VenueEvidence({ wallet, openCalls }: { wallet: string | null; op
       )}
 
       {conflicts.length > 0 && (
-        <div style={{ marginTop: 10, padding: "9px 11px", background: C.inset, border: `1px solid ${LINE.watch}`, borderRadius: RADIUS.sm }}>
+        <div style={{ marginTop: 10, padding: "9px 11px", background: C.inset, border: `1px solid ${LINE.watch}`, borderRadius: 12 }}>
           {conflicts.map((c) => (
             <div key={c.symbol} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, lineHeight: 1.55 }}>
               <span style={{ color: SIGNAL.watch, fontFamily: MONO }}>⚠</span>{" "}
@@ -276,7 +274,7 @@ export function VenueEvidence({ wallet, openCalls }: { wallet: string | null; op
               <strong style={{ color: C.text.bright }}><SideWords text={c.holds} /></strong>.
             </div>
           ))}
-          <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
             not necessarily bad faith — hedges, sub-accounts and other venues all look like this. shown so you can ask.
           </div>
         </div>

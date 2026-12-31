@@ -57,7 +57,7 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
         )}
       </div>
       {(ready || error) && (
-        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #1a1a1e", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", width: "100%" }}>
+        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", width: "100%" }}>
           {error ? (
             <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: SIGNAL.watch, lineHeight: 1.45 }}>{error}</span>
           ) : ready && (

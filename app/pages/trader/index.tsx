@@ -23,8 +23,8 @@ import { deriveStyle } from "@/config/agentStyles";
 import { PublicOperatorProfile, InFlightCalls, VenueEvidence } from "./ProfileSynthesis";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
 import { bareTicker } from "@/utils/utils";
-import { SIGNAL } from "@/config/theme";
-import { TEXT_ACTION, TEXT_ACTION_BAR, TEXT_ACTION_CLASS } from "@/components/ui";
+import { LAB_SIGNAL as SIGNAL, sectionLabel } from "@/config/theme";
+import { PILL_ACTION, PILL_ACTION_BAR, PILL_ACTION_CLASS, PILL_ACTION_GROUP } from "@/components/ui";
 import { identityShareText, normRecord } from "@/lib/identityCard.mjs";
 import { profileCalls, recordTiles, signedUsd } from "@/lib/profileRecord.mjs";
 import { RiskRecordCard, type RecordRisk } from "@/components/RiskRecordCard";
@@ -71,17 +71,17 @@ type FeedThesis = {
 };
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#1a1a1e", border: "#33333a" },
-  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
-  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#1a1a1e", border: "#33333a" },
-  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
-  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#1a1a1e", border: "#33333a" },
-  PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "#141416", border: "#33333a" },
+  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "transparent", border: "#33333a" },
+  EXPIRED:     { label: "EXPIRED",     color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  HIT_TP:      { label: "HIT TP",      color: "#3ecf8e", bg: "transparent", border: "#33333a" },
+  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "transparent", border: "#33333a" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  PENDING:     { label: "PENDING",     color: "#a1a1aa", bg: "transparent", border: "#33333a" },
 };
 
 // Neutral fallback for any unrecognized / future status value so the row never crashes.
-const STATUS_FALLBACK = { label: "UNKNOWN", color: "#a1a1aa", bg: "#141416", border: "#33333a" };
+const STATUS_FALLBACK = { label: "UNKNOWN", color: "#a1a1aa", bg: "transparent", border: "#33333a" };
 
 // ─── Avatar ──────────────────────────────────────────────────────────────────
 function WalletIcon() {
@@ -100,7 +100,7 @@ function Avatar({ pfp, displayName, size = 48 }: { pfp: string | null; displayNa
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      border: "2px solid #232327", background: "#141416",
+      border: "2px solid #232327", background: "#050608",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
       color: "#52525b", flexShrink: 0,
     }}>
@@ -117,15 +117,15 @@ function Avatar({ pfp, displayName, size = 48 }: { pfp: string | null; displayNa
 function StatBox({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div style={{
-      background: "#141416",
+      background: "#050608",
       border: "1px solid #232327",
-      borderRadius: 4,
-      padding: "12px 16px",
-      textAlign: "center",
+      borderRadius: 12,
+      padding: "12px 10px",
+      minWidth: 0,
     }}>
-      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.08em", marginBottom: 4 }}>{label}</div>
+      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", letterSpacing: "0.08em", marginBottom: 4 }}>{label}</div>
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 17, fontWeight: "bold", color: color ?? "#a1a1aa", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
-      {sub && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#71717a", marginTop: 2 }}>{sub}</div>}
+      {sub && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#a1a1aa", marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }
@@ -168,9 +168,9 @@ function ThesisRow({
 
   return (
     <div style={{
-      background: "#141416",
-      border: `1px solid ${cfg.border}`,
-      borderRadius: 4,
+      background: "#050608",
+      border: "1px solid #232327",
+      borderRadius: 16,
       overflow: "hidden",
       opacity: thesis.status === "INVALIDATED" ? 0.65 : 1,
     }}>
@@ -189,7 +189,7 @@ function ThesisRow({
           {(thesis.copyCount ?? 0) > 0 && (
             <span title={`Copied ${thesis.copyCount} time${thesis.copyCount === 1 ? "" : "s"}`} style={{
               fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa",
-              background: "#1a1a1e", border: "1px solid #232327", borderRadius: 3, padding: "1px 5px",
+              background: "#121417", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px",
             }}>
               ⧉ {thesis.copyCount}
             </span>
@@ -214,11 +214,11 @@ function ThesisRow({
           ) : null}
 
           <span style={{
-            fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.08em",
+            fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em",
             padding: "2px 7px", borderRadius: 999,
             background: cfg.bg, border: `1px ${pendingLabel ? "dashed" : "solid"} ${cfg.border}`, color: pendingLabel ? "#a1a1aa" : cfg.color,
           }}>{pendingLabel ? pendingLabel.toUpperCase() : expiredLabel(thesis) ?? runnerExitLabel(thesis) ?? timeExitLabel(thesis) ?? (splitRunnerStopped(thesis) ? "TP1 HIT · RUNNER STOPPED" : cfg.label)}</span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", whiteSpace: "nowrap" }}>{timeAgo}</span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", whiteSpace: "nowrap" }}>{timeAgo}</span>
 
           {walletAddress && !isOwn && onCopy && (
             <button
@@ -233,15 +233,15 @@ function ThesisRow({
         {/* Levels — monochrome: a stop or a target is a level, not money. */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: "6px 12px" }}>
           {[
-            { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`, color: "#a1a1aa" },
-            { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,   color: "#a1a1aa" },
+            { label: "ENTRY", val: `$${callPx(thesis.entryPrice)}`, color: "#d4d4d8" },
+            { label: "STOP",  val: `$${callPx(thesis.stopLoss)}`,   color: "#d4d4d8" },
             { label: "TP1",   val: `$${callPx(thesis.takeProfit1)}`, color: "#ededf0" },
             { label: "R:R",   val: fmtRR(callRR(thesis)), color: "#ededf0" },
-            ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#a1a1aa" }] : []),
-            ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
+            ...(runnerRR(thesis) != null ? [{ label: "RUNNER", val: fmtRR(runnerRR(thesis)), color: "#d4d4d8" }] : []),
+            ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#d4d4d8" }] : []),
           ].map(({ label, val, color }) => (
             <div key={label} style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 8.5, letterSpacing: "0.06em", color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+              <div style={{ fontSize: 9, letterSpacing: "0.06em", color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
               <div style={{ fontSize: 12, color, fontFamily: "var(--nx-font-mono)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{val}</div>
             </div>
           ))}
@@ -258,7 +258,7 @@ function ThesisRow({
             const toSL = distancePct(markPrice, thesis.stopLoss);
             const toTP = distancePct(markPrice, thesis.takeProfit1);
             return (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 12, padding: 10, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 12, padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
                 {[
                   { label: "MARK", val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   thesis.positionSize > 0
@@ -268,7 +268,7 @@ function ThesisRow({
                   { label: "TO TP1", val: `${toTP.toFixed(2)}%`, color: "#ededf0" },
                 ].map(({ label, val, color }) => (
                   <div key={label}>
-                    <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
+                    <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
                     <div style={{ fontSize: 11, color, fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{val}</div>
                   </div>
                 ))}
@@ -352,7 +352,7 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
   }, [accountSize, riskPct, fundingRate, thesis, hasValidationErr]);
 
   const inputStyle: React.CSSProperties = {
-    background: "#0f0f11", border: "1px solid #232327", borderRadius: 3,
+    background: "#121417", border: "1px solid #232327", borderRadius: 3,
     color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 11,
     padding: "6px 8px", outline: "none", width: "100%", boxSizing: "border-box",
   };
@@ -398,13 +398,13 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
       position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)",
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
     }}>
-      <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 6, padding: 20, width: "100%", maxWidth: 400, maxHeight: "90vh", overflowY: "auto" }}>
+      <div style={{ background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: 20, width: "100%", maxWidth: 400, maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
           <div>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 15, fontWeight: "bold", color: "#fff" }}>
               {ticker} <span style={{ fontSize: 11, color: "#ededf0" }}><SideWords text={thesis.direction} /></span>
             </div>
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 2 }}>copying from {traderName}</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 2 }}>copying from {traderName}</div>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: "#52525b", cursor: "pointer", fontSize: 16 }}>✕</button>
         </div>
@@ -412,17 +412,17 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
         {/* Inputs */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 4 }}>
           <div>
-            <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>ACCOUNT SIZE ($)</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>ACCOUNT SIZE ($)</div>
             <input style={{ ...inputStyle, borderColor: accErr ? "#4a1e22" : "#232327" }} type="number" placeholder="10000" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
-            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#f7525f", marginTop: 3 }}>{accErr}</div>}
+            {accErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{accErr}</div>}
           </div>
           <div>
-            <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>RISK %</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>RISK %</div>
             <input style={{ ...inputStyle, borderColor: riskErr ? "#4a1e22" : "#232327" }} type="number" placeholder="1.5" step="0.1" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
-            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#f7525f", marginTop: 3 }}>{riskErr}</div>}
+            {riskErr && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f7525f", marginTop: 3 }}>{riskErr}</div>}
           </div>
           <div>
-            <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>FUNDING %</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", marginBottom: 4 }}>FUNDING %</div>
             <input style={inputStyle} type="number" placeholder="0.01" step="0.001" value={fundingRate} onChange={(e) => setFundingRate(e.target.value)} />
           </div>
         </div>
@@ -430,26 +430,26 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
         {/* Calc output */}
         <div style={{ marginTop: 10, marginBottom: 12 }}>
           {calc ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 10px", padding: 10, background: "#1a1a1e", borderRadius: 4, border: "1px solid #232327" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 10px", padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
               <div>
-                <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>YOUR SIZE</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>YOUR SIZE</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", fontWeight: "bold" }}>${calc.positionSize.toFixed(0)}</div>
               </div>
               <div>
-                <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>LEVERAGE</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>LEVERAGE</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: calc.leverage > 10 ? SIGNAL.watch : "#ededf0" }}>{calc.leverage.toFixed(1)}x</div>
               </div>
               <div>
-                <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>R:R</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>R:R</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#ededf0" }}>1:{calc.riskReward.toFixed(2)}</div>
               </div>
               <div>
-                <div style={{ fontSize: 7, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>MAX LOSS</div>
+                <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>MAX LOSS</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f7525f", fontWeight: "bold" }}>${calc.riskAmount.toFixed(2)}</div>
               </div>
             </div>
           ) : (
-            <div style={{ padding: 10, background: "#0f0f11", borderRadius: 4, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "center" }}>
+            <div style={{ padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", textAlign: "center" }}>
               enter account size + risk % to calculate
             </div>
           )}
@@ -460,11 +460,11 @@ function CopyModal({ thesis, walletAddress, onClose }: { thesis: FeedThesis; wal
           onClick={handleSave}
           disabled={saving || saved || !calc || hasValidationErr}
           style={{
-            width: "100%", background: saved ? "#1a1a1e" : calc && !hasValidationErr ? "#1a1a1e" : "#0f0f11",
+            width: "100%", background: calc && !hasValidationErr ? "#181b20" : "#121417",
             border: `1px solid ${saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#232327"}`,
             color: saved ? "#ededf0" : calc && !hasValidationErr ? "#ededf0" : "#33333a",
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-            padding: "10px 0", borderRadius: 4, cursor: calc && !saving && !saved && !hasValidationErr ? "pointer" : "default",
+            padding: "10px 0", borderRadius: 999, cursor: calc && !saving && !saved && !hasValidationErr ? "pointer" : "default",
           }}
         >
           {saved ? "✓ Saved to Lab" : saving ? "saving..." : "Save to Lab →"}
@@ -684,25 +684,24 @@ export default function TraderPage() {
   if (!wallet) return null;
 
   return (
-    <div style={{ background: "#050608", minHeight: "100svh" }}>
+    <div style={{ background: "#050608", minHeight: "100svh", fontVariantNumeric: "tabular-nums" }}>
       {/* Copy modal */}
       {copyTarget && walletAddress && (
         <CopyModal thesis={copyTarget} walletAddress={walletAddress} onClose={() => setCopyTarget(null)} />
       )}
 
-      {/* Header — the call page's action bar: plain text actions, one style (TEXT_ACTION), no boxes. Follow /
-          Message / Link wrap to a second row on a phone; each keeps a 44px tap target. */}
-      <div style={TEXT_ACTION_BAR}>
-        <button onClick={() => navigate("/feed")} className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>← Feed</button>
-        <div style={{ flex: 1 }} />
+      {/* Header: Feed on the left, the actions grouped on the right, so on a phone the group wraps as one row. */}
+      <div style={PILL_ACTION_BAR}>
+        <button onClick={() => navigate("/feed")} className={PILL_ACTION_CLASS} style={PILL_ACTION}>← Feed</button>
+        <div style={PILL_ACTION_GROUP}>
         {walletAddress && !isOwn && wallet && (
           <button
             onClick={toggleFollow}
             disabled={followBusy}
-            className={TEXT_ACTION_CLASS}
+            className={PILL_ACTION_CLASS}
             title={isFollowing ? "Unfollow. Stop starred alerts when they open a position" : "Follow. Their next open pings you in Live Alerts"}
             // Following = a filled star in bright silver-white; not following = a muted outline star.
-            style={{ ...TEXT_ACTION, color: isFollowing ? "#f4f4f5" : "#71717a", cursor: followBusy ? "default" : "pointer" }}
+            style={{ ...PILL_ACTION, color: isFollowing ? "#f4f4f5" : "#71717a", cursor: followBusy ? "default" : "pointer" }}
           >
             {isFollowing ? "★ Following" : "☆ Follow"}
           </button>
@@ -712,8 +711,8 @@ export default function TraderPage() {
           myWallet={walletAddress}
           variant="full"
           label="⬡ Message"
-          className={TEXT_ACTION_CLASS}
-          style={TEXT_ACTION}
+          className={PILL_ACTION_CLASS}
+          style={PILL_ACTION}
         />
         {record && wallet && (() => {
           // The words the share card prints (identityCardModel), so the post and the image agree.
@@ -721,18 +720,19 @@ export default function TraderPage() {
           const text = `${displayName ?? shortAddr} on Nexus.\n\n${identityShareText(record, merit)}`;
           return (
             <>
-              <a href={xShareHref(text, url)} target="_blank" rel="noopener noreferrer" title="Share on X" className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>𝕏 Share</a>
+              <a href={xShareHref(text, url)} target="_blank" rel="noopener noreferrer" title="Share on X" className={PILL_ACTION_CLASS} style={PILL_ACTION}>𝕏 Share</a>
             </>
           );
         })()}
-        <button onClick={copyLink} title="Copy link" className={TEXT_ACTION_CLASS} style={{ ...TEXT_ACTION, color: copied ? "#ededf0" : TEXT_ACTION.color }}>
+        <button onClick={copyLink} title="Copy link" className={PILL_ACTION_CLASS} style={{ ...PILL_ACTION, color: copied ? "#ededf0" : PILL_ACTION.color }}>
           {copied ? "✓ Copied" : "⧉ Link"}
         </button>
+        </div>
       </div>
 
       <div style={{ padding: 16, maxWidth: 860, margin: "0 auto" }}>
         {loading && (
-          <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#71717a" }}>
+          <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>
             Loading profile…
           </div>
         )}
@@ -746,7 +746,7 @@ export default function TraderPage() {
         {!loading && !error && (
           <>
             {/* Trader identity */}
-            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 16px", marginBottom: 24, padding: "16px 20px", background: "#141416", border: "1px solid #232327", borderRadius: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 16px", marginBottom: 24, padding: "16px 20px", background: "#050608", border: "1px solid #232327", borderRadius: 16 }}>
               <Avatar pfp={pfp} displayName={displayName} size={56} />
               {/* the name keeps ≥ 150px; the X-ray link and the rank wrap under it on a phone */}
               <div style={{ flex: "1 1 150px", minWidth: 0 }}>
@@ -755,11 +755,23 @@ export default function TraderPage() {
                     {displayName ?? shortAddr}
                   </span>
                   {isOwn && <span style={{ color: "#ededf0", fontSize: 11, flexShrink: 0 }}>YOU</span>}
-                  {wallet && <span style={{ flexShrink: 0 }}><NexusTierBadge address={wallet} /></span>}
                 </div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#52525b", marginTop: 2 }}>{shortAddr}</div>
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 4 }}>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", marginTop: 2 }}>{shortAddr}</div>
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 4 }}>
                   {theses.length} public {theses.length === 1 ? "call" : "calls"}
+                </div>
+                {/* Tier and merit rank side by side, one pill size. Rank is earned from settled calls, never bought, and is not money:
+                    monochrome. No rank, no pill; the tiles below carry the record. */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  {wallet && <NexusTierBadge address={wallet} size="md" />}
+                  {merit && (
+                    <span
+                      title="Merit rank, earned from closed calls: Signal (5+ calls, net positive R), Sharp (15+, 50%+, 0.5R+), Apex (30+, 55%+, 1R+)."
+                      style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}
+                    >
+                      <span style={{ color: "#a1a1aa", fontWeight: 500 }}>RANK</span>{merit.glyph} {merit.title.toUpperCase()}
+                    </span>
+                  )}
                 </div>
               </div>
               {/* Cross-check: this board ranks GRADED CALLS, but a caller's real
@@ -771,27 +783,11 @@ export default function TraderPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title="X-ray this wallet's actual perp record on Hyperliquid + Orderly. Verify before you copy"
-                  className={TEXT_ACTION_CLASS}
-                  style={{ ...TEXT_ACTION, flexShrink: 0 }}
+                  className={PILL_ACTION_CLASS}
+                  style={{ ...PILL_ACTION, flexShrink: 0 }}
                 >
-                  ⌕ X-ray ↗
+                  <span aria-hidden>⌕</span>X-ray<span aria-hidden>↗</span>
                 </a>
-              )}
-              {/* Merit rank: earned from graded calls (▪ Signal → ◆ Sharp → ✦ Apex), never bought. A rank,
-                  not money: monochrome. No rank, no badge — the tiles below carry the record. */}
-              {merit && (
-                <div
-                  title="Merit rank, earned from closed calls: Signal (5+ calls, net positive R), Sharp (15+, 50%+, 0.5R+), Apex (30+, 55%+, 1R+)."
-                  style={{
-                    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                    padding: "8px 14px", border: "1px solid #33333a", borderRadius: 4, flexShrink: 0,
-                  }}
-                >
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.12em" }}>RANK</div>
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 15, fontWeight: 700, color: "#ededf0", lineHeight: 1.4, whiteSpace: "nowrap" }}>
-                    {merit.glyph} {merit.title.toUpperCase()}
-                  </div>
-                </div>
               )}
             </div>
 
@@ -799,7 +795,7 @@ export default function TraderPage() {
               <div style={{ textAlign: "center", padding: "60px 0" }}>
                 <div aria-hidden style={{ fontSize: 20, color: "#52525b", marginBottom: 8 }}>◆</div>
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>No public calls yet.</div>
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginTop: 4 }}>Calls appear here once this wallet publishes one. Each is settled from public price.</div>
+                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 4 }}>Calls appear here once this wallet publishes one. Each is settled from public price.</div>
               </div>
             ) : (
               <>
@@ -815,7 +811,7 @@ export default function TraderPage() {
                 {wallet && <TrackedRecordCard address={wallet} />}
 
                 {/* Stats grid */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 8, marginBottom: 24 }}>
+                <div className="nx-grid-5" style={{ marginBottom: 16 }}>
                   {/* A rate is monochrome; the graded R beside it carries the money colour. */}
                   <StatBox
                     label="WIN RATE"
@@ -852,8 +848,8 @@ export default function TraderPage() {
 
                 {/* Hub: this trader's graded autonomous-agent record */}
                 {agentRec && (
-                  <div style={{ marginBottom: 16, border: "1px solid #232327", borderRadius: 6, padding: 14, background: "#050608" }}>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.08em", marginBottom: 10 }}>AUTONOMOUS AGENT · LIVE TRADES, BOOKED AT THE EXCHANGE’S FILL</div>
+                  <div style={{ marginBottom: 16, border: "1px solid #232327", borderRadius: 12, padding: 14, background: "#050608" }}>
+                    <div style={{ ...sectionLabel, marginBottom: 10 }}>AUTONOMOUS AGENT · LIVE TRADES, BOOKED AT THE EXCHANGE’S FILL</div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px,1fr))", gap: 12 }}>
                       {[
                         { l: "NET P&L", v: signedUsd(agentRec.netPnl), c: agentRec.netPnl >= 0 ? "#3ecf8e" : "#f7525f" },
@@ -861,7 +857,7 @@ export default function TraderPage() {
                         { l: "TRADES", v: String(agentRec.trades), c: "#d4d4d8" },
                       ].map((x) => (
                         <div key={x.l}>
-                          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.1em", marginBottom: 3 }}>{x.l}</div>
+                          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 3 }}>{x.l}</div>
                           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600, color: x.c }}>{x.v}</div>
                         </div>
                       ))}
@@ -872,15 +868,15 @@ export default function TraderPage() {
                 {/* Hub: this trader's published strategies — copyable to your own agent */}
                 {pubStrats.length > 0 && (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.08em", marginBottom: 10 }}>PUBLISHED STRATEGIES · COPY TO YOUR AGENT</div>
+                    <div style={{ ...sectionLabel, marginBottom: 10 }}>PUBLISHED STRATEGIES · COPY TO YOUR AGENT</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                       {pubStrats.map((s) => (
-                        <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 3 }}>
+                        <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 10px", background: "#050608", border: "1px solid #232327", borderRadius: 12 }}>
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, color: "#d4d4d8" }}>{s.name} <span style={{ color: "#d4d4d8", fontSize: 9 }}>{deriveStyle(s.config)}</span></div>
                             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 2 }}>{s.config.signalMode} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}</div>
                           </div>
-                          <button onClick={() => deployToAgent(s.config, `${displayName ?? shortAddr}'s "${s.name}"`, undefined, navigate, { replaceFilters: true })} style={{ background: "none", border: "1px solid #33333a", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 14px", borderRadius: 3, cursor: "pointer", flexShrink: 0 }}>Copy →</button>
+                          <button onClick={() => deployToAgent(s.config, `${displayName ?? shortAddr}'s "${s.name}"`, undefined, navigate, { replaceFilters: true })} style={{ background: "none", border: "1px solid #33333a", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 14px", borderRadius: 999, cursor: "pointer", flexShrink: 0 }}>Copy →</button>
                         </div>
                       ))}
                     </div>
@@ -888,7 +884,7 @@ export default function TraderPage() {
                 )}
 
                 {/* Thesis list */}
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.08em", marginBottom: 10 }}>
+                <div style={{ ...sectionLabel, marginBottom: 10 }}>
                   CALLS · TAP ONE TO OPEN IT
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

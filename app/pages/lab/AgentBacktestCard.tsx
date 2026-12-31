@@ -24,7 +24,7 @@ function OiCoverage({ rows }: { rows?: OiCoverageField }) {
     <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 7 }}>
       {rows.map((r) => (
         <span key={r.symbol} title={r.mature ? "mature · included in the run" : "not enough recorded history · excluded"}
-          style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, padding: "2px 7px", borderRadius: 2, border: `1px solid ${r.mature ? "#3ecf8e44" : "#33333a"}`, color: r.mature ? "#3ecf8e" : "#71717a" }}>
+          style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, padding: "2px 7px", borderRadius: 999, border: `1px solid ${r.mature ? "#3ecf8e44" : "#33333a"}`, color: r.mature ? "#3ecf8e" : "#71717a" }}>
           {bareTicker(String(r.symbol))} {r.days}d/{r.samples}
         </span>
       ))}
@@ -83,8 +83,8 @@ export function AgentBacktestCard({
           <div style={agentLabelStyle}>BACKTEST</div>
           {/* Name the COMPOSITION, not just signalMode — an inverted config takes the
               OPPOSITE trade, so "CONFLUENCE" described a trade we aren't making. */}
-          <span title="What this config actually trades" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 3, padding: "2px 8px" }}><SideWords text={strategyLabel(config)} /></span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>◆ PRO</span>
+          <span title="What this config actually trades" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", border: "1px solid #232327", borderRadius: 999, padding: "2px 8px" }}><SideWords text={strategyLabel(config)} /></span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "2px 8px" }}>◆ PRO</span>
         </div>
         {isPro && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -112,7 +112,7 @@ export function AgentBacktestCard({
           {backtest && (
             <div style={{ marginTop: 12 }}>
               {backtest.untestable && (
-                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
+                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 12 }}>
                   ⚠ {backtest.note}
                   <OiCoverage rows={backtest.oiCoverage ?? backtest.basisCoverage} />
                 </div>
@@ -120,7 +120,7 @@ export function AgentBacktestCard({
               {/* When OI-driven modes ARE testable, surface the OI-window caveat
                   (funding+price span the full window; confluence only the recorded OI). */}
               {!backtest.untestable && backtest.note && (
-                <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: "1px solid #232327", borderRadius: 3 }}>
+                <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, marginBottom: 10, padding: "6px 8px", border: "1px solid #232327", borderRadius: 12 }}>
                   ◆ {backtest.note}
                   <OiCoverage rows={backtest.oiCoverage ?? backtest.basisCoverage} />
                 </div>
@@ -155,7 +155,7 @@ export function AgentBacktestCard({
                 ].filter(Boolean);
                 const skipped = (b.busy || 0) + (b.otherMarket || 0) + (b.dailyCap || 0) + (b.cooldown || 0);
                 return (
-                  <div style={{ marginTop: 12, padding: "8px 10px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
+                  <div style={{ marginTop: 12, padding: "8px 10px", border: "1px solid #33333a", borderRadius: 12, background: "#121417" }}
                     title="Replayed on one timeline the way the exec runs it: one position at a time across all markets, the brain's single best signal per tick (ties → first in your list), your daily trade and loss caps. Same entry and exit code as the numbers above.">
                     <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 6 }}>AS THE AGENT TRADES IT · one position at a time · daily caps</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
@@ -217,13 +217,13 @@ export function AgentBacktestCard({
                 WALK-FORWARD — <SideWords text={validation.strategyLabel ?? strategyLabel(config)} /> · {validation.totalSymbols} symbols · {validation.folds} time folds · {validation.days}d · fees on
               </div>
               {validation.untestable ? (
-                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
+                <div style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5, padding: "6px 8px", border: `1px solid ${SIGNAL.watch}30`, borderRadius: 12 }}>
                   ⚠ {validation.note}
                   <OiCoverage rows={validation.oiCoverage ?? validation.basisCoverage} />
                 </div>
               ) : (
                 <>
-                  <div style={{ padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 4, background: C.inset, fontFamily: "var(--nx-font-mono)", fontSize: 11, lineHeight: 1.6, color: C.text.bright }}>
+                  <div style={{ padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 12, background: C.inset, fontFamily: "var(--nx-font-mono)", fontSize: 11, lineHeight: 1.6, color: C.text.bright }}>
                     net positive on {validation.posSymbols}/{validation.totalSymbols} markets · {validation.foldConsistency}% of folds positive · net <span style={{ color: validation.totalNet >= 0 ? C.pos : C.neg }}>{validation.totalNet >= 0 ? "+" : ""}${validation.totalNet}</span>
                   </div>
                   {validation.note && (
@@ -251,7 +251,7 @@ export function AgentBacktestCard({
                     // its own watchlist on one timeline, one position at a time, daily caps.
                     const p = validation.portfolio;
                     return (
-                      <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#121417" }}
+                      <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 12, background: "#121417" }}
                         title="Each read is measured per market (whether the result holds on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
                         <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
                           AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}

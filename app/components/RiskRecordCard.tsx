@@ -2,7 +2,7 @@
 // max drawdown, worst losing run, expectancy with its 95% range. From the grader's own record (/theses/process
 // `risk`), in close order. Below RISK_MIN_CALLS it says how many more graded calls, never a number from a few.
 import { useEffect, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI, sectionLabel } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { riskLines, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 
@@ -14,8 +14,8 @@ export type RecordRisk = {
 const sgn = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
 
 export function RiskRecordCard({ risk }: { risk: RecordRisk | null }) {
-  const box = { border: `1px solid ${C.border}`, borderRadius: 16, background: C.surfaceAlt, padding: "12px 14px", marginBottom: 24 };
-  const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.muted };
+  const box = { border: `1px solid ${C.border}`, borderRadius: 16, background: C.surfaceAlt, padding: "14px 16px", marginBottom: 24, fontVariantNumeric: "tabular-nums" };
+  const label = sectionLabel;
   if (!risk) return null;
   if (!risk.ready) {
     return (
@@ -36,18 +36,18 @@ export function RiskRecordCard({ risk }: { risk: RecordRisk | null }) {
     <section aria-label="Risk in R" style={box}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <span style={label}>Risk in R</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{risk.calls} closed calls</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{risk.calls} closed calls</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginTop: 10 }}>
+      <div className="nx-grid-2-4" style={{ marginTop: 10 }}>
         {tiles.map((t) => (
           <div key={t.k} style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted }}>{t.k}</div>
+            <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.fog }}>{t.k}</div>
             <div style={{ fontFamily: MONO, fontSize: 15, color: C.text.bright, marginTop: 2 }}>{t.v}</div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 1 }}>{t.sub}</div>
+            <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 1 }}>{t.sub}</div>
           </div>
         ))}
       </div>
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>
         {straddles ? "The per-call range includes zero: not yet distinguishable from break-even. " : ""}
         From the settled record, in the order calls closed; shown from {RISK_MIN_CALLS} closed calls. No Sharpe: calls aren’t evenly spaced returns.
       </div>

@@ -7,7 +7,7 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
-import { C, SIGNAL } from "@/config/theme";
+import { C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { paperRunLine } from "@/lib/paperRun.mjs";

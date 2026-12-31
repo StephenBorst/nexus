@@ -303,7 +303,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
                 SHORT→Sell). Flash exec itself lives on the Spot terminal now. */}
             <FlashBracketButton symbol={t.symbol} direction={t.direction} stopLoss={String(t.stopLoss ?? "")} takeProfit1={String(t.takeProfit1 ?? "")} />
             {!t.isPublic && (
-              <button onClick={() => onRemove(t.id)} className="nx-pill-dark" style={{ ...actionStyle, color: "#f7525f", borderColor: "#4a1e22" }}>Remove</button>
+              <button onClick={() => onRemove(t.id)} className="nx-pill-dark" style={{ ...actionStyle, color: "#f7525f", borderColor: "#33333a" }}>Remove</button>
             )}
           </div>
         </div>
@@ -1716,7 +1716,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   ];
                   return (
                     <>
-                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 6, background: "#050608" }}>
+                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(90px, 1fr))", gap: isMobile ? "10px 12px" : 8, padding: "10px 12px", border: "1px solid #232327", borderRadius: 12, background: "#050608" }}>
                         {cells.map(({ l, v, c }) => (
                           <div key={l} style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 8.5, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>{l}</div>
@@ -1808,7 +1808,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     }} />
                   </Collapsible>
                 )}
-                <div style={{ borderTop: "1px solid #1a1a1e", marginTop: 12, paddingTop: 8, textAlign: "center" }}>
+                <div style={{ borderTop: "1px solid #232327", marginTop: 12, paddingTop: 8, textAlign: "center" }}>
                   <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>Catalyst, charts, a second target or a live order: Fine-tune below.</span>
                 </div>
               </div>
@@ -1908,7 +1908,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 <div key={key} style={{ minWidth: 0 }}>
                   <span style={fieldLabelStyle}>{label}</span>
                   <input
-                    style={{ ...inputStyle, borderColor: key === "stopLoss" ? "#4a1e22" : key.startsWith("take") ? "#232327" : "#232327" }}
+                    style={{ ...inputStyle, borderColor: "#232327" }}
                     type="number" placeholder={placeholder}
                     value={form[key as keyof typeof form] as string}
                     onChange={(e) => set(key, e.target.value)}
@@ -2007,7 +2007,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div>
                 <span style={fieldLabelStyle}>FUNDING RATE (% per 8h)</span>
                 <input
-                  style={{ ...inputStyle, ...(formFunding.youPay === true ? { borderColor: "#4a1e22", color: "#f7525f" } : formFunding.youPay === false ? { color: "#3ecf8e" } : {}) }}
+                  style={{ ...inputStyle, ...(formFunding.youPay === true ? { color: "#f7525f" } : formFunding.youPay === false ? { color: "#3ecf8e" } : {}) }}
                   type="number" placeholder="0.01" step="0.001"
                   value={form.fundingRate} onChange={(e) => set("fundingRate", e.target.value)}
                 />
@@ -2240,14 +2240,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   const tk = bareTicker(justPublished.symbol);
                   const { xUrl } = callShareLinks(walletAddress, justPublished, tk);
                   return (
-                    <div role="status" style={{ border: "1px solid #33333a", borderRadius: 6, padding: "12px 12px 10px", marginBottom: 10, background: "#121417" }}>
+                    <div role="status" style={{ border: "1px solid #33333a", borderRadius: 12, padding: "12px 12px 10px", marginBottom: 10, background: "#121417" }}>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600, color: "#f4f4f5" }}>Your {tk} <SideWords text={justPublished.direction === "SHORT" ? "short" : "long"} /> is live.</div>
                       <div style={{ marginTop: 4, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.45 }}>
                         It’s settled from public price from here, win or lose. Share it now: the result lands on the same link.
                       </div>
                       <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
                         <a href={xUrl} target="_blank" rel="noopener noreferrer" className="nx-text-action"
-                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#050608", background: "#ededf0", borderRadius: 4, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
+                          style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#050608", background: "#ededf0", borderRadius: 999, padding: "8px 14px", textDecoration: "none", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
                           𝕏 Share your call
                         </a>
                         <button type="button" onClick={() => setJustPublished(null)} className="nx-text-action"

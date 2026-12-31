@@ -252,7 +252,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               </div>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 6, marginBottom: 10 }}>
                 {reads.map((r) => (
-                  <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, border: `1px solid ${BORDER}`, borderRadius: 5, padding: "6px 9px", background: INSET }}>
+                  <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "6px 9px", background: INSET }}>
                     <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}><SideWords text={r.label} /></span>
                     <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: BONE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><SideWords text={r.val} /></span>
                     {r.side && <span style={{ fontFamily: MONO, fontSize: 9, color: sideColor(r.side) }}>→ {r.side}</span>}
@@ -269,7 +269,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
             const tag = s === "BUILDING" ? "▲ BUILDING" : s === "UNWINDING" ? "▼ UNWINDING" : s === "PEAKING" ? "◆ PEAKING" : s === "RESET" ? "↻ RESET" : "= STABLE";
             return (
               <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 6px", flexShrink: 0 }}>{tag}</span>
+                <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}>{tag}</span>
                 <span style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5, flex: 1, minWidth: 180 }}>
                   <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>SETUP MOMENTUM · </span>
                   {momentum.headline}
@@ -385,7 +385,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               const xUrl = xShareHref(text, "https://trade.nexustradinglabs.com/lab");
               return (
                 <a href={xUrl} target="_blank" rel="noopener noreferrer" title="Share this read on X" className="nx-press"
-                  style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: FOG, background: "transparent", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "5px 11px", textDecoration: "none", whiteSpace: "nowrap" }}>𝕏 Share the read</a>
+                  style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: FOG, background: "transparent", border: `1px solid ${BORDER}`, borderRadius: 999, padding: "5px 11px", textDecoration: "none", whiteSpace: "nowrap" }}>𝕏 Share the read</a>
               );
             })()}
           </div>

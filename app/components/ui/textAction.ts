@@ -16,3 +16,15 @@ export const TEXT_ACTION_BAR: CSSProperties = {
   display: "flex", alignItems: "center", gap: 18, padding: "2px 16px", borderBottom: "1px solid #232327",
   background: "#0f0f11", flexWrap: "wrap", rowGap: 0,
 };
+
+// ── Pill actions — the trader profile and call page header, in the Lab header's dark pill ───────
+export const PILL_ACTION_CLASS = "nx-pill-dark nx-page-action";
+export const PILL_ACTION: CSSProperties = {
+  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, cursor: "pointer", textDecoration: "none",
+  fontFamily: "var(--nx-font-ui)", fontWeight: 600, color: "#d4d4d8", whiteSpace: "nowrap", flexShrink: 0,
+};
+export const PILL_ACTION_BAR: CSSProperties = {
+  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 16px", borderBottom: "1px solid #232327",
+  background: "#050608", flexWrap: "wrap",
+};
+export const PILL_ACTION_GROUP: CSSProperties = { display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" };

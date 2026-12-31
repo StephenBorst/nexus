@@ -169,6 +169,13 @@ export const value: CSSProperties = { ...TYPE.value, color: C.text.bright };
 export const body: CSSProperties = { ...TYPE.body, color: C.text.fog };
 export const hint: CSSProperties = { ...TYPE.micro, textTransform: "none", color: C.text.faint };
 
+// One section label for the profile, call and record cards: fog, not muted (#71717a is 4.2:1 on the canvas, under AA for small text).
+export const sectionLabel: CSSProperties = { fontFamily: MONO, fontSize: 10, lineHeight: 1.4, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.fog };
+
 // The Lab is monochrome (borst 2026-12-31): caution there is bright mercury ink, not amber. C.warn (live-money faults) stays.
-export const LAB_SIGNAL = { ...SIGNAL, watch: "#ededf0", watchBg: "#141416" } as const;
+// The simulator wears silver there too: its SIMULATED wording, not a hue, tells it from a live position.
+export const LAB_SIGNAL = {
+  ...SIGNAL, watch: "#ededf0", watchBg: "#141416", heat: "#ededf0",
+  sim: { accent: "#B8BEC6", text: "#f4f4f5", body: "#a1a1aa", muted: "#a1a1aa", border: "#33333a", bg: "#121417" },
+} as const;
 export const LAB_LINE = { ...LINE, watch: "#33333a" } as const;

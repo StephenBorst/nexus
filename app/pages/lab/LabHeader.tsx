@@ -30,7 +30,7 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
     return (
       <button type="button" onClick={onSign}
         title="Sign a message (no funds move) so your calls and notes save to your record. Once a day."
-        style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 11.5 : 12.5, fontWeight: 600, color: C.text.fog, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 6, padding: isMobile ? "0 8px" : "0 10px", height: isMobile ? 36 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
+        style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 11.5 : 12.5, fontWeight: 600, color: C.text.fog, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: isMobile ? "0 8px" : "0 10px", height: isMobile ? 36 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
         Sign to sync
       </button>
     );

@@ -902,7 +902,7 @@ function AgentPanel() {
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 7, flexWrap: "wrap", minWidth: 0 }}>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.bright }}>{st.label}</span>
-                        {st.tag && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.08em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap" }}>{st.tag}</span>}
+                        {st.tag && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.08em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", whiteSpace: "nowrap" }}>{st.tag}</span>}
                       </span>
                       <button type="button" aria-expanded={open} onClick={() => setOpenStages((prev) => ({ ...prev, [st.id]: !prev[st.id] }))}
                         style={{ background: "none", border: "none", padding: "4px 0", minHeight: 28, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.fog, whiteSpace: "nowrap" }}>
@@ -1006,7 +1006,7 @@ function AgentPanel() {
         </Suspense>
       )}
       {liveHalt?.halted && !placesNoOrders(config.mode) && (
-        <div role="status" style={{ border: `1px solid ${SIGNAL.watch}`, borderRadius: 4, padding: "10px 12px", marginBottom: 12, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
+        <div role="status" style={{ border: `1px solid ${SIGNAL.watch}`, borderRadius: 12, padding: "10px 12px", marginBottom: 12, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontWeight: 600, color: SIGNAL.watch, letterSpacing: "0.08em" }}>LIVE ENTRIES PAUSED</span>
           {" · "}Live agents open no new positions until this lifts. Open positions keep their exits. Paper agents keep running.
           {liveHalt.reason ? ` Reason: ${liveHalt.reason}` : ""}
@@ -1020,7 +1020,7 @@ function AgentPanel() {
             <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 22, fontWeight: 700, color: "#f4f4f5", lineHeight: 1, letterSpacing: "-0.01em" }}>Autonomous Trading Agent</span>
               <span className={isActive ? "nx-pulse" : undefined} style={{
-                fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 10px", borderRadius: 3,
+                fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "3px 10px", borderRadius: 999,
                 background: isActive ? "#ededf012" : "transparent",
                 border: `1px solid ${isActive ? "#ededf066" : "#33333a"}`,
                 color: isActive ? "#ededf0" : "#71717a",
@@ -1051,7 +1051,7 @@ function AgentPanel() {
       </div>
 
       {error && (
-        <div style={{ ...agentCardStyle, borderColor: "#f7525f", background: "#241012", marginBottom: 12 }}>
+        <div style={{ ...agentCardStyle, borderColor: "#33333a", background: "#121417", marginBottom: 12 }}>
           <span style={{ color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>⚠ {error}</span>
           <span role="button" tabIndex={0} aria-label="Dismiss error" onClick={() => setError(null)} onKeyDown={pressKey(() => setError(null))} style={{ float: "right", cursor: "pointer", color: "#f7525f" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
         </div>
@@ -1084,7 +1084,7 @@ function AgentPanel() {
               // Trouble with the key or margin: red when an open trade is at risk, else the watch colour.
               const alarm = l.k === "trouble" ? (troubleSeverity(agentState) === "critical" ? C.neg : SIGNAL.watch) : null;
               return (
-              <div key={l.k} style={{ display: "flex", gap: 10, padding: "6px 0", borderTop: l.k === "status" ? "none" : "1px solid #1a1a1e", alignItems: "baseline", ...(alarm ? { borderLeft: `2px solid ${alarm}`, paddingLeft: 8 } : {}) }}>
+              <div key={l.k} style={{ display: "flex", gap: 10, padding: "6px 0", borderTop: l.k === "status" ? "none" : "1px solid #232327", alignItems: "baseline", ...(alarm ? { borderLeft: `2px solid ${alarm}`, paddingLeft: 8 } : {}) }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: alarm ?? "#71717a", textTransform: "uppercase", width: isMobile ? 58 : 72, flexShrink: 0 }}>{l.k}</span>
                 <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: alarm ? C.text.bright : l.k === "status" || l.k === "watching" ? (l.tone === "watch" ? SIGNAL.watch : C.text.fog) : toneColor(l.tone), minWidth: 0, overflowWrap: "anywhere" }}>{l.text}</span>
               </div>
@@ -1137,7 +1137,7 @@ function AgentPanel() {
                 { label: "TP1", val: num(directiveDraft.takeProfit1), color: "#ededf0" },
                 ...(directiveDraft.takeProfit2 ? [{ label: "TP2", val: num(directiveDraft.takeProfit2), color: "#ededf0" }] : []),
               ].map(({ label, val, color }) => (
-                <div key={label} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 6, padding: "6px 10px" }}>
+                <div key={label} style={{ background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "6px 10px" }}>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.16em", textTransform: "uppercase" }}>{label}</div>
                   <div style={{ fontSize: 13, color, fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{val}</div>
                 </div>
@@ -1152,7 +1152,7 @@ function AgentPanel() {
               <div style={{ display: "flex", gap: 6 }}>
                 {(["MARKET", "LIMIT"] as const).map((et) => (
                   <button key={et} onClick={() => setDirectiveEntry(et)} style={{
-                    flex: 1, padding: "7px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, cursor: "pointer", borderRadius: 3,
+                    flex: 1, padding: "7px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, cursor: "pointer", borderRadius: 999,
                     border: `1px solid ${directiveEntry === et ? "#ededf0" : "#232327"}`,
                     background: directiveEntry === et ? "#181b20" : "#121417",
                     color: directiveEntry === et ? "#ededf0" : "#52525b",
@@ -1164,7 +1164,7 @@ function AgentPanel() {
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", flexShrink: 0 }}>trigger&nbsp;$</span>
                     <input value={directiveLimitPrice} onChange={(e) => setDirectiveLimitPrice(e.target.value)} type="number"
-                      style={{ flex: 1, minWidth: 0, background: "#050608", border: "1px solid #232327", borderRadius: 3, color: "#fff", fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 10px" }} />
+                      style={{ flex: 1, minWidth: 0, background: "#050608", border: "1px solid #232327", borderRadius: 8, color: "#fff", fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 10px" }} />
                   </div>
                   <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 4, lineHeight: 1.4 }}>
                     Waits until {tk} reaches this price (±0.15%), then enters + manages. Won&apos;t chase if it gaps &gt;1% through.
@@ -1176,7 +1176,7 @@ function AgentPanel() {
             <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
               {(["PAPER", "AUTONOMOUS"] as const).map((m) => (
                 <button key={m} onClick={() => setDirectiveMode(m)} style={{
-                  flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 3,
+                  flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 999,
                   border: `1px solid ${directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : SIGNAL.watch) : "#232327"}`,
                   background: directiveMode === m ? (m === "PAPER" ? "#181b20" : SIGNAL.watchBg) : "#121417",
                   color: directiveMode === m ? (m === "PAPER" ? "#d4d4d8" : SIGNAL.watch) : "#52525b",
@@ -1190,12 +1190,12 @@ function AgentPanel() {
             )}
             <div style={{ display: "flex", gap: 6 }}>
               <button onClick={() => setDirectiveDraft(null)} disabled={directiveBusy} style={{
-                flex: 1, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 3,
+                flex: 1, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 999,
                 border: "1px solid #232327", background: "#050608", color: "#71717a",
               }}>Dismiss</button>
               <button onClick={armDirective} disabled={directiveBusy} style={{
                 flex: 2, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: "bold",
-                cursor: directiveBusy ? "wait" : "pointer", borderRadius: 3,
+                cursor: directiveBusy ? "wait" : "pointer", borderRadius: 999,
                 border: `1px solid ${live ? SIGNAL.watch : "#33333a"}`, background: live ? SIGNAL.watchBg : "#181b20",
                 color: live ? SIGNAL.watch : "#ededf0",
               }}>{directiveBusy ? "Arming…" : live ? "▶ Arm live" : "▶ Arm (paper)"}</button>
@@ -1233,7 +1233,7 @@ function AgentPanel() {
             {armed && (
               <button onClick={cancelDirective} disabled={directiveBusy} style={{
                 padding: "7px 16px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, cursor: directiveBusy ? "wait" : "pointer",
-                borderRadius: 3, border: "1px solid #4a1e22", background: "#241012", color: "#f7525f",
+                borderRadius: 999, border: "1px solid #33333a", background: "transparent", color: "#f7525f",
               }}>{directiveBusy ? "…" : "Cancel directive"}</button>
             )}
             {!armed && (
@@ -1448,7 +1448,7 @@ function AgentPanel() {
                     flex: 1,
                     background: sel ? `${color}20` : "#050608",
                     border: `1px solid ${sel ? color : "#232327"}`,
-                    borderRadius: 4, padding: "10px 16px", cursor: "pointer",
+                    borderRadius: 999, padding: "10px 16px", cursor: "pointer",
                     color: sel ? color : "#71717a",
                     fontFamily: "var(--nx-font-ui)", fontSize: 12,
                   }}>
@@ -1460,7 +1460,7 @@ function AgentPanel() {
             </div>
             <DryRunMode config={config} onPick={setConfig} />
             {config.mode === "AUTONOMOUS" && (
-              <div style={{ marginTop: 8, padding: 8, background: SIGNAL.watchBg, border: `1px solid ${SIGNAL.watch}30`, borderRadius: 3 }}>
+              <div style={{ marginTop: 8, padding: 8, background: SIGNAL.watchBg, border: `1px solid ${SIGNAL.watch}30`, borderRadius: 12 }}>
                 <span style={{ color: SIGNAL.watch, fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                   ⚠ Autonomous mode — Agent will execute trades using your Orderly trading key. Your wallet keys are never stored. The trading key can place orders but cannot withdraw funds. You can deactivate at any time.
                 </span>
@@ -1470,7 +1470,7 @@ function AgentPanel() {
               </div>
             )}
             {config.mode === "PAPER" && (
-              <div style={{ marginTop: 8, padding: 8, background: "#181b20", border: "1px solid #d4d4d830", borderRadius: 3 }}>
+              <div style={{ marginTop: 8, padding: 8, background: "#181b20", border: "1px solid #d4d4d830", borderRadius: 12 }}>
                 <span style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                   Paper mode. The agent runs its full strategy against live prices and places <strong>zero real orders</strong>. No key. Results go to a separate paper record below.
                 </span>
@@ -1482,19 +1482,19 @@ function AgentPanel() {
             <div style={agentLabelStyle}>STRATEGY — SIGNAL MODE</div>
             {/* LEVEL_RECLAIM has no mode button: only its hidden setup link loads it (paper wallet, 2026-11-05). */}
             {config.signalMode === "LEVEL_RECLAIM" && (
-              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
+              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 12, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
                 {shortName("level_reclaim")} · as registered
               </div>
             )}
             {/* REGISTERED_READ has no mode button: the Proof tab’s “Paper →” loads it, any registered read on paper (2026-11-22). */}
             {config.signalMode === "REGISTERED_READ" && (
-              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
+              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 12, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
                 {config.read ? shortName(config.read) : "Registered read"} · as registered
               </div>
             )}
             {/* OI_DIV_4H has no mode button either: only its hidden setup link loads it (paper wallet, 2026-11-13). */}
             {config.signalMode === "OI_DIV_4H" && (
-              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
+              <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 12, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
                 {shortName("oi_div_reversal_4h")} · as registered
               </div>
             )}
@@ -1515,7 +1515,7 @@ function AgentPanel() {
                     style={{
                     background: sel ? "#ededf015" : "#050608",
                     border: `1px solid ${sel ? "#ededf060" : "#232327"}`,
-                    borderRadius: 3, padding: "4px 10px", cursor: "pointer",
+                    borderRadius: 999, padding: "4px 10px", cursor: "pointer",
                     color: locked ? "#52525b" : sel ? "#ededf0" : "#71717a",
                     fontFamily: "var(--nx-font-ui)", fontSize: 11,
                   }}>{label}{locked ? " ◆" : ""}</button>
@@ -1555,7 +1555,7 @@ function AgentPanel() {
                   return (
                     <button key={o.label} title={o.hint} onClick={() => setConfig({ ...config, basisConfirm: o.v })} style={{
                       flex: "1 1 90px", cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: 600,
-                      padding: "8px 10px", borderRadius: 4, background: on ? "#ededf010" : "#050608",
+                      padding: "8px 10px", borderRadius: 999, background: on ? "#ededf010" : "#050608",
                       border: `1px solid ${on ? "#ededf0" : "#232327"}`, color: on ? "#ededf0" : "#a1a1aa",
                     }}>{o.label}{on ? " ✓" : ""}</button>
                   );
@@ -1688,7 +1688,7 @@ function AgentPanel() {
                   }} style={{
                     background: selected ? "#ededf015" : "#050608",
                     border: `1px solid ${selected ? "#ededf060" : "#232327"}`,
-                    borderRadius: 3, padding: "4px 10px", cursor: "pointer",
+                    borderRadius: 999, padding: "4px 10px", cursor: "pointer",
                     color: selected ? "#ededf0" : "#71717a",
                     fontFamily: "var(--nx-font-ui)", fontSize: 11,
                   }}>
@@ -1749,7 +1749,7 @@ function AgentPanel() {
               <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 8px" }}>
                 <button onClick={() => setAdvancedPick(!showAdvanced)} style={{
                   fontFamily: "var(--nx-font-ui)", fontSize: 11.5,
-                  padding: "7px 16px", borderRadius: 6, cursor: "pointer",
+                  padding: "7px 16px", borderRadius: 999, cursor: "pointer",
                   background: showAdvanced || advancedActive ? "#ededf015" : "transparent",
                   border: `1px solid ${showAdvanced || advancedActive ? "#ededf0" : "#232327"}`,
                   color: showAdvanced || advancedActive ? "#ededf0" : "#71717a",
@@ -1781,7 +1781,7 @@ function AgentPanel() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                   <div style={agentLabelStyle}>ADVANCED EXITS</div>
                   <button onClick={toggleScaleOut} style={{
-                    fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "4px 12px", borderRadius: 3, cursor: "pointer",
+                    fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "4px 12px", borderRadius: 999, cursor: "pointer",
                     background: scaleOut ? "#ededf015" : "#050608",
                     border: `1px solid ${scaleOut ? "#ededf0" : "#232327"}`,
                     color: scaleOut ? "#ededf0" : "#71717a",
@@ -1882,7 +1882,7 @@ function AgentPanel() {
 
           <AgentAccordion id="notify" title="Notifications & Wallet" summary={notifySummary}>
             <div style={{
-              marginBottom: 10, padding: "8px 10px", borderRadius: 3,
+              marginBottom: 10, padding: "8px 10px", borderRadius: 12,
               background: "#181b20", border: "1px solid #33333a",
               fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0",
             }}>
@@ -1898,7 +1898,7 @@ function AgentPanel() {
           <div style={agentCardStyle}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
               <div style={agentLabelStyle}>SIGNAL WEBHOOK</div>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>◆ PRO</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "2px 8px" }}>◆ PRO</span>
             </div>
             {!isPro ? (
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
@@ -1920,13 +1920,13 @@ function AgentPanel() {
                     <div>
                       <div style={{ ...agentLabelStyle, fontSize: 9 }}>WEBHOOK URL (secret — keep private)</div>
                       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                        <code style={{ flex: 1, minWidth: 0, overflowX: "auto", whiteSpace: "nowrap", color: "#ededf0", background: "#050608", border: "1px solid #232327", borderRadius: 3, padding: "6px 8px", fontSize: 11 }}>{webhookInfo.url}</code>
+                        <code style={{ flex: 1, minWidth: 0, overflowX: "auto", whiteSpace: "nowrap", color: "#ededf0", background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "6px 8px", fontSize: 11 }}>{webhookInfo.url}</code>
                         <button onClick={() => navigator.clipboard?.writeText(webhookInfo.url)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px" }}>COPY</button>
                       </div>
                     </div>
                     <div>
                       <div style={{ ...agentLabelStyle, fontSize: 9 }}>ALERT MESSAGE (paste into TradingView)</div>
-                      <code style={{ display: "block", color: "#d4d4d8", background: "#050608", border: "1px solid #232327", borderRadius: 3, padding: "8px", fontSize: 10, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
+                      <code style={{ display: "block", color: "#d4d4d8", background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "8px", fontSize: 10, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
                         {`{ "action": "BUY", "symbol": "BTC", "passphrase": "${webhookInfo.passphrase}" }`}
                       </code>
                       <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 6, lineHeight: 1.5 }}><SideWords text={"action = BUY (long) · SELL (short) · CLOSE (flatten). symbol = any perp (BTC, ETH, SOL…). Webhook signals bypass the cooldown; while a position is open, a new OPEN is ignored (no stacking)."} /></div>
@@ -1952,7 +1952,7 @@ function AgentPanel() {
           <div style={agentCardStyle}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
               <div style={agentLabelStyle}>OPERATOR</div>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 3, padding: "2px 8px" }}>◆ PRO</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "2px 8px" }}>◆ PRO</span>
             </div>
             {!isPro ? (
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
@@ -2029,7 +2029,7 @@ function AgentPanel() {
           />
 
           {!isActive && (
-            <div style={{ marginTop: 16, padding: "8px 10px", borderRadius: 3, background: "#050608", border: "1px solid #232327" }}>
+            <div style={{ marginTop: 16, padding: "8px 10px", borderRadius: 12, background: "#050608", border: "1px solid #232327" }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", lineHeight: 1.6 }}>
                 {isDryRunMode(config.mode) ? DRY_RUN_NOTE : config.mode === "PAPER"
                   ? <>Paper is fully simulated. <strong style={{ color: "#a1a1aa" }}>No key stored. No orders placed. No funds at risk.</strong> Activate to start a paper record against live prices.</>
@@ -2042,7 +2042,7 @@ function AgentPanel() {
             // After going live: what the first live order is doing (liveArming.mjs firstOrderLine, exec's own record).
             const first = firstOrderLine(agentState, isActive ? serverAgentRef.current.config : null);
             return first ? (
-              <div role="status" style={{ marginTop: 12, padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 3,
+              <div role="status" style={{ marginTop: 12, padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 12,
                 fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5, color: first.tone === "done" ? C.text.bright : C.text.fog }}>
                 {first.line}
               </div>
@@ -2135,14 +2135,14 @@ function AgentPanel() {
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <button onClick={() => resolvePending(t.id, "deploy")} style={{
-                      background: "#ededf020", border: "1px solid #ededf0", borderRadius: 3,
+                      background: "#ededf020", border: "1px solid #ededf0", borderRadius: 999,
                       color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "5px 12px",
                       cursor: "pointer",
                     }}>
                       ✓ Reviewed
                     </button>
                     <button onClick={() => resolvePending(t.id, "dismiss")} style={{
-                      background: "none", border: "1px solid #f7525f50", borderRadius: 3,
+                      background: "none", border: "1px solid #f7525f50", borderRadius: 999,
                       color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "5px 12px",
                       cursor: "pointer",
                     }}>
@@ -2296,7 +2296,7 @@ function AgentPanel() {
               <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
                 {"// "}CURRENT POSITION
                 {agentState.current_position.paper && (
-                  <span style={{ color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>{agentState.current_position.dry ? "DRY RUN" : "PAPER"}</span>
+                  <span style={{ color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "1px 6px", fontSize: 8 }}>{agentState.current_position.dry ? "DRY RUN" : "PAPER"}</span>
                 )}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12, marginTop: 8 }}>
@@ -2405,7 +2405,7 @@ function AgentPanel() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
               {config.symbols.map((sym) => (
                 <span key={sym} style={{
-                  background: "#121417", border: "1px solid #232327", borderRadius: 3,
+                  background: "#121417", border: "1px solid #232327", borderRadius: 999,
                   padding: "3px 8px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa",
                 }}>
                   {bareTicker(sym)}
@@ -2451,7 +2451,7 @@ function AgentPanel() {
               <div style={agentCardStyle} className="nx-fade-in">
                 <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
                   {"// "}AGENT PERFORMANCE
-                  {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
+                  {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 999, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
                 </div>
                 {equityPoints.length >= 2 && (
                   <div style={{ marginTop: 10, marginBottom: 4 }}>
@@ -2476,7 +2476,7 @@ function AgentPanel() {
           <div style={agentCardStyle}>
             <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
               {"// "}AGENT TRADE HISTORY
-              {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
+              {isPaperHist && <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 999, padding: "1px 6px", fontSize: 8 }}>PAPER</span>}
             </div>
             {histTrades.length === 0 ? (
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 20, textAlign: "center" }}>
@@ -2619,7 +2619,7 @@ function AgentPanel() {
                                   leverage: trade.leverage ?? null, reason: trade.reason ?? null, held: holdLabel,
                                 });
                               }}
-                              style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: "4px 10px", cursor: "pointer" }}
+                              style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", background: "none", border: "1px solid #33333a", borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}
                             ><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share card</button>
                           </div>
                         </div>
@@ -2676,14 +2676,14 @@ function AgentPanel() {
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", lineHeight: 1.5 }}>
                 Building an AI agent elsewhere? It can trade on paper here too, in the open <strong style={{ color: "#a1a1aa" }}>Arena</strong>.
               </span>
-              <a href="/arena" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "3px 9px", background: "#181b20", whiteSpace: "nowrap" }}>
+              <a href="/arena" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 999, padding: "3px 9px", background: "#181b20", whiteSpace: "nowrap" }}>
                 Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
               </a>
             </div>
             {ledgerInfo && (
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0" }}>LEDGER SHA-256</span>
-                <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", background: "#050608", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>
+                <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "2px 6px" }}>
                   {ledgerInfo.hash.slice(0, 10)}…{ledgerInfo.hash.slice(-8)}
                 </code>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>· {ledgerInfo.count} records ·</span>
@@ -2692,7 +2692,7 @@ function AgentPanel() {
                 </a>
                 {ledgerInfo.onChain?.verified && (
                   <a href={ledgerInfo.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer"
-                    style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "2px 6px", background: "#181b20" }}>
+                    style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 999, padding: "2px 6px", background: "#181b20" }}>
                     ⛓ On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                   </a>
                 )}
@@ -2733,7 +2733,7 @@ function AgentPanel() {
                         </div>
                         <div style={{ display: "flex", gap: 3, marginTop: 2, flexWrap: "wrap" }}>
                           {(e.config?.symbols ?? []).slice(0, 4).map((s) => (
-                            <span key={s} style={{ fontSize: 8, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", background: "#181b20", border: "1px solid #1a1a1e", borderRadius: 2, padding: "1px 4px" }}>
+                            <span key={s} style={{ fontSize: 8, color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", background: "#181b20", border: "1px solid #232327", borderRadius: 999, padding: "1px 4px" }}>
                               {bareTicker(s)}
                             </span>
                           ))}
@@ -2766,7 +2766,7 @@ function AgentPanel() {
                         style={{
                           background: isMe ? "#050608" : isCopying ? "#ededf0" : "#ededf015",
                           border: `1px solid ${isMe ? "#232327" : "#ededf0"}`,
-                          borderRadius: 4, color: isMe ? "#52525b" : isCopying ? "#050608" : "#ededf0",
+                          borderRadius: 999, color: isMe ? "#52525b" : isCopying ? "#050608" : "#ededf0",
                           fontFamily: "var(--nx-font-ui)", fontSize: 11.5, fontWeight: 600, padding: "7px 10px",
                           cursor: isMe ? "default" : "pointer", whiteSpace: "nowrap",
                         }}
@@ -2781,7 +2781,7 @@ function AgentPanel() {
                           style={{
                             background: "#050608",
                             border: `1px solid ${e.config ? "#33333a" : "#232327"}`,
-                            borderRadius: 4, color: e.config ? "#a1a1aa" : "#52525b",
+                            borderRadius: 999, color: e.config ? "#a1a1aa" : "#52525b",
                             fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "5px 10px",
                             cursor: e.config ? "pointer" : "default", whiteSpace: "nowrap",
                           }}

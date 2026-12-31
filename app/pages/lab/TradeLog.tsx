@@ -150,7 +150,7 @@ export function TradeLogAllView({
             <div role="button" tabIndex={0}
               key={key}
               onClick={() => onDaySelect(key, d)} onKeyDown={pressKey(() => onDaySelect(key, d))}
-              style={{ ...cardStyle, cursor: "pointer", padding: "12px 14px", borderColor: amt.tone === "neg" ? "#4a1e22" : "#232327" }}
+              style={{ ...cardStyle, cursor: "pointer", padding: "12px 14px", borderColor: "#232327" }}
             >
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
                 <span style={{ fontSize: 13, color: "#fff", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
@@ -178,7 +178,7 @@ export function TradeLogAllView({
                 ...cardStyle, cursor: "pointer", display: "grid",
                 gridTemplateColumns: "180px 1fr repeat(3, 96px) 28px",
                 alignItems: "center", gap: 12,
-                borderColor: amt.tone === "neg" ? "#4a1e22" : "#232327",
+                borderColor: "#232327",
                 transition: "background 0.15s",
               }}
               onMouseEnter={e => (e.currentTarget.style.background = "#181b20")}

@@ -51,7 +51,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
     <div style={{ border: `1px solid ${SIM.border}`, borderLeft: `2px solid ${ACCENT}`, borderRadius: 8, background: `linear-gradient(180deg,${SIM.bg},${C.surfaceAlt})`, padding: compact ? "12px 14px" : "14px 16px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MF, fontSize: 10.5, fontWeight: 700, letterSpacing: "0.12em", color: SIM.text }}>◆ SIM</span>
-        <span style={{ fontFamily: MF, fontSize: 8, letterSpacing: "0.14em", color: ACCENT, border: `1px solid ${SIM.border}`, borderRadius: 3, padding: "1px 6px" }}>PREMIUM</span>
+        <span style={{ fontFamily: MF, fontSize: 8, letterSpacing: "0.14em", color: ACCENT, border: `1px solid ${SIM.border}`, borderRadius: 999, padding: "1px 6px" }}>PREMIUM</span>
         <span style={{ marginLeft: "auto", fontFamily: MF, fontSize: 8.5, color: SIM.muted }}>powered by Miroshark</span>
       </div>
       <div style={{ fontFamily: UI, fontSize: 12, color: SIM.body, lineHeight: 1.55, marginBottom: 11 }}>
@@ -87,7 +87,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
                   return (
                     <button key={d} onClick={() => setDirection(d)} style={{
                       flex: 1, background: on ? `${col}1e` : "transparent", border: `1px solid ${on ? col : SIM.border}`,
-                      borderRadius: 4, cursor: "pointer", color: col, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: on ? 700 : 400, padding: "7px 0",
+                      borderRadius: 999, cursor: "pointer", color: col, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: on ? 700 : 400, padding: "7px 0",
                     }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"Long"} /></> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /><SideWords text={"Short"} /></>}</button>
                   );
                 })}

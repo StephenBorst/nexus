@@ -8,6 +8,8 @@
 // All read-only public reads; the history read self-seeds the record server-side.
 import { useEffect, useState } from "react";
 
+import { sectionLabel } from "@/config/theme";
+
 const AGENT_API = "https://og.nexustradinglabs.com";
 
 // Anything that rounds to $0 reads as "$0": no sign, no money colour ("+$0" in green / "-$0" in red read as a result).
@@ -40,9 +42,9 @@ export interface XrayTrack {
 }
 interface CopyRec { available: boolean; trades: number; net: number; winRatePct: number | null; copiers: number; }
 
-const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" as const, marginBottom: 3 };
+const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", color: "#a1a1aa", textTransform: "uppercase" as const, marginBottom: 3 };
 const statVal = (n: number) => ({ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: isZeroUsd(n) ? "#ededf0" : n > 0 ? "#3ecf8e" : "#f7525f" });
-const card = { border: "1px solid #232327", borderRadius: 16, padding: 12, marginBottom: 16 } as const;
+const card = { border: "1px solid #232327", borderRadius: 16, padding: "14px 16px", marginBottom: 10, background: "#050608", fontVariantNumeric: "tabular-nums" } as const;
 
 // Dependency-free equity sparkline of the tracked realized-PnL window.
 function Sparkline({ data, positive }: { data: number[]; positive: boolean | null }) {
@@ -109,18 +111,18 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
     <>
       {/* Tracked Record — the accruing, self-grading monitor */}
       <div style={card}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>Tracked Record</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+          <span style={sectionLabel}>Tracked Record</span>
           {track.tier && (
-            <span title={`${track.tier.title}. Earned from ${track.gradedWindows} watched days`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f4f4f5", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>{track.tier.glyph} {track.tier.title.toUpperCase()}</span>
+            <span title={`${track.tier.title}. Earned from ${track.gradedWindows} watched days`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f4f4f5", border: "1px solid #33333a", borderRadius: 999, padding: "2px 8px" }}>{track.tier.glyph} {track.tier.title.toUpperCase()}</span>
           )}
           {typeof track.operatorScore === "number" && (
-            <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>CONSISTENCY SCORE <span style={{ color: "#ededf0", fontWeight: 700, fontSize: 12 }}>{track.operatorScore}</span></span>
+            <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>CONSISTENCY SCORE <span style={{ color: "#ededf0", fontWeight: 700, fontSize: 12 }}>{track.operatorScore}</span></span>
           )}
         </div>
 
         {track.building ? (
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", lineHeight: 1.6, padding: "6px 0" }}>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.6, padding: "6px 0" }}>
             Tracking started. A public record accrues each day this wallet is watched. Realized-PnL trend, consistency and drawdown, computed from public settlement. Check back.
           </div>
         ) : (
@@ -128,18 +130,18 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
             {track.curve && track.curve.length >= 2 && (
               <div style={{ marginBottom: 10 }}><Sparkline data={track.curve} positive={isZeroUsd(track.netRealized) ? null : (track.netRealized || 0) > 0} /></div>
             )}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(88px, 1fr))", gap: 10 }}>
+            <div className="nx-grid-2-4">
               <div><div style={label}>Net (tracked)</div><div style={statVal(track.netRealized || 0)}>{fmtSigned(track.netRealized)}</div></div>
               <div><div style={label}>Days Tracked</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{track.daysTracked}</div></div>
               <div><div style={label}>Green Days</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{track.winWindowRate == null ? "—" : `${track.winWindowRate}%`}</div></div>
               <div><div style={label}>Max Drawdown</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: isZeroUsd(track.maxDrawdown) ? "#ededf0" : "#f7525f" }}>{isZeroUsd(track.maxDrawdown) ? "$0" : `-${usd(track.maxDrawdown || 0)}`}</div></div>
             </div>
             {!track.scored && (
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
                 Consistency score unlocks after ~4 days of daily snapshots{track.gapWindows ? ". Sparse gaps in watching don't count toward it" : ""}. The net total above is already real.
               </div>
             )}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
               Measured from the change in realized PnL between daily snapshots. Realized P&amp;L since first read, not lifetime history.{track.gapWindows ? " Long gaps between snapshots are excluded from the consistency read so a month can't pose as a green day." : " Score is earned from a track length, so a short streak can't inflate it."}
             </div>
           </>
@@ -156,18 +158,18 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
         return (
           <div style={card}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", marginBottom: 4 }}>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>You vs this wallet</span>
+              <span style={sectionLabel}>You vs this wallet</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", textAlign: "right" }}>YOU</span>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "right" }}>THEM</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", textAlign: "right" }}>THEM</span>
             </div>
             {rows.map((r) => (
-              <div key={r.k} style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", padding: "5px 0", borderTop: "1px solid #1a1a1e" }}>
+              <div key={r.k} style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", padding: "5px 0", borderTop: "1px solid #232327" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>{r.k}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, textAlign: "right", color: r.meWin === true ? (r.moneyPos ? "#3ecf8e" : "#f4f4f5") : "#d4d4d8" }}>{r.me}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, textAlign: "right", color: r.meWin === false ? "#ededf0" : "#71717a" }}>{r.them}</span>
               </div>
             ))}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
               Both measured the same way. Realized-PnL consistency over the days each was tracked. A dash means not enough daily data yet.
             </div>
           </div>
@@ -177,14 +179,14 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
       {/* Copied on Nexus — did copying this wallet actually make money */}
       {copyRec && copyRec.available && copyRec.trades > 0 && (
         <div style={card}>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 8 }}>Copied on Nexus</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: 10 }}>
+          <div style={{ ...sectionLabel, marginBottom: 8 }}>Copied on Nexus</div>
+          <div className="nx-grid-2-4">
             <div><div style={label}>Net (copiers)</div><div style={statVal(copyRec.net)}>{fmtSigned(copyRec.net)}</div></div>
             <div><div style={label}>Closed trades</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.trades}</div></div>
             <div><div style={label}>Win Rate</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.winRatePct == null ? "—" : `${copyRec.winRatePct}%`}</div></div>
             <div><div style={label}>Copiers</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.copiers}</div></div>
           </div>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
             Realized P&amp;L of Nexus agent trades that copied this wallet. Counted from settled exchange closes, not their self-reported number. The agent manages every exit.
           </div>
         </div>

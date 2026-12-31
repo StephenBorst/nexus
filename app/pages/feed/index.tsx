@@ -51,7 +51,7 @@ import { showXBoardPill } from "@/lib/xBoardPromo.mjs";
 import ProofAvatar from "@/pages/proof/ProofAvatar";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
-import { L as C, LINE, SIGNAL, SURFACE, sideColor } from "@/config/theme";
+import { L as C, LAB_LINE, LAB_SIGNAL as SIGNAL, SURFACE, sideColor } from "@/config/theme";
 import { Button, Pill, SortPill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
@@ -166,11 +166,11 @@ type FeedThesis = {
 };
 
 const STATUS_CONFIG = {
-  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "#181b20", border: "#33333a" },
-  HIT_TP:      { label: "HIT TP",      color: "#ededf0", bg: "#181b20", border: "#33333a" },
-  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "#241012", border: "#4a1e22" },
-  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
-  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "#181b20", border: "#33333a" },
+  ACTIVE:      { label: "ACTIVE",      color: "#d4d4d8", bg: "transparent", border: "#33333a" },
+  HIT_TP:      { label: "HIT TP",      color: "#3ecf8e", bg: "transparent", border: "#33333a" },
+  STOPPED_OUT: { label: "STOPPED OUT", color: "#f7525f", bg: "transparent", border: "#33333a" },
+  INVALIDATED: { label: "INVALIDATED", color: "#a1a1aa", bg: "transparent", border: "#33333a" },
+  CLOSED:      { label: "CLOSED",      color: "#a1a1aa", bg: "transparent", border: "#33333a" },
 };
 
 // ─── Calc helper (mirrors lab/index.tsx calcThesis) ─────────────────────────
@@ -598,11 +598,11 @@ function FeedCard({
   const runnerStopped = splitRunnerStopped(thesis);
   const timeExit = timeExitLabel(thesis);
   const runnerExit = runnerExitLabel(thesis);   // a breakeven runner's close, in words (callMath)
-  const pill = timeExit ? { label: `${timeExit.charAt(0)}${timeExit.slice(1).toLowerCase()}${rTxt}`, color: (thesis.gradedR ?? 0) > 0 ? C.pos : C.neg, border: (thesis.gradedR ?? 0) > 0 ? LINE.pos : LINE.neg }
-    : runnerStopped ? { label: `TP1 hit, runner stopped${rTxt}`, color: (thesis.gradedR ?? 0) >= 0 ? C.pos : C.neg, border: (thesis.gradedR ?? 0) >= 0 ? LINE.pos : LINE.neg }
-    : runnerExit ? { label: `${runnerExit.charAt(0)}${runnerExit.slice(1).toLowerCase().replace("tp1", "TP1").replace("tp2", "TP2")}${rTxt}`, color: C.pos, border: LINE.pos }
-    : eff === "HIT_TP" ? { label: `Won${rTxt}`, color: C.pos, border: LINE.pos }
-    : eff === "STOPPED_OUT" ? { label: `Stopped out${rTxt}`, color: C.neg, border: LINE.neg }
+  const pill = timeExit ? { label: `${timeExit.charAt(0)}${timeExit.slice(1).toLowerCase()}${rTxt}`, color: (thesis.gradedR ?? 0) > 0 ? C.pos : C.neg, border: C.borderStrong }
+    : runnerStopped ? { label: `TP1 hit, runner stopped${rTxt}`, color: (thesis.gradedR ?? 0) >= 0 ? C.pos : C.neg, border: C.borderStrong }
+    : runnerExit ? { label: `${runnerExit.charAt(0)}${runnerExit.slice(1).toLowerCase().replace("tp1", "TP1").replace("tp2", "TP2")}${rTxt}`, color: C.pos, border: C.borderStrong }
+    : eff === "HIT_TP" ? { label: `Won${rTxt}`, color: C.pos, border: C.borderStrong }
+    : eff === "STOPPED_OUT" ? { label: `Stopped out${rTxt}`, color: C.neg, border: C.borderStrong }
     : eff === "INVALIDATED" ? { label: "Invalidated", color: C.text.faint, border: C.border }
     : awaitingLabel(thesis) ? { label: awaitingLabel(thesis)!, color: C.text.fog, border: C.borderStrong, dashed: true }
     : { label: "Open", color: C.text.bright, border: C.borderStrong };
@@ -1256,7 +1256,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   const ticker = bareTicker(t.symbol);
                   return (
                     <div key={t.id} style={{
-                      background: "#050608", border: `1px solid ${cfg.border}`,
+                      background: "#050608", border: `1px solid ${C.border}`,
                       borderRadius: 18, padding: "10px 12px",
                       display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
                     }}>
@@ -1349,7 +1349,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                     <span
                       className="nx-proof-pill"
                       title="Closed calls. 5 to become a Verified Caller."
-                      style={{ color: SIGNAL.watch, borderColor: LINE.watch, background: SIGNAL.watchBg }}
+                      style={{ color: SIGNAL.watch, borderColor: LAB_LINE.watch, background: SIGNAL.watchBg }}
                     >
                       {info.toQualify} to verify
                     </span>
@@ -1421,7 +1421,7 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
   const navigate = useNavigate();
   return (
     <div style={{
-      background: "linear-gradient(180deg,#1a1a1e,#050608)", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
+      background: "#050608", border: `1px solid ${prominent ? "#ededf0" : "#33333a"}`,
       borderRadius: 18, padding: prominent ? "18px 20px" : "16px 18px", display: "flex", alignItems: "center",
       gap: 14, flexWrap: "wrap", marginBottom: prominent ? 12 : 0, marginTop: prominent ? 0 : 4,
       boxShadow: prominent ? "0 0 0 1px #ededf030, 0 8px 24px -12px #ededf040" : undefined,
