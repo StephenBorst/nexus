@@ -286,6 +286,12 @@ async function checkMenuDrawer(route) {
     await row.waitFor({ state: "visible", timeout: 5000 });
     await page.waitForTimeout(400);
     if (await page.locator(".nx-bottom-nav, .nx-bottom-fade").count()) problems.push("the dock shows over the open drawer");
+    const foot = await page.evaluate(() => {
+      const row = document.querySelector(".nx-site-links"); if (!row) return null;
+      const box = row.closest(".nx-menu-foot").getBoundingClientRect(), r = [...row.querySelectorAll("a")].map((a) => a.getBoundingClientRect());
+      return { links: r.length, rows: new Set(r.map((b) => Math.round(b.top))).size, outside: r.some((b) => b.left < box.left - 1 || b.right > box.right + 1) };
+    });
+    if (!foot || foot.links !== 4 || foot.rows !== 1 || foot.outside) problems.push(`the drawer footer links are not one row: ${JSON.stringify(foot)}`);
     await row.tap();
     const pick = page.getByRole("button", { name: "Español" });
     await pick.waitFor({ state: "visible", timeout: 5000 }).catch(() => problems.push("the language sheet did not open from the drawer"));
