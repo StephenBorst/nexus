@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Kiếm thêm với tư cách là đối tác của Orderly",
   "extend.staking": "Staking",
   "extend.staking.description": "Staking ORDER/esORDER để nhận VALOR",
-  "extend.swap": "Hoán đổi"
+  "extend.swap": "Hoán đổi",
+  "vaults.header.title": "Chiến lược vault",
+  "vaults.header.description": "Nạp USDC từ chuỗi được hỗ trợ hoặc tài khoản {{brokerName}} của bạn. Vault giao dịch bằng khoản nạp của bạn nên giá trị có thể tăng hoặc giảm.",
+  "vaults.card.orderly.description": "OmniVault chạy chiến lược tạo lập thị trường, tiếp nhận thanh lý và thu phí nền tảng."
 }

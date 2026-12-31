@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Zarabiaj więcej jako partner Orderly",
   "extend.staking": "Staking",
   "extend.staking.description": "Stake ORDER/esORDER to acquire VALOR",
-  "extend.swap": "Wymiana"
+  "extend.swap": "Wymiana",
+  "vaults.header.title": "Strategie skarbców",
+  "vaults.header.description": "Wpłać USDC z obsługiwanej sieci lub z konta {{brokerName}}. Skarbiec handluje Twoim depozytem, więc jego wartość może wzrosnąć lub spaść.",
+  "vaults.card.orderly.description": "OmniVault prowadzi strategie market makingu, przejmuje likwidacje i pobiera opłaty platformy."
 }

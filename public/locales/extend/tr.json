@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Bir Orderly satış ortağı olarak daha fazla kazanın",
   "extend.staking": "Staking",
   "extend.staking.description": "VALOR kazanmak için ORDER/esORDER yatırın",
-  "extend.swap": "Takas"
+  "extend.swap": "Takas",
+  "vaults.header.title": "Kasa stratejileri",
+  "vaults.header.description": "Desteklenen bir zincirden veya {{brokerName}} hesabınızdan USDC yatırın. Kasa yatırdığınız tutarla işlem yapar; değeri artabilir de azalabilir de.",
+  "vaults.card.orderly.description": "OmniVault piyasa yapıcılığı stratejileri yürütür, likidasyonları üstlenir ve platform ücretleri alır."
 }

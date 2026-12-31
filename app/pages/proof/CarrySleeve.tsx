@@ -14,7 +14,7 @@ import { SideWords } from "@/components/SideWords";
 const CARRY_API = "https://nexus-carry-engine.stephenpatrick24.workers.dev";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a";
+const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = FOG;
 const POS = "#3ecf8e", NEG = "#f7525f", WATCH = "#ededf0";
 const BORDER = "#232327", SURFACE_ALT = "#050608", INSET = "#121417";
 
@@ -80,7 +80,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
 
   const stat = (label: string, value: React.ReactNode, tone: string = FOG) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>{label}</span>
+      <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>{label}</span>
       <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: tone }}>{value}</span>
     </div>
   );
@@ -89,7 +89,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
     <div style={{ marginTop: flush ? 0 : 26, border: `1px solid ${BORDER}`, borderLeft: `2px solid ${BONE}`, borderRadius: 8, background: SURFACE_ALT, padding: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
         <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", color: BONE }}>◈ HOUSE CARRY SLEEVE</span>
-        <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: WATCH, border: `1px solid ${WATCH}55`, borderRadius: 3, padding: "2px 6px" }}>
+        <span style={{ fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", color: WATCH, border: `1px solid ${WATCH}55`, borderRadius: 3, padding: "2px 6px" }}>
           {(rec?.mode || "paper").toUpperCase()}
         </span>
         <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>sector-neutral funding carry</span>

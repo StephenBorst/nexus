@@ -4,7 +4,7 @@
 // opens the board's own detail. Green / red on the money only.
 import { GitFork as LxGitFork } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { L as C, MONO, UI } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
@@ -16,7 +16,8 @@ import { SideWords } from "@/components/SideWords";
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
 const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG; // small labels read at 4.5:1 or better on this canvas
 // Under this width a row is a card: eight columns need a laptop.
 const CARDS_UNDER_PX = 1024;
 const GRID = "var(--nx-proof-cols, minmax(0, 1fr) 78px 80px 72px 86px 74px 56px 84px 136px)";
@@ -30,7 +31,7 @@ function Status({ r }: { r: Row }) {
   const pill = (text: string, lit: boolean, ink: string) => (
     <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", color: lit ? C.canvas : ink, background: lit ? C.accent : "transparent", border: `1px solid ${lit ? C.accent : C.border}`, borderRadius: 4, padding: "2px 6px" }}>{text}</span>
   );
-  return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{r.stopped && pill("Stopped", false, MUTED)}{r.live && pill("Live", true, BRIGHT)}</span>;
+  return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{r.stopped && pill("Stopped", false, C.text.muted)}{r.live && pill("Live", true, BRIGHT)}</span>;
 }
 
 // Create a risk-free paper copy of this strategy (ForkSheet, loaded on the tap).

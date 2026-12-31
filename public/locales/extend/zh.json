@@ -4,5 +4,8 @@
   "extend.affiliate.description": "成为 Orderly 合作伙伴，赚取更多收益",
   "extend.staking": "质押",
   "extend.staking.description": "质押 ORDER/esORDER 以获取 VALOR",
-  "extend.swap": "兑换"
+  "extend.swap": "兑换",
+  "vaults.header.title": "金库策略",
+  "vaults.header.description": "从支持的链或您的 {{brokerName}} 账户存入 USDC。金库会用您的存款进行交易，其价值可能上涨，也可能下跌。",
+  "vaults.card.orderly.description": "全能金库运行做市策略，承担清算，并收取平台费用。"
 }

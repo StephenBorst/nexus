@@ -3236,9 +3236,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label. The network badge is a
   32px circle, 44px to tap (`.nx-nav-chain`). The dock's Menu tab is the only way into the drawer (no header hamburger). The ◆ orb is hidden
   on a tablet's Trade page as on a phone's. Trade's "← Markets" row is off under 768px in CSS.
-- **Orderly's announcements card** (borst 2026-12-31, tested `dockedNotice.test.mjs`): on Portfolio, Spot, Messages, Leaderboard and Vaults (`useDockedNotice`) it is one slim row in the page under
+- **Orderly's announcements card** (borst 2026-12-31, tested `dockedNotice.test.mjs`): on every page that shows it but Trade (`useDockedNotice`: Portfolio, Spot, Markets, Rewards, Points, Messages, Leaderboard, Vaults, Intel, Ops) it is one slim row in the page under
   the header, folded once by its own arrow, covering nothing; Trade keeps Orderly's floating card; the Lab and the proof pages still hide it. Portfolio's skin = `portfolio.css`, loaded and scoped by its
   layout (`html.nx-ptf`), pop-ups included; its digits are Plex Mono by `unicode-range`. An SDK bump that renames a class fails the test.
+- **The secondary pages on the ladder** (borst 2026-12-31, tested `secondaryPages.test.mjs`): X-Ray, Arena, Spot, Messages, Leaderboard and Vaults take their surfaces from `app/styles/secondary.css`, scoped to
+  a class their own layout sets (`useRouteClass`), never a rule that can match Trade, the Lab or Feed. Small labels there and on /proof are fog `#a1a1aa`. Vaults' words are ours in all 17 languages
+  (`public/locales/extend`): no yield, no "earn". Messages lights its own mail icon.
 - **Phone chart scroll** (borst 2026-12-22): `PHONE_CHART_OFF` (chartTheme.mjs) turns off TradingView's vertical touch drag in the
   phone layout, so a thumb on the chart scrolls the page; the desktop wheel still zooms (borst). viewport360 does the real drag.
 - **Commits** end with the attribution lines the harness reminder supplies (name the model that did the work; never

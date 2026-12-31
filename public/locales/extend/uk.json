@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Заробляйте більше як партнер Orderly",
   "extend.staking": "Стейкінг",
   "extend.staking.description": "Ставте ORDER/esORDER, щоб отримати VALOR",
-  "extend.swap": "Обмін"
+  "extend.swap": "Обмін",
+  "vaults.header.title": "Стратегії сховищ",
+  "vaults.header.description": "Внесіть USDC з підтримуваної мережі або з рахунку {{brokerName}}. Сховище торгує вашим депозитом, тому його вартість може як зростати, так і падати.",
+  "vaults.card.orderly.description": "OmniVault веде маркет-мейкінг, приймає ліквідації та отримує комісії платформи."
 }

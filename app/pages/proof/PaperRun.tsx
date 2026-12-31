@@ -7,7 +7,7 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
-import { C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { paperRunLine } from "@/lib/paperRun.mjs";
@@ -26,7 +26,8 @@ const ForkSheet = lazy(() => import("@/components/ForkSheet"));
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG; // small labels read at 4.5:1 or better on this canvas
 const AGENT_API = "https://og.nexustradinglabs.com";
 
 type Trade = {
@@ -153,7 +154,7 @@ export default function PaperRunPage() {
             </p>
           )}
 
-          <details style={{ marginTop: 24, borderTop: `1px solid ${MUTED}`, paddingTop: 14, maxWidth: 720 }}>
+          <details style={{ marginTop: 24, borderTop: `1px solid ${C.border}`, paddingTop: 14, maxWidth: 720 }}>
             <summary style={{ cursor: "pointer", fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: FOG, listStyle: "none", display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ fontSize: 9 }}>▶</span> Rules &amp; contract · fixed before the first trade
             </summary>
@@ -183,7 +184,7 @@ export default function PaperRunPage() {
                   <thead>
                     <tr style={{ color: FOG, textAlign: "left" }}>
                       {["#", "Market", "Side", "Opened", "Held", "Entry → exit", "Tape", "Exit", "Against / for", "R"].map((h) => (
-                        <th key={h} style={{ padding: "8px 10px 8px 0", fontWeight: 500, borderBottom: `1px solid ${MUTED}`, textAlign: h === "R" ? "right" : "left" }}>{h}</th>
+                        <th key={h} style={{ padding: "8px 10px 8px 0", fontWeight: 500, borderBottom: `1px solid ${C.border}`, textAlign: h === "R" ? "right" : "left" }}>{h}</th>
                       ))}
                     </tr>
                   </thead>

@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Orderlyアフィリエイトでより多くを獲得",
   "extend.staking": "ステーキング",
   "extend.staking.description": "ORDER/esORDERをステーキングしてVALORを獲得",
-  "extend.swap": "スワップ"
+  "extend.swap": "スワップ",
+  "vaults.header.title": "ボールト戦略",
+  "vaults.header.description": "対応チェーンまたは {{brokerName}} アカウントから USDC を入金します。ボールトは入金を使って取引するため、価値は上がることも下がることもあります。",
+  "vaults.card.orderly.description": "オムニボールトはマーケットメイキング戦略を運用し、清算を引き受け、プラットフォーム手数料を受け取ります。"
 }

@@ -126,8 +126,8 @@ function nexusReadLabel(sig: NexusSignal): { label: string; color: string; why: 
   const isFade = sig.verdict === "FADE" && !!dir && bigEnough;
   // A verdict word, not money: bone, never green (docs/brand.md).
   if (isFade) return { label: `FADE ${dir}`, color: "#ededf0", why: `The crowd is stretched ${dir === "SHORT" ? "long" : "short"}.` };
-  if (sig.verdict === "FADE" || sig.verdict === "WATCH") return { label: "WATCHING", color: "#71717a", why: "Elevated, not stretched vs its own range." };
-  return { label: "BALANCED", color: "#71717a", why: "No crowd extreme to fade." };
+  if (sig.verdict === "FADE" || sig.verdict === "WATCH") return { label: "WATCHING", color: "#a1a1aa", why: "Elevated, not stretched vs its own range." };
+  return { label: "BALANCED", color: "#a1a1aa", why: "No crowd extreme to fade." };
 }
 
 // A token's logo, or its first letter when there's none (or the image fails). Only hosts safeLogoUrl allows.
@@ -164,8 +164,9 @@ const NEXT_ACTION: React.CSSProperties = {
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BG = "#050608", CARD = "#0f0f11", BORD = "#232327", BORD2 = "#1a1a1e";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b";
+const BG = "#050608", CARD = "#050608", BORD = "#232327", BORD2 = "#1a1a1e";
+const RAISED = "#181b20"; // what floats over the page
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = FOG, FAINT = FOG;
 const POS = "#3ecf8e", NEG = "#f7525f";
 // The phone Buy/Sell bar sits at the bottom edge, above the phone's home-indicator inset. Spot has no
 // SDK bottom nav (it shows only on Markets/Trade/Portfolio) and the ◆ orb sits at 84px, clear above it.
@@ -2652,7 +2653,7 @@ export default function TokenTerminal() {
           per-token routing. Backdrop-click / ✕ closes; the widget keeps its own confirm flow. ── */}
       {wooFiOpen && (
         <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setWooFiOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 16, overflowY: "auto" }}>
-          <div role="dialog" aria-modal="true" aria-label="Swap majors" style={{ width: "100%", maxWidth: 460, marginTop: "6vh", background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 16 }}>
+          <div role="dialog" aria-modal="true" aria-label="Swap majors" style={{ width: "100%", maxWidth: 460, marginTop: "6vh", background: RAISED, border: `1px solid ${BORD}`, borderRadius: 12, padding: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
               <div>
                 <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>Swap majors</div>
@@ -2670,7 +2671,7 @@ export default function TokenTerminal() {
       {/* ── swap confirm modal (in-app EVM/Fabric buy) — nothing signs until "Confirm swap" ── */}
       {modalOpen && plan && pair && (
         <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) closeSwap(); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.72)", display: "flex", padding: 16, overflowY: "auto" }}>
-          <div role="dialog" aria-modal="true" aria-label="Confirm swap" style={{ margin: "auto", width: "100%", maxWidth: 384, background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 18 }}>
+          <div role="dialog" aria-modal="true" aria-label="Confirm swap" style={{ margin: "auto", width: "100%", maxWidth: 384, background: RAISED, border: `1px solid ${BORD}`, borderRadius: 12, padding: 18 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>Confirm swap</span>
               <button onClick={closeSwap} disabled={swapBusy} style={{ background: "none", border: "none", color: swapBusy ? FAINT : MUT, fontSize: 16, cursor: swapBusy ? "default" : "pointer", lineHeight: 1 }}>✕</button>
@@ -2741,7 +2742,7 @@ export default function TokenTerminal() {
           The plan is re-fetched + re-guarded + simulated on fresh bytes at confirm time. ── */}
       {solModalOpen && solPlan && pair && (
         <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) closeSolModal(); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.72)", display: "flex", padding: 16, overflowY: "auto" }}>
-          <div role="dialog" aria-modal="true" aria-label="Confirm Solana swap" style={{ margin: "auto", width: "100%", maxWidth: 384, background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 18 }}>
+          <div role="dialog" aria-modal="true" aria-label="Confirm Solana swap" style={{ margin: "auto", width: "100%", maxWidth: 384, background: RAISED, border: `1px solid ${BORD}`, borderRadius: 12, padding: 18 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>Confirm {solPlanDir === "sell" ? "sell" : "swap"} · Solana</span>
               <button onClick={closeSolModal} disabled={solBusy} style={{ background: "none", border: "none", color: solBusy ? FAINT : MUT, fontSize: 16, cursor: solBusy ? "default" : "pointer", lineHeight: 1 }}>✕</button>

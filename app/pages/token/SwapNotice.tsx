@@ -6,7 +6,7 @@ import { swapNotice } from "@/lib/swapNotice.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", MUT = "#71717a";
+const BRIGHT = "#f4f4f5", MUT = "#a1a1aa";
 const NEG = "#f7525f";
 
 export function SwapNotice({ msg, href, label, compact = false }: {

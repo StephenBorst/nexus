@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Ganhe mais como afiliado da Orderly",
   "extend.staking": "Staking",
   "extend.staking.description": "Apostar ORDER/esORDER para adquirir VALOR",
-  "extend.swap": "Trocar"
+  "extend.swap": "Trocar",
+  "vaults.header.title": "Estratégias de vault",
+  "vaults.header.description": "Deposite USDC de uma rede compatível ou da sua conta {{brokerName}}. O vault negocia com o seu depósito, por isso o valor pode subir ou descer.",
+  "vaults.card.orderly.description": "O OmniVault executa estratégias de market making, assume liquidações e recebe taxas da plataforma."
 }

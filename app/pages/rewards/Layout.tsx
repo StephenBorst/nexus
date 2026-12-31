@@ -3,8 +3,10 @@ import { Outlet } from "react-router-dom";
 
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
 
 export default function RewardsLayout() {
+  useDockedNotice();
   const { onRouteChange } = useNav();
   const config = useOrderlyConfig();
 

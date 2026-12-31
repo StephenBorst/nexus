@@ -24,7 +24,7 @@ import { useEscapeKey } from "@/utils/a11y";
 export const FLASH_EVM = new Set(["base", "ethereum", "arbitrum", "optimism", "polygon", "bsc", "avalanche"]);
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", CARD = "#0f0f11", BG = "#08080a", POS = "#3ecf8e", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = FOG, FAINT = FOG, BORD = "#232327", CARD = "#181b20", BG = "#121417", POS = "#3ecf8e", NEG = "#f7525f";
 
 type OType = "market" | "limit" | "twap" | "stop";
 type FlashType = "market" | "limit" | "twap" | "stop" | "stop-loss";

@@ -10,7 +10,7 @@ import { encodeApprove, FLASH_ALLOWANCE } from "@/lib/flashGuards.mjs";
 import { FLASH_CHANGED, fetchRecentOrders, cancelOrder, erc20Allowance, human, type Eip1193 } from "./flashApi";
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = FOG, FAINT = FOG, BORD = "#232327", NEG = "#f7525f";
 const CLOSED_SHOWN = 4;
 const MAX_UINT = 2n ** 256n - 1n;
 

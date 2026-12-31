@@ -24,10 +24,10 @@ test("both stylesheets are scoped: no rule can reach the trade page or the Lab",
   }
 });
 
-test("only the five pages dock the notice, and only the portfolio layout wears its skin", () => {
+test("these pages dock the notice (never the trade page), and only the portfolio layout wears its skin", () => {
   const users = readdirSync(new URL("../pages", import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .filter((d) => { try { return /useDockedNotice\(\);/.test(src(`pages/${d.name}/Layout.tsx`)); } catch { return false; } }).map((d) => d.name).sort();
-  assert.deepEqual(users, ["leaderboard", "messages", "portfolio", "token", "vaults"]);
+  assert.deepEqual(users, ["intel", "leaderboard", "markets", "messages", "ops", "points", "portfolio", "rewards", "token", "vaults"]);
   assert.match(src("pages/portfolio/Layout.tsx"), /classList\.add\("nx-ptf"\)[\s\S]*classList\.remove\("nx-ptf"\)/);
 });
 

@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
+import "@/styles/secondary.css";
 
 export default function AnalyzeLayout() {
   const config = useOrderlyConfig();

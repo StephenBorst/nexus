@@ -60,7 +60,7 @@ const S = {
   header: {
     padding: "8px 16px",
     borderBottom: "1px solid #232327",
-    background: "#0f0f11",
+    background: "#050608",
     display: "flex",
     alignItems: "center",
     gap: 10,
@@ -69,7 +69,7 @@ const S = {
     fontFamily: "var(--nx-font-mono)",
     fontSize: 9,
     letterSpacing: "0.12em",
-    color: "#52525b",
+    color: "#a1a1aa",
   },
   backBtn: {
     background: "none",
@@ -93,7 +93,7 @@ const S = {
     borderRight: "1px solid #232327",
     display: "flex",
     flexDirection: "column" as const,
-    background: "#0f0f11",
+    background: "#050608",
     flexShrink: 0,
   },
   sidebarHeader: {
@@ -102,7 +102,7 @@ const S = {
     fontFamily: "var(--nx-font-mono)",
     fontSize: 9,
     letterSpacing: "0.1em",
-    color: "#52525b",
+    color: "#a1a1aa",
   },
   convoList: {
     flex: 1,
@@ -110,7 +110,7 @@ const S = {
   },
   convoItem: (active: boolean): React.CSSProperties => ({
     padding: "12px 14px",
-    borderBottom: "1px solid #141416",
+    borderBottom: "1px solid #232327",
     cursor: "pointer",
     background: active ? "#1a1a1e" : "transparent",
     borderLeft: active ? "2px solid #ededf0" : "2px solid transparent",
@@ -127,7 +127,7 @@ const S = {
   convoPreview: {
     fontFamily: "var(--nx-font-ui, sans-serif)",
     fontSize: 11.5,
-    color: "#71717a",
+    color: "#a1a1aa",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap" as const,
@@ -141,7 +141,7 @@ const S = {
   threadHeader: {
     padding: "10px 16px",
     borderBottom: "1px solid #232327",
-    background: "#0f0f11",
+    background: "#050608",
     fontFamily: "var(--nx-font-mono)",
     fontSize: 11,
     color: "#a1a1aa",
@@ -160,7 +160,7 @@ const S = {
   bubble: (isMine: boolean): React.CSSProperties => ({
     maxWidth: "72%",
     alignSelf: isMine ? "flex-end" : "flex-start",
-    background: isMine ? "#1a1a1e" : "#0f0f11",
+    background: isMine ? "#1a1a1e" : "#050608",
     border: `1px solid ${isMine ? "#33333a" : "#232327"}`,
     borderRadius: isMine ? "8px 8px 0 8px" : "8px 8px 8px 0",
     padding: "8px 12px",
@@ -176,23 +176,23 @@ const S = {
   bubbleTime: {
     fontFamily: "var(--nx-font-mono)",
     fontSize: 9.5,
-    color: "#71717a",
+    color: "#a1a1aa",
     marginTop: 4,
     textAlign: "right" as const,
   },
   compose: {
     padding: "10px 16px",
     borderTop: "1px solid #232327",
-    background: "#0f0f11",
+    background: "#050608",
     display: "flex",
     gap: 8,
     alignItems: "flex-end",
   },
   input: {
     flex: 1,
-    background: "#141416",
+    background: "#121417",
     border: "1px solid #232327",
-    borderRadius: 4,
+    borderRadius: 12,
     color: "#ededf0",
     fontFamily: "var(--nx-font-ui, sans-serif)",
     fontSize: 16, // 16px: no zoom-on-focus on a phone, readable while typing
@@ -203,14 +203,14 @@ const S = {
     maxHeight: 120,
   },
   sendBtn: (disabled: boolean): React.CSSProperties => ({
-    background: disabled ? "#0f0f11" : "#1a1a1e",
-    border: `1px solid ${disabled ? "#232327" : "#ededf0"}`,
-    borderRadius: 4,
-    color: disabled ? "#33333a" : "#ededf0",
-    fontFamily: "var(--nx-font-mono)",
-    fontSize: 11,
-    letterSpacing: "0.08em",
-    padding: "8px 14px",
+    background: disabled ? "#050608" : "#1a1a1e",
+    border: `1px solid ${disabled ? "#232327" : "rgba(255,255,255,0.30)"}`,
+    borderRadius: 9999,
+    color: disabled ? "#a1a1aa" : "#ededf0",
+    fontFamily: "var(--nx-font-ui)",
+    fontSize: 13,
+    fontWeight: 600,
+    padding: "8px 16px",
     minHeight: 40,
     cursor: disabled ? "default" : "pointer",
     flexShrink: 0,
@@ -226,23 +226,21 @@ const S = {
     padding: 32,
   },
   centerLabel: {
-    fontFamily: "var(--nx-font-mono)",
-    fontSize: 12,
-    color: "#71717a",
+    fontFamily: "var(--nx-font-ui)",
+    fontSize: 14,
+    color: "#a1a1aa",
     textAlign: "center" as const,
     lineHeight: 1.6,
     maxWidth: 320,
   },
+  // Shape, rim and hover come from .nx-pill-silver.
   enableBtn: {
-    background: "#1a1a1e",
-    border: "1px solid #ededf0",
-    borderRadius: 4,
-    color: "#ededf0",
-    fontFamily: "var(--nx-font-mono)",
-    fontSize: 10,
-    letterSpacing: "0.1em",
-    padding: "10px 24px",
-    cursor: "pointer",
+    color: "#f4f4f5",
+    fontFamily: "var(--nx-font-ui)",
+    fontSize: 14,
+    fontWeight: 600,
+    padding: "0 24px",
+    minHeight: 44,
   },
   errText: {
     fontFamily: "var(--nx-font-mono)",
@@ -420,7 +418,7 @@ function ThreadView({
       <div style={S.threadHeader}>
         <span style={{ color: "#ededf0", fontSize: 10 }}>⬡</span>
         {peerDisplay}
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, whiteSpace: "nowrap", color: "#71717a", marginLeft: "auto" }}>
+        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, whiteSpace: "nowrap", color: "#a1a1aa", marginLeft: "auto" }}>
           end-to-end encrypted · XMTP
         </span>
       </div>
@@ -609,11 +607,11 @@ export default function MessagesPage() {
           <span style={S.headerLabel}>■ MESSAGES</span>
         </div>
         <div style={S.center}>
-          <div style={{ fontSize: 24, color: "#52525b" }}>⬡</div>
+          <div style={{ fontSize: 24, color: "#a1a1aa" }}>⬡</div>
           <div style={S.centerLabel}>
             wallet-to-wallet encrypted DMs powered by XMTP
             <br />
-            <span style={{ color: "#71717a", fontSize: 10.5 }}>
+            <span style={{ color: "#a1a1aa", fontSize: 12 }}>
               you’ll sign twice — once for the encryption key, once to register
             </span>
           </div>
@@ -621,21 +619,23 @@ export default function MessagesPage() {
             <>
               <div style={{ ...S.centerLabel, color: "#a1a1aa", maxWidth: 320, lineHeight: 1.6 }}>{error}</div>
               <button
+                type="button"
+                className="nx-pill-silver"
                 style={S.enableBtn}
                 disabled={revoking || initializing}
                 onClick={async () => { if (await revokeOldDevices()) await init(); }}
               >
-                {revoking ? "removing..." : initializing ? "enabling..." : "REMOVE OLD DEVICES"}
+                {revoking ? "Removing…" : initializing ? "Enabling…" : "Remove old devices"}
               </button>
-              <div style={{ color: "#71717a", fontSize: 10.5, fontFamily: "var(--nx-font-mono)", maxWidth: 320, lineHeight: 1.6, textAlign: "center" }}>
+              <div style={{ color: "#a1a1aa", fontSize: 10.5, fontFamily: "var(--nx-font-mono)", maxWidth: 320, lineHeight: 1.6, textAlign: "center" }}>
                 Keeps your 3 newest devices. One signature. Removed devices stop getting messages until you turn messaging on there again.
               </div>
             </>
           ) : (
             <>
               {error && <div style={S.errText}>{error}</div>}
-              <button style={S.enableBtn} onClick={init} disabled={initializing}>
-                {initializing ? "enabling..." : "ENABLE MESSAGING"}
+              <button type="button" className="nx-pill-silver" style={S.enableBtn} onClick={init} disabled={initializing}>
+                {initializing ? "Enabling…" : "Enable messaging"}
               </button>
             </>
           )}
@@ -649,7 +649,7 @@ export default function MessagesPage() {
       <div style={S.header}>
         <button onClick={goBack} style={S.backBtn} aria-label="Back" title="Back">‹</button>
         <span style={S.headerLabel}>■ MESSAGES</span>
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, whiteSpace: "nowrap", color: "#71717a", marginLeft: "auto" }}>
+        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, whiteSpace: "nowrap", color: "#a1a1aa", marginLeft: "auto" }}>
           ⬡ XMTP · end-to-end encrypted
         </span>
       </div>
@@ -663,7 +663,7 @@ export default function MessagesPage() {
           <div style={{ padding: "8px 10px", borderBottom: "1px solid #232327", display: "flex", gap: 6 }}>
             <input
               style={{
-                flex: 1, background: "#141416", border: "1px solid #232327", borderRadius: 3,
+                flex: 1, background: "#121417", border: "1px solid #232327", borderRadius: 3,
                 minWidth: 0, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 16, padding: "6px 8px", outline: "none",
               }}
               placeholder="0x… new DM"
@@ -708,7 +708,7 @@ export default function MessagesPage() {
                     readOnly
                     value={inviteLink}
                     onFocus={(e) => e.currentTarget.select()}
-                    style={{ flex: 1, minWidth: 0, background: "#141416", border: "1px solid #33333a", borderRadius: 3, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "5px 7px", outline: "none" }}
+                    style={{ flex: 1, minWidth: 0, background: "#121417", border: "1px solid #33333a", borderRadius: 3, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10, padding: "5px 7px", outline: "none" }}
                   />
                   <button
                     onClick={copy}
@@ -719,7 +719,7 @@ export default function MessagesPage() {
                 </div>
                 <button
                   onClick={() => { setInviteAddr(null); setDmAddress(""); }}
-                  style={{ marginTop: 6, background: "none", border: "none", color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: 0 }}
+                  style={{ marginTop: 6, background: "none", border: "none", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: 0 }}
                 >
                   dismiss
                 </button>
@@ -729,12 +729,12 @@ export default function MessagesPage() {
 
           <div style={S.convoList}>
             {loadingConvos && (
-              <div style={{ padding: 14, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>
+              <div style={{ padding: 14, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>
                 loading...
               </div>
             )}
             {!loadingConvos && conversations.length === 0 && (
-              <div style={{ padding: 14, fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#71717a", lineHeight: 1.6 }}>
+              <div style={{ padding: 14, fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", lineHeight: 1.6 }}>
                 no conversations yet
                 <br />paste a wallet address above
               </div>
@@ -762,7 +762,7 @@ export default function MessagesPage() {
               {isMobile && (
                 <button
                   onClick={() => setActiveConvo(null)}
-                  style={{ background: "none", border: "none", borderBottom: "1px solid #232327", color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "10px 14px", cursor: "pointer", textAlign: "left", width: "100%" }}
+                  style={{ background: "none", border: "none", borderBottom: "1px solid #232327", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "10px 14px", cursor: "pointer", textAlign: "left", width: "100%" }}
                 >
                   ← conversations
                 </button>
@@ -781,7 +781,7 @@ export default function MessagesPage() {
             </>
           ) : (
             <div style={S.center}>
-              <div style={{ fontSize: 28, color: "#52525b" }}>⬡</div>
+              <div style={{ fontSize: 28, color: "#a1a1aa" }}>⬡</div>
               <div style={S.centerLabel}>
                 select a conversation or paste a wallet address to start a new DM
               </div>

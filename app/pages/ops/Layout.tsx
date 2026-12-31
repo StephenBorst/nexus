@@ -2,8 +2,10 @@ import { Outlet } from "react-router-dom";
 import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
+import { useDockedNotice } from "@/hooks/useDockedNotice";
 
 export default function OpsLayout() {
+  useDockedNotice();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   return (

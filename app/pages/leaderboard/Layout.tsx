@@ -4,6 +4,7 @@ import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
 import { useDockedNotice } from "@/hooks/useDockedNotice";
+import "@/styles/secondary.css";
 
 export default function LeaderboardLayout() {
   useDockedNotice();

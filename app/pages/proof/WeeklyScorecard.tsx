@@ -2,7 +2,7 @@
 // One frozen snapshot per week from lab-api (GET /proof/weekly), never rewritten, with its sha256 and the command to
 // check it. Display only: every line comes from the stored week; nothing here grades or ranks.
 import { useEffect, useState } from "react";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { sideLine, oldShareNote, statusWord, callsLine, weekLabel, fmtR } from "@/lib/weeklyScorecard.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
@@ -12,7 +12,8 @@ import { SideWords } from "@/components/SideWords";
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG; // small labels read at 4.5:1 or better on this canvas
 
 type Side = { n: number; meanR: number | null; randomR: number | null; bets?: { days: number; pct: number | null } | null } | null;
 type Read = { axis: string; status?: string | null; live?: boolean; events: number; eventsWeek: number | null; meanR: number | null; sides: { LONG: Side; SHORT: Side } };

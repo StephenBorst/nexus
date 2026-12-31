@@ -12,8 +12,8 @@ const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const BONE = "#ededf0";
 const POS = "#3ecf8e", NEG = "#f7525f", WARN = "#fbbf24";
-const FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BRIGHT = "#f4f4f5";
-const BORDER = "#232327", SURFACE = "#141416";
+const FOG = "#a1a1aa", MUTED = FOG, FAINT = FOG, BRIGHT = "#f4f4f5";
+const BORDER = "#232327", SURFACE = "#050608";
 
 const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: FOG };
 const card: CSSProperties = { padding: "16px 18px", marginBottom: 22 };
@@ -99,7 +99,7 @@ export function WindowGradeCard({
               { l: "EXPECTANCY", v: signed(g.expectancy ?? 0), c: (g.expectancy ?? 0) >= 0 ? POS : NEG },
             ].map((s) => (
               <div key={s.l}>
-                <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
+                <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>{s.l}</div>
                 <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
               </div>
             ))}
@@ -117,7 +117,7 @@ export function WindowGradeCard({
         <div>
           {w?.covered && w.net != null ? (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>REALIZED PNL · {active}</div>
+              <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>REALIZED PNL · {active}</div>
               <div style={{ fontFamily: MONO, fontSize: 24, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: w.net >= 0 ? POS : NEG, marginTop: 2 }}>
                 {signed(w.net)}
               </div>
@@ -159,7 +159,7 @@ export function WindowGradeCard({
 
       {hasTape && decay && (
         <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontFamily: MONO, fontSize: 11 }}>
-          <span style={{ ...label, fontSize: 8 }}>EDGE DECAY · PF</span>
+          <span style={{ ...label, fontSize: 9 }}>EDGE DECAY · PF</span>
           {decay.map((d, i) => (
             <span key={d.key} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               {i > 0 && <span style={{ color: MUTED }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>}
@@ -210,7 +210,7 @@ export function ShareXrayButton({ address, isMobile }: { address: string; isMobi
       </button>
       {state === "manual" && (
         <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Share link"
-          style={{ fontFamily: MONO, fontSize: 10, color: FOG, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "3px 6px", width: 260, maxWidth: "70vw" }} />
+          style={{ fontFamily: MONO, fontSize: 10, color: FOG, background: "var(--nx-inset)", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "3px 6px", width: 260, maxWidth: "70vw" }} />
       )}
     </span>
   );
@@ -297,15 +297,15 @@ export function PositionsPanel({
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 8 }}>
                   <div>
-                    <div style={{ ...label, fontSize: 8 }}>ENTRY</div>
+                    <div style={{ ...label, fontSize: 9 }}>ENTRY</div>
                     <div style={{ color: FOG, marginTop: 2 }}>{px(r.entry)}</div>
                   </div>
                   <div>
-                    <div style={{ ...label, fontSize: 8 }}>MARK</div>
+                    <div style={{ ...label, fontSize: 9 }}>MARK</div>
                     <div style={{ color: FOG, marginTop: 2 }}>{px(r.mark)}</div>
                   </div>
                   <div>
-                    <div style={{ ...label, fontSize: 8 }}>LIQ DIST</div>
+                    <div style={{ ...label, fontSize: 9 }}>LIQ DIST</div>
                     <div style={{ color: distColor, marginTop: 2 }}>{dist == null ? "—" : `${dist.toFixed(1)}%`}</div>
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export function PositionsPanel({
         </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 8, minWidth: 794, ...label, fontSize: 8, paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 8, minWidth: 794, ...label, fontSize: 9, paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
             <span>VENUE</span><span>MARKET</span><span>SIDE</span><span>LEV</span>
             <span style={{ textAlign: "right" }}>ENTRY</span><span style={{ textAlign: "right" }}>MARK</span>
             <span style={{ textAlign: "right" }}>UPNL</span><span style={{ textAlign: "right" }}>LIQ DIST</span><span />
@@ -433,7 +433,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
           { l: "MARGIN RATIO", v: margin == null ? "—" : `${(margin * 100).toFixed(0)}%`, c: margin == null ? FAINT : margin >= 0.9 ? NEG : margin >= 0.6 ? WARN : FOG },
         ].map((s) => (
           <div key={s.l}>
-            <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
+            <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>{s.l}</div>
             <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
           </div>
         ))}
@@ -466,7 +466,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
                 {[["ENTRY", px(p.average_open_price)], ["MARK", px(p.mark_price)], ["LIQ PRICE", p.est_liq_price > 0 ? px(p.est_liq_price) : "—"]].map(([l, v]) => (
                   <div key={l} style={{ minWidth: 0 }}>
-                    <div style={{ ...label, fontSize: 8 }}>{l}</div>
+                    <div style={{ ...label, fontSize: 9 }}>{l}</div>
                     <div style={{ color: FOG, marginTop: 2, overflowWrap: "anywhere" }}>{v}</div>
                   </div>
                 ))}
@@ -476,7 +476,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
         </div>
       ) : (
         <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10, overflowX: "auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: BOOK_COLS, gap: 8, minWidth: 560, ...label, fontSize: 8, paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: BOOK_COLS, gap: 8, minWidth: 560, ...label, fontSize: 9, paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
             <span>MARKET</span><span>SIDE</span>
             <span style={{ textAlign: "right" }}>ENTRY</span><span style={{ textAlign: "right" }}>MARK</span>
             <span style={{ textAlign: "right" }}>OPEN P&amp;L</span><span style={{ textAlign: "right" }}>LIQ PRICE</span>
