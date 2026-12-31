@@ -20,15 +20,6 @@ test("Funding board: the ungraded FADE verdict doesn't wear the scoreboard's ◆
   assert.doesNotMatch(s, /`◆ FADE \$\{m\.direction\}`|"◆ WATCHING"/);
 });
 
-test("Catalysts: the event→market mapping is a fixed rule, not 'a trade you can take'; the side through the token; fits a phone", () => {
-  const s = visible(read("../pages/lab/CatalystBoard.tsx"));
-  assert.doesNotMatch(s, /your trades|A TRADE YOU CAN TAKE|short CL|long NAS/);
-  assert.doesNotMatch(s, /direction === "LONG" \? C\.pos : C\.neg|RISK_ON" \? C\.pos/);
-  assert.match(s, /not measured/);
-  assert.match(s, /const col = sideColor\(im\.direction\)/);
-  assert.match(s, /minmax\(min\(340px, 100%\), 1fr\)/);
-});
-
 test("Q Signals: Quotient's conviction and model gap in ink, never money green", () => {
   const s = visible(read("../pages/lab/QSignals.tsx"));
   assert.doesNotMatch(s, /tier >= 3 \? POS/);

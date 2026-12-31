@@ -50,8 +50,8 @@ test("opening or switching a board never moves the page: no scroll call, a scree
   assert.match(lab, /<BoardPills [^\n]+\n[\s\S]{0,400}<div style=\{\{ minHeight: "100vh" \}\}>\s*<Suspense fallback=\{<TabLoading \/>\}>\s*\{pick === "table"/);
 });
 
-test("one header a board: these three print no second title under DeepBoard's", () => {
-  for (const f of ["QSignals", "CatalystBoard", "ForecastDivergence"]) assert.doesNotMatch(read(`../pages/lab/${f}.tsx`), /SectionHeader/, f);
+test("one header a board: these print no second title under DeepBoard's", () => {
+  for (const f of ["QSignals", "MacroBoard", "ForecastDivergence"]) assert.doesNotMatch(read(`../pages/lab/${f}.tsx`), /SectionHeader/, f);
 });
 
 test("the active board pill wears .nx-pill-silver, not the flat chalk fill", () => {

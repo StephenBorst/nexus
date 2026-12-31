@@ -6,6 +6,7 @@ import { handOffCall } from "@/lib/callHandoff";
 import { ProjectionBand } from "@/components/ProjectionBand";
 import { useIsMobile } from "./useIsMobile";
 import { forecastRead, forecastChip } from "@/lib/forecastRead.mjs";
+import { endingWords, priceBets, settledWords } from "@/lib/macroBoard.mjs";
 
 // ── Forecast Divergence card (the prediction-market lens) ────────────────────
 // Reads the FORECASTING crowd (Polymarket) and puts each price-target market next to the coin's OWN history: how
@@ -409,11 +410,13 @@ function ForecastRow({ m }: { m: ForecastMarket }) {
   );
 }
 
-export function ForecastDivergence() {
+/** The Macro board's price bets (MacroBoard.tsx carries the heading). `now` = the board's own clock. */
+export function ForecastDivergence({ now }: { now: number }) {
   const isMobile = useIsMobile();
   const [markets, setMarkets] = useState<ForecastMarket[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [showEnding, setShowEnding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -431,8 +434,8 @@ export function ForecastDivergence() {
     return () => { cancelled = true; clearInterval(iv); };
   }, []);
 
-  // OUR MARKETS ONLY: a forecast shows only when it maps to a market you can trade here (Orderly returned a mark).
-  const tradable = markets.filter((m) => m.markPrice != null && m.symbol);
+  // Our markets only, and only bets with something left to say: the rest is folded or counted (macroBoard.mjs).
+  const { live: tradable, ending, settled } = priceBets(markets, now) as { live: ForecastMarket[]; ending: ForecastMarket[]; settled: number };
   // Near-money price targets, in the board's order (divergences, then the biggest crowd-vs-history gap, then volume).
   const strikes = tradable.filter((m) => m.target != null && m.nearMoney);
   const context = tradable.filter((m) => !(m.target != null && m.nearMoney)).slice(0, 5);
@@ -440,13 +443,12 @@ export function ForecastDivergence() {
 
   return (
     <div>
-      {/* The title is the board's own header (DeepBoard, intelLenses.mjs). */}
       <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "14px 16px" }}>
         {loading ? (
           <div style={{ color: FAINT, fontSize: 11, fontFamily: "var(--nx-font-mono)" }}>Reading prediction markets…</div>
         ) : !tradable.length ? (
           <div style={{ color: DIM, fontSize: 12, fontFamily: "var(--nx-font-ui)", lineHeight: 1.6 }}>
-            {failed ? "Couldn’t read the prediction markets right now. Try again in a few minutes." : "No forecasts on a market you can trade here right now. They’re sparse by design: mostly BTC and ETH price targets."}
+            {failed ? "Couldn’t read the prediction markets right now. Try again in a few minutes." : ending.length + settled > 0 ? "Nothing open past the next 24 hours right now." : "No price bets on a market you can trade here right now."}
           </div>
         ) : (
           <>
@@ -488,6 +490,16 @@ export function ForecastDivergence() {
             </div>
           </>
         )}
+        {ending.length > 0 && (
+          <div style={{ marginTop: 10, borderTop: `1px solid ${BORDER}` }}>
+            <button type="button" className="nx-text-action" aria-expanded={showEnding} onClick={() => setShowEnding((v) => !v)}
+              style={{ display: "block", width: "100%", minHeight: 44, textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: DIM }}>
+              {showEnding ? "▾" : "▸"} {endingWords(ending.length)}
+            </button>
+            {showEnding && ending.map((m) => <ForecastRow key={m.id ?? m.question} m={m} />)}
+          </div>
+        )}
+        {settled > 0 && <div style={{ marginTop: 8, color: FAINT, fontSize: 12, fontFamily: "var(--nx-font-ui)", lineHeight: 1.5 }}>{settledWords(settled)}</div>}
       </div>
     </div>
   );

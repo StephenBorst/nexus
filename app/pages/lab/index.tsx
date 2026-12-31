@@ -22,8 +22,8 @@ import { RunsBoard } from "./RunsBoard";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
-  NewsWire, MarketTable, FlowMap, SmartMoneyView, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
-  FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
+  NewsWire, MarketTable, FlowMap, SmartMoneyView, MacroBoard, QSignals, DeepBoard,
+  FundingVenues, HoldersRoom, prefetchLabTabs,
   // Default-screen parts a cold first screen doesn't draw. Each waits in its OWN Suspense, so one never blanks the page.
   LabStanding, TimeStopReminder, NexusBriefing, DecisionBoard, CreatorEarnings, NexusPro, CommandPalette, PaperToasts,
 } from "./labTabs.lazy";
@@ -31,7 +31,7 @@ import {
 const ProofPage = lazy(() => import("../proof"));
 const ForkLink = lazy(() => import("./ForkLink")); // only for a fork link from /proof
 import { normTab as normLabTab, tabFromParams, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
-import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
+import { initialBoard, boardPills, pillOf, closeTo, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { Collapsible } from "./Collapsible";
 import { OnboardingChecklist } from "./Onboarding";
@@ -374,9 +374,7 @@ export default function TheLabPage() {
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
             if (id === "venues") return <FundingVenues />;
-            if (id === "calendar") return <EventsCalendar />;
-            if (id === "catalysts") return <CatalystBoard />;
-            if (id === "forecast") return <ForecastDivergence />;
+            if (id === "macro") return <MacroBoard onOpenQ={() => setDeepBoard("qsignals")} />;
             if (id === "qsignals") return <QSignals address={rootWalletAddress} />;
             return <MarketIntelView onClose={() => setDeepBoard(null)} />;
           };
@@ -384,12 +382,12 @@ export default function TheLabPage() {
             <>
               {/* Your open positions' risk leads the Lab's home, on every screen; nothing is drawn without a position. */}
               <RiskDeskPanel />
-              <BoardPills pills={boardPills()} pick={pick} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
+              <BoardPills pills={boardPills()} pick={pillOf(pick)} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
               {/* A screen is held under the pills, so a short or still-loading board never pulls the page up; the Suspense sits
                   inside it, so the pills stay put while a board's code loads (borst 2026-12-29). */}
               <div style={{ minHeight: "100vh" }}>
                 <Suspense fallback={<TabLoading />}>
-                  {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
+                  {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(closeTo(pick))} render={renderBoard} bare={pick === "tape"} />}
                 </Suspense>
               </div>
             </>

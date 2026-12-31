@@ -30,6 +30,15 @@ export const FEES_URL = `${API}/intel/mispriced`;
 export const FEES_COPY = "nx_fees_last_v1";
 export const feesOk = (b) => Array.isArray(b?.markets) && b.markets.length > 0;
 
+/** The Macro board: US releases + dated events (GET /intel/calendar) and world events with their markets (GET /intel/catalysts-board). */
+export const CALENDAR_URL = `${API}/intel/calendar`;
+export const CALENDAR_COPY = "nx_calendar_last_v1";
+export const calendarOk = (b) => Array.isArray(b?.events);
+export const CATALYSTS_URL = `${API}/intel/catalysts-board`;
+export const CATALYSTS_COPY = "nx_catalysts_last_v1";
+export const catalystsOk = (b) => Array.isArray(b?.catalysts) && !b.error;
+export const catalystsStamp = (b) => Date.parse(b?.asOf ?? "");
+
 /** The scoreboard (GET /intel/axis-backtest): /proof and its studies page. It stamps its build as an ISO `asOf`. */
 export const BOARD_URL = `${API}/intel/axis-backtest`;
 export const BOARD_COPY = "nx_proof_board_last_v1";

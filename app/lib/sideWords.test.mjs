@@ -51,7 +51,7 @@ test("one rule for the colour: theme.ts sideColor, long / buy / up = pos, short 
 });
 
 test("every surface that names a side wears it (don't grey these again)", () => {
-  for (const f of ["ThesisView", "CrowdSheet", "ForecastDivergence", "SmartMoneyView", "AgentView", "DecisionBoard", "CatalystBoard", "QSignals", "LiveRead",
+  for (const f of ["ThesisView", "CrowdSheet", "ForecastDivergence", "SmartMoneyView", "AgentView", "DecisionBoard", "QSignals", "LiveRead",
     "FundingRead", "TradeLog", "CopiesView", "TraderDetail", "RiskDeskPanel", "AnalyticsView", "marketMarks", "AgentPanels", "FlashBracketButton",
     "HeroTable", "WatchlistPanel", "PaperToasts", "TheWire", "NexusBriefing", "FlowMap", "FundingVenues", "CallStarts", "ThesisAdvisor", "MarketTable", "SimComposer"]) {
     assert.match(lab(f), /sideColor\(|<SideWords /, f);
