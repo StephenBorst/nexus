@@ -23,7 +23,7 @@ import { deriveStyle } from "@/config/agentStyles";
 import { PublicOperatorProfile, InFlightCalls, VenueEvidence } from "./ProfileSynthesis";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
 import { bareTicker } from "@/utils/utils";
-import { LAB_SIGNAL as SIGNAL, sectionLabel } from "@/config/theme";
+import { LAB_SIGNAL as SIGNAL, SURFACE, sectionLabel } from "@/config/theme";
 import { PILL_ACTION, PILL_ACTION_BAR, PILL_ACTION_CLASS, PILL_ACTION_GROUP } from "@/components/ui";
 import { identityShareText, normRecord } from "@/lib/identityCard.mjs";
 import { profileCalls, recordTiles, signedUsd } from "@/lib/profileRecord.mjs";
@@ -117,11 +117,12 @@ function Avatar({ pfp, displayName, size = 48 }: { pfp: string | null; displayNa
 function StatBox({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div style={{
-      background: "#050608",
-      border: "1px solid #232327",
+      background: SURFACE.canvas,
+      border: `1px solid ${SURFACE.hairline}`,
       borderRadius: 12,
       padding: "12px 10px",
       minWidth: 0,
+      fontVariantNumeric: "tabular-nums",
     }}>
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", letterSpacing: "0.08em", marginBottom: 4 }}>{label}</div>
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 17, fontWeight: "bold", color: color ?? "#a1a1aa", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
@@ -168,8 +169,8 @@ function ThesisRow({
 
   return (
     <div style={{
-      background: "#050608",
-      border: "1px solid #232327",
+      background: SURFACE.canvas,
+      border: `1px solid ${SURFACE.hairline}`,
       borderRadius: 16,
       overflow: "hidden",
       opacity: thesis.status === "INVALIDATED" ? 0.65 : 1,
@@ -250,7 +251,7 @@ function ThesisRow({
 
       {/* Expanded: full details + notes + live grid */}
       {expanded && (
-        <div style={{ borderTop: "1px solid #232327", padding: "12px 16px" }}>
+        <div style={{ borderTop: `1px solid ${SURFACE.hairline}`, padding: "12px 16px" }}>
           <AwaitingFill thesis={thesis} markPrice={markPrice} style={{ marginBottom: 12 }} />
           {/* Live price grid — only once the entry has traded */}
           {showsLivePnl(thesis) && markPrice != null && (() => {
@@ -258,13 +259,13 @@ function ThesisRow({
             const toSL = distancePct(markPrice, thesis.stopLoss);
             const toTP = distancePct(markPrice, thesis.takeProfit1);
             return (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 12, padding: 10, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(70px, 1fr))", gap: "8px 12px", marginBottom: 12, padding: 10, background: SURFACE.recessed, borderRadius: 12, border: `1px solid ${SURFACE.hairline}` }}>
                 {[
                   { label: "MARK", val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   thesis.positionSize > 0
                     ? { label: "UNREALIZED", val: `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: pnl >= 0 ? "#3ecf8e" : "#f7525f" }
                     : { label: "MOVE", val: fmtLiveMove(liveMove(thesis, markPrice)), color: pct >= 0 ? "#3ecf8e" : "#f7525f" },
-                  { label: "TO SL", val: `${toSL.toFixed(2)}%`, color: "#f7525f" },
+                  { label: "TO SL", val: `${toSL.toFixed(2)}%`, color: "#ededf0" },
                   { label: "TO TP1", val: `${toTP.toFixed(2)}%`, color: "#ededf0" },
                 ].map(({ label, val, color }) => (
                   <div key={label}>
@@ -693,7 +694,8 @@ export default function TraderPage() {
       {/* Header: Feed on the left, the actions grouped on the right, so on a phone the group wraps as one row. */}
       <div style={PILL_ACTION_BAR}>
         <button onClick={() => navigate("/feed")} className={PILL_ACTION_CLASS} style={PILL_ACTION}>← Feed</button>
-        <div style={PILL_ACTION_GROUP}>
+        {/* four pills fit one 360px row, the copied state included */}
+        <div style={{ ...PILL_ACTION_GROUP, gap: 4 }}>
         {walletAddress && !isOwn && wallet && (
           <button
             onClick={toggleFollow}
@@ -725,7 +727,7 @@ export default function TraderPage() {
           );
         })()}
         <button onClick={copyLink} title="Copy link" className={PILL_ACTION_CLASS} style={{ ...PILL_ACTION, color: copied ? "#ededf0" : PILL_ACTION.color }}>
-          {copied ? "✓ Copied" : "⧉ Link"}
+          {copied ? "Copied" : "⧉ Link"}
         </button>
         </div>
       </div>
@@ -748,8 +750,8 @@ export default function TraderPage() {
             {/* Trader identity */}
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 16px", marginBottom: 24, padding: "16px 20px", background: "#050608", border: "1px solid #232327", borderRadius: 16 }}>
               <Avatar pfp={pfp} displayName={displayName} size={56} />
-              {/* the name keeps ≥ 150px; the X-ray link and the rank wrap under it on a phone */}
-              <div style={{ flex: "1 1 150px", minWidth: 0 }}>
+              {/* the name keeps ≥ 150px. It takes all the spare width beside X-ray; where X-ray wraps under it (a 360px phone) X-ray fills its row */}
+              <div style={{ flex: "999 1 150px", minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: "bold", color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
                     {displayName ?? shortAddr}
@@ -767,7 +769,7 @@ export default function TraderPage() {
                   {merit && (
                     <span
                       title="Merit rank, earned from closed calls: Signal (5+ calls, net positive R), Sharp (15+, 50%+, 0.5R+), Apex (30+, 55%+, 1R+)."
-                      style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "#ededf0", border: "1px solid #33333a", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: "bold", letterSpacing: "0.08em", color: "#ededf0", border: "1px solid #ededf044", background: "#ededf011", borderRadius: 12, padding: "3px 8px", verticalAlign: "middle", whiteSpace: "nowrap" }}
                     >
                       <span style={{ color: "#a1a1aa", fontWeight: 500 }}>RANK</span>{merit.glyph} {merit.title.toUpperCase()}
                     </span>
@@ -784,7 +786,7 @@ export default function TraderPage() {
                   rel="noopener noreferrer"
                   title="X-ray this wallet's actual perp record on Hyperliquid + Orderly. Verify before you copy"
                   className={PILL_ACTION_CLASS}
-                  style={{ ...PILL_ACTION, flexShrink: 0 }}
+                  style={{ ...PILL_ACTION, flexGrow: 1 }}
                 >
                   <span aria-hidden>⌕</span>X-ray<span aria-hidden>↗</span>
                 </a>
