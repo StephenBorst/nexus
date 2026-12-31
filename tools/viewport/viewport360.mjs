@@ -477,7 +477,7 @@ async function checkSimpleChart(route, width, height) {
       const b = [...document.querySelectorAll(".nx-simple-tfs button")].map((e) => e.getBoundingClientRect()), o = document.querySelector(".nx-ohlc"), s = document.querySelector(".nx-simple-head .nx-mode-switch:not(.nx-desk-switch)").getBoundingClientRect(), last = b[b.length - 1];
       return { n: b.length, tops: new Set(b.map((r) => Math.round(r.top))).size, cut: o.scrollWidth - o.clientWidth, text: o.textContent, hit: last.bottom > s.top && last.top < s.bottom && last.right > s.left ? last.right - s.left : 0 };
     });
-    if (row.n !== 7 || row.tops !== 1) problems.push(`${row.n} candle sizes on ${row.tops} rows, not 7 on one`);
+    if (row.n !== 4 || row.tops !== 1) problems.push(`${row.n} candle size groups on ${row.tops} rows, not 4 on one`);
     if (row.hit > 0) problems.push(`the candle sizes run ${Math.round(row.hit)}px under Simple | Pro`);
     if (row.cut > 0 || !/O.*H.*L.*C.*Vol.*%/.test(row.text)) problems.push(`the O / H / L / C line is cut by ${row.cut}px or missing: ${row.text}`);
     const cdp = touch ? await ctx.newCDPSession(page) : null;

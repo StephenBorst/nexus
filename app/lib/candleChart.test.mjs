@@ -11,8 +11,8 @@ const reply = (n, step, start = T0, px = (i) => 1500 + 20 * Math.sin(i / 5)) => 
   return b;
 };
 
-test("seven candle sizes; anything else stored on the device opens on 15m", () => {
-  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["1m", "5m", "15m", "1h", "4h", "1D", "1W"]);
+test("eleven candle sizes; anything else stored on the device opens on 15m", () => {
+  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1D", "1W", "1Mo", "1Y"]);
   for (const v of [null, "", "3m", "4H"]) assert.equal(timeframeOf(v).id, "15m");
   assert.equal(timeframeOf("1D").id, "1D");
 });
@@ -23,7 +23,7 @@ test("the address holds still (4 hours on 1m, else all day), ends after now, and
     assert.equal(a, b, t.id);
     const q = new URL(a).searchParams, from = Number(q.get("from")) * 1000, to = Number(q.get("to")) * 1000;
     assert.ok(to > T0 + 24 * HOUR, "a bar opening right now is inside the window");
-    assert.ok(T0 - from >= (FIRST_BARS - 1) * t.step, `${t.id} asks far enough back`);
+    assert.ok(t.step > 7 * 24 * HOUR ? from <= Date.UTC(2023, 8, 1) : T0 - from >= (FIRST_BARS - 1) * t.step, `${t.id} asks far enough back`);
     assert.equal(q.get("resolution"), t.id === "4h" ? "60" : t.res, "Orderly serves no 4h bars");
   }
 });
@@ -51,6 +51,14 @@ test("hours are the viewer's own, midnight shows the date, daily and 4h candles 
   assert.equal(timeLabel(T0, tf("1D"), z), "Dec 20", "not Dec 19, 17:00 in Denver");
   assert.deepEqual([timeLabel(T0, tf("1W"), z, 1), timeLabel(T0, tf("1W"), z, 2)], ["Dec 2026", "Dec 20"], "two weeks of one month never read the same");
   assert.deepEqual([axisPrice(1546.5, 0.01), axisPrice(-3, 0.01), axisPrice(0, 0.01)], ["1,546.50", "", ""], "no price under zero");
+});
+
+test("months and years: stray monthly bars fold into their month, years are built from months", () => {
+  const t = [Date.UTC(2025, 11, 1), Date.UTC(2025, 11, 1, 13, 30), Date.UTC(2026, 0, 1), Date.UTC(2026, 1, 1)].map((x) => x / 1000);
+  const body = { s: "ok", t, o: [1, 2, 3, 4], h: [5, 2, 9, 6], l: [1, 2, 2, 3], c: [2, 2, 4, 5], v: [10, 0, 20, 30] };
+  assert.deepEqual(barsFrom(body, tf("1Mo")).map((b) => [b.t, b.c, b.v]), [[Date.UTC(2025, 11, 1), 2, 10], [Date.UTC(2026, 0, 1), 4, 20], [Date.UTC(2026, 1, 1), 5, 30]]);
+  assert.deepEqual(barsFrom(body, tf("1Y")).map((b) => [b.t, b.o, b.h, b.l, b.c, b.v]), [[Date.UTC(2025, 0, 1), 1, 5, 1, 2, 10], [Date.UTC(2026, 0, 1), 3, 9, 2, 5, 50]]);
+  assert.deepEqual([timeLabel(Date.UTC(2026, 0, 1), tf("1Y")), timeLabel(Date.UTC(2026, 0, 1), tf("1Mo"))], ["2026", "Jan 2026"]);
 });
 
 test("what a picked candle says", () => {

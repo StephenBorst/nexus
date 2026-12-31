@@ -82,7 +82,9 @@ test("the wiring: auto-fit before new candles, its own chunk, the axis never scr
   const e = src("components/candleEngine.ts"), ui = src("components/CandleChart.tsx"), css = src("styles/index.css");
   assert.ok(e.indexOf("if (fresh) scale.applyOptions({ autoScale: true })") < e.indexOf("candles.setData(") && e.includes("if (fresh) scale.applyOptions({ autoScale: true })"));
   assert.match(e, /addEventListener\("touchstart", down, \{ capture: true/);
-  assert.match(e, /attributionLogo: true/);
+  assert.match(e, /attributionLogo: false/);
+  assert.match(src("components/SiteLinks.tsx"), /href="https:\/\/www\.tradingview\.com\/"/, "the licence link moved off the plot, not away");
+  assert.match(src("components/CustomLeftNav.tsx"), /<ChartCredit place="menu" \/>/);
   assert.match(ui, /import\("@\/components\/candleEngine"\)/);
   assert.doesNotMatch(ui, /from "lightweight-charts"|^import \{.*candleEngine/m);
   assert.match(css, /\.nx-lwc tr:first-child > td:last-child canvas \{ touch-action: none; \}/);
@@ -108,6 +110,7 @@ test("the countdown, on every size", () => {
   assert.equal(left("1m", T0 + 15_000), "00:45"); assert.equal(left("15m", T0 + 28_000), "14:32"); assert.equal(left("1h", T0 + 1000), "59:59");
   assert.equal(left("4h", T0 + 52_000), "3:59:08"); assert.equal(left("1D", T0 + 23.5 * HOUR), "0:30:00");
   assert.equal(left("1W", Date.UTC(2026, 11, 28) - HOUR), "1:00:00", "weeks turn on Monday"); assert.equal(left("1W", Date.UTC(2026, 11, 30)), "5d 00h");
+  assert.equal(left("1Mo", Date.UTC(2027, 1, 27)), "2d 00h", "February is short"); assert.equal(left("1Y", Date.UTC(2026, 11, 31, 23)), "1:00:00");
 });
 
 test("the O / H / L / C line fits one row at 360, on dear and cheap coins", () => {
