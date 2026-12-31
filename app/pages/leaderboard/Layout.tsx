@@ -1,20 +1,16 @@
-import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
 import { useDockedNotice } from "@/hooks/useDockedNotice";
-import "@/styles/secondary.css";
+import { useRouteClass } from "@/hooks/useRouteClass";
 
 export default function LeaderboardLayout() {
   useDockedNotice();
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   // Scopes the leaderboard rules in index.css.
-  useEffect(() => {
-    document.documentElement.classList.add("nx-leaderboard-route");
-    return () => document.documentElement.classList.remove("nx-leaderboard-route");
-  }, []);
+  useRouteClass("nx-leaderboard-route");
 
   return (
     <Scaffold
