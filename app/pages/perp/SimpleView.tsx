@@ -24,7 +24,8 @@ import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { change24h, headerMark, marketName, marketStats, markReadAt, tradingOn } from "@/lib/simpleTrade.mjs";
 import { parseTradeHandoff, stripTradeHandoffParams } from "@/lib/tradeHandoff.mjs";
-import { TIMEFRAMES, TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
+import { TimeframePicker } from "@/components/TimeframePicker";
+import { TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
 import { SimplePositions } from "./SimplePositions";
 import { SimpleTicket } from "./SimpleTicket";
 import { TradeModeSwitch } from "./TradeModeSwitch";
@@ -104,12 +105,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
             <span style={{ fontFamily: UI, fontWeight: 700 }}>{marketName(symbol)}</span><span>{tickPrice(mark, tick)}</span><span style={{ color: TONE[change.tone] }}>{change.text}</span>
           </div>
         )}
-        <div role="group" aria-label="Candle size" className="nx-simple-tfs">
-          {TIMEFRAMES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={t.id === tf} className="nx-hit" onClick={() => pickTf(t.id)}
-              style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
-          ))}
-        </div>
+        <TimeframePicker tf={tf} onPick={pickTf} />
         <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} lines={lines} full={full > 0}
           instead={unlisted && <span style={{ display: "grid", justifyItems: "center", gap: 12 }}>{coin} isn’t listed here.<Button size="sm" className="nx-hit" onClick={() => setPicking(true)}>Pick a market</Button></span>} />
         <dl className="nx-simple-stats" style={{ fontFamily: UI, color: C.text.fog }}>

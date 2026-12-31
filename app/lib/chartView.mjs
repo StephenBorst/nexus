@@ -133,7 +133,10 @@ export function joinBars(held, live, step) {
 const DAY = 86_400_000;
 /** Until this candle closes: "04:32", "3:59:08", "2d 14h". Weeks open on Monday 00:00 UTC, like Orderly's. */
 export function timeLeft(tf, now) {
-  const shift = tf.id === "1W" ? 4 * DAY : 0, s = Math.ceil((tf.step - ((now - shift) % tf.step)) / 1000);
+  const shift = tf.id === "1W" ? 4 * DAY : 0, d = new Date(now), y = d.getUTCFullYear();
+  // months and years close on the calendar, not after a fixed number of days
+  const end = tf.id === "1Mo" ? Date.UTC(y, d.getUTCMonth() + 1, 1) : tf.id === "1Y" ? Date.UTC(y + 1, 0, 1) : null;
+  const s = Math.ceil((end != null ? end - now : tf.step - ((now - shift) % tf.step)) / 1000);
   const two = (n) => String(n).padStart(2, "0"), h = Math.floor(s / 3600);
   if (h >= 24) return `${Math.floor(h / 24)}d ${two(h % 24)}h`;
   return h || tf.step > 3_600_000 ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;

@@ -1956,14 +1956,15 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-chart-tag { left: 0; box-sizing: border-box; height: 14px; padding: 0 4px; border: 1px solid; border-radius: 3px; transform: translateY(-50%); }
 .nx-chart-clock { right: 0; box-sizing: border-box; padding-right: 4px; text-align: right; font-size: 9px; transform: translateY(-50%); }
 .nx-chart-older { left: 4px; top: 4px; }
-/* seven sizes in the row they share with Simple | Pro at 360; each takes its own width of the tap area, none of its neighbour's */
-@media (max-width: 479px) {
-  .nx-simple-tfs { gap: 1px; }
-  .nx-simple-tfs button { padding: 0 5px; }
-  .nx-simple-tfs .nx-hit::after { min-width: 0; }
-  .nx-chart-full .nx-simple-tfs { gap: 4px; }
-  .nx-chart-full .nx-simple-tfs button { padding: 0 10px; }
-}
+/* four size pills; the open one's list floats over the chart's top, so nothing under it moves */
+.nx-simple-tfs { position: relative; }
+.nx-simple-tfs > button { min-width: 48px; white-space: nowrap; }
+.nx-tf-menu { position: absolute; top: 36px; left: 0; z-index: 20; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--nx-border-strong); border-radius: 9999px; background: var(--nx-surface-alt); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); }
+.nx-tf-menu button { min-width: 44px; height: 36px; }
+/* the chart library's credit: a quiet line in the phone menu, and in the desktop footer on Simple */
+.nx-lwc-credit { display: inline-flex; align-items: center; min-height: 32px; font-size: 11px; color: var(--nx-fog, #8b8b93); text-decoration: none; }
+.nx-lwc-credit-foot { display: none; min-height: 0; }
+html:has(.nx-simple) .nx-lwc-credit-foot { display: inline-flex; }
 /* one line over the plot (O / H / L / C / Vol / move), taken out of the chart's own height so nothing under it moves */
 .nx-ohlc { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
 .nx-ohlc > span > span { margin-right: 3px; }

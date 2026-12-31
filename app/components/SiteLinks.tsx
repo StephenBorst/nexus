@@ -1,6 +1,15 @@
 import { SITE_LINKS } from "@/lib/siteLinks.mjs";
 
 /** Support · Privacy · Orderly terms (siteLinks.mjs): one quiet row in the phone menu and in the desktop footer. */
+/** The attribution the Apache 2.0 licence of Simple's chart library asks for, with its link. */
+export function ChartCredit({ place }: { place: "menu" | "footer" }) {
+  return (
+    <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className={place === "menu" ? "nx-lwc-credit oui-px-3" : "nx-lwc-credit nx-lwc-credit-foot"}>
+      TradingView Lightweight Charts™ · Apache 2.0
+    </a>
+  );
+}
+
 export function SiteLinks({ place }: { place: "menu" | "footer" }) {
   const menu = place === "menu";
   return (
@@ -12,6 +21,7 @@ export function SiteLinks({ place }: { place: "menu" | "footer" }) {
           {l.label}
         </a>
       ))}
+      {!menu && <ChartCredit place="footer" />}
     </span>
   );
 }

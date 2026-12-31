@@ -1,7 +1,7 @@
 // The drawing and the fingers of Simple's chart: TradingView Lightweight Charts v5 (borst 2026-12-30). Its own chunk, loaded by
 // CandleChart.tsx after the page draws, so /perp's first load never waits for it. What to draw is worked out in app/lib/chartView.mjs.
 // TradingView Lightweight Charts™, Copyright (c) TradingView, Inc. https://www.tradingview.com/ (Apache 2.0). The licence asks for
-// a visible link to them: that is the small logo in the plot's corner (attributionLogo). Keep it.
+// a visible link to them: it is in the phone menu and the desktop footer (ChartCredit, SiteLinks.tsx), so the plot carries no logo.
 import {
   CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineStyle, TrackingModeExitMode, createChart,
   type IPriceLine, type Time, type UTCTimestamp,
@@ -36,7 +36,7 @@ export function createEngine(host: HTMLElement, told: Told) {
 
   const chart = createChart(host, {
     autoSize: true,
-    layout: { background: clear, textColor: C.text.fog, fontFamily: font, fontSize: 10, attributionLogo: true },
+    layout: { background: clear, textColor: C.text.fog, fontFamily: font, fontSize: 10, attributionLogo: false },
     grid: { vertLines: { visible: false }, horzLines: { color: `${C.border}99` } },
     rightPriceScale: { borderVisible: false, minimumWidth: 52, scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: {

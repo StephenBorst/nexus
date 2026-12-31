@@ -11,7 +11,7 @@ import { useTranslation } from "@orderly.network/i18n";
 import { ExternalLink } from "lucide-react";
 import { withBasePath } from "@/utils/base-path";
 import { groupDrawer } from "@/lib/navGroups.mjs";
-import { SiteLinks } from "@/components/SiteLinks";
+import { ChartCredit, SiteLinks } from "@/components/SiteLinks";
 
 type LeftNavUIProps = LeftNavProps &
   {
@@ -67,6 +67,7 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
           <div className="nx-menu-foot">
             <LanguageRow />
             <SiteLinks place="menu" />
+            <ChartCredit place="menu" />
           </div>
         </div>
       </SheetContent>
