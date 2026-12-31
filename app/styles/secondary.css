@@ -10,7 +10,7 @@ html:is(.nx-analyze-route, .nx-arena-route, .nx-spot-route) :is(.nx-obsidian, .n
 html:is(.nx-analyze-route, .nx-arena-route, .nx-spot-route) .nx-sheen-panel { background-image: none; }
 
 /* Spot: the LAB strip's labels (its component is Trade's too, so only here). */
-html.nx-spot-route .nx-spot-lab span[style*="uppercase"], html.nx-spot-route .nx-spot-lab a { color: var(--nx-muted) !important; }
+html.nx-spot-route .nx-spot-lab span:is([style*="uppercase"], [style*="margin-left: auto"]), html.nx-spot-route .nx-spot-lab a { color: var(--nx-muted) !important; }
 
 /* Messages: the mail icon wears the header's active mark while you are on the page. */
 html.nx-messages-route .nx-nav-msg::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -6px; height: 2px; border-radius: 2px; background: var(--nx-accent); }
