@@ -14,7 +14,7 @@
 .nx-trade-hold :is(.oui-tabs-trigger, .oui-badge) { font-family: var(--nx-font-ui); }
 .nx-trade-hold .oui-tabs-trigger { color: var(--nx-muted); }
 .nx-trade-hold .oui-tabs-trigger[data-state="active"] { color: var(--nx-bright); }
-.nx-trade-hold :is(.oui-orderEntry-side-buy-btn, .oui-orderEntry-side-sell-btn, .oui-orderEntry-submit-btn, .oui-orderEntry-leverage-btn, .oui-badge) { border-radius: 9999px; }
+.nx-trade-hold :is(.oui-orderEntry-side-buy-btn, .oui-orderEntry-side-sell-btn, .oui-orderEntry-submit-btn, .oui-orderEntry-leverage-btn, .oui-badge) { border-radius: 9999px !important; }
 .nx-trade-hold :is(.oui-tabular-nums, .oui-trading-orderBook-container, .oui-orderEntry input) { font-variant-numeric: tabular-nums; }
 /* Desktop only: swapping the face on a phone-width Pro screen crashed the test browser. */
 @media (min-width: 1024px) {
@@ -22,5 +22,5 @@
 }
 .nx-trade-hold .oui-trading-orderBook-container .oui-tabs-trigger { font-family: var(--nx-font-ui); }
 /* Chart | Trades | Data as pills. */
-.nx-trade-hold .oui-trading-topTab .oui-tabs-trigger { padding-inline: 10px; border-radius: 9999px; }
+.nx-trade-hold .oui-trading-topTab .oui-tabs-trigger { padding-inline: 10px; border-radius: 9999px !important; }
 .nx-trade-hold .oui-trading-topTab .oui-tabs-trigger[data-state="active"] { background: rgba(255, 255, 255, 0.07); }
