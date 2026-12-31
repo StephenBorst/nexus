@@ -48,7 +48,7 @@ const ORIG = {
     "hex": 123,
     "rgba": 2,
     "tab": 3,
-    "fetch": 8,
+    "fetch": 7,
     "effect": 12,
     "toFixed": 18,
     "risk": 0,

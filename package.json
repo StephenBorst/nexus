@@ -89,6 +89,7 @@
   },
   "resolutions": {
     "@orderly.network/hooks@npm:3.5.0": "patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch",
+    "@orderly.network/markets-core@npm:3.5.0": "patch:@orderly.network/markets-core@npm%3A3.5.0#~/.yarn/patches/@orderly.network-markets-core-npm-3.5.0-8d3591b84a.patch",
     "@orderly.network/ui-notification@npm:3.5.0": "patch:@orderly.network/ui-notification@npm%3A3.5.0#~/.yarn/patches/@orderly.network-ui-notification-npm-3.5.0-c64b4a4c4f.patch"
   }
 }

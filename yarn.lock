@@ -3969,7 +3969,7 @@ __metadata:
 
 "@orderly.network/hooks@patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch":
   version: 3.5.0
-  resolution: "@orderly.network/hooks@patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch::version=3.5.0&hash=ea7fb4"
+  resolution: "@orderly.network/hooks@patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch::version=3.5.0&hash=056d05"
   dependencies:
     "@akamfoad/qr": "npm:^0.4.0"
     "@amplitude/analytics-browser": "npm:2.11.13"
@@ -3992,7 +3992,7 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/0c042b0f3e9a3ec37e455b61987585ec8429e2ce0f3d1f4f17de0b3c3e5736481b9ae9003f437ecf7c959f5b71a98bc5a8c4eafeb46bc9ffbaea2df68a68f4f9
+  checksum: 10c0/6c153e824d0be40cd594e6acc17f922b021e6bd9a4ffbce5bac7f5f65f88441e633f7f7583e8f72d777e7c40ae31c17fef54ca83ce4cdd6dfd0505b9a2bd6b42
   languageName: node
   linkType: hard
 
@@ -4029,6 +4029,24 @@ __metadata:
     react: ">=18"
     react-dom: ">=18"
   checksum: 10c0/17c4eb272899e54878b6a531d6048cef9d86fb1552f0bed48505ae5ffb48be39d03aba012d113b31fa7eca5ee9e7cc03f55fda7ec23c3f97fa6a9e7a2faad1ea
+  languageName: node
+  linkType: hard
+
+"@orderly.network/markets-core@patch:@orderly.network/markets-core@npm%3A3.5.0#~/.yarn/patches/@orderly.network-markets-core-npm-3.5.0-8d3591b84a.patch":
+  version: 3.5.0
+  resolution: "@orderly.network/markets-core@patch:@orderly.network/markets-core@npm%3A3.5.0#~/.yarn/patches/@orderly.network-markets-core-npm-3.5.0-8d3591b84a.patch::version=3.5.0&hash=0c4086"
+  dependencies:
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    ramda: "npm:^0.31.3"
+  peerDependencies:
+    react: ">=18"
+    react-dom: ">=18"
+  checksum: 10c0/add13cadcb9836cf00196b60fe45fbf5538261f6667b37fdf78de7d8c67dfe5e1159695e03d77a0a6daa2261e3a122bd6a3a84da754ee468e543da5735c1d753
   languageName: node
   linkType: hard
 

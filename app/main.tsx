@@ -20,9 +20,11 @@ import { routeChunksFor, shareLoad } from './lib/routePreload.mjs';
 import { readTradeMode } from './lib/tradeMode.mjs';
 import { TRADE_VIEW_LOADERS } from './pages/perp/views';
 import { installPublicTicker24h } from './lib/publicTicker24h.mjs';
+import { installQuietMarkets } from './lib/quietMarkets.mjs';
 
 // Perp header 24h% while disconnected: the hooks yarn patch calls this (app/lib/publicTicker24h.mjs).
 installPublicTicker24h();
+installQuietMarkets(); // a market with no trade today shows its mark, never $0.00 (quietMarkets.mjs)
 
 // Phone first load (borst 2026-12-16, app/lib/routePreload.mjs): the routes a cold visit most often lands on share ONE
 // loader between their lazy() component and the boot preload below, so their chunks start downloading beside the wallet

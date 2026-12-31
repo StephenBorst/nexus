@@ -1770,6 +1770,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   call go through `callPx` (`app/lib/callPx.mjs`), never `toFixed(2)`: PUMP read "$0.00".
 - **Feed's top** (borst 2026-12-25): no hero, rule sentence or watch-only banner. Row 1 = Feed | Ranks · sort pill · Import; row 2 = search · Filters. On a
   phone or tablet the floating ◆ is off on `/feed` itself (it sat on the cards) and a ◆ sits in the controls (`launcherRules.mjs`); pages under /feed keep it.
+- **The Feed draws its newest 20 at once** (borst 2026-12-31, `app/lib/feedFirst.mjs`, tested): `GET /feed?page=first` = those 20, each caller's WHOLE record, the total; served from a stored
+  copy rebuilt behind the visitor (30 s). This device keeps the last one (`nx_feed_first_v1`). `/feed` itself is always read fresh and loads behind it. Only the plain newest-first list may be drawn from
+  the first page: a search, filter, sort or Ranks waits for the whole feed. A failed read is said, with Retry. Like / comment counts are asked for the calls on screen only (the server answers 200 at most).
 - **Feed honesty pass** (borst 2026-11-28, pinned by `app/lib/feedHonesty.test.mjs`): Contested = who holds each side +
   each side's own graded record (no weighted split bar, no "% split", no "◆ LONGS have the record here · edge");
   Contrarians = average R against the crowd's lean + the gap vs their with-crowd calls (no "edge"); trader cards show
@@ -2907,6 +2910,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
+- **A market with no trade in 24h never prints $0.00** (borst 2026-12-31, `app/lib/quietMarkets.mjs`, tested): Orderly sends open 0 / close 0 for it, and the SDK printed that. It shows its mark and "--" for
+  the change, stays in the full list and in search, and is left out of the New listings card. Two yarn patches (`hooks`, `markets-core`) call the global main.tsx installs; an SDK bump must re-make them.
 - **Simple | Pro** (borst 2026-12-23, the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`, `simpleTicket`, `openOrders`): the
   device's pick is `nx_trade_mode_v1`, **Simple is what a device opens on until it taps Pro on the switch** (`setTradeMode(…, false)` = sent
   there for one job, never remembered). `Symbol.tsx` picks `ProView` (Orderly's page

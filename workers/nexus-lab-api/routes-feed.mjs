@@ -17,101 +17,118 @@ import { listAllKeys } from "./kvList.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
 import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
+import { firstPage } from "../../app/lib/feedFirst.mjs";
+import { swrServe } from "./swrCache.mjs";
 import { XHANDLES_KEY, isVerifiedAuthor, verifiedWalletSet } from "../../app/lib/xHandle.mjs";
 
 // A Worker holds 6 connections open at once. Read one at a time, a cold /feed took 6 to 7s (2026-12-29).
 const FEED_READS = 6;
 const eachKey = (keys, fn) => mapLimit(keys, FEED_READS, fn, { gapMs: 0 });
 
-export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
+export const FEED_FIRST_KEY = "feed:first:v1";
+const FEED_FIRST_FRESH_MS = 30_000;
+
+/** Every public call (people, agents) and every resolution, newest first. */
+async function publicFeed(env) {
+  // List all LAB_STORE keys, collect public theses across all wallets
+  const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
+  const feedItems = [];
+  // Verified X handles (routes-xhandle.mjs): a call imported from @h by the wallet bound to @h is marked
+  // `sourceVerified`, and so is a native call (no sourcePost) by a wallet that holds any verified handle.
+  // Worked out here on every read, never stored; an unreadable store = no mark on anything.
+  // ONE read of the bindings per page: the wallet set is built from it once, the cards only look it up.
+  let xHandles = null;
+  try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
+  const verifiedWallets = verifiedWalletSet(xHandles);
+
+  // Results come back in key order, so the page is the same as when they were read one by one.
+  const labItems = await eachKey(listed.keys, async (key) => {
+    const raw = await env.LAB_STORE.get(key.name);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    const address = key.name.replace("lab:", "");
+
+    // A copy of a call another wallet is proven to have made (callDedupe.mjs) shows once, in its owner's record.
+    const publicTheses = (data.theses || []).filter((t) => t.isPublic === true && !t.duplicateOf);
+    if (!publicTheses.length) return [];
+
+    // Fetch profile for this wallet (pfp + displayName)
+    const profileRaw = await env.LAB_STORE.get(`profile:${address}`);
+    const profile = profileRaw ? JSON.parse(profileRaw) : {};
+
+    return publicTheses.map(({ sourceVerified: _sv, ...thesis }) => {
+      const item = {
+        ...thesis,
+        wallet: address,
+        pfp: profile.pfp || null,
+        displayName: profile.displayName || null,
+      };
+      if (thesis.sourcePost) {
+        if (isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
+      } else if (verifiedWallets.has(address.toLowerCase())) item.sourceVerified = true;
+      return item;
+    });
+  });
+  for (const items of labItems) feedItems.push(...items);
+
+  // Merge autonomous-agent calls (written per-user by nexus-agent-exec to
+  // agent:feed:{address}). Gives the public feed a live heartbeat from the
+  // bot's real trades instead of looking abandoned. Tagged agent:true under a
+  // single "Nexus Agent" identity. Best-effort — never break /feed if the
+  // agent namespace is unavailable. NOTE: these are NOT in lab:, so they never
+  // leak into /theses/leaderboard or /theses/ledger (those read lab: only).
+  try {
+    const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
+    const agentListed = await AGENT_KV.list({ prefix: "agent:feed:" });
+    const agentItems = await eachKey(agentListed.keys, async (key) => {
+      // one unreadable agent record drops that agent's calls only
+      try {
+        const raw = await AGENT_KV.get(key.name);
+        if (!raw) return [];
+        const address = key.name.replace("agent:feed:", "");
+        return JSON.parse(raw)
+          .filter((t) => t.isPublic !== false)
+          .map((t) => ({ ...t, wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" }));
+      } catch (e) {
+        console.error("[feed] agent record unread:", key.name, e);
+        return [];
+      }
+    });
+    for (const items of agentItems) feedItems.push(...items);
+  } catch (e) {
+    console.error("[feed] agent merge failed:", e);
+  }
+
+  // Merge RESOLUTION events — a call hitting its target or stop is the most
+  // interesting thing that happens here, and it used to be invisible: the cron
+  // stamped the grade silently and the feed showed nothing. These are outcomes of
+  // calls already public, so they expose nothing new. Best-effort.
+  try {
+    const rraw = await env.LAB_STORE.get(RESOLVED_FEED_KEY);
+    for (const ev of (rraw ? JSON.parse(rraw) : [])) feedItems.push({ ...ev, resolution: true });
+  } catch (e) {
+    console.error("[feed] resolution merge failed:", e);
+  }
+
+  // Sort newest first
+  feedItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return feedItems;
+}
+
+export async function handleFeed(parts, request, env, { now = Date.now, waitUntil = null } = {}) {
   if (!["feed", "comments", "reactions", "takes"].includes(parts[0])) return null;
   if (parts[0] === "feed" && !parts[1]) {
     if (request.method !== "GET") {
       return json({ error: "method not allowed" }, request, 405);
     }
-    // List all LAB_STORE keys, collect public theses across all wallets
-    const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
-    const feedItems = [];
-    // Verified X handles (routes-xhandle.mjs): a call imported from @h by the wallet bound to @h is marked
-    // `sourceVerified`, and so is a native call (no sourcePost) by a wallet that holds any verified handle.
-    // Worked out here on every read, never stored; an unreadable store = no mark on anything.
-    // ONE read of the bindings per page: the wallet set is built from it once, the cards only look it up.
-    let xHandles = null;
-    try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
-    const verifiedWallets = verifiedWalletSet(xHandles);
-
-    // Results come back in key order, so the page is the same as when they were read one by one.
-    const labItems = await eachKey(listed.keys, async (key) => {
-      const raw = await env.LAB_STORE.get(key.name);
-      if (!raw) return [];
-      const data = JSON.parse(raw);
-      const address = key.name.replace("lab:", "");
-
-      // A copy of a call another wallet is proven to have made (callDedupe.mjs) shows once, in its owner's record.
-      const publicTheses = (data.theses || []).filter((t) => t.isPublic === true && !t.duplicateOf);
-      if (!publicTheses.length) return [];
-
-      // Fetch profile for this wallet (pfp + displayName)
-      const profileRaw = await env.LAB_STORE.get(`profile:${address}`);
-      const profile = profileRaw ? JSON.parse(profileRaw) : {};
-
-      return publicTheses.map(({ sourceVerified: _sv, ...thesis }) => {
-        const item = {
-          ...thesis,
-          wallet: address,
-          pfp: profile.pfp || null,
-          displayName: profile.displayName || null,
-        };
-        if (thesis.sourcePost) {
-          if (isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
-        } else if (verifiedWallets.has(address.toLowerCase())) item.sourceVerified = true;
-        return item;
-      });
-    });
-    for (const items of labItems) feedItems.push(...items);
-
-    // Merge autonomous-agent calls (written per-user by nexus-agent-exec to
-    // agent:feed:{address}). Gives the public feed a live heartbeat from the
-    // bot's real trades instead of looking abandoned. Tagged agent:true under a
-    // single "Nexus Agent" identity. Best-effort — never break /feed if the
-    // agent namespace is unavailable. NOTE: these are NOT in lab:, so they never
-    // leak into /theses/leaderboard or /theses/ledger (those read lab: only).
-    try {
-      const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
-      const agentListed = await AGENT_KV.list({ prefix: "agent:feed:" });
-      const agentItems = await eachKey(agentListed.keys, async (key) => {
-        // one unreadable agent record drops that agent's calls only
-        try {
-          const raw = await AGENT_KV.get(key.name);
-          if (!raw) return [];
-          const address = key.name.replace("agent:feed:", "");
-          return JSON.parse(raw)
-            .filter((t) => t.isPublic !== false)
-            .map((t) => ({ ...t, wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" }));
-        } catch (e) {
-          console.error("[feed] agent record unread:", key.name, e);
-          return [];
-        }
-      });
-      for (const items of agentItems) feedItems.push(...items);
-    } catch (e) {
-      console.error("[feed] agent merge failed:", e);
+    // ?page=first = the newest calls with their callers' records (feedFirst.mjs), from a stored copy that is rebuilt behind
+    // the visitor. The whole feed is always read fresh, so a call just posted is never missing from it.
+    if (new URL(request.url).searchParams.get("page") === "first") {
+      const { body } = await swrServe({ kv: env.LAB_STORE, key: FEED_FIRST_KEY, now: now(), freshMs: FEED_FIRST_FRESH_MS, waitUntil,
+        keep: (o) => o.feed.length > 0, compose: async () => firstPage(await publicFeed(env), now()) });
+      return json(body, request);
     }
-
-    // Merge RESOLUTION events — a call hitting its target or stop is the most
-    // interesting thing that happens here, and it used to be invisible: the cron
-    // stamped the grade silently and the feed showed nothing. These are outcomes of
-    // calls already public, so they expose nothing new. Best-effort.
-    try {
-      const rraw = await env.LAB_STORE.get(RESOLVED_FEED_KEY);
-      for (const ev of (rraw ? JSON.parse(rraw) : [])) feedItems.push({ ...ev, resolution: true });
-    } catch (e) {
-      console.error("[feed] resolution merge failed:", e);
-    }
-
-    // Sort newest first
-    feedItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    return json({ feed: feedItems }, request);
+    return json({ feed: await publicFeed(env) }, request);
   }
 
   // ── /feed/holders ──────────────────────────────────────
