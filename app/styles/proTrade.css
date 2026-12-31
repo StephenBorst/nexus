@@ -24,3 +24,9 @@
 /* Chart | Trades | Data as pills. */
 .nx-trade-hold .oui-trading-topTab .oui-tabs-trigger { padding-inline: 10px; border-radius: 9999px !important; }
 .nx-trade-hold .oui-trading-topTab .oui-tabs-trigger[data-state="active"] { background: rgba(255, 255, 255, 0.07); }
+
+/* The phone strip over Pro (MarketStripBar): under 500px the read can wrap to a second line when it lands, which pushed
+   the whole terminal down (CI: CLS 0.327). Both lines are held while it reads; nothing is clipped. */
+@media (max-width: 499.98px) {
+  .nx-strip-data { min-height: 36px; }
+}

@@ -36,3 +36,9 @@ test("Pro Trade mounts MarketStripBar without LabPulseChip and opens the drawer 
   assert.match(bar, /\/intel\/market\//);
   assert.match(bar, /openMarket\(coin\)/);
 });
+test("the phone strip holds two lines while it reads, so a late read never shifts Pro", () => {
+  const bar = readFileSync(new URL("../components/MarketStripBar.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/proTrade.css", import.meta.url), "utf8");
+  assert.match(bar, /className="nx-strip-data"/);
+  assert.match(css, /max-width: 499\.98px\) \{\s*\.nx-strip-data \{ min-height: 36px; \}/);
+});

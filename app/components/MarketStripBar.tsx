@@ -69,7 +69,8 @@ export default function MarketStripBar() {
           <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: C.text.bright, flexShrink: 0 }}>{coin}</span>
           {actions}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 12px", minWidth: 0 }}>
+        {/* Holds two lines from the first paint, so a read that wraps never pushes the page down (proTrade.css). */}
+        <div className="nx-strip-data" style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", alignContent: "flex-start", gap: "2px 12px", minWidth: 0 }}>
           {shown.length ? shown.map((s) => (
             <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
               <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{s.label === "Smart money" ? "Smart" : s.label}</span>
