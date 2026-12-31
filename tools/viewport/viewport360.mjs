@@ -64,6 +64,7 @@ try {
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));
   barResults.push(await checkMenuDrawer("/lab"));
+  for (const w of [VIEWPORT.width, 540]) barResults.push(await checkLabStrips("/lab", w));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
   for (const [w, h] of [[VIEWPORT.width, VIEWPORT.height], [540, 900], [1440, 900], [1502, 900], [1920, 1080]]) barResults.push(await checkSimpleChart("/perp/PERP_ETH_USDC", w, h));
@@ -246,6 +247,32 @@ async function checkBar(route) {
 }
 
 // Menu opens the drawer, the dock steps aside, and the drawer holds the language picker the header gave up; its sheet opens on top.
+// Lab Boards: the board pills and the market filter tabs are each ONE row that scrolls sideways; the page itself never does.
+async function checkLabStrips(route, width) {
+  const label = `lab strips one row ${route} @${width}`;
+  const ctx = await barContext(width, VIEWPORT.height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    for (const sel of ['[role="group"][aria-label="Market boards"]', ".nx-mkt-tabs"]) {
+      await page.locator(sel).waitFor({ state: "visible", timeout: 10000 });
+      const m = await page.locator(sel).evaluate((row) => {
+        const r = [...row.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
+        return { n: r.length, oneLine: Math.max(...r.map((b) => b.top)) < Math.min(...r.map((b) => b.bottom)),
+          height: row.getBoundingClientRect().height, tallest: Math.max(...r.map((b) => b.height)), wrap: getComputedStyle(row).flexWrap,
+          over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      if (!m.n || !m.oneLine || m.wrap !== "nowrap" || m.height > m.tallest + 8) problems.push(`${sel} is not one row (${JSON.stringify(m)})`);
+      if (m.over > 0) problems.push(`the page scrolls sideways by ${m.over}px`);
+    }
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems };
+}
+
 async function checkMenuDrawer(route) {
   const label = `menu drawer ${route}`;
   const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);

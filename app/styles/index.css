@@ -2519,11 +2519,11 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   html:has([aria-modal="true"]) [data-ask-panel] { visibility: hidden; }
 }
 
-/* Phones and narrow windows: chip rows wrap, so no chip is cut at the edge (Feed views, Boards, Flow filters, X-Ray recents). */
+/* Phones and narrow windows: chip rows wrap, so no chip is cut at the edge (Feed views, Flow filters, X-Ray recents).
+   The Lab Boards strips (Market boards pills, .nx-mkt-tabs) are NOT here: they stay one row and scroll. */
 @media (max-width: 767px) {
   [role="tablist"][aria-label="Feed views"],
-  [role="group"][aria-label="Market boards"],
-  .nx-chip-rail[aria-label="Filter the markets"],
+  .nx-chip-rail[aria-label="Filter the markets"]:not(.nx-mkt-tabs),
   .nx-xray-recent {
     flex-wrap: wrap !important;
     overflow-x: visible !important;
@@ -2531,8 +2531,7 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
     -webkit-mask-image: none !important;
     mask-image: none !important;
   }
-  [role="group"][aria-label="Market boards"] > .nx-fade-end,
-  .nx-chip-rail[aria-label="Filter the markets"] > .nx-fade-end { display: none; }
+  .nx-chip-rail[aria-label="Filter the markets"]:not(.nx-mkt-tabs) > .nx-fade-end { display: none; }
   /* X-Ray: room under the last row, so it scrolls clear of the floating Ask button. */
   html.nx-analyze-route .oui-scaffold-root {
     padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px) + 56px) !important;

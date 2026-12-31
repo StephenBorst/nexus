@@ -57,7 +57,7 @@ test("one header a board: these three print no second title under DeepBoard's", 
 test("the active board pill wears .nx-pill-silver, not the flat chalk fill", () => {
   assert.match(pills, /aria-pressed=\{on\} className=\{on \? "nx-pill-silver" : undefined\}/);
   assert.doesNotMatch(pills, /background: on \? C\.accent/);
-  assert.match(pills, /\.\.\.\(on \? \{\} : \{ background: "transparent", border: `1px solid \$\{C\.borderStrong\}` \}\)/, "the idle pill keeps its rim");
+  assert.match(pills, /\.\.\.\(on \? \{\} : \{ background: "transparent", border: "1px solid transparent" \}\)/, "the idle pill is a ghost, no rim");
 });
 
 test("the KPI strip is one obsidian housing with a sheen overlay; the sticky pin and the one-line caption hold", () => {
