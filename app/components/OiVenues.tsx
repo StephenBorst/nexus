@@ -1,7 +1,7 @@
 // The coin panel's "Open interest by venue" (borst 2026-12-24): three books side by side, never added up. Every string is
 // finished in app/lib/oiVenues.mjs. Ink only: open interest is not money made or lost. The block keeps one height while
 // reading, read and unread, so nothing under it moves.
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useFeed, useNow } from "@/hooks/useLabFeed";
 import { oiVenuesUrl, oiVenuesOk, OI_VENUES_EVERY_MS } from "@/lib/feedSources.mjs";
 import { oiVenueView, OI_VENUE_COINS } from "@/lib/oiVenues.mjs";

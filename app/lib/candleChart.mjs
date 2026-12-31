@@ -16,21 +16,21 @@ const MONTH = 31 * DAY, YEAR = 366 * DAY;
 
 /** `res` = what Orderly is asked for; it serves no yearly bars, so those are built from monthly ones; 4h ones are built from 1h (fourHourBars.mjs). */
 export const TIMEFRAMES = Object.freeze([
-  { id: "1m", label: "1m", res: "1", step: MIN, words: "1-minute" },
-  { id: "5m", label: "5m", res: "5", step: 5 * MIN, words: "5-minute" },
-  { id: "15m", label: "15m", res: "15", step: 15 * MIN, words: "15-minute" },
-  { id: "30m", label: "30m", res: "30", step: 30 * MIN, words: "30-minute" },
-  { id: "1h", label: "1h", res: "60", step: HOUR, words: "1-hour" },
-  { id: "4h", label: "4h", res: "60", step: 4 * HOUR, words: "4-hour" },
-  { id: "12h", label: "12h", res: "12h", step: 12 * HOUR, words: "12-hour" },
+  { id: "1m", label: "1M", res: "1", step: MIN, words: "1-minute" },
+  { id: "5m", label: "5M", res: "5", step: 5 * MIN, words: "5-minute" },
+  { id: "15m", label: "15M", res: "15", step: 15 * MIN, words: "15-minute" },
+  { id: "30m", label: "30M", res: "30", step: 30 * MIN, words: "30-minute" },
+  { id: "1h", label: "1H", res: "60", step: HOUR, words: "1-hour" },
+  { id: "4h", label: "4H", res: "60", step: 4 * HOUR, words: "4-hour" },
+  { id: "12h", label: "12H", res: "12h", step: 12 * HOUR, words: "12-hour" },
   { id: "1D", label: "1D", res: "1D", step: DAY, words: "daily" },
   { id: "1W", label: "1W", res: "1W", step: WEEK, words: "weekly" },
-  { id: "1Mo", label: "1Mo", res: "1M", step: MONTH, words: "monthly" },
+  { id: "1Mo", label: "1MO", res: "1M", step: MONTH, words: "monthly" },
   { id: "1Y", label: "1Y", res: "1M", step: YEAR, words: "yearly" },
 ]);
 /** The toolbar's four pills, each opening its own sizes. */
 export const TF_GROUPS = Object.freeze([
-  { id: "m", words: "Minute", tfs: ["1m", "5m", "15m", "30m"] },
+  { id: "M", words: "Minute", tfs: ["1m", "5m", "15m", "30m"] },
   { id: "H", words: "Hour", tfs: ["1h", "4h", "12h"] },
   { id: "D", words: "Day and week", tfs: ["1D", "1W"] },
   { id: "Y", words: "Month and year", tfs: ["1Mo", "1Y"] },

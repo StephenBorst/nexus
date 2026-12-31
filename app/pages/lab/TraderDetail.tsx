@@ -5,7 +5,7 @@
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
-import { SURFACE, L as C, SIGNAL, sideColor } from "@/config/theme";
+import { SURFACE, L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 
 const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };

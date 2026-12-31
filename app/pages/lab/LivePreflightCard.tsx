@@ -2,7 +2,7 @@
 // A block (or an unread answer) holds "Go live"; a warning never does. Rows + rules: app/lib/liveCheckView.mjs.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { liveCheckView, monoParts, type LiveCheckView } from "@/lib/liveCheckView.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";

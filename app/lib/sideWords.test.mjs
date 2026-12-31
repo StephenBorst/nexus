@@ -101,7 +101,7 @@ test("a button that names a side is dark, so the side can wear its colour", () =
   for (const side of ["#3ecf8e", "#f7525f"]) { assert.ok(ratio(side, "#ededf0") < 3, "fails on bone"); assert.ok(ratio(side, "#181b20") >= 4.5, "passes on the raised step"); }
   const s = lab("SmartMoneyView");
   assert.match(s, /className="nx-pill-silver" onClick=\{\(\) => \{ if \(gate\?\.pass\) onConfirm\(\); \}\}/, "⚡ Copy LONG SOL");
-  assert.match(s, /<SideWords text=\{gate \? \(gate\.pass \? `⚡ Copy \$\{side\} \$\{sym\}`/);
+  assert.match(s, /<SideWords text=\{gate \? \(gate\.pass \? `Copy \$\{side\} \$\{sym\}`/);
 });
 
 // borst 2026-12-29: who PAYS the funding is a fact about the fee, not a side to take, so it stays in ink everywhere (the rule is in sideParts).
@@ -136,6 +136,6 @@ test("Funding read: the AGAINST tag is monochrome, conflict warnings stay amber"
   const f = lab("FundingRead");
   assert.equal((f.match(/C\.accent : C\.text\.muted\) : undefined/g) || []).length, 2, "Smart $ and Callers tags");
   assert.doesNotMatch(f, /tagTone=\{[^\n]*SIGNAL\.watch/);
-  assert.match(f, /color: SIGNAL\.watch \}\}>⚡ they disagree/);
+  assert.match(f, /color: SIGNAL\.watch \}\}><Bolt \/>they disagree/);
   assert.match(f, /v\.tone === "aligned" \? C\.accent : SIGNAL\.watch/);
 });

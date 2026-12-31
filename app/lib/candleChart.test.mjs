@@ -12,7 +12,7 @@ const reply = (n, step, start = T0, px = (i) => 1500 + 20 * Math.sin(i / 5)) => 
 };
 
 test("eleven candle sizes; anything else stored on the device opens on 15m", () => {
-  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1D", "1W", "1Mo", "1Y"]);
+  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["1M", "5M", "15M", "30M", "1H", "4H", "12H", "1D", "1W", "1MO", "1Y"]);
   for (const v of [null, "", "3m", "4H"]) assert.equal(timeframeOf(v).id, "15m");
   assert.equal(timeframeOf("1D").id, "1D");
 });

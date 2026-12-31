@@ -1,4 +1,4 @@
-import { L as C, SIGNAL, LINE } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, LAB_LINE as LINE } from "@/config/theme";
 import type { labStatsNote } from "@/lib/labStats.mjs";
 
 // The one line under the header numbers while FINISHED TRADES / WIN RATE / LOCKED IN are dashes: why, and the one

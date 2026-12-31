@@ -3,9 +3,10 @@
 // the exit and grades the result on-chain). Data comes from lab-api /smart/*
 // (server-side HL indexing, KV-cached). Discovery + context — NOT "front-run the
 // whale": copy is directional (their symbol + side), executed on Nexus/Orderly.
+import { Bolt } from "@/components/Bolt";
 import { readStoredSession } from "@/lib/agentSession.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
-import { L as C, SIGNAL, SURFACE, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, SURFACE, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { CoinLink } from "@/components/CoinLink";
 import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from "react";
@@ -213,7 +214,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
           <button className="nx-pill-silver" onClick={() => { if (gate?.pass) onConfirm(); }} disabled={!gate?.pass}
             title={gate?.pass ? undefined : "Locked by the copy gate. See why above."}
             style={{ flex: 2, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: C.text.bright, padding: "9px 0", cursor: gate?.pass ? "pointer" : "not-allowed", opacity: gate?.pass ? 1 : 0.5 }}>
-            <SideWords text={gate ? (gate.pass ? `⚡ Copy ${side} ${sym}` : "Copy locked") : "Reading the record…"} />
+            {gate?.pass && <Bolt />}<SideWords text={gate ? (gate.pass ? `Copy ${side} ${sym}` : "Copy locked") : "Reading the record…"} />
           </button>
         </div>
       </div>
@@ -503,7 +504,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   const tradeBtn = (onClick: () => void, fullWidth?: boolean) => (
     <button onClick={onClick} title="Copy this move. The agent enters your direction and manages the exit, on paper first."
       style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 999, padding: fullWidth ? "6px 8px" : "3px 8px", cursor: "pointer", flex: fullWidth ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
-      ⚡ Trade
+      <Bolt />Trade
     </button>
   );
 
@@ -823,7 +824,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       )}
 
       {/* ── WHERE TRACKED TRADERS AGREE — one line (borst 2026-12-11, PR A of the Lab synthesis audit). It used to be a
-          hero card with its own Ask / Share / Draft / ⚡ Trade per coin, a second copy of the coin panel's actions and of
+          hero card with its own Ask / Share / Draft / <Bolt />Trade per coin, a second copy of the coin panel's actions and of
           the old Crowd board. Now each coin is a tap into its panel (call, trade, every lens); the fused
           board has ONE home under Market boards. The 2× rule (smartConsensus.mjs) is unchanged. */}
       {(consensus.length > 0 || consensusRead.splits.length > 0) && (
@@ -858,7 +859,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         <div style={{ ...agentCardStyle, marginBottom: 12 }}>
           <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
             LIVE SIGNAL FEED
-            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, letterSpacing: 0, textTransform: "none", color: "#71717a" }}>opens and closes · ⚡ copies</span>
+            <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, letterSpacing: 0, textTransform: "none", color: "#71717a" }}>opens and closes · <Bolt />copies</span>
           </div>
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
             {feed.rows.map((e, i) => {

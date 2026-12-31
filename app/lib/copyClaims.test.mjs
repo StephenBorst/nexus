@@ -44,7 +44,7 @@ test("the Mispriced board calls the funding fade a rule, not an edge", () => {
 
 test("the Thesis Engine opens on Quick Call, and nothing on it picks a side", () => {
   const src = read("../pages/lab/ThesisView.tsx");
-  const quick = src.indexOf("⚡ QUICK CALL");
+  const quick = src.indexOf("<Bolt />QUICK CALL");
   assert.ok(quick > 0);
   // The second door (a one-tap draft of the board's ungraded fade, with a side) and the recipe card left 2026-12-23.
   assert.doesNotMatch(visible(src), /Pick a play on the board|A good call is a Signal/);

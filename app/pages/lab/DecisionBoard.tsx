@@ -22,7 +22,7 @@ import { CoinLink } from "@/components/CoinLink";
 import { SideWords } from "@/components/SideWords";
 import { fundingWords, otherReadsLine, sideRecordLine, trendWords } from "@/lib/boardWords.mjs";
 import { Link, useSearchParams } from "react-router-dom";
-import { L as C, MONO, UI, RADIUS, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, MONO, UI, RADIUS, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { cleanEventSlug } from "@/config/displayLabels";
 import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";

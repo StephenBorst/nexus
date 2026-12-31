@@ -1,6 +1,6 @@
 import { SITE_LINKS } from "@/lib/siteLinks.mjs";
 
-/** Support · Privacy · Orderly terms (siteLinks.mjs): one quiet row in the phone menu and in the desktop footer. */
+/** Support · Privacy · Terms · Licenses (siteLinks.mjs): one quiet row in the phone menu and in the desktop footer. */
 /** The attribution the Apache 2.0 licence of Simple's chart library asks for, with its link. */
 export function ChartCredit({ place }: { place: "menu" | "footer" }) {
   return (
@@ -13,7 +13,7 @@ export function ChartCredit({ place }: { place: "menu" | "footer" }) {
 export function SiteLinks({ place }: { place: "menu" | "footer" }) {
   const menu = place === "menu";
   return (
-    <span className={menu ? "oui-flex oui-w-full" : "oui-flex oui-text-2xs oui-text-base-contrast-54"} style={{ gap: menu ? 4 : 10, whiteSpace: "nowrap", flexWrap: menu ? "wrap" : undefined }}>
+    <span className={menu ? "nx-site-links oui-flex oui-w-full" : "oui-flex oui-text-2xs oui-text-base-contrast-54"} style={{ gap: menu ? 2 : 10, whiteSpace: "nowrap", flexWrap: menu ? "nowrap" : undefined }}>
       {SITE_LINKS.map((l) => (
         <a key={l.id} href={l.href} {...(l.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
           className={menu ? "oui-px-2 hover:oui-bg-base-7" : undefined}

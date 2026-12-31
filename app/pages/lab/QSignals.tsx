@@ -1,3 +1,4 @@
+import { Bolt } from "@/components/Bolt";
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -122,7 +123,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
           <div style={{ display: "flex", gap: 6, marginLeft: "auto", width: isMobile ? "100%" : "auto", marginTop: isMobile ? 6 : 0 }}>
             <button onClick={() => onTrade(s)} className="nx-press"
               style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 9999, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-            >⚡ Trade</button>
+            ><Bolt />Trade</button>
             <button onClick={() => onStake(s)} className="nx-press"
               style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: "transparent", color: BONE, border: `1px solid ${BORDER_STRONG}`, borderRadius: 9999, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}
             >Post a call</button>

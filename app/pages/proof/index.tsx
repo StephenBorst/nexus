@@ -5,6 +5,7 @@
 // Order (open testing, borst 2026-12-23): the strategy table with raw numbers → open runs → patterns in shadow → the words,
 // the market and the week, folded → graded calls → verified callers → the other records, folded → the ledger line.
 // Every board is fail-soft: sparse at cold-start by design, never broken.
+import { Bolt } from "@/components/Bolt";
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -148,7 +149,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
       {/* Catalyst + exit window (the Signal framing) */}
       {(c.catalyst || c.targetWindow) && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          {c.catalyst && <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, background: "#141416", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px" }}>⚡ {c.catalyst}</span>}
+          {c.catalyst && <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, background: "#141416", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px" }}><Bolt />{c.catalyst}</span>}
           {c.targetWindow && <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>⌛ {c.targetWindow}</span>}
         </div>
       )}

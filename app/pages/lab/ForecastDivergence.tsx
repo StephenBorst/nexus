@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CoinLink } from "@/components/CoinLink";
 import { useNavigate } from "react-router-dom";
-import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { handOffCall } from "@/lib/callHandoff";
 import { ProjectionBand } from "@/components/ProjectionBand";
 import { useIsMobile } from "./useIsMobile";

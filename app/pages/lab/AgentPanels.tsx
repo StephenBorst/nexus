@@ -14,7 +14,7 @@ import { paperBlotter, tradeNotional, holdHours } from "@/lib/paperStats.mjs";
 import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
 import { bareTicker } from "@/utils/utils";
 import { AGENT_API } from "./agentTypes";
-import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { graduation, paperRecordShare } from "@/lib/paperGraduation.mjs";
 import PaperRecordShareButton from "@/components/PaperRecordShareButton";

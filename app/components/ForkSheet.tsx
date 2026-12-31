@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { X as LxX } from "lucide-react";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useEscapeKey } from "@/utils/a11y";

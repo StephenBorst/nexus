@@ -4,7 +4,7 @@
 // nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { L as C, MONO, UI, SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";

@@ -1,5 +1,6 @@
 // Thesis Engine tab: the thesis calculator, thesis cards, and the thesis
 // analytics (accuracy/streaks/equity). Extracted from index.tsx (god-file split).
+import { Bolt } from "@/components/Bolt";
 import { leverageSuffix } from "@/lib/leverageText.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -38,7 +39,7 @@ import { AwaitingFill } from "@/components/AwaitingFill";
 import { showsLivePnl } from "@/lib/callLifecycle.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { bareTicker } from "@/utils/utils";
-import { L as C, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
 import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
@@ -283,7 +284,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
               )}
               title="Prefill the agent for this symbol with this thesis's TP/SL and leverage as risk bounds. The agent follows its signal. It may enter either direction."
               className="nx-pill-dark" style={{ ...actionStyle, color: "#ededf0" }}>
-              ⚡ Automate
+              <Bolt />Automate
             </button>
             <button onClick={() => deployDirectiveFromThesis({
                 id: t.id, symbol: t.symbol, direction: t.direction,
@@ -319,7 +320,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 10, fontFamily: "var(--nx-font-ui)", fontSize: 9.5, lineHeight: 1.5 }}>
             <span style={{ fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>Base rate at entry</span>
-            <span style={{ color: weak ? "#e0a458" : "#71717a" }}>taken vs <b style={{ fontFamily: "var(--nx-font-mono)", color: weak ? "#e0a458" : "#a1a1aa" }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
+            <span style={{ color: weak ? SIGNAL.watch : "#71717a" }}>taken vs <b style={{ fontFamily: "var(--nx-font-mono)", color: weak ? SIGNAL.watch : "#a1a1aa" }}>{isRev ? `${br.revertedPct}% reverted` : `${br.hitRate}% hit · ${br.expectancyR! >= 0 ? "+" : ""}${br.expectancyR}R`}</b> · n={br.samples}{weak ? " — a weak hist, taken anyway" : ""}</span>
           </div>
         );
       })()}
@@ -535,7 +536,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         <div style={{ marginTop: 6, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {t.catalyst && (
             <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#a1a1aa", background: "#121417", border: "1px solid #232327", borderRadius: 12, padding: "2px 7px" }}>
-              ⚡ {t.catalyst}
+              <Bolt />{t.catalyst}
             </span>
           )}
           {t.targetWindow && (
@@ -1623,7 +1624,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             return (
               <div className="nx-obsidian-card" style={cardStyle}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}>⚡ QUICK CALL</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}><Bolt />QUICK CALL</span>
                   <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a" }}>settled from public price</span>
                 </div>
                 {published && (
@@ -1638,7 +1639,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       list="nexus-thesis-symbols" autoCapitalize="characters" autoComplete="off" onChange={(e) => set("symbol", e.target.value)} />
                   </div>
                   <div>
-                    <span style={fieldLabelStyle}>DIRECTION{!dirArmed && weakSetup && <span style={{ color: "#e0a458" }}> · WATCH</span>}{!dirArmed && !weakSetup && <span style={{ color: "#71717a" }}> · YOU PICK</span>}</span>
+                    <span style={fieldLabelStyle}>DIRECTION{!dirArmed && weakSetup && <span style={{ color: SIGNAL.watch }}> · WATCH</span>}{!dirArmed && !weakSetup && <span style={{ color: "#71717a" }}> · YOU PICK</span>}</span>
                     <div style={{ display: "flex", gap: 4 }}>
                       {(["LONG", "SHORT"] as const).map((d) => {
                         const on = form.direction === d && dirArmed;           // committed side
@@ -1700,7 +1701,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       <button onClick={() => { const sp = atrStopPct ?? quickStopPct; setQuickStopPct(sp); quickSetup(sp, quickTpR); }} disabled={!canBuild || quickBusy || !dirArmed}
                         className={pill(canBuild && dirArmed)} style={{ marginTop: 12, width: "100%", padding: "12px 10px", minHeight: 44, whiteSpace: "normal", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600, cursor: canBuild && dirArmed && !quickBusy ? "pointer" : "not-allowed",
                           color: canBuild && dirArmed ? "#ededf0" : "#71717a" }}>
-                        {quickBusy ? "Building…" : !form.symbol ? "Pick a coin to build" : !dirArmed ? (weakSetup ? "⚠ Pick a side to build" : "Pick a side to build") : atrStopPct != null ? `⚡ Build it · stop 1.2× H4 ATR (${atrStopPct}%)` : "⚡ Build it from live price"}
+                        {quickBusy ? "Building…" : !form.symbol ? "Pick a coin to build" : !dirArmed ? (weakSetup ? "⚠ Pick a side to build" : "Pick a side to build") : atrStopPct != null ? <><Bolt />{`Build it · stop 1.2× H4 ATR (${atrStopPct}%)`}</> : <><Bolt />Build it from live price</>}
                       </button>
                       {readEl}
                     </>
@@ -2038,7 +2039,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 optional; they sharpen the call and surface on Proof of Edge. */}
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr) 140px", gap: 8, marginTop: 10, alignItems: "end" }}>
               <div>
-                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>⚡ CATALYST <span style={{ color: "#71717a" }}>(why now · optional)</span></div>
+                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Bolt />CATALYST <span style={{ color: "#71717a" }}>(why now · optional)</span></div>
                 <input
                   style={textInputStyle} type="text"
                   placeholder="the near-term trigger — e.g. CPI Thu, funding reset, range breakout"
@@ -2346,7 +2347,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
           )}
           {filteredTrades.length > 0 && (
             <Coachmark storageKey="nexus_coach_directional_v1" badge="STEP 1 / 2" title="Turn a thesis into a tracked trade">
-              See <strong style={{ color: "#d4d4d8" }}>▶ Trade</strong> on a thesis? That hands your exact call to the agent — it executes <strong style={{ color: "#d4d4d8" }}>your</strong> direction with full exit management, then records the result from public price. Your read, raw record. (<strong style={{ color: "#d4d4d8" }}>⚡ Automate</strong> is different — it lets the agent pick entries from funding/OI signals.)
+              See <strong style={{ color: "#d4d4d8" }}>▶ Trade</strong> on a thesis? That hands your exact call to the agent — it executes <strong style={{ color: "#d4d4d8" }}>your</strong> direction with full exit management, then records the result from public price. Your read, raw record. (<strong style={{ color: "#d4d4d8" }}><Bolt />Automate</strong> is different — it lets the agent pick entries from funding/OI signals.)
             </Coachmark>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

@@ -2,7 +2,8 @@
 // Marks against stated lines, never bars that fill toward a goal. Colour = state only: past a line or at an extreme
 // = SIGNAL.watch, unread = faint, everything else ink. No green/red here (no R, no outcome on this page's inputs).
 // Nothing is added up into a call; every number keeps its source.
-import { C, SIGNAL, sideColor } from "@/config/theme";
+import { Bolt } from "@/components/Bolt";
+import { C, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import {
   FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, OI_ELEV_X, PCT_HIGH, PCT_LOW, LS_HEAVY_LONG, LS_HEAVY_SHORT,
   fearGreedMark, stretchedCount, breadthSplit, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords, fmtUsdCompact,
@@ -116,7 +117,7 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
         <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); onTrade(); }}
           style={{ flex: 1, color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600, minHeight: 44, padding: "0 14px" }}>Trade {a.name} →</button>
         <button type="button" className="nx-pill-dark" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${a.name}. It trades your rules.`}
-          style={{ color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 44, padding: "0 14px", flexShrink: 0 }}>⚡ Agent</button>
+          style={{ color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 44, padding: "0 14px", flexShrink: 0 }}><Bolt />Agent</button>
       </div>
     </div>
   );
@@ -165,7 +166,7 @@ export function MajorCard({ sym, a, ctx, ls, onOpen, onAgent }: { sym: string; a
         </span>
       </div>
       <button type="button" className="nx-pill-dark" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${sym}. It trades your rules.`}
-        style={{ alignSelf: "flex-start", color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 38, padding: "0 14px" }}>⚡ Agent</button>
+        style={{ alignSelf: "flex-start", color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 38, padding: "0 14px" }}><Bolt />Agent</button>
     </div>
   );
 }

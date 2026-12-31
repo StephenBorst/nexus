@@ -2,11 +2,12 @@
 // The Board side of a coin's sheet in Every market (CrowdSheet.tsx): price and funding on one time axis, what price did the last
 // times funding ran this hot, the crowd / tracked wallets / callers side by side, and the fade as a draft for the Thesis
 // Engine. Paying funding means one side is crowded; betting on the other side (the fade) is a mechanical rule, not measured yet.
+import { Bolt } from "@/components/Bolt";
 import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useAccount } from "@orderly.network/hooks";
-import { L as C, MONO, UI, SIGNAL, sideColor } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { SideWords } from "@/components/SideWords";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
@@ -372,7 +373,7 @@ function Callers({ m, lean }: { m: Market; lean?: Lean }) {
       <span style={dirChip(lean.side)}>{lean.side === "SPLIT" ? "SPLIT" : `betting ${lean.side}`}</span>
       <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>{lean.participants}</span>
       {diverges
-        ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: SIGNAL.watch }}>⚡ they disagree</span>
+        ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: SIGNAL.watch }}><Bolt />they disagree</span>
         : lean.side !== "SPLIT" && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>✓ same side as the fade</span>}
     </>
   );
@@ -401,7 +402,7 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
   const crowdSide = fadeDir === "SHORT" ? "long" : "short";
   const sm = m.smartMoney;
   const v = active ? synthVerdict(m) : null; // the fade verdict exists only when there IS a fade
-  const withTag = "✓ WITH THE FADE", againstTag = "⚡ AGAINST";
+  const withTag = "✓ WITH THE FADE", againstTag = "AGAINST";
   const callerSides = lean && lean.side !== "SPLIT";
   // n=1 caller is CONTEXT, not confirmation (Grok) — need ≥2 to tag it with/against the fade.
   const callerConfirms = !!lean && lean.side !== "SPLIT" && lean.participants >= 2;
