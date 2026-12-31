@@ -12,7 +12,7 @@
 // Never blocks submission and never nags: it's information, the trader decides. Silent
 // while incomplete, on error, or when there's nothing worth saying.
 import { useEffect, useRef, useState } from "react";
-import { L as C, MONO, RADIUS, LAB_SIGNAL as SIGNAL, LAB_LINE as LINE } from "@/config/theme";
+import { L as C, MONO, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { coinRegimeLine } from "@/lib/coinRegime.mjs";
 import { SideWords } from "@/components/SideWords";
@@ -81,18 +81,18 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
   // written plan to score — the point is context BEFORE a one-tap market order.
   if (compact) {
     return (
-      <div style={{ background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "8px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.muted, lineHeight: 1.55 }}>
+      <div style={{ background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, padding: "8px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.fog, lineHeight: 1.55 }}>
         {coinRegimeLine(bareTicker(symbol), { trend: regime.trend, vol: regime.vol }) ?? `${bareTicker(symbol)}’s own last 48h: unread.`}
         {rec
-          ? <> Your record in this market: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls}.</>
+          ? <> Your record in this market: <strong style={{ color: recTone, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls}.</>
           : <> No public record here yet.</>}
       </div>
     );
   }
 
   return (
-    <div style={{ background: C.inset, border: `1px solid ${high.length ? LINE.watch : C.border}`, borderRadius: RADIUS.sm, padding: "9px 11px", marginBottom: 8 }}>
-      <div style={{ fontSize: 8, color: C.text.muted, fontFamily: MONO, letterSpacing: "0.1em", marginBottom: 5 }}>
+    <div style={{ background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, padding: "9px 11px", marginBottom: 8 }}>
+      <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, letterSpacing: "0.1em", marginBottom: 5 }}>
         BEFORE YOU POST
       </div>
 
@@ -100,9 +100,9 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.55 }}>
         {coinRegimeLine(bareTicker(symbol), regime) ?? `${bareTicker(symbol)}’s own last 48h: unread.`}
         {rec ? (
-          <> Your record here: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls} call{rec.calls === 1 ? "" : "s"}.</>
+          <> Your record here: <strong style={{ color: recTone, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls} call{rec.calls === 1 ? "" : "s"}.</>
         ) : (
-          <span style={{ color: C.text.muted }}> No public record in this market yet.</span>
+          <span style={{ color: C.text.fog }}> No public record in this market yet.</span>
         )}
       </div>
 
@@ -110,9 +110,9 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
           apart are a coin flip on noise and levels weeks apart are a different trade
           than the one being written. */}
       {advice.eta && (
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.muted, marginTop: 5, lineHeight: 1.5 }}>
-          Typically resolves in <strong style={{ color: C.text.fog }}>{advice.eta.label}</strong>
-          <span style={{ color: C.text.muted }}> — {advice.eta.basis}</span>
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.fog, marginTop: 5, lineHeight: 1.5 }}>
+          Typically resolves in <strong style={{ color: C.text.bright }}>{advice.eta.label}</strong>
+          <span style={{ color: C.text.fog }}> — {advice.eta.basis}</span>
         </div>
       )}
 
@@ -121,10 +121,10 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
         <div style={{ marginTop: 7, paddingTop: 7, borderTop: `1px solid ${C.border}` }}>
           {[...high, ...medium].map((w) => (
             <div key={w.kind} style={{ display: "flex", gap: 6, alignItems: "flex-start", marginBottom: 3 }}>
-              <span style={{ flexShrink: 0, color: w.severity === "high" ? SIGNAL.watch : C.text.muted, fontFamily: MONO, fontSize: 10 }}>
+              <span style={{ flexShrink: 0, color: w.severity === "high" ? SIGNAL.watch : C.text.fog, fontFamily: MONO, fontSize: 10 }}>
                 {w.severity === "high" ? "⚠" : "·"}
               </span>
-              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: w.severity === "high" ? C.text.fog : C.text.muted, lineHeight: 1.5 }}>
+              <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: w.severity === "high" ? C.text.bright : C.text.fog, lineHeight: 1.5 }}>
                 <SideWords text={w.text} />
               </span>
             </div>
@@ -132,7 +132,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
         </div>
       )}
 
-      <div style={{ fontSize: 8, color: C.text.muted, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 9, color: C.text.fog, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
         information, not a gate — scored by the same functions that will settle this call
       </div>
     </div>

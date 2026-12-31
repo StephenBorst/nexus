@@ -66,8 +66,8 @@ export function WatchlistPanel() {
     openMarket(coin);
   }, [live]);
 
-  const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.muted };
-  const box = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: isMobile ? "12px 14px" : "14px 18px", marginBottom: 8 };
+  const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase" as const, color: C.text.fog };
+  const box = { border: `1px solid ${C.border}`, borderRadius: 12, background: C.surfaceAlt, padding: isMobile ? "12px 14px" : "14px 18px", marginBottom: 8 };
 
   if (!watch.coins.length) {
     return (
@@ -85,7 +85,7 @@ export function WatchlistPanel() {
     <section aria-label="Watching" style={box}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
         <span style={label}>Watching</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{failed ? "Unread right now." : changed ? `${changed} changed since you last looked` : "Nothing changed since you last looked"}</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{failed ? "Unread right now." : changed ? `${changed} changed since you last looked` : "Nothing changed since you last looked"}</span>
       </div>
       <div style={{ marginTop: 6 }}>
         {rows.map((r) => (
@@ -94,10 +94,10 @@ export function WatchlistPanel() {
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
               <b style={{ fontFamily: UI, fontSize: 14, fontWeight: 700, color: C.text.bright }}>{r.coin}</b>
               {r.price != null && <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.fog }}>{fmtPrice(r.price)}</span>}
-              {r.change24hPct != null && <span style={{ fontFamily: MONO, fontSize: 12, color: r.change24hPct >= 0 ? C.pos : C.neg }}>{signed(r.change24hPct)} <span style={{ color: C.text.muted }}>24h</span></span>}
-              <span aria-hidden style={{ marginLeft: "auto", color: C.text.muted }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
+              {r.change24hPct != null && <span style={{ fontFamily: MONO, fontSize: 12, color: r.change24hPct >= 0 ? C.pos : C.neg }}>{signed(r.change24hPct)} <span style={{ color: C.text.fog }}>24h</span></span>}
+              <span aria-hidden style={{ marginLeft: "auto", color: C.text.fog }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
             </div>
-            <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 3, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.5 }}>
               {r.unread ? "Unread right now."
                 : r.first ? "Watching from now."
                 : <>Since you looked {r.sinceAt ? `${agoShort(r.sinceAt, now)} ago` : ""}{r.sincePct != null && (Math.abs(r.sincePct) < 0.005 ? ": price flat" : <>: price <span style={{ fontFamily: MONO, color: r.sincePct >= 0 ? C.pos : C.neg }}>{signed(r.sincePct)}</span></>)}{r.changes.length ? "" : ". Nothing else changed."}</>}

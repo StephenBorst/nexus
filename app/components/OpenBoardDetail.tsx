@@ -12,7 +12,8 @@ import { useRegime } from "@/pages/lab/RegimeLine";
 import { canRunOnPaper } from "@/utils/agentPrefill";
 import { SideWords } from "@/components/SideWords";
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 const btn: React.CSSProperties = { display: "inline-flex", alignItems: "center", boxSizing: "border-box", minHeight: 36, padding: "0 14px", fontFamily: UI, fontSize: 13, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6 };
 const link: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 32, color: FOG };
 

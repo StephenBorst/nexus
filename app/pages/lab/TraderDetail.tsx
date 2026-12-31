@@ -39,20 +39,20 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
     return () => { cancel = true; };
   }, [source, accountId]);
 
-  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase" as const, marginBottom: 3 };
+  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase" as const, marginBottom: 3 };
 
   return (
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div className="nx-fade-in nx-obsidian" role="dialog" aria-modal="true" aria-label="Trader detail" style={{ width: "min(620px, 96vw)", maxHeight: "88vh", overflowY: "auto" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderBottom: "1px solid #232327", position: "sticky", top: 0, background: SURFACE.raised }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: source === "orderly" ? "#3ecf8e" : "#71717a", border: `1px solid ${source === "orderly" ? "#33333a" : "#232327"}`, borderRadius: 999, padding: "1px 5px" }}>{source === "orderly" ? "◆ ORDERLY" : "HL"}</span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.05em", color: source === "orderly" ? "#ededf0" : "#a1a1aa", border: `1px solid ${source === "orderly" ? "#33333a" : "#232327"}`, borderRadius: 999, padding: "1px 5px" }}>{source === "orderly" ? "◆ ORDERLY" : "HL"}</span>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f4f4f5" }}>{short(address)}</span>
           <a href={source === "hl" ? `/analyze?address=${address}` : `https://orderly-dashboard.orderly.network/address/${address}`} target="_blank" rel="noopener noreferrer"
-            style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", textDecoration: "none", border: "1px solid #232327", borderRadius: 999, padding: "3px 8px" }}>
+            style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", textDecoration: "none", border: "1px solid #232327", borderRadius: 999, padding: "3px 8px" }}>
             {source === "hl" ? "full x-ray ↗" : "explorer ↗"}
           </a>
-          <button onClick={onClose} style={{ marginLeft: "auto", background: "none", border: "1px solid #232327", borderRadius: 999, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>Close</button>
+          <button onClick={onClose} style={{ marginLeft: "auto", background: "none", border: "1px solid #232327", borderRadius: 999, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>Close</button>
         </div>
 
         <div style={{ padding: 16 }}>
@@ -65,9 +65,9 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
             </div>
           )}
 
-          {source === "orderly" && loading && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a", padding: "20px 0", textAlign: "center" }}>pulling on-chain record…</div>}
+          {source === "orderly" && loading && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", padding: "20px 0", textAlign: "center" }}>pulling on-chain record…</div>}
 
-          {source === "orderly" && !loading && !d && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#71717a", padding: "20px 0", textAlign: "center" }}>No indexed record for this account.</div>}
+          {source === "orderly" && !loading && !d && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", padding: "20px 0", textAlign: "center" }}>No indexed record for this account.</div>}
 
           {source === "orderly" && d && (
             <>
@@ -82,12 +82,12 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   graded window. One quiet strip, not a green hero; the three lifetime
                   clocks (realized · profitable-mkts · W/L) sit together here so they stop
                   competing with the watched grade above. */}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10, marginBottom: 16, padding: "10px 12px", border: "1px solid #232327", borderRadius: 8, background: "#121417" }}>
                 <div><div style={label}>Realized (all-time)</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: d.totalRealized >= 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalRealized >= 0 ? "+" : ""}{usd(d.totalRealized)}</div></div>
-                <div><div style={label}>Unrealized</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: d.totalUnrealized === 0 ? "#52525b" : d.totalUnrealized > 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalUnrealized >= 0 ? "+" : ""}{usd(d.totalUnrealized)}</div></div>
+                <div><div style={label}>Unrealized</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: d.totalUnrealized === 0 ? "#a1a1aa" : d.totalUnrealized > 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalUnrealized >= 0 ? "+" : ""}{usd(d.totalUnrealized)}</div></div>
                 <div><div style={label}>Profitable Mkts</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a1a1aa" }}>{d.profitableMarketsPct}%</div></div>
-                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#71717a" }}>{d.wins}W/{d.losses}L</span></div></div>
+                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#a1a1aa" }}>{d.wins}W/{d.losses}L</span></div></div>
               </div>
 
               {/* By market */}
@@ -103,7 +103,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   </div>
                 ))}
               </div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 10 }}>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", marginTop: 10 }}>
                 From the public Orderly settlement indexer. Realized PnL is cumulative; profitable-markets % is the share of markets they’re net-green on.
               </div>
             </>

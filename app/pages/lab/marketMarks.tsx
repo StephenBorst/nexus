@@ -4,7 +4,7 @@ import { L as C, MONO, sideColor } from "@/config/theme";
 /** How often a market charges, when it isn't every 8h. Sits left of the number, so the digits stay lined up. */
 export function EveryTag({ every }: { every: string | null }) {
   if (!every) return null;
-  return <span title={`This market charges every ${every}. The rate shown is scaled to 8h, so rows compare.`} style={{ fontFamily: MONO, fontSize: 9.5, fontWeight: 400, color: C.text.muted, marginRight: 5 }}>{every}</span>;
+  return <span title={`This market charges every ${every}. The rate shown is scaled to 8h, so rows compare.`} style={{ fontFamily: MONO, fontSize: 9.5, fontWeight: 400, color: C.text.fog, marginRight: 5 }}>{every}</span>;
 }
 
 /** Top wallets' lean as a dot on a short track: short end left, long end right, a tick at even. The dot is green when they lean long, red

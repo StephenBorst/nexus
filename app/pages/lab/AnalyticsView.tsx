@@ -82,10 +82,10 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginTop: 8 }}>
       <div style={cardStyle}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>HOLD TIME</div>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>HOLD TIME</div>
         {holdTime.map((b) => (
           <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", width: 40 }}>{b.label}</div>
+            <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", width: 40 }}>{b.label}</div>
             <div style={{ flex: 1, height: 20, background: "#050608", borderRadius: 999, overflow: "hidden" }}>
               {b.count > 0 && (
                 <div style={{ height: "100%", background: "#33333a", width: `${(b.count / orders.length) * 100}%`, display: "flex", alignItems: "center", paddingLeft: 6 }}>
@@ -93,7 +93,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
                 </div>
               )}
             </div>
-            <div style={{ fontSize: 10, color: !b.count ? "#71717a" : b.pnl > 0 ? "#3ecf8e" : b.pnl < 0 ? "#f7525f" : "#a1a1aa", fontFamily: "var(--nx-font-mono)", minWidth: 64, textAlign: "right", whiteSpace: "nowrap" }}>
+            <div style={{ fontSize: 10, color: !b.count ? "#a1a1aa" : b.pnl > 0 ? "#3ecf8e" : b.pnl < 0 ? "#f7525f" : "#a1a1aa", fontFamily: "var(--nx-font-mono)", minWidth: 64, textAlign: "right", whiteSpace: "nowrap" }}>
               {b.count > 0 ? formatPnl(b.pnl) : "—"}
             </div>
           </div>
@@ -101,20 +101,20 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
       </div>
 
       <div style={cardStyle}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>WEEKDAY BREAKDOWN</div>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>WEEKDAY BREAKDOWN</div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 80, marginBottom: 12 }}>
           {weekday.days.map((d) => (
             <div key={d.label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-              {d.trades > 0 && <div style={{ fontSize: 8, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{Math.round((d.wins / d.trades) * 100)}%</div>}
+              {d.trades > 0 && <div style={{ fontSize: 9, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{Math.round((d.wins / d.trades) * 100)}%</div>}
               <div style={{ width: "100%", height: d.trades > 0 ? `${(d.trades / maxDayTrades) * 60}px` : "4px", background: d.trades > 0 ? "#33333a" : "#121417", borderRadius: 999, border: "1px solid #232327" }} />
-              <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{d.label}</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{d.label}</div>
             </div>
           ))}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           {([["WEEKDAYS", weekday.split.weekday], ["WEEKENDS", weekday.split.weekend]] as const).map(([label, p], i) => (
             <div key={label} style={{ textAlign: i ? "right" : "left", minWidth: 0 }}>
-              <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.16em" }}>{label}</div>
+              <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", letterSpacing: "0.16em" }}>{label}</div>
               <div style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{p.winRate == null ? "—" : `${p.winRate}% won`}</div>
               <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{unit.n(p.trades)}{p.trades ? <> · <span style={{ color: p.pnl > 0 ? "#3ecf8e" : p.pnl < 0 ? "#f7525f" : "#a1a1aa" }}>{signed(p.pnl)}</span></> : null}</div>
             </div>
@@ -123,14 +123,14 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
       </div>
 
       <div style={cardStyle}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>LEVERAGE ANALYSIS</div>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>LEVERAGE ANALYSIS</div>
         {leverage.buckets.length === 0
-          ? <div style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>no leverage data available</div>
+          ? <div style={{ fontSize: 11, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>no leverage data available</div>
           : leverage.buckets.map((b) => (
             <div key={b.label} style={{ marginBottom: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                 <span style={{ fontSize: 11, color: "#fff", fontFamily: "var(--nx-font-mono)" }}>{b.label}</span>
-                <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{unit.n(b.trades)} {b.trades ? `${Math.round((b.wins / b.trades) * 100)}%` : ""}</span>
+                <span style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{unit.n(b.trades)} {b.trades ? `${Math.round((b.wins / b.trades) * 100)}%` : ""}</span>
               </div>
               <div style={{ height: 4, background: "#232327", borderRadius: 2 }}>
                 <div style={{ height: 4, background: "#71717a", borderRadius: 2, width: `${(b.trades / orders.length) * 100}%` }} />
@@ -140,7 +140,7 @@ function BreakdownRow({ orders }: { orders: ProcessedTrade[] }) {
           ))
         }
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", justifyContent: "space-between" }}>
-          <span style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>AVG LEVERAGE</span>
+          <span style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>AVG LEVERAGE</span>
           <span style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{leverage.avgLev}x</span>
         </div>
       </div>
@@ -166,7 +166,7 @@ function TopAssets({ orders }: { orders: ProcessedTrade[] }) {
 
   return (
     <div style={{ ...cardStyle, marginTop: 8 }}>
-      <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>TOP ASSETS</div>
+      <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>TOP ASSETS</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(108px, 1fr))", gap: 8 }}>
         {assets.map(([sym, data]) => {
           const wr = Math.round((data.wins / data.trades) * 100);
@@ -218,20 +218,20 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginTop: 8 }}>
       {/* Streaks */}
       <div style={cardStyle}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 14, fontFamily: "var(--nx-font-ui)" }}>STREAKS</div>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 14, fontFamily: "var(--nx-font-ui)" }}>STREAKS</div>
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>CURRENT</div>
+          <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>CURRENT</div>
           <div style={{ fontSize: 28, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: stats.current >= 0 ? "#3ecf8e" : "#f7525f" }}>
             {Math.abs(stats.current)} {stats.current >= 0 ? "W" : "L"}
           </div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>BEST WIN</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>BEST WIN</div>
             <div style={{ fontSize: 18, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{stats.bestWin}</div>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>WORST LOSS</div>
+            <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>WORST LOSS</div>
             <div style={{ fontSize: 18, color: "#f7525f", fontFamily: "var(--nx-font-mono)" }}>{stats.worstLoss}</div>
           </div>
         </div>
@@ -239,7 +239,7 @@ function TimingAndRisk({ orders }: { orders: ProcessedTrade[] }) {
 
       {/* Peak hours + heatmap */}
       <div style={{ ...cardStyle, gridColumn: isMobile ? "auto" : "span 2" }}>
-        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>BEST HOURS <span style={{ color: "#71717a" }}>(close time, local · ≥ {SLICE_MIN_TRADES} {unit.many}, by net $)</span></div>
+        <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "var(--nx-font-ui)" }}>BEST HOURS <span style={{ color: "#a1a1aa" }}>(close time, local · ≥ {SLICE_MIN_TRADES} {unit.many}, by net $)</span></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(24, 1fr)", gap: 2, marginBottom: 12 }}>
           {stats.hours.map((b) => {
             const wr = b.trades ? Math.round((b.wins / b.trades) * 100) : 0;
@@ -284,7 +284,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
 
   const symTile = (title: string, s: typeof best_symbol, tone: "pos" | "neg") => (
     <div style={{ flex: 1, minWidth: 0, border: "1px solid #232327", borderRadius: 12, padding: "10px 12px" }}>
-      <div style={{ fontSize: 9, color: "#71717a", letterSpacing: "0.08em", fontFamily: "var(--nx-font-ui)" }}>{title}</div>
+      <div style={{ fontSize: 9, color: "#a1a1aa", letterSpacing: "0.08em", fontFamily: "var(--nx-font-ui)" }}>{title}</div>
       {s ? (
         <>
           <div style={{ fontSize: 18, color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", marginTop: 2 }}>{s.symbol}</div>
@@ -292,7 +292,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
             {s.winRatePct}% · {formatPnlCompact(s.pnl)} · {unit.n(s.trades)}
           </div>
         </>
-      ) : <div style={{ fontSize: 13, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: 4 }}>—</div>}
+      ) : <div style={{ fontSize: 13, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginTop: 4 }}>—</div>}
     </div>
   );
 
@@ -311,7 +311,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
   return (
     <div className="nx-fade-in nx-spotlight" style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={labelStyle}>&#9670; WHERE YOU DO BEST</div>
-      <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: -2, marginBottom: 10 }}>{unit.one === "position" ? "where this wallet actually makes money. From its closed positions" : "where you actually make money. From your own closed trades"}</div>
+      <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginTop: -2, marginBottom: 10 }}>{unit.one === "position" ? "where this wallet actually makes money. From its closed positions" : "where you actually make money. From your own closed trades"}</div>
       <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 8, marginBottom: 8 }}>
         {symTile("STRONGEST SYMBOL", best_symbol, "pos")}
         {symTile("WEAKEST SYMBOL", worst_symbol, "neg")}
@@ -328,7 +328,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
           onMouseEnter={(e) => { e.currentTarget.style.color = "#ededf0"; e.currentTarget.style.borderColor = "#33333a"; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#232327"; }}
         >◆ ask nexus to coach me on this</button>
-        <span style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{sample_note}</span>
+        <span style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{sample_note}</span>
       </div>
     </div>
   );
@@ -385,22 +385,22 @@ function Analytics({ orders: rawOrders, totalPnl, winRate, collateral, theses = 
         <div style={cardStyle}>
           <div style={labelStyle}>TOTAL PNL</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: totalPnl == null || !orders.length ? "#71717a" : totalPnl >= 0 ? "#3ecf8e" : "#f7525f", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{orders.length && totalPnl != null ? <CountUp value={totalPnl} format={formatPnlCompact} /> : "—"}</div>
-          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>realized</div>
+          <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>realized</div>
         </div>
         <div style={cardStyle}>
           <div style={labelStyle}>WIN RATE</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#d4d4d8", fontVariantNumeric: "tabular-nums" }}>{orders.length && winRate != null ? <CountUp value={winRate} format={(v) => `${v.toFixed(1)}%`} /> : "—"}</div>
-          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>{orders.length ? `${winCount} of ${orders.length} won` : `no ${unit.many}`}</div>
+          <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>{orders.length ? `${winCount} of ${orders.length} won` : `no ${unit.many}`}</div>
         </div>
         <div style={cardStyle}>
           <div style={labelStyle}>{unit.many.toUpperCase()}</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#f4f4f5", fontVariantNumeric: "tabular-nums" }}>{orders.length ? <CountUp value={orders.length} format={(v) => `${Math.round(v)}`} /> : 0}</div>
-          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>closed</div>
+          <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>closed</div>
         </div>
         <div style={cardStyle}>
           <div style={labelStyle}>BALANCE</div>
           <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#f4f4f5", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{collateral > 0 ? <CountUp value={collateral} format={formatUsdCompact} /> : "—"}</div>
-          <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>usdc</div>
+          <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 4, fontFamily: "var(--nx-font-ui)" }}>usdc</div>
         </div>
       </div>
 
@@ -421,13 +421,13 @@ function Analytics({ orders: rawOrders, totalPnl, winRate, collateral, theses = 
           {orders.length ? <PnlChart points={cumulativePnl} /> : <EmptyState message="no equity curve yet" unlock="This draws itself from your closed trades. Nothing to plot until the first one settles." />}
         </div>
         <div style={cardStyle}>
-          <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.1em", marginBottom: 14, fontFamily: "var(--nx-font-ui)" }}>PERFORMANCE</div>
+          <div style={{ fontSize: 10, color: "#a1a1aa", letterSpacing: "0.1em", marginBottom: 14, fontFamily: "var(--nx-font-ui)" }}>PERFORMANCE</div>
           {/* Every dollar signed (analyticsRules.mjs perfRows): AVG LOSS and WORST TRADE used to print "$13.70". */}
           {perf.map((r) => (
             <div key={r.label} style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 9, color: "#71717a", letterSpacing: "0.08em", fontFamily: "var(--nx-font-ui)" }}>{r.label}</div>
-              <div style={{ fontSize: 18, color: r.value === "—" ? "#71717a" : r.tone === "pos" ? "#3ecf8e" : r.tone === "neg" ? "#f7525f" : "#f4f4f5", fontFamily: "var(--nx-font-mono)", whiteSpace: "nowrap" }}>{r.value}</div>
-              {r.sub && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)" }}>{r.sub}</div>}
+              <div style={{ fontSize: 9, color: "#a1a1aa", letterSpacing: "0.08em", fontFamily: "var(--nx-font-ui)" }}>{r.label}</div>
+              <div style={{ fontSize: 18, color: r.value === "—" ? "#a1a1aa" : r.tone === "pos" ? "#3ecf8e" : r.tone === "neg" ? "#f7525f" : "#f4f4f5", fontFamily: "var(--nx-font-mono)", whiteSpace: "nowrap" }}>{r.value}</div>
+              {r.sub && <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)" }}>{r.sub}</div>}
             </div>
           ))}
         </div>
@@ -437,7 +437,7 @@ function Analytics({ orders: rawOrders, totalPnl, winRate, collateral, theses = 
         <div style={{ ...cardStyle, marginBottom: 8 }}>
           <div style={labelStyle}>PER-{unit.one.toUpperCase()} P&amp;L</div>
           <PnlBars values={bars.values} labels={bars.labels} />
-          <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-ui)", marginTop: 4 }}>
+          <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", marginTop: 4 }}>
             <span style={{ color: "#3ecf8e" }}>green</span> win · <span style={{ color: "#f7525f" }}>red</span> loss · oldest first · {unit.n(orders.length)}{bars.size > 1 ? ` · each bar sums ${unit.n(bars.size)}` : ""}
           </div>
         </div>

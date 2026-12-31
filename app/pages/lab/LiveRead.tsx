@@ -34,7 +34,7 @@ import { xShareHref } from "@/lib/xShare.mjs";
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b";
+const BONE = "#ededf0", FOG = "#a1a1aa", MUTED = "#a1a1aa", FAINT = "#a1a1aa";
 const WATCH = SIGNAL.watch, BORDER = "#232327", INSET = C.surfaceAlt;
 
 const bare = (s: string) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
@@ -217,7 +217,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
   ].filter(Boolean).join(" ");
 
   return (
-    <div style={{ border: `1px solid ${BORDER}`, borderLeft: `2px solid ${FAINT}`, background: C.surfaceAlt, borderRadius: 8, padding: foldable && !open ? "8px 12px" : "12px 14px", marginBottom: foldable ? 0 : 14 }}>
+    <div style={{ border: `1px solid ${BORDER}`, background: C.surfaceAlt, borderRadius: 12, padding: foldable && !open ? "8px 12px" : "12px 14px", marginBottom: foldable ? 0 : 14 }}>
       {foldable ? (
         <button type="button" onClick={toggleOpen} aria-expanded={open} className="nx-press"
           style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, marginBottom: open ? 10 : 0, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", minHeight: 28 }}>
@@ -231,7 +231,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: FAINT }} />
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>live · raw inputs only</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: MUTED }}>live · raw inputs only</span>
         </div>
       )}
 
@@ -253,7 +253,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 6, marginBottom: 10 }}>
                 {reads.map((r) => (
                   <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "6px 9px", background: INSET }}>
-                    <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}><SideWords text={r.label} /></span>
+                    <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED, textTransform: "uppercase" }}><SideWords text={r.label} /></span>
                     <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: BONE, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><SideWords text={r.val} /></span>
                     {r.side && <span style={{ fontFamily: MONO, fontSize: 9, color: sideColor(r.side) }}>→ {r.side}</span>}
                   </div>
@@ -269,9 +269,9 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
             const tag = s === "BUILDING" ? "▲ BUILDING" : s === "UNWINDING" ? "▼ UNWINDING" : s === "PEAKING" ? "◆ PEAKING" : s === "RESET" ? "↻ RESET" : "= STABLE";
             return (
               <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}>{tag}</span>
+                <span style={{ fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 999, padding: "1px 6px", flexShrink: 0 }}>{tag}</span>
                 <span style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5, flex: 1, minWidth: 180 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>SETUP MOMENTUM · </span>
+                  <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>SETUP MOMENTUM · </span>
                   {momentum.headline}
                   <span style={{ color: MUTED }}> {momentum.fundingChangePct >= 0 ? "+" : ""}{momentum.fundingChangePct}% funding / {momentum.oiChangePct >= 0 ? "+" : ""}{momentum.oiChangePct}% OI over {momentum.windowHours}h.</span>
                 </span>
@@ -285,7 +285,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               the scoreboard grades the fade on /proof, this is one market's past. */}
           {reversion && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>HIST · </span>
+              <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>HIST · </span>
               {revPct != null
                 ? <>fading {coin} here has reverted <b style={{ color: revWeak ? WATCH : BONE }}>{revPct}%</b> of the last {reversion.samples} stretched-funding instances.{" "}
                     <span style={{ color: MUTED }}>{revWeak ? "This setup has bled here. Lean on your own thesis, not the fade." : "Past stretches on this market, not a forecast."}</span></>
@@ -297,7 +297,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               leveraged positions get force-closed = where price tends to get pulled. */}
           {magnets && (magnets.below.length > 0 || magnets.above.length > 0) && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>LIQ MAGNETS · </span>
+              <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>LIQ MAGNETS · </span>
               {magnets.below[0] && <>downside pull <b style={{ color: BONE }}>${magnets.below[0].price >= 1000 ? magnets.below[0].price.toLocaleString() : magnets.below[0].price}</b> <span style={{ color: MUTED }}><SideWords text={"(long liqs)"} /></span></>}
               {magnets.below[0] && magnets.above[0] ? " · " : ""}
               {magnets.above[0] && <>upside pull <b style={{ color: BONE }}>${magnets.above[0].price >= 1000 ? magnets.above[0].price.toLocaleString() : magnets.above[0].price}</b> <span style={{ color: MUTED }}><SideWords text={"(short liqs)"} /></span></>}
@@ -309,7 +309,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               curve; which regime fades "work best in" is a claim no grade here backs. */}
           {term && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>VOL REGIME · </span>
+              <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>VOL REGIME · </span>
               options are in <b style={{ color: BONE }}>{term.structure}</b> ({term.frontIv}v front / {term.backIv}v back).{" "}
               <span style={{ color: MUTED }}>{term.structure === "backwardation" ? "Front vol above back: near-term stress." : term.structure === "contango" ? "Back vol above front: a calm curve." : "A flat curve."}</span>
             </div>
@@ -319,7 +319,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               into. Broad one-sided funding = a market-wide fade lean that drags every name. */}
           {breadth && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>MARKET BACKDROP · </span>
+              <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>MARKET BACKDROP · </span>
               {breadth.crowdLong >= breadth.crowdShort ? breadth.crowdLong : breadth.crowdShort} of {breadth.total} markets have crowds leaning <b><SideWords text={breadth.crowdLong >= breadth.crowdShort ? "long" : "short"} /></b>
               {breadth.lean
                 ? <>. <b style={{ color: BONE }}>{breadth.lean === "SHORT" ? "Risk-on froth" : "Broad capitulation"}</b>, a market-wide <SideWords text={`fade-${breadth.lean.toLowerCase()}`} /> backdrop. <span style={{ color: MUTED }}>Your <SideWords text={direction.toLowerCase()} /> runs {breadth.lean === direction ? "with" : "against"} it.</span></>
@@ -331,7 +331,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               the single-name reads mean; never votes a side. Skipped for BTC itself. */}
           {beta && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>BTC BETA · </span>
+              <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>BTC BETA · </span>
               {coin}’s move is <b style={{ color: BONE }}>{beta.drivenPct}% BTC-driven</b> (β {beta.beta}).{" "}
               <span style={{ color: MUTED }}>{beta.verdict === "BTC_DRIVEN"
                 ? <SideWords text={`A ${direction.toLowerCase()} here is largely a BTC bet. Check BTC first.`} />
@@ -345,7 +345,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               regime it's posted into, your record there, and any plan defect. */}
           {advice && (advice.regime || (advice.warnings && advice.warnings.length > 0)) && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BORDER}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.12em", color: MUTED, marginBottom: 6 }}>RECORD PREVIEW · how this call will be tracked</div>
+              <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: MUTED, marginBottom: 6 }}>RECORD PREVIEW · how this call will be tracked</div>
               {advice.regime && coinRegimeLine(coin, advice.regime) && (
                 <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5 }}>
                   {coinRegimeLine(coin, advice.regime)}
@@ -391,7 +391,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           </div>
 
           {unreadLine && <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>{unreadLine}</div>}
-          <div style={{ fontFamily: MONO, fontSize: 8, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>
             Raw inputs only. None is tracked as an edge in this form. Public records live on{" "}
             <Link to="/proof" style={{ fontFamily: UI, color: FOG }}>Proof</Link>.
           </div>

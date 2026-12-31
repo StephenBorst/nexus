@@ -23,7 +23,7 @@ export function Agreements({ isMobile }: { isMobile: boolean }) {
         </Link>
       ))}
       {!items.length && (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "0 12px", border: `1px dashed ${C.border}`, borderRadius: 8, fontFamily: UI, fontSize: 13, color: C.text.muted }}>{story ? story.consensus.none : story === null ? "Unread right now." : "Reading…"}</div>
+        <div style={{ flex: 1, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "0 12px", border: `1px dashed ${C.border}`, borderRadius: 8, fontFamily: UI, fontSize: 13, color: C.text.fog }}>{story ? story.consensus.none : story === null ? "Unread right now." : "Reading…"}</div>
       )}
     </div>
   );

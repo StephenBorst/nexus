@@ -76,10 +76,10 @@ export function HeroTable() {
     <section aria-label="Open paper runs and every market" style={{ ...wireCard, padding: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "12px 12px 8px", flexWrap: "wrap" }}>
         <span style={wireLabel}>Runs and markets{hero ? ` · ${hero.total}` : ""}</span>
-        {body && <span role="status" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, color: age.state === "live" ? C.text.muted : age.state === "stale" ? SIGNAL.watch : C.text.fog }}>{age.text}</span>}
+        {body && <span role="status" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, color: age.state === "live" ? C.text.fog : age.state === "stale" ? SIGNAL.watch : C.text.fog }}>{age.text}</span>}
       </div>
       {/* while reading, a stacked screen holds the table’s room (labReserve.mjs), so the Wire below never jumps */}
-      {!hero && !failed && <div style={{ padding: "8px 12px 14px", minHeight: heroReadingMinHeight(isMobile, stacked), boxSizing: "border-box", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
+      {!hero && !failed && <div style={{ padding: "8px 12px 14px", minHeight: heroReadingMinHeight(isMobile, stacked), boxSizing: "border-box", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>Reading every market…</div>}
       {!hero && failed && <div style={{ padding: "8px 12px 14px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>Couldn’t read the table right now. Try again in a moment.</div>}
       {hero && views && (
         <div style={{ display: "flex", gap: 8, padding: "0 12px 10px", alignItems: "center", flexWrap: "nowrap" }}>
@@ -134,7 +134,7 @@ export function HeroTable() {
               Show fewer
             </button>
           )}
-          <div style={{ padding: "10px 12px 12px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.5 }}>
+          <div style={{ padding: "10px 12px 12px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>
             {hero.note}{body?.unread && body.unread.length ? ` Unread just now: ${body.unread.join(", ")}.` : ""}
           </div>
         </div>

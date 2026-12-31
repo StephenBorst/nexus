@@ -29,20 +29,20 @@ export function FundingVenues() {
     return () => { alive = false; };
   }, []);
 
-  if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>Venue funding is unread right now.</div>;
-  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading Orderly, Hyperliquid and OKX…</div>;
+  if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "8px 0" }}>Venue funding is unread right now.</div>;
+  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "8px 0" }}>Reading Orderly, Hyperliquid and OKX…</div>;
 
   const compared = board.rows.filter((r) => r.gap != null);
   const shown = all ? compared : compared.slice(0, 10);
   // An unread venue's column folds (its name rides the line above); a venue with any number keeps its column.
   const venues = venueColumns(board.unread, board.rows);
   const cols = isMobile ? `44px repeat(${1 + venues.length}, minmax(0, 1fr)) 50px` : `90px repeat(${1 + venues.length}, minmax(0, 1fr)) 110px`;
-  const head = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase" as const };
+  const head = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase" as const };
   const num = { fontFamily: MONO, fontSize: isMobile ? 11.5 : 12.5, color: C.text.fog, textAlign: "right" as const, whiteSpace: "nowrap" as const };
 
   return (
     <div className="nx-obsidian-card" style={{ padding: isMobile ? "12px" : "14px 16px" }}>
-      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}><SideWords text={"Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average."} />{board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
+      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}><SideWords text={"Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average."} />{board.unread.length ? <span style={{ color: C.text.fog }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", padding: "0 0 6px", borderBottom: `1px solid ${C.border}` }}>
         <span style={head}>Coin</span>
@@ -51,13 +51,13 @@ export function FundingVenues() {
         <span style={{ ...head, textAlign: "right" }}>Gap</span>
       </div>
       {shown.length === 0 ? (
-        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "10px 0" }}>No other venue lists these markets right now.</div>
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "10px 0" }}>No other venue lists these markets right now.</div>
       ) : shown.map((r) => (
         <div key={r.coin} style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", alignItems: "baseline", padding: "9px 0", borderBottom: `1px solid ${C.border}` }}>
           <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={r.coin}>{r.coin}</CoinLink></span>
           <span style={num}>{cell(r.orderly)}</span>
           {venues.map((v) => <span key={v.id} style={num}>{cell(r[v.id as "hyperliquid" | "okx"])}</span>)}
-          <span style={{ ...num, color: Math.abs(r.gap ?? 0) >= 5 ? C.text.bright : C.text.muted, fontWeight: Math.abs(r.gap ?? 0) >= 5 ? 700 : 400 }}>{r.gap == null ? "—" : signed(r.gap)}</span>
+          <span style={{ ...num, color: Math.abs(r.gap ?? 0) >= 5 ? C.text.bright : C.text.fog, fontWeight: Math.abs(r.gap ?? 0) >= 5 ? 700 : 400 }}>{r.gap == null ? "—" : signed(r.gap)}</span>
         </div>
       ))}
       {compared.length > 10 && (
@@ -65,7 +65,7 @@ export function FundingVenues() {
           {all ? "Show fewer" : `Show all ${compared.length}`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}><SideWords text={VENUE_NOTE} /> Not measured.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, lineHeight: 1.5, marginTop: 10 }}><SideWords text={VENUE_NOTE} /> Not measured.</div>
     </div>
   );
 }

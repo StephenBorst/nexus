@@ -18,7 +18,8 @@ import { SideWords } from "@/components/SideWords";
 type Exit = { stopAtr: number; targetR: number; halfAtR: number; beAtR: number; trailR: number };
 export type ForkPicks = { coins: string[]; margin: number; leverage: number; exit: Exit; hold: number; mode: string };
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 
 // The words follow the picked mode: Assisted and Live are real money and never read as simulated.
 const MODE_COPY: Record<string, { sub: string; help: string; cta: string; foot: string }> = {

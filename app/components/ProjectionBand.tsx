@@ -16,7 +16,7 @@ const ORDERLY_API = "https://api-evm.orderly.org";
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BORDER = "#232327";
+const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#a1a1aa", FAINT = "#a1a1aa", BORDER = "#232327";
 
 const bare = (s: string) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 const fmtPx = (v: number) => (v >= 1000 ? `$${v.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(4)}`);
@@ -218,12 +218,12 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
                 {/* The RANGE is the projection, not a point target (Grok): a "→ $83 (+0.3%)"
                     next to a 1.5R contract is a cousin of fake E[R]. The lean names the play's
                     direction only; the expected RANGE below is the number. */}
-                <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED, flexShrink: 0 }}>{showLean ? "LEAN" : "CONE"}</span>
+                <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: MUTED, flexShrink: 0 }}>{showLean ? "LEAN" : "CONE"}</span>
                 {!showLean ? <span style={{ color: MUTED, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{width < 400 ? "30d realized vol · not a forecast" : "from 30 days of realized volatility · not a forecast"}</span> : dir
                   ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: FOG }}><SideWords text={dir === "SHORT" ? "funding fade: short" : "funding fade: long"} /></b><span style={{ color: MUTED }}> · not measured</span></span>
                   : <span style={{ color: MUTED }}>no funding lean</span>}
               </div>
-              <div style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span style={{ fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>{hLabel} 10–90% RANGE </span><b>{fmtPx(wide.lo)}–{fmtPx(wide.hi)}</b></div>
+              <div style={{ fontFamily: MONO, fontSize: 9.5, color: FOG, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span style={{ fontSize: 9, letterSpacing: "0.1em", color: MUTED }}>{hLabel} 10–90% RANGE </span><b>{fmtPx(wide.lo)}–{fmtPx(wide.hi)}</b></div>
             </div>
           </>
         );

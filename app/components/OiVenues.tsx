@@ -29,7 +29,7 @@ export function OiVenues({ coin }: { coin: string }) {
           </div>
         ))}
       </div>
-      <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, minHeight: 18, color: C.text.muted, marginTop: 8 }}>{v.note}</div>
+      <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, minHeight: 18, color: C.text.fog, marginTop: 8 }}>{v.note}</div>
     </section>
   );
 }

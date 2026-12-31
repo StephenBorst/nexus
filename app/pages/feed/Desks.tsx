@@ -70,7 +70,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
             padding: "4px 0",
             fontFamily: "var(--nx-font-ui)",
             fontSize: 12.5,
-            color: "#71717a",
+            color: "#a1a1aa",
             cursor: "pointer",
             textDecoration: "underline",
             textDecorationColor: "#33333a",
@@ -92,7 +92,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
           <button
             type="button"
             onClick={() => { setCreating(false); setMsg(null); }}
-            style={{ background: "none", border: "none", padding: "4px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#71717a", cursor: "pointer" }}
+            style={{ background: "none", border: "none", padding: "4px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", cursor: "pointer" }}
           >
             Cancel
           </button>
@@ -115,12 +115,12 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {desks.map((d) => (
             <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "#050608", border: "1px solid #232327", borderRadius: 12, padding: "8px 10px", overflowX: "auto" }}>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", flexShrink: 0, width: 22 }}>#{d.rank}</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", flexShrink: 0, width: 22 }}>#{d.rank}</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: "bold", color: "#fff", flexShrink: 0 }}>{d.name}</span>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{d.members}👤</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{d.members}👤</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
               {myDeskId === d.id
-                ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "transparent", color: "#f7525f", border: "1px solid #33333a", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
+                ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "transparent", color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
                 : <button onClick={() => join(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#181b20", color: green, border: "1px solid #33333a", borderRadius: 999, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Join</button>}
             </div>
           ))}

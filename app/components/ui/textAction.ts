@@ -14,7 +14,7 @@ export const TEXT_ACTION: CSSProperties = {
 // The action bar both pages share: one row on desktop, wraps on a phone.
 export const TEXT_ACTION_BAR: CSSProperties = {
   display: "flex", alignItems: "center", gap: 18, padding: "2px 16px", borderBottom: "1px solid #232327",
-  background: "#0f0f11", flexWrap: "wrap", rowGap: 0,
+  background: "#050608", flexWrap: "wrap", rowGap: 0,
 };
 
 // ── Pill actions — the trader profile and call page header, in the Lab header's dark pill ───────

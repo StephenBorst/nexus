@@ -144,7 +144,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
       >
         <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", borderBottom: "1px solid #232327" }}>
-          <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>&#8250;</span>
+          <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>&#8250;</span>
           <input
             ref={inputRef}
             value={query}
@@ -165,21 +165,21 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
             aria-label="Close command palette"
             title="Close (Esc)"
             style={{
-              fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a",
+              fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa",
               background: "none", border: "1px solid #232327", borderRadius: 9999,
               padding: "4px 8px", minHeight: 32, minWidth: 32, cursor: "pointer", flexShrink: 0,
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               transition: "color 170ms var(--nx-ease), border-color 170ms var(--nx-ease)",
             }}
             onMouseEnter={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#33333a"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = "#52525b"; e.currentTarget.style.borderColor = "#232327"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#232327"; }}
           >
             Esc
           </button>
         </div>
         <div role="listbox" aria-label="Commands" style={{ maxHeight: 340, overflowY: "auto", padding: 6 }}>
           {results.length === 0 ? (
-            <div style={{ padding: "18px 12px", textAlign: "center", color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+            <div style={{ padding: "18px 12px", textAlign: "center", color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
               no matches
             </div>
           ) : (
@@ -200,12 +200,12 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
                 }}
               >
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: i === active ? "#f4f4f5" : "#a1a1aa", overflowWrap: "anywhere" }}>{c.label}</span>
-                {c.hint && <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>{c.hint}</span>}
+                {c.hint && <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#a1a1aa", textTransform: "uppercase" }}>{c.hint}</span>}
               </div>
             ))
           )}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", rowGap: 4, columnGap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", rowGap: 4, columnGap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>
           <span>&#8593;&#8595; navigate</span>
           <span>&#8629; select</span>
           <span style={{ marginLeft: "auto" }}>&#8984;K / &nbsp;/&nbsp; toggle</span>

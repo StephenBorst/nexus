@@ -47,8 +47,8 @@ export function EventsCalendar() {
     return () => { alive = false; clearInterval(iv); };
   }, [pending]);
 
-  if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>The calendar is unread right now.</div>;
-  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading the calendar…</div>;
+  if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "8px 0" }}>The calendar is unread right now.</div>;
+  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "8px 0" }}>Reading the calendar…</div>;
 
   const days: Array<{ label: string; rows: Ev[] }> = [];
   for (const e of board.events) {
@@ -66,10 +66,10 @@ export function EventsCalendar() {
           {unread.length ? `Unread right now: ${unread.join(", ")}. ` : ""}{board.macroStale ? `Macro times are from the last good read, ${board.macroAt ? untilWords(board.macroAt, now).replace(/^out /, "") : "earlier"}. The feed is busy; we retry hourly.` : ""}
         </div>
       )}
-      {days.length === 0 && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>Nothing scheduled in the sources read.</div>}
+      {days.length === 0 && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "8px 0" }}>Nothing scheduled in the sources read.</div>}
       {days.map((d) => (
         <div key={d.label} style={{ marginBottom: 10, border: `1px solid ${C.border}`, borderRadius: 18, padding: isMobile ? "4px 12px" : "4px 16px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, padding: "8px 0 4px" }}>{d.label}</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, padding: "8px 0 4px" }}>{d.label}</div>
           {d.rows.map((e, i) => {
             const past = e.at <= now;
             const high = e.kind === "MACRO" && e.impact === "High";
@@ -81,17 +81,17 @@ export function EventsCalendar() {
                 <span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.fog, opacity: dim }}>{e.kind === "MARKET" ? "close" : time(e.at)}</span>
                 <div style={{ minWidth: 0, opacity: dim }}>
                   <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: high ? 700 : 500, color: C.text.bright, lineHeight: 1.4 }}>
-                    {e.kind === "MACRO" ? <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: high ? C.text.bright : C.text.muted, marginRight: 6 }}>US</span> : null}
+                    {e.kind === "MACRO" ? <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: high ? C.text.bright : C.text.fog, marginRight: 6 }}>US</span> : null}
                     {e.title}
                   </div>
-                  <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 2, lineHeight: 1.45 }}>
+                  <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>
                     {parts.map((p, k) => <Fragment key={k}><span style={{ display: "inline-block" }}>{p}{k < parts.length - 1 ? " ·" : ""}</span>{" "}</Fragment>)}
                   </div>
                 </div>
                 {(slot || !isMobile) && (
                   <div style={{ textAlign: "right", whiteSpace: "nowrap", lineHeight: 1.4 }}>
                     {slot && <ActualSlot actual={slot} stacked={isMobile} />}
-                    {!isMobile && <div style={{ fontFamily: MONO, fontSize: 12, color: past ? C.text.muted : C.text.fog, opacity: dim }}>{untilWords(e.at, now)}</div>}
+                    {!isMobile && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, opacity: dim }}>{untilWords(e.at, now)}</div>}
                   </div>
                 )}
               </div>
@@ -99,7 +99,7 @@ export function EventsCalendar() {
           })}
         </div>
       ))}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}>{CALENDAR_NOTE}</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, lineHeight: 1.5, marginTop: 8 }}>{CALENDAR_NOTE}</div>
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function EventsCalendar() {
 function ActualSlot({ actual, stacked }: { actual: NonNullable<Slot>; stacked: boolean }) {
   const read = actual.state === "read";
   return (
-    <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>
+    <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>
       <span style={{ display: stacked ? "block" : "inline" }}>actual</span>{" "}
       <span style={read ? { fontSize: 14, fontWeight: 600, color: C.text.bright } : undefined}>{actual.value}</span>
     </div>

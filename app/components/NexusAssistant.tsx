@@ -79,7 +79,7 @@ function inline(text: string): React.ReactNode {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((p, i) => {
     if (p.startsWith("**") && p.endsWith("**")) return <b key={i} style={{ color: "#fff" }}>{p.slice(2, -2)}</b>;
     if (p.startsWith("*") && p.endsWith("*")) return <i key={i} style={{ color: "#d4d4d8" }}>{p.slice(1, -1)}</i>;
-    if (p.startsWith("`") && p.endsWith("`")) return <code key={i} style={{ color: "#ededf0", background: "#141416", padding: "0 3px", borderRadius: 2 }}>{p.slice(1, -1)}</code>;
+    if (p.startsWith("`") && p.endsWith("`")) return <code key={i} style={{ color: "#ededf0", background: "#121417", padding: "0 3px", borderRadius: 2 }}>{p.slice(1, -1)}</code>;
     return p;
   });
 }
@@ -739,12 +739,12 @@ export default function NexusAssistant() {
             <div role="button" tabIndex={0}
               onClick={openPanel} onKeyDown={pressKey(openPanel)}
               style={{
-                cursor: "pointer", background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 6,
+                cursor: "pointer", background: "#121417", border: `1px solid ${GREEN}`, borderRadius: 14,
                 padding: "8px 12px", maxWidth: 200, boxShadow: "0 0 16px rgba(0,0,0,0.5)",
               }}
             >
               <div style={{ fontFamily: mono, fontSize: 10, color: GREEN, fontWeight: "bold", letterSpacing: "0.06em" }}>✦ Meet Nexus</div>
-              <div style={{ fontFamily: mono, fontSize: 8.5, color: "#a1a1aa", lineHeight: 1.5, marginTop: 2 }}>
+              <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", lineHeight: 1.5, marginTop: 2 }}>
                 Ask Nexus anything. The market, a token, your positions, your track record.
               </div>
             </div>
@@ -780,8 +780,8 @@ export default function NexusAssistant() {
         // Never taller than the viewport, so the footer/input is always reachable and
         // the message list (flex:1, overflowY:auto) scrolls within the panel.
         width: panelW, height: panelH, maxWidth: "100vw", maxHeight: "calc(100dvh - 32px)",
-        background: "#0f0f11", border: `1px solid ${GREEN}`,
-        borderRadius: compact ? "10px 10px 0 0" : 8, overflow: "hidden", overflowX: "clip",
+        background: "#050608", border: "1px solid #33333a",
+        borderRadius: compact ? "16px 16px 0 0" : 16, overflow: "hidden", overflowX: "clip",
         display: "flex", flexDirection: "column",
         boxShadow: "0 0 24px rgba(0,0,0,0.6)",
       }}
@@ -792,7 +792,7 @@ export default function NexusAssistant() {
         onPointerMove={onPanelHeaderMove}
         onPointerUp={onPanelHeaderUp}
         title={compact ? undefined : "Drag to move"}
-        style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: "1px solid #232327", background: "#141416", cursor: compact ? "default" : "grab", touchAction: compact ? undefined : "none", userSelect: compact ? undefined : "none" }}>
+        style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: "1px solid #232327", background: "#121417", cursor: compact ? "default" : "grab", touchAction: compact ? undefined : "none", userSelect: compact ? undefined : "none" }}>
         <span style={{ fontFamily: mono, fontSize: 12, fontWeight: "bold", letterSpacing: "0.18em" }}>
           <span style={{ color: "#fff" }}>NEXUS</span>
         </span>
@@ -821,7 +821,7 @@ export default function NexusAssistant() {
           {/* Messages */}
           <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
             {messages.length === 0 && (
-              <div style={{ fontFamily: mono, fontSize: 10, color: "#71717a", lineHeight: 1.7 }}>
+              <div style={{ fontFamily: mono, fontSize: 10, color: "#a1a1aa", lineHeight: 1.7 }}>
                 {ready
                   ? "Ask about your theses, agent, the market, or a trade idea. I can see your live session context."
                   : "Describe an agent in one sentence and Nexus drafts it, free, no key. For anything else, turn on Nexus Hosted (PRO) or add your own key in Settings."}
@@ -835,7 +835,6 @@ export default function NexusAssistant() {
                       marginTop: 12, padding: "10px 12px", borderRadius: 10,
                       background: "linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0) 42%), var(--nx-canvas)",
                       border: "1px solid rgba(255,255,255,0.10)",
-                      borderLeft: "2px solid rgba(251,191,36,0.55)",
                       boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
                       cursor: ready ? "pointer" : "default",
                     }}
@@ -849,7 +848,7 @@ export default function NexusAssistant() {
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                   {(ready ? pageSuggestions : agentStarters(pageSuggestions)).map((s) => (
                     <button key={s} onClick={() => setInput(s)}
-                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "8px 10px", minHeight: 44, cursor: "pointer", overflowWrap: "anywhere" }}>
+                      style={{ textAlign: "left", background: "#121417", border: "1px solid #33333a", borderRadius: 12, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "8px 10px", minHeight: 44, cursor: "pointer", overflowWrap: "anywhere" }}>
                       → {s}
                     </button>
                   ))}
@@ -859,20 +858,20 @@ export default function NexusAssistant() {
             {messages.map((m, i) => (
               <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: isDraft(m.draft) ? "100%" : "88%", width: isDraft(m.draft) ? "100%" : undefined, display: "flex", flexDirection: "column", gap: 4 }}>
                 {m.tools && m.tools.length > 0 && (
-                  <div style={{ fontFamily: mono, fontSize: 8, color: "#71717a", letterSpacing: "0.04em" }}>
+                  <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", letterSpacing: "0.04em" }}>
                     ⚡ {[...new Set(m.tools)].join(" · ")}
                   </div>
                 )}
                 {m.role === "assistant" && m.usage && (
                   // What this answer cost in tokens, cached share included (anthropicTurn.mjs usageLine). Display only.
-                  <div style={{ fontFamily: mono, fontSize: 8, color: "#71717a", letterSpacing: "0.04em" }} title="Tokens across this answer's rounds. Cached tokens bill at about a tenth.">
+                  <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", letterSpacing: "0.04em" }} title="Tokens across this answer's rounds. Cached tokens bill at about a tenth.">
                     {m.usage}
                   </div>
                 )}
                 {m.role === "assistant" && isDraft(m.draft) && !m.content ? null : <div style={{
-                  background: m.role === "user" ? "#141416" : "#141416",
+                  background: "#121417",
                   border: `1px solid ${m.role === "user" ? "#33333a" : "#232327"}`,
-                  borderRadius: 8, padding: "8px 11px",
+                  borderRadius: 14, padding: "8px 11px",
                   fontFamily: mono, fontSize: 11, lineHeight: 1.55,
                   color: m.role === "user" ? GREEN : "#d4d4d8", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "anywhere",
                 }}>
@@ -887,9 +886,9 @@ export default function NexusAssistant() {
               </div>
             ))}
             {loading && !messages[messages.length - 1]?.content && (
-              <div style={{ fontFamily: mono, fontSize: 10, color: "#71717a" }}>thinking…</div>
+              <div style={{ fontFamily: mono, fontSize: 10, color: "#a1a1aa" }}>thinking…</div>
             )}
-            {error && <div style={{ fontFamily: mono, fontSize: 10, color: "#f7525f", lineHeight: 1.5 }}>⚠ {error}</div>}
+            {error && <div style={{ fontFamily: mono, fontSize: 10, color: "#ededf0", lineHeight: 1.5 }}>⚠ {error}</div>}
           </div>
 
           {/* Composer */}
@@ -901,25 +900,25 @@ export default function NexusAssistant() {
               placeholder={ready ? "Ask Nexus…" : "Describe an agent…"}
               rows={input.includes("\n") || input.length > 34 ? Math.min(4, Math.max(2, input.split("\n").reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 34)), 0))) : 1}
               style={{
-                flex: 1, background: "#141416", border: "1px solid #33333a", borderRadius: 4,
+                flex: 1, background: "#121417", border: "1px solid #33333a", borderRadius: 12,
                 color: GREEN, fontFamily: mono, fontSize: 11, lineHeight: 1.45, padding: "8px 10px", outline: "none",
                 resize: "none", maxHeight: 108, minHeight: 36,
               }}
             />
             {loading ? (
               <button onClick={stop} title="Stop"
-                style={{ background: "transparent", border: "1px solid #33333a", borderRadius: 999, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>■</button>
+                style={{ background: "transparent", border: "1px solid #33333a", borderRadius: 999, color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>■</button>
             ) : (
               <button onClick={() => send()} disabled={!input.trim()}
                 style={{
-                  background: input.trim() ? "#141416" : "#0f0f11",
+                  background: input.trim() ? "#181b20" : "#121417",
                   border: `1px solid ${input.trim() ? GREEN : "#232327"}`,
-                  borderRadius: 4, color: input.trim() ? GREEN : "#71717a",
+                  borderRadius: 999, color: input.trim() ? GREEN : "#a1a1aa",
                   fontFamily: "var(--nx-font-ui)", fontSize: 14, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: input.trim() ? "pointer" : "default", flexShrink: 0,
                 }}>↑</button>
             )}
           </div>
-          <div style={{ fontFamily: mono, fontSize: 8.5, color: "#71717a", textAlign: "center", padding: "0 8px 6px" }}>
+          <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", textAlign: "center", padding: "0 8px 6px" }}>
             Analysis & education only. Not financial advice. Key stays on your device.
           </div>
         </>
@@ -933,7 +932,7 @@ function CopyBtn({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}
-      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "4px 0", minHeight: 32, display: "inline-flex", alignItems: "center" }}
+      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "4px 0", minHeight: 32, display: "inline-flex", alignItems: "center" }}
     >
       {copied ? "✓ copied" : "⧉ copy"}
     </button>
@@ -942,8 +941,8 @@ function CopyBtn({ text }: { text: string }) {
 
 function btn(active: boolean): React.CSSProperties {
   return {
-    background: active ? "#141416" : "none", border: `1px solid ${active ? "#ededf0" : "#33333a"}`,
-    borderRadius: 3, color: active ? "#ededf0" : "#a1a1aa", fontFamily: mono, fontSize: 11,
+    background: active ? "#121417" : "none", border: `1px solid ${active ? "#ededf0" : "#33333a"}`,
+    borderRadius: 999, color: active ? "#ededf0" : "#a1a1aa", fontFamily: mono, fontSize: 11,
     minWidth: 32, minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
   };
 }
@@ -965,7 +964,7 @@ function SettingsView({
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Hosted (PRO) — no key needed; we inject ours server-side for PRO wallets. */}
-      <div style={{ border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`, borderRadius: 6, padding: 12, background: "#141416" }}>
+      <div style={{ border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`, borderRadius: 14, padding: 12, background: "#121417" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div>
             <div style={{ fontFamily: mono, fontSize: 11, color: GREEN, fontWeight: "bold" }}>◆ NEXUS HOSTED <span style={{ color: "#a1a1aa", fontWeight: "normal" }}>· PRO</span></div>
@@ -978,11 +977,11 @@ function SettingsView({
             disabled={!isPro}
             title={isPro ? "Toggle hosted inference" : "PRO required"}
             style={{
-              flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, borderRadius: 3, padding: "6px 14px", minHeight: 32,
+              flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "6px 14px", minHeight: 32,
               cursor: isPro ? "pointer" : "default",
-              background: useHosted && isPro ? "#ededf015" : "#141416",
+              background: useHosted && isPro ? "#ededf015" : "#121417",
               border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`,
-              color: !isPro ? "#71717a" : useHosted ? GREEN : "#a1a1aa",
+              color: !isPro ? "#a1a1aa" : useHosted ? GREEN : "#a1a1aa",
             }}>
             {useHosted && isPro ? "ON" : "Off"}
           </button>
@@ -991,7 +990,7 @@ function SettingsView({
         {/* Model tier — stronger model = lower daily cap, cheaper = higher cap. */}
         {useHosted && isPro && (
           <div style={{ marginTop: 12, borderTop: "1px solid #232327", paddingTop: 10 }}>
-            <div style={{ fontFamily: mono, fontSize: 8, color: "#a1a1aa", letterSpacing: "0.12em", marginBottom: 6 }}>MODEL TIER · QUESTIONS A DAY</div>
+            <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", letterSpacing: "0.12em", marginBottom: 6 }}>MODEL TIER · QUESTIONS A DAY</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {HOSTED_TIERS.map((t) => {
                 const on = hostedModel === t.id;
@@ -999,12 +998,12 @@ function SettingsView({
                   <button key={t.id} onClick={() => setHostedModel(t.id)}
                     style={{
                       display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, textAlign: "left",
-                      background: on ? "#141416" : "#141416", border: `1px solid ${on ? GREEN : "#232327"}`,
-                      borderRadius: 4, padding: "7px 10px", cursor: "pointer",
+                      background: "#121417", border: `1px solid ${on ? GREEN : "#232327"}`,
+                      borderRadius: 12, padding: "7px 10px", cursor: "pointer",
                     }}>
                     <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                       <span style={{ fontFamily: mono, fontSize: 10, color: on ? GREEN : "#a1a1aa", fontWeight: "bold" }}>{t.label}</span>
-                      <span style={{ fontFamily: mono, fontSize: 8, color: "#a1a1aa" }}>{t.note}</span>
+                      <span style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa" }}>{t.note}</span>
                     </span>
                     <span style={{ fontFamily: mono, fontSize: 10, color: on ? GREEN : "#a1a1aa", fontWeight: "bold", flexShrink: 0 }}>{t.cap}/day</span>
                   </button>
@@ -1026,8 +1025,8 @@ function SettingsView({
           {(Object.keys(PROVIDERS) as ProviderId[]).map((p) => (
             <button key={p} onClick={() => setProvider(p)}
               style={{
-                flex: 1, background: provider === p ? "#141416" : "#141416",
-                border: `1px solid ${provider === p ? GREEN : "#33333a"}`, borderRadius: 4,
+                flex: 1, background: "#121417",
+                border: `1px solid ${provider === p ? GREEN : "#33333a"}`, borderRadius: 999,
                 color: provider === p ? GREEN : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "7px 6px", cursor: "pointer",
               }}>
               {PROVIDERS[p].label}
@@ -1041,8 +1040,8 @@ function SettingsView({
           {modelChoices.map((mdl) => (
             <button key={mdl} onClick={() => setModel(mdl)}
               style={{
-                background: model === mdl ? "#141416" : "#141416",
-                border: `1px solid ${model === mdl ? GREEN : "#33333a"}`, borderRadius: 4,
+                background: "#121417",
+                border: `1px solid ${model === mdl ? GREEN : "#33333a"}`, borderRadius: 999,
                 color: model === mdl ? GREEN : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 9px", cursor: "pointer",
               }}>
               {mdl}
@@ -1050,7 +1049,7 @@ function SettingsView({
           ))}
         </div>
         {!availableModels.length && (
-          <div style={{ fontFamily: mono, fontSize: 8, color: "#71717a" }}>
+          <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa" }}>
             Enter your key below to load your account’s exact model list.
           </div>
         )}
@@ -1070,7 +1069,7 @@ function SettingsView({
       </Field>
 
       <button onClick={onDone}
-        style={{ background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 4, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, padding: "10px 14px", minHeight: 44, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+        style={{ background: "#121417", border: `1px solid ${GREEN}`, borderRadius: 999, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, padding: "10px 14px", minHeight: 44, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
         {apiKey.trim() ? "Done →" : "Save key to continue"}
       </button>
     </div>
@@ -1080,13 +1079,13 @@ function SettingsView({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ fontFamily: mono, fontSize: 8.5, color: "#a1a1aa", letterSpacing: "0.1em", fontWeight: "bold" }}>{label}</div>
+      <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", letterSpacing: "0.1em", fontWeight: "bold" }}>{label}</div>
       {children}
     </div>
   );
 }
 
 const inputStyle: React.CSSProperties = {
-  background: "#141416", border: "1px solid #33333a", borderRadius: 4,
+  background: "#121417", border: "1px solid #33333a", borderRadius: 12,
   color: "#ededf0", fontFamily: mono, fontSize: 11, padding: "8px 10px", outline: "none", width: "100%", boxSizing: "border-box",
 };

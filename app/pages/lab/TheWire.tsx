@@ -58,13 +58,13 @@ export const WIRE_TYPE = Object.freeze({ lead: 17, title: 15, body: 13, small: 1
 /** The one card: Coming up, Paper trades open now, Latest paper trades, the pipeline bar. */
 export const wireCard: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 18, background: C.surfaceAlt, padding: `12px ${WIRE_INSET - 1}px` }; // + its 1px border = the inset
 /** A card's label (and every mono label in the section): one unbreakable unit, never shrunk by its row. */
-export const wireLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted };
+export const wireLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.fog };
 /** A card's action and every text action: 12px, with a 44px touch target that doesn't add to the row's height. */
 export const wireAction: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", minHeight: 44, margin: "-14px 0", whiteSpace: "nowrap",
   fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "none",
 };
-const timeStyle: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, lineHeight: 1.4, color: C.text.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+const timeStyle: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, lineHeight: 1.4, color: C.text.fog, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 /** A row with a time: the gutter, then the content. The same grid in every card and in the stream. */
 const timedRow: React.CSSProperties = { display: "grid", gridTemplateColumns: `${WIRE_GUTTER}px minmax(0, 1fr)`, columnGap: 10, alignItems: "baseline" };
 const GAP = 12; // between the section's blocks
@@ -207,7 +207,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         )}
         {summary && !quietNow && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
         {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
-        <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
+        <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>
           Newest first. Each row names its source and how it was measured.
         </p>
       </div>
@@ -230,24 +230,24 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                 <div role="table" aria-label="Prints against the forecast" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto auto", columnGap: 14, rowGap: 4, marginTop: 8, alignItems: "baseline" }}>
                   <div role="row" style={{ display: "contents" }}>
                     {c.columns.map((h, j) => (
-                      <span key={h} role="columnheader" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.08em", textTransform: "uppercase", color: C.text.muted, textAlign: j === 0 ? "left" : "right" }}>{h}</span>
+                      <span key={h} role="columnheader" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.08em", textTransform: "uppercase", color: C.text.fog, textAlign: j === 0 ? "left" : "right" }}>{h}</span>
                     ))}
                   </div>
                   {c.rows.map((row) => (
                     <div key={row.metric} role="row" style={{ display: "contents" }}>
                       <span role="cell" style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.35, color: C.text.bright, ...pretty }}>{row.metric}</span>
                       <span role="cell" title={row.vsWords ?? undefined} aria-label={row.vsWords ? `${row.actual}, ${row.vsWords}` : row.actual}
-                        style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: row.read ? C.text.bright : C.text.muted }}>
+                        style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: row.read ? C.text.bright : C.text.fog }}>
                         {row.actual}{row.vs === "above" ? " ↑" : row.vs === "below" ? " ↓" : ""}
                       </span>
                       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: C.text.fog }}>{row.est}</span>
-                      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: C.text.muted }}>{row.prev}</span>
+                      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: C.text.fog }}>{row.prev}</span>
                     </div>
                   ))}
                 </div>
               )}
               <span style={{ display: "block", marginTop: 8, fontFamily: MONO, fontSize: WIRE_TYPE.small, fontVariantNumeric: "tabular-nums", color: C.text.fog, ...pretty }}><Fit text={c.btcLine} /></span>
-              <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0 6px", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
+              <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0 6px", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>
                 <span><Fit text={c.paperLine} /></span>
                 {c.sources.map((src) => (
                   <Fragment key={src.url}>
@@ -271,7 +271,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
               <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
                 <Fit text={s.title} />
                 {/* Its stats on their own line, each one whole ("forecast 4.1%", "previous 165K"). */}
-                {(s.impact || s.detail) && <span style={{ display: "block", marginTop: 2, color: C.text.muted, ...pretty }}><Fit text={[s.impact, s.detail].filter(Boolean).join(" · ")} /></span>}
+                {(s.impact || s.detail) && <span style={{ display: "block", marginTop: 2, color: C.text.fog, ...pretty }}><Fit text={[s.impact, s.detail].filter(Boolean).join(" · ")} /></span>}
               </span>
             </div>
           ))}
@@ -296,7 +296,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         ))}
       </div>
 
-      {failed && wire && <div style={{ padding: `0 ${WIRE_INSET}px`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>Couldn’t refresh: showing the version from {wireWhen(wire.builtAt, now)} ago.</div>}
+      {failed && wire && <div style={{ padding: `0 ${WIRE_INSET}px`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>Couldn’t refresh: showing the version from {wireWhen(wire.builtAt, now)} ago.</div>}
 
       {/* What is new since you looked, then the rest. Could not load = a row in the rows' own type, never a blank. */}
       {failed && !wire && (
@@ -360,7 +360,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                 {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog, ...pretty }}><Fit text={r.detail} plain={r.kind === "NEWS"} /></div>}
                 {/* Where it came from, then how it was graded: one line, the same order on every row. */}
                 {(r.source || r.graded) && (
-                  <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.muted, overflowWrap: "break-word" }}>
+                  <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.fog, overflowWrap: "break-word" }}>
                     {r.source && <span style={{ color: C.text.fog }}><Fit text={`${r.source}${r.graded ? " ·" : ""}`} /></span>}
                     {r.source && r.graded ? " " : ""}
                     <Fit text={r.graded} />
@@ -386,7 +386,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
             </div>
           )}
           {(wire.unread.length > 0 || (wallet && mine === null)) && (
-            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45, ...pretty }}><Fit text={unreadLine([...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])])} /></div>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45, ...pretty }}><Fit text={unreadLine([...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])])} /></div>
           )}
           {onOpenBoard && (
             <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, display: "flex", flexWrap: "wrap", gap: "0 14px", alignItems: "center" }}>

@@ -33,7 +33,7 @@ const CACHE_TTL_MS = 15 * 60 * 1000; // re-opening within 15 min shows the last 
 
 // Canonical design tokens (app/config/theme.ts) — same palette the Forecast lens draws from.
 // Green stays rationed to data (profit/up), bone is THE accent.
-const BONE = C.text.bright, FOG = C.text.fog, DIM = C.text.muted, FAINT = C.text.faint;
+const BONE = C.text.bright, FOG = C.text.fog, DIM = C.text.fog, FAINT = C.text.fog;
 const POS = C.pos, ACCENT = C.accent, CANVAS = C.canvas;
 const SURFACE = C.surface, SURFACE_ALT = C.surfaceAlt, INSET = C.inset, BORDER = C.border, BORDER_STRONG = C.borderStrong;
 const MF = "var(--nx-font-mono)";
@@ -76,7 +76,7 @@ function ConvergenceBar({ qPct, mktPct }: { qPct: number; mktPct: number }) {
         {/* Q's fair value (brightest — the read) */}
         <div style={{ position: "absolute", top: -2, bottom: -2, left: `calc(${clamp(qPct)}% - 1px)`, width: 2, background: BONE }} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.08em" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3, fontFamily: MF, fontSize: 9, letterSpacing: "0.08em" }}>
         <span style={{ color: DIM }}>MARKET <b style={{ color: FOG }}>{Math.round(mktPct)}%</b></span>
         <span style={{ color: DIM }}>Q FAIR <b style={{ color: BONE }}>{Math.round(qPct)}%</b></span>
       </div>
@@ -97,7 +97,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
         </span>
         {s.side ? <span style={{ color: BONE, fontFamily: MF, fontSize: 11, fontWeight: 700 }}>{s.side}</span> : null}
         {s.venue ? <span style={{ color: FAINT, fontFamily: MF, fontSize: 9, letterSpacing: "0.06em" }}>{s.venue}</span> : null}
-        {s.isNewToday ? <span style={{ color: FOG, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.1em" }}>NEW</span> : null}
+        {s.isNewToday ? <span style={{ color: FOG, fontFamily: MF, fontSize: 9, letterSpacing: "0.1em" }}>NEW</span> : null}
         {s.endDate ? <span style={{ color: FAINT, fontSize: 9.5, fontFamily: MF, marginLeft: "auto" }}>ends {fmtEnds(s.endDate)}</span> : null}
       </div>
       <div style={{ color: FOG, fontSize: 12, lineHeight: 1.45 }}>{s.question}</div>
@@ -120,7 +120,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
             <span style={{ color: FAINT }}>◆</span>{s.perp.coin}
             <b style={{ color: sideColor(s.perp.direction) }}>{s.perp.direction}</b>
           </span>
-          <span style={{ color: FAINT, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.08em" }}>Q READ → PERP</span>
+          <span style={{ color: FAINT, fontFamily: MF, fontSize: 9, letterSpacing: "0.08em" }}>Q READ → PERP</span>
           <div style={{ display: "flex", gap: 6, marginLeft: "auto", width: isMobile ? "100%" : "auto", marginTop: isMobile ? 6 : 0 }}>
             <button onClick={() => onTrade(s)} className="nx-press"
               style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 9999, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
@@ -288,7 +288,7 @@ export function QSignals({ address }: { address?: string | null }) {
               ) : null}
               {loading && status ? <span style={{ color: DIM, fontSize: 9.5, fontFamily: MF }}>{status}</span> : null}
             </div>
-            {err ? <div style={{ marginTop: 8, color: C.neg, fontSize: 10.5, fontFamily: MF }}>{err}</div> : null}
+            {err ? <div style={{ marginTop: 8, color: C.text.bright, fontSize: 10.5, fontFamily: MF }}>{err}</div> : null}
             <div style={{ marginTop: 12, color: FAINT, fontSize: 9, fontFamily: MF, lineHeight: 1.6 }}>
               Fair value + conviction from Quotient, priced against the live venue. A spread = Q’s model and the market disagree —
               a prompt to investigate and post a public call, not a fair-value oracle. Not advice.
@@ -310,7 +310,7 @@ export function QSignals({ address }: { address?: string | null }) {
               {!provider ? <span style={{ color: FAINT, fontSize: 9.5, fontFamily: MF }}>connect a wallet to pay</span> : null}
               {via === "holder" ? <span style={{ color: FAINT, fontSize: 9.5, fontFamily: MF }}>{TIER_NAME} via $NEXUS holdings</span> : null}
             </div>
-            {err ? <div style={{ marginTop: 8, color: C.neg, fontSize: 10.5, fontFamily: MF }}>{err}</div> : null}
+            {err ? <div style={{ marginTop: 8, color: C.text.bright, fontSize: 10.5, fontFamily: MF }}>{err}</div> : null}
           </div>
         )}
       </div>

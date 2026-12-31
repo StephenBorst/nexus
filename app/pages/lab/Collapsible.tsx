@@ -42,14 +42,14 @@ export function Collapsible({ title, subtitle, shortTitle, shortSub, defaultOpen
       }}>
         <span aria-hidden style={{
           width: 20, height: 20, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
-          borderRadius: 5, border: `1px solid ${open ? C.borderStrong : C.border}`, color: open ? C.text.bright : C.text.muted,
+          borderRadius: 5, border: `1px solid ${open ? C.borderStrong : C.border}`, color: open ? C.text.bright : C.text.fog,
           transition: "transform 0.15s", transform: open ? "rotate(90deg)" : "none",
         }}>
           <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M2.75 1.25L5.5 4L2.75 6.75" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
         <span style={{ flex: 1, minWidth: 0, lineHeight: 1.45, paddingTop: isMobile ? 1 : 0 }}>
           <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, letterSpacing: "-0.005em", color: open ? C.text.bright : C.text.fog }}>{t}</span>
-          {sub && <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted }}>{isMobile ? " " : "  ·  "}{sub}</span>}
+          {sub && <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{isMobile ? " " : "  ·  "}{sub}</span>}
         </span>
       </button>
       {open && <div className="nx-fade-in" style={{ paddingTop: 4, paddingBottom: 6 }}>{children}</div>}

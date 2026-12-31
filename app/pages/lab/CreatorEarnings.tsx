@@ -45,18 +45,18 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
     }
   };
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.md, padding: "12px 14px", background: C.surfaceAlt }}>
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 16, padding: "12px 14px", background: C.surfaceAlt }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.muted }}>◆ Creator earnings</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.fog }}>◆ Creator earnings</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 22, fontWeight: 700, color: pending > 0 ? C.pos : C.text.bright, fontVariantNumeric: "tabular-nums" }}>{fmt(pending)}</span>
-        {earned > 0 && <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>pending{(e.paidUsd || 0) > 0 ? ` · ${fmt(e.paidUsd)} paid` : ""}</span>}
+        {earned > 0 && <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.fog }}>pending{(e.paidUsd || 0) > 0 ? ` · ${fmt(e.paidUsd)} paid` : ""}</span>}
       </div>
       {earned > 0 && (
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 8, fontFamily: MONO, fontSize: 10, color: C.text.fog }}>
           <span><b style={{ color: C.text.bright }}>{e.copiers}</b> copier{e.copiers === 1 ? "" : "s"}</span>
           <span>{fmt(e.volumeUsd)} copied volume</span>
           <span>{e.trades} trades</span>
-          <span style={{ color: C.text.muted }}>{e.sharePct}% fee share</span>
+          <span style={{ color: C.text.fog }}>{e.sharePct}% fee share</span>
         </div>
       )}
       <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.fog, marginTop: 8 }}>
@@ -67,10 +67,10 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
       {(e.claimable || claim === "done") && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
           <button type="button" onClick={() => { void doClaim(); }} disabled={claim === "claiming" || claim === "done"} className="nx-press"
-            style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: claim === "done" ? C.text.faint : C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "8px 15px", cursor: claim === "done" ? "default" : "pointer" }}>
+            style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: claim === "done" ? C.text.fog : C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "8px 15px", cursor: claim === "done" ? "default" : "pointer" }}>
             {claim === "claiming" ? "claiming…" : claim === "done" ? "✓ claim submitted" : `◆ Claim ${fmt(pending)}`}
           </button>
-          {claimMsg && <span style={{ fontFamily: MONO, fontSize: 9, color: claim === "err" ? SIGNAL.watch : C.text.faint, lineHeight: 1.4 }}>{claimMsg}</span>}
+          {claimMsg && <span style={{ fontFamily: MONO, fontSize: 9, color: claim === "err" ? SIGNAL.watch : C.text.fog, lineHeight: 1.4 }}>{claimMsg}</span>}
         </div>
       )}
     </div>

@@ -34,11 +34,11 @@ export function CoinCrowd({ coin }: { coin: string }) {
   }, [coin]);
 
   if (callers === undefined || takes === undefined) {
-    return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "4px 0" }}>Reading who’s on {coin}…</div>;
+    return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "4px 0" }}>Reading who’s on {coin}…</div>;
   }
   const rows = (callers?.callers ?? []).map(callerRow);
   const shown = all ? rows : rows.slice(0, CROWD_ROWS);
-  const label: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted };
+  const label: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.fog };
 
   return (
     <div>
@@ -72,7 +72,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
           ))}
         </div>
       )}
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 6, lineHeight: 1.45 }}>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 6, lineHeight: 1.45 }}>
         Open positions and active public calls, each caller’s record settled from public price. Takes are opinions and count toward no record. No crowd side is added up.
       </div>
     </div>

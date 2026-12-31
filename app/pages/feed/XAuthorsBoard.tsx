@@ -34,7 +34,7 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
   );
   const stat = (label: string, value: string, color: string = C.text.bright) => (
     <div style={{ display: "flex", flexDirection: "column", alignItems: mobile ? "flex-start" : "flex-end", minWidth: 0 }}>
-      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted }}>{label}</span>
+      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.fog }}>{label}</span>
       <span style={{ fontFamily: MONO, fontSize: 13, color, fontVariantNumeric: "tabular-nums" }}>{value}</span>
     </div>
   );
@@ -43,11 +43,11 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
       display: "flex", flexWrap: mobile ? "wrap" : "nowrap", alignItems: "center", gap: mobile ? "8px 12px" : 14,
       background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: "12px 14px", textDecoration: "none", minWidth: 0,
     }}>
-      <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, minWidth: 28, flexShrink: 0, textAlign: "center", color: v.note ? C.text.faint : C.text.bright }}>{v.rank}</div>
+      <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, minWidth: 28, flexShrink: 0, textAlign: "center", color: v.note ? C.text.fog : C.text.bright }}>{v.rank}</div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
         <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright, overflowWrap: "anywhere" }}>{v.handle}</span>
         {badge}
-        {v.note && <span style={{ flexBasis: "100%", fontFamily: UI, fontSize: 12, color: C.text.muted }}>{v.note}</span>}
+        {v.note && <span style={{ flexBasis: "100%", fontFamily: UI, fontSize: 12, color: C.text.fog }}>{v.note}</span>}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: mobile ? "56px 56px auto" : "64px 56px 84px", gap: mobile ? 18 : 16, flexShrink: 0, ...(mobile ? { width: "100%", paddingLeft: 40, boxSizing: "border-box" as const } : {}) }}>
         {stat("CLOSED", v.closed)}
@@ -154,7 +154,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
           aria-label="Look up X handle"
           style={{
             flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box",
-            background: C.surface, border: `1px solid ${inputErr ? C.neg : C.border}`, borderRadius: 999,
+            background: C.surface, border: `1px solid ${inputErr ? C.text.bright : C.border}`, borderRadius: 999,
             padding: "8px 12px", color: C.text.bright, fontFamily: UI, fontSize: mobile ? 16 : 13,
           }}
         />
@@ -163,7 +163,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
         </Button>
       </form>
       {inputErr && (
-        <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.neg, marginTop: 4, marginLeft: 2, lineHeight: 1.4 }}>
+        <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, marginTop: 4, marginLeft: 2, lineHeight: 1.4 }}>
           {inputErr}
         </div>
       )}
@@ -194,10 +194,10 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
     </div>
   ) : null;
 
-  const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.muted, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
+  const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.fog, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
 
   if (err) return <>{lookupBar}{claimBanner}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
-  if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
+  if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
 
   const min = board.min || X_RANK_MIN_CLOSED;
   const head = board.ranked.length
@@ -212,10 +212,10 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
       {claimBanner}
       {note}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "0 2px 8px", flexWrap: "wrap" }}>
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{head}</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>{head}</div>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
           <a href={xBoardShareIntent(shareUrl)} target="_blank" rel="noopener noreferrer" className="nx-press" aria-label="Share the Verified X board on X"
-            style={{ display: "inline-flex", alignItems: "center", padding: "3px 8px", fontFamily: UI, fontSize: 11, fontWeight: 600, color: C.text.muted,
+            style={{ display: "inline-flex", alignItems: "center", padding: "3px 8px", fontFamily: UI, fontSize: 11, fontWeight: 600, color: C.text.fog,
               border: "1px solid transparent", borderRadius: 999, textDecoration: "none", whiteSpace: "nowrap" }}>
             𝕏 Share board
           </a>
@@ -229,7 +229,7 @@ export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
       </div>
       {board.unranked.length > 0 && (
         <>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", color: C.text.muted, margin: "14px 2px 8px" }}>NOT RANKED YET</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", color: C.text.fog, margin: "14px 2px 8px" }}>NOT RANKED YET</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {board.unranked.map((r) => { const v = xBoardRowView(r); return <Row key={v.key} v={v} mobile={mobile} />; })}
           </div>

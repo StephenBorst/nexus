@@ -2119,6 +2119,9 @@ html:is(.nx-lab-route, .nx-feed-route) {
   --nx-canvas: #050608; --nx-surface-alt: #050608; --nx-surface: #050608; --nx-inset: #121417; --nx-raised: #181b20;
   --nx-hairline: rgba(255, 255, 255, 0.06);
 }
+/* Lab + Feed: small labels in fog (graphite is about 4:1 on this canvas), and digits line up everywhere, form controls included. */
+html:is(.nx-lab-route, .nx-feed-route) { --nx-muted: #a1a1aa; --nx-faint: #71717a; }
+html:is(.nx-lab-route, .nx-feed-route) :is(button, input, select, textarea) { font-variant-numeric: tabular-nums; }
 /* /markets shares the canvas and the coin's sheet (a well and a raised panel); its own cards keep their surface */
 html:has(.nx-markets-shell) { --nx-canvas: #050608; --nx-inset: #121417; --nx-raised: #181b20; --nx-hairline: rgba(255, 255, 255, 0.06); }
 /* Orderly's page frame is a lighter grey: it showed under the last row on a phone */
@@ -2569,7 +2572,12 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 /* ═══ Trader profile, call page and record cards (2026-12-31) ═══ */
 .nx-page-action { min-height: 36px; padding: 0 13px; font-size: 12.5px; }
 @media (pointer: coarse) { .nx-page-action { min-height: 44px; } }
-@media (max-width: 400px) { .nx-page-action { padding: 0 10px; font-size: 12px; } }
+@media (max-width: 400px) { .nx-page-action { padding: 0 8px; font-size: 12px; } }
+.nx-call-meta { order: 1; }
+.nx-call-chev { order: 2; }
+@media (max-width: 479px) { .nx-call-meta, .nx-sm-badges { order: 3; flex-basis: 100%; } }
+/* Four levels on a phone: two over two, never one left alone under three. */
+@media (max-width: 479px) { .nx-call-levels:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 .nx-grid-2-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 600px) { .nx-grid-2-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Five tiles: two over three on a phone, one row from 600px. Never three over two. */

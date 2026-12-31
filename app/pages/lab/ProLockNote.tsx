@@ -17,13 +17,13 @@ export function ProLockNote({ name, loading, onClose }: { name: string; loading:
   };
   return (
     <div role="status" className="nx-fade-in" style={{ marginTop: 10, padding: "12px 14px", border: `1px solid ${C.borderStrong}`, borderRadius: 8, background: C.surfaceAlt }}>
-      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", color: C.text.muted }}>◆ PRO</div>
+      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", color: C.text.fog }}>◆ PRO</div>
       <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright, marginTop: 4 }}>{c.title}</div>
       <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 4, lineHeight: 1.55 }}>{c.body}</div>
       {!c.checking && (
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
           <button type="button" className="nx-btn" onClick={seePro} style={{ padding: "7px 14px" }}>See PRO ↓</button>
-          <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: C.text.muted, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 32 }}>Not now</button>
+          <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: C.text.fog, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 32 }}>Not now</button>
         </div>
       )}
     </div>

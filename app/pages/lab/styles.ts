@@ -2,7 +2,7 @@
 // Extracted from index.tsx (god-file split) — pure constants, no behavior change.
 import type { CSSProperties } from "react";
 import type { ThesisStatus } from "./types";
-import { C, S, RADIUS, MONO } from "./tokens";
+import { C, S, MONO } from "./tokens";
 
 export const cardStyle: CSSProperties = {
   background: "linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0) 38%), var(--nx-canvas)",
@@ -16,7 +16,7 @@ export const labelStyle: CSSProperties = {
   fontSize: 9,
   letterSpacing: "0.16em",
   textTransform: "uppercase",
-  color: C.text.muted,
+  color: C.text.fog,
   marginBottom: S.sm,
   fontFamily: "var(--nx-font-ui)",
 };
@@ -24,9 +24,9 @@ export const labelStyle: CSSProperties = {
 export const navBtnStyle: CSSProperties = {
   background: "none",
   border: `1px solid ${C.border}`,
-  color: C.text.muted,
-  fontFamily: MONO,
-  fontSize: 11,
+  color: C.text.fog,
+  fontFamily: "var(--nx-font-ui)",
+  fontSize: 11.5,
   padding: "5px 12px",
   cursor: "pointer",
   borderRadius: 999,
@@ -36,7 +36,7 @@ export const inputStyle: CSSProperties = {
   width: "100%",
   background: C.inset,
   border: `1px solid ${C.border}`,
-  borderRadius: RADIUS.sm,
+  borderRadius: 10,
   color: C.text.bright,
   fontFamily: MONO,
   fontSize: 12,
@@ -47,7 +47,7 @@ export const inputStyle: CSSProperties = {
 
 export const fieldLabelStyle: CSSProperties = {
   fontSize: 9,
-  color: C.text.faint,
+  color: C.text.fog,
   fontFamily: MONO,
   letterSpacing: "0.1em",
   marginBottom: S.xs,
@@ -78,7 +78,7 @@ export const agentCardStyle: CSSProperties = {
 export const agentLabelStyle: CSSProperties = {
   fontFamily: MONO,
   fontSize: 10,
-  color: C.text.muted,
+  color: C.text.fog,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
   marginBottom: S.xs,
@@ -96,7 +96,7 @@ export const agentHelperStyle: CSSProperties = {
 export const agentInputStyle: CSSProperties = {
   background: C.inset,
   border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 8,
+  borderRadius: 10,
   color: C.text.bright,
   fontFamily: MONO,
   fontSize: 13,
@@ -105,36 +105,15 @@ export const agentInputStyle: CSSProperties = {
   outline: "none",
 };
 
-// The ONE rationed accent CTA — filled green. Use ≤1 per card/screen.
+// Inline half of a pill button: wear it with className="nx-pill-dark", which draws the fill, rim and shape.
 export const btnPrimary: CSSProperties = {
-  background: "#ededf018",
-  border: `1px solid ${C.accent}`,
-  borderRadius: RADIUS.sm,
-  color: C.accent,
-  fontFamily: MONO,
-  fontSize: 11,
-  padding: "8px 16px",
-  cursor: "pointer",
-  letterSpacing: "0.05em",
-  textTransform: "uppercase",
-  fontWeight: 600,
+  color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "8px 16px", minHeight: 32, cursor: "pointer", fontWeight: 600,
 };
 
-// Quiet default button — everything that isn't the primary action.
+// The quieter one: same pill, fog ink.
 export const btnGhost: CSSProperties = {
-  background: "none",
-  border: `1px solid ${C.border}`,
-  borderRadius: RADIUS.sm,
-  color: C.text.muted,
-  fontFamily: MONO,
-  fontSize: 11,
-  padding: "8px 16px",
-  cursor: "pointer",
-  letterSpacing: "0.05em",
-  textTransform: "uppercase",
+  color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "8px 16px", minHeight: 32, cursor: "pointer",
 };
 
-// Toggle (active/inactive) — used for mode/selector buttons. Active = rationed
-// accent; inactive = quiet. Keeps hierarchy by tone, not by adding new colors.
 export const agentBtnStyle = (active: boolean): CSSProperties =>
   active ? { ...btnPrimary } : { ...btnGhost };

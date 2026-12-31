@@ -55,7 +55,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     ? { calls: rec.calls, callsToQualify: minCalls - rec.calls } : null;
   const unranked = rec && !rec.meritRank && rec.calls >= minCalls ? rec : null;
 
-  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.12em" };
+  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", letterSpacing: "0.12em" };
   const val = { fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600 } as const;
 
   // States, one line: ranked → emerging (<5) → net-negative-but-5+ → no record yet.
@@ -113,7 +113,7 @@ export function LabStanding({ address }: { address?: string | null }) {
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-      padding: "10px 16px", background: "#121417", border: "1px solid #232327",
+      padding: "10px 16px", background: "#050608", border: "1px solid #232327",
       borderRadius: 12, marginBottom: 12,
     }}>
       <span style={label} title="Your published-thesis (CALL) record, settled first-touch vs public price — separate from your trade record in Analytics.">YOUR CALLER RECORD</span>

@@ -42,7 +42,7 @@ export function TradeTaps({ position, config, stopping, busy, send, onPause, onK
 
   const exits = exitConfigOf(position, config) as Record<string, unknown>;
   const kinds: Kind[] = ["breakeven", "half"];
-  const btn = (off: boolean): React.CSSProperties => ({ minHeight: 44, padding: "0 16px", fontFamily: UI, fontSize: 13, color: off ? C.text.muted : C.text.bright, cursor: off ? "default" : "pointer", flex: "1 1 130px" });
+  const btn = (off: boolean): React.CSSProperties => ({ minHeight: 44, padding: "0 16px", fontFamily: UI, fontSize: 13, color: off ? C.text.fog : C.text.bright, cursor: off ? "default" : "pointer", flex: "1 1 130px" });
   const lines = [
     ...kinds.filter(waiting).map((k) => ({ key: `w-${k}`, text: `${LABEL[k]}: ${tapSent(k)}` })),
     ...results.filter((r) => !waiting(r.kind)).map((r) => ({ key: `r-${r.kind}`, text: r.text })),

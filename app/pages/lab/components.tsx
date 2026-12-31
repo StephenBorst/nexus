@@ -92,8 +92,8 @@ export function Coachmark({ storageKey, badge, title, children, when = true }: {
   return (
     <div className="nx-fade-in" style={{
       display: "flex", gap: 14, alignItems: "flex-start",
-      background: C.surfaceAlt, border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.brand}`,
-      borderRadius: 8, padding: "12px 14px", marginBottom: 12,
+      background: C.surfaceAlt, border: `1px solid ${C.border}`,
+      borderRadius: 12, padding: "12px 14px", marginBottom: 12,
     }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 4, flexWrap: "wrap" }}>
@@ -176,7 +176,7 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
 
   if (points.length < 2) {
     return (
-      <div style={{ height: 190, display: "flex", alignItems: "center", justifyContent: "center", color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
+      <div style={{ height: 190, display: "flex", alignItems: "center", justifyContent: "center", color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
         no data yet
       </div>
     );
@@ -239,13 +239,13 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
         ))}
         {/* Value axis: max (top), 0 baseline, min (bottom) — the numbers the curve was missing. */}
         {showMax && (
-          <text x={axisX} y={y(max) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(max)}</text>
+          <text x={axisX} y={y(max) + 3} fill="#a1a1aa" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(max)}</text>
         )}
         {showZero && showZeroLabel && (
-          <text x={axisX} y={zeroY + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">$0</text>
+          <text x={axisX} y={zeroY + 3} fill="#a1a1aa" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">$0</text>
         )}
         {showMin && (
-          <text x={axisX} y={y(min) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(min)}</text>
+          <text x={axisX} y={y(min) + 3} fill="#a1a1aa" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(min)}</text>
         )}
         {showZero && (
           <line x1={0} y1={zeroY} x2={cw - gutter} y2={zeroY} stroke="#33333a" strokeWidth="1" strokeDasharray="2 4" />
@@ -292,7 +292,7 @@ export function PnlBars({ values: rawValues, labels: rawLabels }: { values: numb
 
   if (values.length < 1) {
     return (
-      <div style={{ height: 96, display: "flex", alignItems: "center", justifyContent: "center", color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
+      <div style={{ height: 96, display: "flex", alignItems: "center", justifyContent: "center", color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
         no data yet
       </div>
     );

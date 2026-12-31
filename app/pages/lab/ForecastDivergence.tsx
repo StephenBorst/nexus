@@ -17,7 +17,7 @@ import { forecastRead, forecastChip } from "@/lib/forecastRead.mjs";
 const AGENT_API = "https://og.nexustradinglabs.com";
 // Palette repointed to the canonical design tokens (app/config/theme.ts) — collapses
 // the local-hex drift so this corner matches the Mispriced Board + the rest of the Lab.
-const BONE = C.text.bright, DIM = C.text.muted, FAINT = C.text.faint;
+const BONE = C.text.bright, DIM = C.text.fog, FAINT = C.text.fog;
 // Amber = caution (SIGNAL.watch), the only flag colour here. A lean wears its direction (sideColor); YES / NO odds stay ink.
 const WATCH = SIGNAL.watch;
 const SURFACE = C.surface, BORDER = C.border, BORDER_STRONG = C.borderStrong, FOG = C.text.fog;

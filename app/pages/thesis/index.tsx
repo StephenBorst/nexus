@@ -138,7 +138,7 @@ function Avatar({ pfp, displayName, size = 40 }: { pfp: string | null; displayNa
       width: size, height: size, borderRadius: "50%",
       border: "1px solid #232327", background: "#050608",
       overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
-      color: "#52525b", flexShrink: 0,
+      color: "#a1a1aa", flexShrink: 0,
     }}>
       {pfp && !err ? (
         <img src={pfp} alt={displayName ?? ""} onError={() => setErr(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -305,7 +305,7 @@ export default function ThesisPage() {
     return (
       <div style={{ background: "#050608", minHeight: "100svh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
         {gone && <PageMeta title="Call not found" noindex />}
-        <div aria-hidden style={{ fontSize: 24, color: "#52525b" }}>◆</div>
+        <div aria-hidden style={{ fontSize: 24, color: "#a1a1aa" }}>◆</div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>This call isn’t public, or doesn’t exist.</div>
         <button onClick={() => navigate("/feed")} className="nx-text-action" style={TEXT_ACTION}>← Back to the feed</button>
       </div>
@@ -387,7 +387,7 @@ export default function ThesisPage() {
           <div style={{ marginBottom: 12, border: "1px solid #232327", borderRadius: 16, background: "#121417", padding: "14px 16px" }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#a1a1aa", marginBottom: 6 }}>NEXUS TRADING LABS</div>
             <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 12 }}>
-              This call is settled <b style={{ color: "#f4f4f5" }}>from public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#71717a" }}>No login to look.</span>
+              This call is settled <b style={{ color: "#f4f4f5" }}>from public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#a1a1aa" }}>No login to look.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="nx-pill-silver" onClick={() => navigate("/feed")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#f4f4f5", borderRadius: 9999, padding: "8px 16px", cursor: "pointer", fontWeight: 600 }}>Explore the live feed →</button>
@@ -410,7 +410,7 @@ export default function ThesisPage() {
                 onClick={() => navigate(`/feed/trader/${thesis.wallet}`)}
                 style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}
               >
-                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#a1a1aa" }}>{traderName}</div>
+                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, color: "#f4f4f5" }}>{traderName}</div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa" }}>{shortAddr}</div>
               </button>
             </div>
@@ -456,7 +456,7 @@ export default function ThesisPage() {
           })()}
 
           {/* Key levels */}
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : `repeat(${levelCells.length}, minmax(0, 1fr))`, gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? `repeat(${levelCells.length === 4 ? 2 : 3}, minmax(0, 1fr))` : `repeat(${levelCells.length}, minmax(0, 1fr))`, gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
             {levelCells.map(({ label, val, color }) => (
               <div key={label}>
                 <div style={{ fontSize: 9, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{label}</div>
@@ -468,7 +468,7 @@ export default function ThesisPage() {
           {/* MAE / MFE while open (app/lib/excursion.mjs): a measurement of the path, not a grade. */}
           {excursionLine(thesis) && (
             <div style={{ marginTop: -8, marginBottom: 16, padding: "0 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", lineHeight: 1.6 }}>
-              <span style={{ color: "#71717a" }}>PATH </span><SideWords text={excursionLine(thesis)} /><span style={{ color: "#71717a" }}> · from the public bars after the fill</span>
+              <span style={{ color: "#a1a1aa" }}>PATH </span><SideWords text={excursionLine(thesis)} /><span style={{ color: "#a1a1aa" }}> · from the public bars after the fill</span>
             </div>
           )}
 
@@ -478,7 +478,7 @@ export default function ThesisPage() {
             if (!pm) return null;
             return (
               <div style={{ marginTop: -8, marginBottom: 16, padding: "8px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", lineHeight: 1.6 }}>
-                <span style={{ color: "#52525b" }}>MARKET AT POST </span>
+                <span style={{ color: "#a1a1aa" }}>MARKET AT POST </span>
                 <span style={{ color: "#a1a1aa" }}>{pm.markText}</span>
                 <span> · Orderly mark, read by the server when this was published. <SideWords text={pm.line} /></span>
               </div>
@@ -494,14 +494,14 @@ export default function ThesisPage() {
             const toSL = distancePct(markPrice, thesis.stopLoss);
             const toTP = distancePct(markPrice, thesis.takeProfit1);
             return (
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #33333a" }}>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: "10px 16px", marginBottom: 16, padding: 14, background: "#121417", borderRadius: 12, border: "1px solid #232327" }}>
                 {[
                   { label: "MARK",       val: `$${markPrice < 1 ? callPx(markPrice) : markPrice.toFixed(markPrice < 10 ? 4 : 2)}`, color: "#fff" },
                   // No size on a public call: the move in R and %, not a "$0.00" that ignores the mark.
                   thesis.positionSize > 0
                     ? { label: "UNREALIZED", val: `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: pnl >= 0 ? "#3ecf8e" : "#f7525f" }
                     : { label: "MOVE", val: fmtLiveMove(liveMove(thesis, markPrice)), color: pct >= 0 ? "#3ecf8e" : "#f7525f" },
-                  { label: "TO SL",      val: `${toSL.toFixed(2)}%`, color: "#f7525f" },
+                  { label: "TO SL",      val: `${toSL.toFixed(2)}%`, color: "#ededf0" },
                   { label: "TO TP1",     val: `${toTP.toFixed(2)}%`, color: "#ededf0" },
                 ].map(({ label, val, color }) => (
                   <div key={label}>
@@ -526,7 +526,7 @@ export default function ThesisPage() {
                   <a key={i} href={src} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
                     <img
                       src={src} alt={`${thesis.symbol} chart ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
-                      style={{ width: "100%", objectFit: "contain", borderRadius: 4, border: "1px solid #232327", background: "#050608" }}
+                      style={{ width: "100%", objectFit: "contain", borderRadius: 12, border: "1px solid #232327", background: "#050608" }}
                     />
                   </a>
                 ))}
@@ -604,7 +604,7 @@ export default function ThesisPage() {
                     )}
                     {minute && (verifyResult.archive || []).length > 0 && (
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontFamily: "var(--nx-font-ui)", fontSize: 12 }}>
-                        <span style={{ color: "#71717a" }}>Archived bars:</span>
+                        <span style={{ color: "#a1a1aa" }}>Archived bars:</span>
                         {(verifyResult.archive || []).map((p) => (
                           <a key={p} href={`${API_BASE}${p}`} target="_blank" rel="noopener noreferrer" style={{ color: "#d4d4d8" }}>
                             {p.split("/").pop()} ↗

@@ -22,10 +22,10 @@ export type SimSeed = { coin?: string; direction?: "LONG" | "SHORT"; entry?: str
 const cleanTicker = (s: string) => s.trim().toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
 const fieldStyle: React.CSSProperties = {
-  background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.bright,
+  background: C.inset, border: `1px solid ${C.border}`, borderRadius: 10, color: C.text.bright,
   fontFamily: MF, fontSize: 12, padding: "7px 9px", width: "100%", boxSizing: "border-box",
 };
-const miniLabel: React.CSSProperties = { fontFamily: MF, fontSize: 8.5, letterSpacing: "0.1em", color: C.text.muted, marginBottom: 4 };
+const miniLabel: React.CSSProperties = { fontFamily: MF, fontSize: 9, letterSpacing: "0.1em", color: C.text.fog, marginBottom: 4 };
 
 /**
  * @param wallet   connected address (for the credits-gated run)
@@ -48,18 +48,18 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
   const canRun = mode === "trade" ? !!c : query.trim().length >= 8;
 
   return (
-    <div style={{ border: `1px solid ${SIM.border}`, borderLeft: `2px solid ${ACCENT}`, borderRadius: 8, background: `linear-gradient(180deg,${SIM.bg},${C.surfaceAlt})`, padding: compact ? "12px 14px" : "14px 16px" }}>
+    <div style={{ border: `1px solid ${SIM.border}`, borderRadius: 16, background: `linear-gradient(180deg,${SIM.bg},${C.surfaceAlt})`, padding: compact ? "12px 14px" : "14px 16px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MF, fontSize: 10.5, fontWeight: 700, letterSpacing: "0.12em", color: SIM.text }}>◆ SIM</span>
-        <span style={{ fontFamily: MF, fontSize: 8, letterSpacing: "0.14em", color: ACCENT, border: `1px solid ${SIM.border}`, borderRadius: 999, padding: "1px 6px" }}>PREMIUM</span>
-        <span style={{ marginLeft: "auto", fontFamily: MF, fontSize: 8.5, color: SIM.muted }}>powered by Miroshark</span>
+        <span style={{ fontFamily: MF, fontSize: 9, letterSpacing: "0.14em", color: ACCENT, border: `1px solid ${SIM.border}`, borderRadius: 999, padding: "1px 6px" }}>PREMIUM</span>
+        <span style={{ marginLeft: "auto", fontFamily: MF, fontSize: 9, color: SIM.muted }}>powered by Miroshark</span>
       </div>
       <div style={{ fontFamily: UI, fontSize: 12, color: SIM.body, lineHeight: 1.55, marginBottom: 11 }}>
         Set up <b style={{ color: SIM.text }}>any trade or scenario</b><SideWords text={" and pressure-test it. A crowd of grounded AI agents debates and trades it across 10 rounds, surfacing the bull case, the bear case, the invalidation, and where consensus lands. "} /><span style={{ color: SIM.muted }}>A thinking tool, never a signal.</span>
       </div>
 
       {/* Mode toggle: structured trade vs free-form scenario */}
-      <div style={{ display: "inline-flex", gap: 0, marginBottom: 11, border: `1px solid ${SIM.border}`, borderRadius: 4, overflow: "hidden" }}>
+      <div style={{ display: "inline-flex", gap: 0, marginBottom: 11, border: `1px solid ${SIM.border}`, borderRadius: 999, overflow: "hidden" }}>
         {([["trade", "TRADE SETUP"], ["free", "FREE SCENARIO"]] as const).map(([m, lbl]) => {
           const on = mode === m;
           return (
@@ -96,16 +96,16 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
             <div>
-              <div style={miniLabel}>ENTRY <span style={{ color: C.text.muted }}>(optional)</span></div>
+              <div style={miniLabel}>ENTRY <span style={{ color: C.text.fog }}>(optional)</span></div>
               <input value={entry} onChange={(e) => setEntry(e.target.value)} placeholder="entry price" spellCheck={false} style={fieldStyle} />
             </div>
             <div>
-              <div style={miniLabel}>TARGET <span style={{ color: C.text.muted }}>(optional)</span></div>
+              <div style={miniLabel}>TARGET <span style={{ color: C.text.fog }}>(optional)</span></div>
               <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="target price" spellCheck={false} style={fieldStyle} />
             </div>
           </div>
           <div>
-            <div style={miniLabel}>THESIS / CONTEXT <span style={{ color: C.text.muted }}>(optional · sharpens the sim)</span></div>
+            <div style={miniLabel}>THESIS / CONTEXT <span style={{ color: C.text.fog }}>(optional · sharpens the sim)</span></div>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 400))} rows={2} placeholder="Why this trade? Catalyst, level, timeframe…"
               style={{ ...fieldStyle, resize: "vertical", lineHeight: 1.4 }} />
           </div>
@@ -123,7 +123,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
         <Simulate key={`${mode}:${mode === "trade" ? `${c}:${direction}` : "free"}`}
           label="◆ Run the sim →" wallet={wallet} body={body} />
       ) : (
-        <div style={{ fontFamily: MF, fontSize: 9.5, color: C.text.muted, lineHeight: 1.5 }}>
+        <div style={{ fontFamily: MF, fontSize: 9.5, color: C.text.fog, lineHeight: 1.5 }}>
           {mode === "trade" ? "Enter an asset to run the simulation." : "Describe the scenario (a sentence or two) to run the simulation."}
         </div>
       )}

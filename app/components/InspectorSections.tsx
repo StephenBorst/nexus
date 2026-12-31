@@ -19,7 +19,7 @@ import { TABLE_URL, TABLE_COPY, tableOk } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
-import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
 import { useSubscription } from "@/hooks/useSubscription";
 import { ProLockNote } from "@/pages/lab/ProLockNote";
@@ -32,7 +32,7 @@ type Run = { axis: string; name: string; style: string; line: string; open: bool
 type Fill = { axis: string; name: string; kind: "open" | "close"; at: string; line: string; path: string | null; tape: string | null; wrap?: string };
 type Inspect = { price: number | null; raw: Raw[]; runs: Run[]; runsUnread: boolean; fills: Fill[]; fillsTotal: number; contract: string };
 
-const head: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 };
+const head: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 };
 const block: React.CSSProperties = { padding: "12px 0", borderBottom: `1px solid ${C.border}` };
 
 /** Pinned first, the rest in the server's order (a stable move of one item; no ranking). */
@@ -77,14 +77,14 @@ function PinnedRead({ data, pinned, onLeave }: { data: Inspect | null | undefine
   const r = data.runs.find((x) => x.axis === pinned);
   if (!r) return null;
   return (
-    <section style={{ ...block, borderLeft: `2px solid ${C.accent}`, paddingLeft: 10 }} aria-label="The row you tapped">
+    <section style={{ ...block,  }} aria-label="The row you tapped">
       <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}><SideWords text={r.name} /> · the row you tapped</div>
       <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}><SideWords text={r.style} /> · <SideWords text={r.line} /></div>
       {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: <SideWords text={r.rule} /></div>}
       {canRunOnPaper(r.axis) && (
         <button type="button"
           onClick={() => { if (openPaperLink(r.axis, navigate) && onLeave) onLeave(); }}
-          style={{ display: "block", width: "100%", textAlign: "center", minHeight: 44, marginTop: 8, padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}`, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>
+          style={{ display: "block", width: "100%", textAlign: "center", minHeight: 44, marginTop: 8, padding: "10px 12px", borderRadius: 12, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}`, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>
           Clone to Paper
         </button>
       )}
@@ -99,7 +99,7 @@ function RawNumbers({ coin, data, entry, tableRead }: { coin: string; data: Insp
         <div style={head}>Raw numbers · {coin}</div>
         {tableRead && <FeedAgeLine entry={entry} style={{ fontSize: 10.5, marginBottom: 6 }} />}
       </div>
-      {data === undefined && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>Reading…</div>}
+      {data === undefined && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>Reading…</div>}
       {data === null && !tableRead && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t read the market table right now. It retries every minute and when you come back to this tab.</div>}
       {data === null && tableRead && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{coin} isn’t on the table right now (too thin or not listed).</div>}
       {data && (
@@ -137,7 +137,7 @@ function ProPresets({ onLeave }: { onLeave?: () => void }) {
                 `${p.name} loaded on paper. Review it, then Save.`, navigate, { replaceFilters: true });
               if (onLeave) onLeave();
             }}
-            style={{ textAlign: "left", minHeight: 44, padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}` }}>
+            style={{ textAlign: "left", minHeight: 44, padding: "10px 12px", borderRadius: 12, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}` }}>
             <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}><SideWords text={p.name} />{isPro ? "" : " ◆"}</span>
             <span style={{ display: "block", fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}><SideWords text={p.blurb} /></span>
           </button>
@@ -164,7 +164,7 @@ function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined;
           <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}><SideWords text={r.line} /></div>
         </div>
       ))}
-      {data && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}><SideWords text={data.contract} /></div>}
+      {data && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}><SideWords text={data.contract} /></div>}
       <button type="button" className="nx-text-action"
         onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "agent" } })); } catch { /* non-browser */ } navigate("/lab?tab=agent"); if (onLeave) onLeave(); }}
         style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
@@ -191,12 +191,12 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
         <div key={`${f.axis}-${f.kind}-${f.at}-${i}`} style={{ padding: "7px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
             <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}><SideWords text={f.name} />{f.axis === pinned ? " · the row you tapped" : ""}</span>
-            <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+            <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
           </div>
           <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}><SideWords text={f.line} /></div>
           {f.wrap && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}><SideWords text={f.wrap} /></div>}
-          {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}><SideWords text={f.path} /></div>}
-          {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>Tape: {f.tape}</div>}
+          {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}><SideWords text={f.path} /></div>}
+          {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}>Tape: {f.tape}</div>}
         </div>
       ))}
       {pinned && otherCount > 0 && (
@@ -205,7 +205,7 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
           {showAll ? "Show fewer fills" : `Show ${otherCount} more fill${otherCount === 1 ? "" : "s"} from other strategies`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Price move only, before costs. Totals after fees are on Proof.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Price move only, before costs. Totals after fees are on Proof.</div>
     </section>
   );
 }

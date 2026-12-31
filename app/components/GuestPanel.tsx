@@ -4,7 +4,8 @@
 import type { ReactNode } from "react";
 import { C, MONO, UI } from "@/config/theme";
 
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG;
 
 export function GuestPanel({ eyebrow, title, lede, rows, children, footnote }: {
   eyebrow: string; title: string; lede: string;

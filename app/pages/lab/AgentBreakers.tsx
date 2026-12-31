@@ -21,7 +21,7 @@ function Field({ label, suffix, value, min, max, step, onCommit }: {
       <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <NumberField value={value} min={min} max={max} step={step} onCommit={onCommit} />
-        <span style={{ color: C.text.muted, fontFamily: MONO, fontSize: 10 }}>{suffix}</span>
+        <span style={{ color: C.text.fog, fontFamily: MONO, fontSize: 10 }}>{suffix}</span>
       </div>
     </div>
   );
@@ -53,7 +53,7 @@ export function AgentBreakers({ config, onChange }: { config: AgentConfig; onCha
         }}
       />
       {!riskSized ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: C.text.muted, margin: "-4px 0 10px", overflowWrap: "anywhere" }}>
+        <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: C.text.fog, margin: "-4px 0 10px", overflowWrap: "anywhere" }}>
           Needs FIXED RISK / TRADE (house exit, paper), set under Exit Contract &amp; Sizing. Without a known risk per trade there is no R to count.
         </div>
       ) : null}
@@ -61,7 +61,7 @@ export function AgentBreakers({ config, onChange }: { config: AgentConfig; onCha
         <div style={{ ...agentCardStyle, marginTop: -4 }}>
           <Field label="STOP AT" suffix="R lost today" value={Number(config.maxDailyLossR)} min={L.maxDailyLossR.min} max={L.maxDailyLossR.max} step={L.maxDailyLossR.step}
             onCommit={(n) => onChange({ maxDailyLossR: clamp(n, L.maxDailyLossR) })} />
-          <div style={{ color: C.text.muted, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
+          <div style={{ color: C.text.fog, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
             1R = your fixed risk (${config.riskPerTradeUsd}). A gap can close a trade past its stop, so a day can end below the limit.
           </div>
         </div>
@@ -83,7 +83,7 @@ export function AgentBreakers({ config, onChange }: { config: AgentConfig; onCha
             <Field label="PAUSE FOR" suffix="hours" value={Number(config.cooldownHours ?? GUARDRAIL_DEFAULTS.cooldownHours)} min={L.cooldownHours.min} max={L.cooldownHours.max} step={L.cooldownHours.step}
               onCommit={(n) => onChange({ cooldownHours: clamp(n, L.cooldownHours) })} />
           </div>
-          <div style={{ color: C.text.muted, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
+          <div style={{ color: C.text.fog, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
             A loss = a close below $0. A $0 close or a win resets the count. Kill and webhook CLOSE still work during a pause.
           </div>
         </div>

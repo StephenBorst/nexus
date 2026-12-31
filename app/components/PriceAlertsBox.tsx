@@ -65,14 +65,14 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
   const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, padding: "4px 11px", color: C.text.fog, minHeight: 32 };
   const small: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, padding: "4px 12px", color: C.text.bright, minHeight: 32 };
   const toggle = (on: boolean, set: (v: boolean) => void, label: string) => (
-    <button type="button" aria-pressed={on} className={on ? "nx-press nx-pill-silver" : "nx-press nx-pill-dark"} onClick={() => set(!on)} style={{ ...small, color: on ? C.text.bright : C.text.muted }}>
+    <button type="button" aria-pressed={on} className={on ? "nx-press nx-pill-silver" : "nx-press nx-pill-dark"} onClick={() => set(!on)} style={{ ...small, color: on ? C.text.bright : C.text.fog }}>
       {label}
     </button>
   );
 
   return (
     <div className="nx-obsidian-card" style={{ padding: 12, margin: "12px 0", minWidth: 0 }}>
-      <div style={{ fontFamily: UI, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>Price alerts on {coin}</div>
+      <div style={{ fontFamily: UI, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 }}>Price alerts on {coin}</div>
       {!wallet ? (
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Connect a wallet to set a price alert.</div>
       ) : (
@@ -91,7 +91,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
             </div>
           )}
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8 }}>
-            <span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted }}>Also tell me by:</span>
+            <span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>Also tell me by:</span>
             {toggle(phone, setPhone, "Phone")}
             {toggle(telegram, setTelegram, "Telegram (if linked)")}
           </div>
@@ -100,22 +100,22 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
             <button type="button" className="nx-press nx-pill-dark" style={{ ...small, marginTop: 8, color: C.text.fog }} onClick={async () => { const j = await call(""); if (j?.alerts) setAlerts(j.alerts); }}>Show my alerts</button>
           ) : (
             <div style={{ marginTop: 8 }}>
-              {mine.length === 0 && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted }}>No alerts on {coin}. {armedAll} of {PRICE_ALERTS_MAX} set across your coins.</div>}
+              {mine.length === 0 && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>No alerts on {coin}. {armedAll} of {PRICE_ALERTS_MAX} set across your coins.</div>}
               {mine.map((a) => (
                 <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "7px 0", borderTop: `1px solid ${C.border}` }}>
                   <span style={{ fontFamily: UI, fontSize: 13, color: isArmed(a) ? C.text.bright : C.text.fog, flex: "1 1 200px", minWidth: 0, lineHeight: 1.45 }}>
                     {isArmed(a)
-                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b><span style={{ color: C.text.muted }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
-                      : <>Moved {a.dir} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.muted }}> · {a.dir === "above" ? "high" : "low"} {alertPrice(a.firedPx!)}</span></>}
+                      ? <>Waiting: {a.dir === "above" ? "at or above" : "at or below"} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b><span style={{ color: C.text.fog }}> · {[a.channels.phone && "phone", a.channels.telegram && "Telegram"].filter(Boolean).join(" · ") || "this list only"}</span></>
+                      : <>Moved {a.dir} <b style={{ fontFamily: MONO }}>{alertPrice(a.level)}</b> at {hhmm(a.firedAt!)}<span style={{ color: C.text.fog }}> · {a.dir === "above" ? "high" : "low"} {alertPrice(a.firedPx!)}</span></>}
                   </span>
                   {!isArmed(a) && <button type="button" className="nx-press nx-pill-dark" style={small} onClick={() => shareX(a)}>Share on 𝕏</button>}
                   {!isArmed(a) && <button type="button" className="nx-press nx-pill-dark" style={{ ...small, color: C.text.fog }} onClick={() => copy(a)}>{copied === a.id ? "Copied" : "Copy link"}</button>}
-                  <button type="button" className="nx-press nx-pill-dark" style={{ ...small, color: C.text.muted }} onClick={() => remove(a.id)} aria-label={`Remove the ${alertPrice(a.level)} alert`}>Remove</button>
+                  <button type="button" className="nx-press nx-pill-dark" style={{ ...small, color: C.text.fog }} onClick={() => remove(a.id)} aria-label={`Remove the ${alertPrice(a.level)} alert`}>Remove</button>
                 </div>
               ))}
             </div>
           )}
-          <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}>
             Checked every 5 minutes on Orderly’s 1-minute highs and lows, so a quick wick counts. Fires once. Shared cards are
             re-checked against the same public bars.
           </div>

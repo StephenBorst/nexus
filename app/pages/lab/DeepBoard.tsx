@@ -19,7 +19,7 @@ export function DeepBoard({ id, onClose, render, bare = false }: { id: string; o
           <button type="button" onClick={onClose} className="nx-text-action"
             style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>Close</button>
         </div>
-        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, marginBottom: 12 }}>{board.sub}</div>
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 4, marginBottom: 12 }}>{board.sub}</div>
         </>
       )}
       {render(id)}

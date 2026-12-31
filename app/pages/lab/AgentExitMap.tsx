@@ -40,7 +40,7 @@ export function AgentExitMap({ position, config, isMobile }: Props) {
             ))}
             <div style={{ position: "absolute", left: t.nowAt, top: 4, width: 9, height: 9, borderRadius: "50%", boxSizing: "border-box", background: t.beyond ? C.canvas : C.text.bright, border: `1.5px solid ${C.text.bright}`, transform: "translateX(-50%)" }} />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 4, fontFamily: MONO, fontSize: 10, color: C.text.muted }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 4, fontFamily: MONO, fontSize: 10, color: C.text.fog }}>
             <span>{t.left}</span>
             <span style={{ textAlign: "right" }}>{t.right}</span>
           </div>
@@ -48,7 +48,7 @@ export function AgentExitMap({ position, config, isMobile }: Props) {
       )}
       {map.rows.map((r) => (
         <div key={r.k} style={{ display: "flex", gap: 10, padding: "5px 0", borderTop: `1px solid ${C.border}`, alignItems: "baseline" }}>
-          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, textTransform: "uppercase", width: isMobile ? 66 : 80, flexShrink: 0 }}>{r.k}</span>
+          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: C.text.fog, textTransform: "uppercase", width: isMobile ? 66 : 80, flexShrink: 0 }}>{r.k}</span>
           <span style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: "tone" in r && r.tone === "watch" ? SIGNAL.watch : C.text.fog, minWidth: 0 }}><SideWords text={r.text} /></span>
         </div>
       ))}

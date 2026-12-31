@@ -15,7 +15,7 @@ import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/Co
 import { OiVenues } from "@/components/OiVenues";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
 import { useNavigate } from "react-router-dom";
-import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
+import { C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { handOffCall } from "@/lib/callHandoff";
 import { useRegime } from "@/pages/lab/RegimeLine";
@@ -271,7 +271,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
               {data && pushSupported() && (
                 <div style={{ padding: "12px 0 0" }}>
                   <button type="button" disabled={alertBusy} onClick={toggleAlert} aria-pressed={watched} className={watched ? "nx-pill-silver" : undefined}
-                    style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", color: watched ? C.accent : C.text.fog, ...(watched ? {} : { background: "transparent", border: "1px solid " + C.borderStrong }) }}>
+                    style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: 999, cursor: alertBusy ? "default" : "pointer", color: watched ? C.accent : C.text.fog, ...(watched ? {} : { background: "transparent", border: "1px solid " + C.borderStrong }) }}>
                     {alertBusy ? "…" : watched ? "Alerts on · " + coin : "Alert me on " + coin}
                   </button>
                   {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}><SideWords text={alertNote} /></div>}

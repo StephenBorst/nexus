@@ -179,7 +179,7 @@ export function NexusTicker({ thin = false }: { thin?: boolean } = {}) {
         maskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
         WebkitMaskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
       }}>
-        {!n && <span style={{ paddingLeft: 24, fontFamily: UI, fontSize: 11, color: C.text.muted }}>Reading live prices…</span>}
+        {!n && <span style={{ paddingLeft: 24, fontFamily: UI, fontSize: 11, color: C.text.fog }}>Reading live prices…</span>}
         <div className="nx-ticker-track">
           {track.map((it, i) => <Cell key={`${it.key}-${i}`} it={it} i={i} />)}
         </div>
