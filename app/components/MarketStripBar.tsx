@@ -69,12 +69,17 @@ export default function MarketStripBar() {
           <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: C.text.bright, flexShrink: 0 }}>{coin}</span>
           {actions}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 12px", minWidth: 0 }}>
-          {shown.length ? shown.map((s) => (
-            <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{s.label === "Smart money" ? "Smart" : s.label}</span>
-              <span style={{ color: s.tone === "watch" ? SIGNAL.watch : C.text.fog }}>{s.text}</span>
-            </span>
+        {/* A fixed height, read or unread: a read that lands after the chart never pushes the page down (proTrade.css). */}
+        <div className="nx-strip-data">
+          {shown.length ? [shown.slice(0, 1), shown.slice(1)].map((line, i) => (
+            <div key={i} className="nx-strip-line">
+              {line.map((s) => (
+              <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 5, whiteSpace: "nowrap" }}>
+                <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{s.label === "Smart money" ? "Smart" : s.label}</span>
+                <span style={{ color: s.tone === "watch" ? SIGNAL.watch : C.text.fog }}>{s.text}</span>
+              </span>
+              ))}
+            </div>
           )) : <span style={{ color: C.text.muted }}>{loaded ? "Funding, smart money, forecasts and calls on this market: open the read." : `Reading ${coin}…`}</span>}
         </div>
       </div>
