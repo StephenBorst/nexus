@@ -70,7 +70,7 @@ test("one pill for every top action: Trade, Post call, Watch, Bracket ticket and
   assert.match(src, /aria-pressed=\{watchList\.includes\(coin\)\} className="nx-pill-silver"/);
   assert.match(src, /onClick=\{toggleAlert\} aria-pressed=\{watched\} className=\{watched \? "nx-pill-silver" : undefined\}/);
   // Trade wears .nx-pill-silver as the primary CTA (no aria-pressed); Ask Nexus stays a plain text action.
-  const trade = src.match(/<button[^>]*onClick=\{\(\) => \{ close\(\); navigate\(`\/perp[^>]*>/)?.[0] ?? "";
+  const trade = src.match(/<button[^>]*onClick=\{\(\) => \{ close\(\); navigate\(simpleHref[^>]*>/)?.[0] ?? "";
   assert.ok(trade);
   assert.match(trade, /nx-pill-silver/);
   assert.doesNotMatch(trade, /aria-pressed/);
@@ -114,7 +114,7 @@ test("zero new colour literals and no growth in fetch, effect, handler or MONO c
 
 test("coin handoffs, bracket ticket and call drafting are byte-for-byte the same decisions", () => {
   assert.match(src, /handOffCall\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-drawer", \{ facts \}\)\) close\(\);/);
-  assert.match(src, /navigate\(`\/perp\/\$\{resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\)\}`\)/);
+  assert.match(src, /navigate\(simpleHref\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\)\)\)/);
   assert.match(src, /<BracketTicket coin=\{coin\} key=\{ticketKey\} symbol=\{resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\)\} read=\{read\} initialSide=\{ticketSide\} market=\{data\} onClose=\{\(\) => setTicket\(false\)\} \/>/);
   assert.match(src, /aria-expanded=\{ticket\} onClick=\{\(\) => \{ setTicketSide\(null\); setTicket\(\(v\) => !v\); \}\}/);
   assert.match(src, /aria-expanded=\{pickSide\}/);

@@ -14,7 +14,7 @@ const TP_MAX = 25;
 const SL_MIN = 0.5;
 const SL_MAX = 20;
 
-const HANDOFF_PARAMS = Object.freeze(["src", "q", "side", "tp", "sl"]);
+const HANDOFF_PARAMS = Object.freeze(["src", "q", "side", "tp", "sl", "view"]);
 
 const SOURCE_LABELS = Object.freeze({
   boards_all: "Boards · Every market",

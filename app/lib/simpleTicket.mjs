@@ -247,7 +247,8 @@ export function simpleTicket(o) {
     ];
   return {
     coin, tick, max, leverage, qty, choices: leverageChoices(max), leverageBox: box,
-    label: stop ? stop.label : `${verb} ${coin}`,
+    label: stop ? stop.label : preview ? `${verb} ${coin}` : `${verb} ${coin} · ${sizeText} · ${leverage}×`,
+    maxUsd: maxQ != null && px > 0 ? maxQ * px : null,
     ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
     // the button is the wallet's own before one connects, so what is wrong with the preview is said under it
     tpShown: o.tpPct == null ? null : inputPrice(tp, tick), slShown: o.slPct == null ? null : inputPrice(sl, tick),

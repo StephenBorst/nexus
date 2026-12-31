@@ -2555,3 +2555,13 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 @media (max-width: 1023px) {
   .nx-xray-how-head { padding-right: 104px !important; }
 }
+
+/* Simple ticket shortcuts: both sit inside rows that were already there, so the closed ticket keeps its height. */
+.nx-ticket-mode { display: inline-flex; flex-shrink: 0; gap: 2px; padding: 2px; border: 1px solid var(--nx-border); border-radius: 9999px; }
+.nx-ticket-mode button { min-width: 24px; height: 22px; padding: 0 6px; border: none; border-radius: 9999px; background: none; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.nx-ticket-mode button[aria-pressed="true"] { background: var(--nx-glass-active); }
+.nx-ticket-foldrow { display: flex; align-items: stretch; gap: 10px; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); }
+.nx-ticket-foldrow .nx-ticket-fold { flex: 1; border: none; }
+.nx-ticket-onetap { flex-shrink: 0; position: relative; padding: 0 2px 0 10px; border: none; border-left: 1px solid var(--nx-border); background: none; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.nx-ticket-foldrow .nx-ticket-fold { min-height: 34px; }
+.nx-simple .nx-ticket-foldrow .nx-ticket-fold { min-height: 28px; }

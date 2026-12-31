@@ -23,6 +23,7 @@ import { fundingStat, liveFunding } from "@/lib/fundingLine.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { change24h, headerMark, marketName, marketStats, markReadAt, tradingOn } from "@/lib/simpleTrade.mjs";
+import { sideParam } from "@/lib/quickTicket.mjs";
 import { parseTradeHandoff, stripTradeHandoffParams } from "@/lib/tradeHandoff.mjs";
 import { TimeframePicker } from "@/components/TimeframePicker";
 import { TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
@@ -117,7 +118,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
        </div>
       </div>
 
-      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} clock={fundingStat(row, rules?.[symbol], Date.now())} handoff={handoff} onClearHandoff={clearHandoff} onLines={onDraft} />
+      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} clock={fundingStat(row, rules?.[symbol], Date.now())} handoff={handoff} initialSide={sideParam(query)} onClearHandoff={clearHandoff} onLines={onDraft} />
       </div>
 
       <div className="nx-simple-book">

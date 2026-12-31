@@ -85,5 +85,5 @@ test("the board's words: no stage, no verdict, no slogan, no per-$100 label; the
   }
   for (const f of ["OpenBoard", "OpenBoardDetail", "Agreements"]) assert.doesNotMatch(src(`../components/${f}.tsx`), /toFixed|Math\.|toLocale|openBoard\.mjs/);
   assert.match(src("../components/OpenBoardDetail.tsx"), /<ReadBlock /, "running, live or paper only: one tap away");
-  assert.match(src("../components/Agreements.tsx"), /to=\{`\/perp\/PERP_\$\{a\.coin\}_USDC`\}/);
+  assert.match(src("../components/Agreements.tsx"), /to=\{simpleHref\(`PERP_\$\{a\.coin\}_USDC`\)\}/);
 });

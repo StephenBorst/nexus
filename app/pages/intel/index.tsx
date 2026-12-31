@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { simpleHref } from "@/lib/quickTicket.mjs";
 import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
@@ -323,7 +324,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
   // The 24h market cap change is a price move: green / crimson on the number, ink when flat or unread (BTC dominance and funding stay ink).
   const mcapTone = globalData ? (globalData.mcapChange24h > 0 ? C.pos : globalData.mcapChange24h < 0 ? C.neg : BRIGHT) : DIM;
   const tradeBtn = (asset: HLAsset) => (
-    <button type="button" className="nx-pill-dark" aria-label={`Trade ${asset.name}`} onClick={(e) => { e.stopPropagation(); navigate(`/perp/${asset.symbol}`); }} onKeyDown={(e) => e.stopPropagation()}
+    <button type="button" className="nx-pill-dark" aria-label={`Trade ${asset.name}`} onClick={(e) => { e.stopPropagation(); navigate(simpleHref(asset.symbol)); }} onKeyDown={(e) => e.stopPropagation()}
       style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.accent, minHeight: isMobile ? 36 : 30, padding: "0 12px" }}>Trade →</button>
   );
   const moverRow = (m: Mover, up: boolean) => (
@@ -397,7 +398,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
             {signals.map((a) => (
               <LineCard key={a.name} a={a}
                 onOpen={() => openMarket(a.name)}
-                onTrade={() => navigate(`/perp/${a.symbol}`)}
+                onTrade={() => navigate(simpleHref(a.symbol))}
                 onAgent={() => deployToAgent({ symbols: [a.symbol] }, `${a.name} (${flagLabel(marketFlag(a).kind).toLowerCase()})`, undefined, navigate)} />
             ))}
           </div>
