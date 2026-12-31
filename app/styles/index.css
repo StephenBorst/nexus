@@ -1872,13 +1872,6 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
   .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
   .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
 }
-/* The setup line under the header (AccountSetupBar.tsx). The action and the chevron sit in the same spot open or closed. Each button
-   fills the 36px row and draws a smaller pill inside it; open on a phone, the tap area reaches 44px. */
-.nx-setup-acts { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 36px; margin-left: auto; }
-.nx-setup-acts > button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; height: 36px; min-width: 36px; padding: 0; border: none; background: none; cursor: pointer; }
-.nx-setup-acts > button:focus-visible { outline: none; }
-.nx-setup-acts > button:focus-visible > span { box-shadow: 0 0 0 2px var(--nx-canvas), 0 0 0 3.5px rgba(237,237,240,0.65); }
-@media (max-width: 767px) { .nx-setup-acts[data-open="true"] > button::after { content: ""; position: absolute; inset: 0 0 -8px; } }
 /* Unified right-side header utility cluster (bell + envelope + chain + wallet/Connect).
    The gap is what the eye sees, icon edge to icon edge: each icon's tap box is wider than its 18px drawing, and a negative margin
    takes that padding back out. The boxes meet without overlapping. On a phone the bell's 44px box grows to its left, where there is room. */
