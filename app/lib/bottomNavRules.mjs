@@ -56,8 +56,8 @@ export function nextBaseline(base, { width, height }) {
  * Either the visual viewport is well short of the layout one (keyboard drawn over the page), or a focused field's viewport is
  * well short of its own baseline (webviews that resize the whole page, so the two stay equal).
  */
-export function keyboardUp({ layoutHeight, viewportHeight, baselineHeight, typing = false } = {}) {
-  return keyboardOpen({ layoutHeight, viewportHeight }) || (typing && keyboardOpen({ layoutHeight: baselineHeight, viewportHeight }));
+export function keyboardUp({ layoutHeight, viewportHeight, baselineHeight, typing } = {}) {
+  return keyboardOpen({ layoutHeight, viewportHeight }) || (!!typing && keyboardOpen({ layoutHeight: baselineHeight, viewportHeight }));
 }
 
 /**
