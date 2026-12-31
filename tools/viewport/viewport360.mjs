@@ -418,7 +418,7 @@ async function checkSimplePhone(route) {
       await page.waitForTimeout(300);
       const gap = await page.evaluate(() => document.querySelector(".nx-bottom-nav").getBoundingClientRect().top - document.querySelector(".nx-ticket-how").getBoundingClientRect().bottom);
       console.log(`simple ticket to dock at ${w}x${h}: ${Math.round(gap)}px`);
-      if (!(gap >= 4 && gap <= 16)) problems.push(`the ticket ends ${Math.round(gap)}px above the bottom bar at ${w}x${h} (4 to 16)`);
+      if (!(gap >= 8 && gap <= 12)) problems.push(`the ticket ends ${Math.round(gap)}px above the bottom bar at ${w}x${h} (8 to 12)`);
     }
     // Perps | Spot sits in the header row (2026-12-24): a row of its own put the order button under the dock at 360x800.
     await page.setViewportSize(VIEWPORT);
