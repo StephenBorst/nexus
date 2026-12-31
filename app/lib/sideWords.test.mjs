@@ -124,7 +124,7 @@ test("what stays neutral: YES / NO. Flow's two exit quadrants wear one colour fo
   assert.match(flow, /LONG_LIQUIDATION: SILVER,/);
   assert.match(flow, /<FlowWords svg text=\{q\.label\} \/>/);
   assert.match(flow, /const EXIT_RE = \/\(short\[ -\]covering\|long liquidation\)\/i;/);
-  assert.equal((flow.match(/<SideWords /g) || []).length, 2, "inside FlowWords and the paper-run links only")
+  assert.equal((flow.match(/<SideWords /g) || []).length, 3, "inside FlowWords, the Long / Short pair and the paper-run links only")
 });
 
 test("the poster and the agent blotter read their green / red from the tokens", () => {

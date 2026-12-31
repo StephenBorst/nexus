@@ -133,7 +133,7 @@ test("FlowMap.tsx: the chips, the loading and unavailable states, and window-awa
   assert.match(tsx, /const loading = want === id && win\.state === "loading";/);
   assert.match(tsx, /const off = want === id && win\.state === "unavailable";/);
   assert.match(tsx, /aria-busy=\{loading \|\| undefined\}/);
-  assert.match(tsx, /\{loading \? `\$\{id\}…` : id\}/, "the clicked chip says it is loading");
+  assert.match(tsx, /\{loading \? `\$\{flowWindowLabel\(id\)\}…` : flowWindowLabel\(id\)\}/, "the clicked chip says it is loading");
   assert.match(tsx, /win\.state === "unavailable" && <div role="status"[^>]*>\{flowWindowNote\(want\)\}<\/div>/);
   assert.match(tsx, /flowStorySummary\(flow\.points, shownWin\)/);
   assert.match(tsx, /flowShareHref\(flow\.points, shownWin\)/, "𝕏 Share names the window that is on screen");

@@ -12,7 +12,9 @@ import { json } from "./shared.mjs";
 
 export const FLOW_CACHE_KEY = "intel:flow:v1"; // the default map (4h, no replay) lives here, as before the windows existed
 export const FLOW_TTL_MS = 60_000;
-const SOURCE_TIMEOUT_MS = 8_000;
+// The table is the map: with it unread there is nothing to draw. Its own stored copy lasts an hour, so after a quiet hour the first
+// visitor waits for a whole build (8.9 s on 2026-12-31). At 8 s that visitor got "0 of 0 markets".
+const SOURCE_TIMEOUT_MS = 14_000; // the page stops waiting at 15 s (labFeed FETCH_TIMEOUT_MS)
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 

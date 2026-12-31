@@ -2228,6 +2228,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   smaller marks; the 2×2 of tappable pills laid out like the plot's corners (`grid`, + `flat`); `Legend ▾` (FLOW_SUB,
   marks, `scale`, the regime backdrop) and the not-drawn fold (`missing.label` "Not drawn (N) · funding unread (M)", every
   reason inside) start closed; an unread SOURCE stays outside every fold.
+  **Tap sheet** (borst 2026-12-31, `TapSheet` in FlowMap.tsx, tested; wins over older lines here on the pinned coin's buttons): a tapped coin shows its move, its funding, then **Long X | Short X, drawn alike, never one picked or lit**.
+  `flowTradeHref` takes the side from the button only; quadrant, trap and stretched fee name where the ticket came from, nothing more. Then Open · Bracket · "On paper" + the strategies holding it. The sheet sits under the plot and sticks above
+  the phone's bottom bar until that is on screen (Orderly's wrapper goes `overflow: clip` while it is up, or nothing sticks). Window chips print 1H · 4H · 24H. No "net flow": buy and sell pressure isn't recorded.
+  Flow waits 14 s for the market table (a first build after a quiet hour takes ~9); at 8 s that visitor got "0 of 0 markets".
 - **Runs pills + tight cards (borst 2026-12-11, "abstract the 43-market scroll"; `heroViews` in heroTable.mjs, tested):**
   `hero.views` = Active (a read holds or closed in 24h a paper trade on the coin) · Leads (those rows whose read is Lead or
   Cleared on the board, `boardGroupOf`) · All N, each as row INDEXES into `hero.rows` in the served order + its own empty

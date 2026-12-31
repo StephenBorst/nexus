@@ -11,7 +11,7 @@ import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { flowTradeHref } from "@/lib/tradeHandoff.mjs";
-import { FLOW_WINDOW_IDS, flowWindowUrl, flowWindowView, flowWindowNote } from "@/lib/flowWindow.mjs";
+import { FLOW_WINDOW_IDS, flowWindowLabel, flowWindowUrl, flowWindowView, flowWindowNote } from "@/lib/flowWindow.mjs";
 import type { FlowWindowId } from "@/lib/flowWindow.mjs";
 import { flowPaperLinks } from "@/lib/flowPaperLinks.mjs";
 import { REPLAY_QUERY, REPLAY_STEP_MS, REPLAY_HINT, REPLAY_REDUCED_NOTE, REPLAY_NOTES, replayUrl, replayStatus, replayFrameAt, replayFramePoints, replayIndex, replayNextAt, replayLabel, replayMissingNote, replayReducedMotion } from "@/lib/flowReplay.mjs";
@@ -63,21 +63,22 @@ const REFRESH_MS = 60_000;
 const NO_POINTS: Point[] = [];
 const NO_FRAMES: number[] = [];
 // Replay controls (Part B): dark obsidian glass pills (.nx-pill-dark), compact height, theme tokens only.
+// Every figure on this page: IBM Plex Mono, equal-width digits, so a number that changes never moves its neighbours.
+const num: React.CSSProperties = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
 const replayBtn: React.CSSProperties = { minHeight: 32, minWidth: 52, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, flexShrink: 0 };
 const replayBar: React.CSSProperties = { marginTop: 8, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minHeight: 36 };
 const replayRange: React.CSSProperties = { flex: "1 1 120px", minWidth: 0, height: 32, margin: 0, cursor: "pointer", accentColor: C.text.bright };
-const replayText: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 };
+const replayText: React.CSSProperties = { ...num, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 };
 // True neutral: white at an opacity, never a tinted grey.
 const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 // The regime backdrop: BTC's vol state shades the plot (darker = quieter). Unread = no shade.
 const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 0.06 };
 const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
-const handoffBtn: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
-// The primary handoff wears .nx-pill-silver, which owns the fill and rim, so none is set here.
-const handoffSilver: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
+// Long and Short: the same dark pill, the same width, neither one lit. Only the word wears its side's colour (docs/brand.md rule 5).
+const sideBtn: React.CSSProperties = { minHeight: 44, padding: "6px 14px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const pill: React.CSSProperties = { minHeight: 30, padding: "3px 10px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
-// A paper-read link in the pinned readout: a secondary obsidian glass pill beside the two handoffs (never silver).
-const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 9999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
+// The quiet row under Long / Short: the coin panel, the bracket ticket, the strategies holding it on paper.
+const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "0 12px", flexShrink: 0, whiteSpace: "nowrap", borderRadius: 9999, textDecoration: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 
 // Distinct quadrant tokens, all from theme.ts. New longs = green, new shorts = red (a side wears its colour);
 // the two exits keep their own identity: soft amber = short covering, silver = long liquidation (no indigo).
@@ -108,7 +109,7 @@ function FlowWords({ text, svg = false }: { text: string; svg?: boolean }) {
   })}</>;
 }
 
-const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.fog, lineHeight: 1.5 };
+const small: React.CSSProperties = { ...num, fontSize: WIRE_TYPE.label + 1, color: C.text.fog, lineHeight: 1.5 };
 
 function useWidth() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -128,7 +129,6 @@ function useWidth() {
 
 export function FlowMap() {
   const desk = !useIsMobile(1024);
-  const navigate = useNavigate();
   const liveRows = useLiveRows();
   const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk, chase: true });
   // Timeframes: the page opens on the 4h map from the one read above, exactly as before. The 1h and 24h reads are made only while a
@@ -206,7 +206,7 @@ export function FlowMap() {
   const filterNote = flow && view === "chart" ? flowFilterNote(filter, matched ? matched.size : 0, watched.length) : null;
   const p = flow && sel ? pointsNow.find((x) => x.coin === sel) ?? null : null;
   const hp = flow && hov ? pointsNow.find((x) => x.coin === hov) ?? null : null;
-  const shown = hp ?? p;
+  const shown = hp ?? p; // whose Traps line is read
   const liveStory = flow ? flowStorySummary(flow.points, shownWin) : null;
   const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
@@ -239,9 +239,9 @@ export function FlowMap() {
               const loading = want === id && win.state === "loading";
               const off = want === id && win.state === "unavailable";
               return (
-                <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className="nx-seg-item" onClick={() => { setWant(id); setHov(null); exitReplay(); }}
+                <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${flowWindowLabel(id)} isn’t available yet` : undefined} className="nx-seg-item" onClick={() => { setWant(id); setHov(null); exitReplay(); }}
                   style={{ padding: isMobile ? "0 7px" : "0 10px", minWidth: isMobile ? 30 : 36, fontSize: isMobile ? 11.5 : WIRE_TYPE.small, cursor: loading ? "progress" : "pointer", opacity: loading || off ? 0.6 : 1 }}>
-                  {loading ? `${id}…` : id}
+                  {loading ? `${flowWindowLabel(id)}…` : flowWindowLabel(id)}
                 </button>
               );
             })}
@@ -302,6 +302,8 @@ export function FlowMap() {
         {flow && view === "buckets" && <Buckets groups={flow.groups} win={shownWin} />}
       </div>
 
+      {p && view === "chart" && <TapSheet p={p} listed={Object.keys(liveRows || {})} filter={filter} traps={traps} onClose={() => { setSel(null); setHov(null); }} />}
+
       {story && (story.moved ?? 0) > 0 && (
         <div style={{ marginTop: 8 }}>
           <div style={{ height: 6, width: "100%", borderRadius: 999, overflow: "hidden", display: "flex", background: C.border }} role="progressbar" aria-label="Quadrant distribution">
@@ -309,7 +311,7 @@ export function FlowMap() {
               <div key={s.id} style={{ width: `${s.pct}%`, height: "100%", background: SEG_COLOR[s.id] ?? W(0.25) }} title={`${s.label}: ${s.count} (${s.pct}%)`} />
             ))}
           </div>
-          <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
+          <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 14px", ...num, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
             {story.segments.map((s) => (
               <span key={s.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
@@ -334,27 +336,11 @@ export function FlowMap() {
               <span style={{ width: 7, height: 7, borderRadius: "50%", border: `1px solid ${SIGNAL.watch}`, display: "inline-block" }} /> Stretched funding
             </span>
           </div>
-          {view === "chart" && <div aria-live={hp ? "off" : "polite"} style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            {shown ? (
-              <>
-                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}><FlowWords text={shown.detail ?? shown.line} /></span>
-                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, maxWidth: "100%" }}>
-                  <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-pill-dark" onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
-                  <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin}</button>
-                  {(() => {
-                    const b = flowBracketOffer(p);
-                    return b ? (
-                      <>
-                        <button type="button" aria-label={`Trade ${p.coin} on Simple ticket`} className="nx-pill-dark" onClick={() => navigate(flowTradeHref({ coin: p.coin, point: p, filter, traps, listedSymbols: Object.keys(liveRows || {}) }))} style={handoffBtn}>Trade</button>
-                        <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button>
-                      </>
-                    ) : null;
-                  })()}
-                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}><SideWords text={l.label} /></Link>)}
-                </span>}
-              </>
-            ) : null}
-          </div>}
+          {view === "chart" && (hp || desk) && (
+            <div style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", ...num, fontSize: WIRE_TYPE.small, color: C.text.bright, lineHeight: 1.5 }}>
+              {hp && hp.coin !== sel && <span><FlowWords text={hp.detail ?? hp.line} /></span>}
+            </div>
+          )}
           </div>
 
           {view === "chart" && traps && (
@@ -403,6 +389,40 @@ export function FlowMap() {
   );
 }
 
+// The tapped coin: what it did, then Long and Short side by side. Under the plot, and it sticks above the phone's bottom bar (the
+// desktop's footer) while its own place is still off screen, so a tap is always answered in view. Nothing here picks a side: both
+// open Simple Trade's ticket, where the order is set and confirmed (tradeHandoff.mjs).
+function TapSheet({ p, listed, filter, traps, onClose }: { p: Point; listed: string[]; filter: string; traps: boolean; onClose: () => void }) {
+  const navigate = useNavigate();
+  const b = flowBracketOffer(p);
+  const onPaper = flowPaperLinks(p);
+  return (
+    <div role="group" aria-label={`${p.coin} on the map`} className="nx-flow-sheet">
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+        <div aria-live="polite" style={{ ...num, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45, minWidth: 0 }}>
+          <div>{p.line}</div>
+          {p.funding && <div>{p.funding.text}</div>}
+          {onPaper.length === 0 && p.paperLine && <div>{p.paperLine}</div>}
+        </div>
+        <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-hit" onClick={onClose} style={{ width: 28, height: 28, flexShrink: 0, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>✕</button>
+      </div>
+      <div className="nx-flow-sides">
+        {(["LONG", "SHORT"] as const).map((side) => (
+          <button key={side} type="button" className="nx-pill-dark" style={sideBtn} onClick={() => navigate(flowTradeHref({ coin: p.coin, side, point: p, filter, traps, listedSymbols: listed }))}>
+            <span><SideWords text={`${side === "LONG" ? "Long" : "Short"} ${p.coin}`} /></span>
+          </button>
+        ))}
+      </div>
+      <div className="nx-noscrollbar" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, overflowX: "auto" }}>
+        <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={paperLink}>Open {p.coin}</button>
+        {b && <button type="button" aria-label={b.aria} className="nx-pill-dark" onClick={() => openBracket(b.coin, b.read)} style={paperLink}>{b.label}</button>}
+        {onPaper.length > 0 && <span style={{ flexShrink: 0, marginLeft: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, whiteSpace: "nowrap" }}>On paper</span>}
+        {onPaper.map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}><span><SideWords text={l.label} /></span></Link>)}
+      </div>
+    </div>
+  );
+}
+
 // One quadrant as a cell of tappable coin pills: a pill opens that coin's drawer.
 function QuadCell({ g }: { g: Group }) {
   // An empty quadrant on a phone is one short line (the label and its empty note), not a full-height card.
@@ -432,8 +452,8 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
               <button key={m.coin} type="button" onClick={() => openMarket(m.coin)} aria-label={`Open ${m.coin}: price ${m.price}, open interest ${m.oi}`}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.coin}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title={`Price, ${win}`}>{m.price}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title={`Open interest, ${win}`}>{m.oi}</span>
+                <span style={{ ...num, fontWeight: 400, color: C.text.fog }} title={`Price, ${win}`}>{m.price}</span>
+                <span style={{ ...num, fontWeight: 400, color: C.text.fog }} title={`Open interest, ${win}`}>{m.oi}</span>
               </button>
             ))}
           </div>
@@ -463,7 +483,7 @@ function Plot({ flow, width, phone, fit, trapped, matched, sel, hov, onSelect, o
   const Y = (u: number) => fit ? fitPos(u, dy, pad.t + ph - EDGE, pad.t + EDGE_T) : cy - symSqrt(u) * (ph / 2 - 12);
 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
-  const font = { fontFamily: MONO, fontSize: 9.5 } as const;
+  const font = { ...num, fontSize: 9.5 } as const;
   const microFont = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.06em" } as const;
   // Corner names and the price axis names share one inset, so they line up down each side.
   const inset = phone ? 2 : 8, axisInset = phone ? 4 : 8;

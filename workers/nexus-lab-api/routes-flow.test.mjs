@@ -128,3 +128,13 @@ test("?replay=1: up to 24 hourly positions per coin with real stamps, a skipped 
   const plain = await serve(env);
   assert.ok(plain.points.every((p) => !("replay" in p)), "the plain map has no replay series");
 });
+
+test("the first visitor after a quiet hour waits for the table's whole build, never an empty map (8.9 s on 2026-12-31)", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const slow = async (p) => { if (p !== "/intel/table") return ok(REGIME); await new Promise((r) => setTimeout(r, 9_000)); return ok(TABLE); };
+  const got = composeFlow({ NEXUS_AGENT: kv({ "oi:hist:PERP_BTC_USDC": hist(1) }), LAB_STORE: kv() }, { dispatch: slow, now: NOW });
+  for (let i = 0; i < 20; i++) { await new Promise((r) => setImmediate(r)); t.mock.timers.tick(1_000); }
+  const f = await got;
+  assert.deepEqual(f.unread, []);
+  assert.equal(f.total, TABLE.rows.length);
+});

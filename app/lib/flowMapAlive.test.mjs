@@ -27,8 +27,8 @@ test("hover: mouse and keyboard focus only (never a touch), others dim to 25%, h
   assert.match(tsx, /opacity=\{hov \? \(on \? 1 : 0\.25\) : sel && !on \? 0\.45 : 1\}/);
   assert.match(tsx, /y2=\{cy\}/, "vertical hairline to the price axis");
   assert.match(tsx, /x2=\{cx\}/, "horizontal hairline to the OI axis");
-  assert.match(tsx, /color: hp \? C\.text\.bright : C\.text\.fog/, "the hovered coin's readout is the bright one");
-  assert.match(tsx, /\{shown\.detail \?\? shown\.line\}/, "the readout is the server's finished string");
+  assert.match(tsx, /\{hp && hp\.coin !== sel && <span><FlowWords text=\{hp\.detail \?\? hp\.line\} \/>/, "the hovered coin's readout is the server's finished string; the pinned one keeps its sheet");
+  assert.match(tsx, /<div>\{p\.line\}<\/div>\s*\{p\.funding && <div>\{p\.funding\.text\}<\/div>\}/);
   assert.match(tsx, /aria-pressed=\{pinned\}/, "a click still pins; hover never changes what is selected");
 });
 
@@ -71,12 +71,12 @@ test("ambient trails: every coin at rest wears a faint, static, CLIPPED vector (
   assert.doesNotMatch(tsx, /requestAnimationFrame|setInterval/, "the Flow Map still has no frame loop");
 });
 
-test("Mercury HUD: obsidian card with a sheen, silver active filter + Bracket, segmented Chart/Buckets, white-alpha ticks and reticle; Traps stays amber", () => {
+test("Mercury HUD: obsidian card with a sheen, silver active filter, segmented Chart/Buckets, white-alpha ticks and reticle; Traps stays amber", () => {
   assert.match(tsx, /<section aria-label="Flow map" className="nx-obsidian"/);
   assert.match(tsx, /className="nx-sheen-panel" style=\{\{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \}\}/, "the sheen never catches a click");
   assert.match(tsx, /className="nx-seg"/, "Chart / Buckets and Time window use compact segmented controls");
   assert.match(tsx, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
-  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 2, "silver on the active filter chip and the Bracket handoff (view + window use .nx-seg; Traps stays amber)");
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 1, "silver on the active filter chip only (view + window use .nx-seg; Traps stays amber)");
   const hud = tsx.slice(tsx.indexOf("Mercury HUD: tick marks"), tsx.indexOf("{flow.quadrants.map"));
   assert.ok(hud.length > 100, "found the HUD block");
   assert.match(hud, /pointerEvents="none" aria-hidden/);
@@ -85,12 +85,14 @@ test("Mercury HUD: obsidian card with a sheen, silver active filter + Bracket, s
   assert.match(css, /\.nx-pill-silver \{/, "the class this uses already exists in the stylesheet");
 });
 
-test("handoff: a roomier dot target, and the pinned readout's two buttons keep their one-tap wiring; tap again still unpins", () => {
+test("handoff: a roomier dot target, and the pinned readout's Open and Bracket keep their one-tap wiring; tap again still unpins", () => {
   assert.match(tsx, /const hit = phone \? 11 : 16;/);
-  assert.match(tsx, /onClick=\{\(\) => openMarket\(p\.coin\)\} style=\{handoffBtn\}>Open \{p\.coin\}<\/button>/);
-  assert.match(tsx, /className="nx-pill-silver" onClick=\{\(\) => openBracket\(b\.coin, b\.read\)\} style=\{handoffSilver\}/);
-  const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
-  assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "both handoff buttons are a 40px target");
+  assert.match(tsx, /onClick=\{\(\) => openMarket\(p\.coin\)\} style=\{paperLink\}>Open \{p\.coin\}<\/button>/);
+  assert.match(tsx, /className="nx-pill-dark" onClick=\{\(\) => openBracket\(b\.coin, b\.read\)\} style=\{paperLink\}/);
+  assert.match(css, /\.nx-flow-sheet \{\s*position: sticky; bottom: calc\(var\(--nx-nav-offset, 0px\) \+ 8px\)/, "a tap is answered on screen, above the phone's bottom bar");
+  assert.match(css, /\.oui-scaffold-container:has\(\.nx-flow-sheet\) \{ overflow: clip !important; \}/, "Orderly's overflow: hidden wrapper would stop it sticking on a phone");
+  assert.match(tsx, /<\/div>\s*\{p && view === "chart" && <TapSheet /, "straight under the plot, a child of the card, so it can stick all the way up it");
+  assert.match(tsx, /const sideBtn: React\.CSSProperties = \{ minHeight: 44,/, "Long and Short are full 44px targets");
   assert.match(tsx, /onClick=\{\(\) => onSelect\(p\.coin\)\}/, "a tap on a dot still selects");
   assert.match(tsx, /onSelect=\{\(c\) => setSel\(c === sel \? null : c\)\}/, "and selecting the pinned coin clears it");
 });
@@ -109,15 +111,11 @@ test("Part A: the window chips use the compact segmented control; the paper-read
   assert.doesNotMatch(paper, /nx-pill-silver|SIGNAL|#[0-9a-fA-F]{3,8}\b/, "a secondary obsidian pill, never silver");
   assert.match(paper, /minHeight: 36/);
   assert.match(tsx, /className="nx-pill-dark" style=\{paperLink\}/);
-  const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
-  assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles above the chips");
   assert.doesNotMatch(chips, /requestAnimationFrame|setInterval|animation|transition/, "no motion on the chips");
 });
 
-test("Part B: Replay adds no silver control and no 40px style: its toggle, Play / Pause and Live wear .nx-pill-dark", () => {
-  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 2, "still two silver controls: the filter chip and the Bracket handoff");
-  const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
-  assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles");
+test("Part B: Replay adds no silver control: its toggle, Play / Pause and Live wear .nx-pill-dark", () => {
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 1, "still one silver control: the filter chip");
   const bar = tsx.slice(tsx.indexOf('aria-label="Replay"'), tsx.indexOf('aria-label="Filter the markets"'));
   assert.ok(bar.length > 500, "found the replay bar");
   assert.doesNotMatch(bar, /nx-pill-silver|requestAnimationFrame|setInterval|animation|transition/);
