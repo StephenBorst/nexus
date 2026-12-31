@@ -2081,7 +2081,7 @@ function AgentPanel() {
                     Deactivate
                   </button>
                 )}
-                <button onClick={() => setKillAsk(walletAddress ?? null)} disabled={killing} className="nx-pill-dark" style={{ ...pillBtn, color: "#ededf0", borderColor: "#d4d4d8" }}>
+                <button onClick={() => setKillAsk(walletAddress ?? null)} disabled={killing} className="nx-pill-dark" style={{ ...pillBtn, color: "#f7525f", borderColor: "#f7525f" }}>
                   {killing ? "Killing…" : "Kill"}
                 </button>
               </>

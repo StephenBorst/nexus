@@ -17,7 +17,7 @@ export default function KillConfirm({ onConfirm, onCancel }: { onConfirm: () => 
         <p style={{ margin: "8px 0 16px", fontFamily: UI, fontSize: 13.5, lineHeight: 1.5, color: C.text.fog }}>Closes any open position at market now, then switches the agent off.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           <button ref={cancelRef} type="button" onClick={onCancel} className="nx-pill-dark" style={{ ...btn, color: C.text.bright }}>Cancel</button>
-          <button type="button" onClick={onConfirm} className="nx-pill-dark" style={{ ...btn, color: C.text.bright, borderColor: C.text.bright }}>Kill agent</button>
+          <button type="button" onClick={onConfirm} className="nx-pill-dark" style={{ ...btn, color: C.neg, borderColor: C.neg }}>Kill agent</button>
         </div>
       </div>
     </div>, document.body);
