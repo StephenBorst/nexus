@@ -32,3 +32,8 @@ export const perpOf = (coin) => `PERP_${bare(coin)}_USDC`;
 export const FLOW_COINS = Object.freeze([...RECORDED_COINS, ...HOLDOUT_COINS]);
 // Orderly symbols the brain records oi:hist + candle:hist for, on behalf of the holdout.
 export const HOLDOUT_PERPS = Object.freeze(HOLDOUT_COINS.map(perpOf));
+
+// Recorded for the Flow map only (borst 2026-12-31): gold and three US equity markets it lists but couldn't draw, because nobody
+// was keeping their hourly price + open interest. No candles, no basis, no strategy, no grade: nothing but Flow reads them by
+// default. No oil (borst). A missed hour is gone, never filled in. TSLA and GOOGL sit under Flow's $30k floor, so they aren't here.
+export const FLOW_MAP_PERPS = Object.freeze(["XAU", "NVDA", "NAS100", "SPX500"].map(perpOf));

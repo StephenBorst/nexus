@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "./index.js";
+import { FLOW_MAP_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { heldFundingBps, fundingByHour } from "../../app/lib/funding.mjs";
 
 const NOW = Date.UTC(2026, 11, 24, 12, 1), H = 3_600_000;
@@ -47,6 +48,15 @@ test("a failed period read never costs the hour its price", async () => {
 });
 
 test("no row due, no period read", async () => {
-  const seed = Object.fromEntries(["BTC", "ETH", "SOL", "BNB", "XRP", "LINK", "DOGE", "AVAX", "HYPE", "ARB", "WLD", "SUI", "ZEC", "NEAR", "PUMP", "ENA", "ONDO", "INJ", "ZRO"].map((c) => [`oi:hist:PERP_${c}_USDC`, JSON.stringify([{ t: NOW, price: 1, oi: 1, funding: 0 }])]));
+  const seed = Object.fromEntries(["BTC", "ETH", "SOL", "BNB", "XRP", "LINK", "DOGE", "AVAX", "HYPE", "ARB", "WLD", "SUI", "ZEC", "NEAR", "PUMP", "ENA", "ONDO", "INJ", "ZRO", "XAU", "NVDA", "NAS100", "SPX500"].map((c) => [`oi:hist:PERP_${c}_USDC`, JSON.stringify([{ t: NOW, price: 1, oi: 1, funding: 0 }])]));
   assert.equal((await run({ info: () => reply({}), seed })).infoReads, 0);
+});
+
+test("gold, NVDA, NAS100 and SPX500 are recorded with nobody watching them; old rows stay and the hours nobody kept stay empty", async () => {
+  assert.deepEqual([...FLOW_MAP_PERPS], ["PERP_XAU_USDC", "PERP_NVDA_USDC", "PERP_NAS100_USDC", "PERP_SPX500_USDC"]);
+  const old = { t: NOW - 2467 * H, price: 59, oi: 9, funding: 0 };
+  const r = await run({ info: () => reply({ success: true, data: { rows: [] } }), seed: { "oi:hist:PERP_SPX500_USDC": JSON.stringify([old]) } });
+  for (const c of ["XAU", "NVDA", "NAS100"]) assert.deepEqual(r.rows(c), [{ t: NOW, price: 60, oi: 10, funding: 0.0001 }], c);
+  assert.deepEqual(r.rows("SPX500"), [old, { t: NOW, price: 60, oi: 10, funding: 0.0001 }]);
+  assert.deepEqual(r.rows("CL"), [], "no oil");
 });

@@ -2213,6 +2213,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Axes = ± a nice cap ≥ the 90th-percentile move (an outlier sits on the edge, hollow, labelled). The server finishes
   every string and places every point on [-1, 1]; the page does pixel layout only (labels placed so no two overlap; a
   name with no room stays in the quadrant list). White at an opacity for every mark.
+  **Recorded for Flow alone** (borst 2026-12-31, `FLOW_MAP_PERPS`, recordedUniverse.mjs, tested): XAU, NVDA, NAS100, SPX500, hourly price + open interest in `oi:hist`, whoever watches
+  them. No strategy, grade or candles; no oil. TSLA / GOOGL join only if Flow lists them ($30k floor). A missed hour is never filled in.
   **Its own tab + polish (borst 2026-12-11):** Lab modes Runs · Flow · Proof · Tools (`?tab=flow` / `?mode=flow`); one line
   over the plot (`FLOW_HEAD` "4h price vs. OI · A description, not a signal."); quadrant names in bands OUTSIDE the plot
   box; a trail only for the TAPPED coin (one tap selects: trail + its `detail` line + "Open X →"; tapping again clears);

@@ -20,7 +20,7 @@ import { periodsFromInfo } from "../../app/lib/funding.mjs";
 import { deriveSignal, computeRegime, atrPct, oiSnapshotDue, signalSourceT, prevSnapshotUsable, candleFetchDue, quietReason, countsAsUnread, heldBack } from "./logic.mjs";
 import { basisFadeFromHistory, basisDeviationFromHistory } from "../../app/lib/basisFade.mjs";
 import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/lib/basisStack.mjs";
-import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
+import { FLOW_MAP_PERPS, HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
 import { engineOpenTrades, usesYardstick, yardstickSignal } from "../../app/lib/yardstickBots.mjs";
@@ -79,6 +79,8 @@ export default {
       // had history only while someone watchlisted them (ARB stopped Sept 20, WLD Oct 13, SUI began
       // Oct 4), so events there went ungraded. RECORDING ONLY — same rows, nothing reads them to trade.
       await recordOiForSymbols(HARNESS_SYMBOLS.filter((s) => !OI_CORE_SYMBOLS.includes(s)), env, periodsOf);
+      // Gold, NVDA, NAS100 and SPX500, for the Flow map alone (recordedUniverse.mjs). Last, so a slow read never delays a graded coin's row.
+      await recordOiForSymbols(FLOW_MAP_PERPS, env, periodsOf);
       // Real OHLC+volume candles (from Orderly's own tv/history) — the SAME market-
       // data-not-per-user rationale as OI above, so it matures with zero active
       // agents. Unlocks true VWAP/ATR + rs_rank quartiles for the harness and the

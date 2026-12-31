@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { RECORDED_COINS, HOLDOUT_COINS, HOLDOUT_AXES, HOLDOUT_PERPS, FLOW_COINS, HOLDOUT_SIGNED_OFF, isHoldoutCoin } from "./recordedUniverse.mjs";
+import { RECORDED_COINS, HOLDOUT_COINS, HOLDOUT_AXES, HOLDOUT_PERPS, FLOW_COINS, FLOW_MAP_PERPS, HOLDOUT_SIGNED_OFF, isHoldoutCoin } from "./recordedUniverse.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -43,4 +43,11 @@ test("the pre-registration names the same coins, reads and date", () => {
   for (const c of HOLDOUT_COINS) assert.ok(doc.includes(c), c);
   for (const a of HOLDOUT_AXES) assert.ok(doc.includes(a), a);
   assert.ok(doc.includes(HOLDOUT_SIGNED_OFF));
+});
+
+test("the Flow map's four are in no graded or recorded list, and only the brain's recorder names them", () => {
+  for (const p of FLOW_MAP_PERPS) assert.ok(!FLOW_COINS.map((c) => `PERP_${c}_USDC`).includes(p), p);
+  const brain = readFileSync(join(ROOT, "workers/nexus-agent-brain/index.js"), "utf8");
+  assert.equal(brain.split("FLOW_MAP_PERPS").length - 1, 2, "the import + the hourly price and open-interest recorder: no candles, no signal");
+  for (const f of ["index.js", "axisbt.mjs", "histArchive.mjs", "registeredReadLive.mjs"]) assert.ok(!readFileSync(join(ROOT, "workers/nexus-lab-api", f), "utf8").includes("FLOW_MAP_PERPS"), f);
 });
