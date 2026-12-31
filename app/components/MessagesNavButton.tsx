@@ -92,8 +92,11 @@ export default function MessagesNavButton() {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        width: phone ? 40 : 28,
+        width: phone ? 28 : 26,
         height: phone ? 44 : 28,
+        boxSizing: "border-box",
+        paddingLeft: phone ? 2 : 0,
+        paddingRight: phone ? 0 : 2,
         flexShrink: 0,
         color: "var(--oui-color-base-contrast-54, #d4d4d8)",
         textDecoration: "none",
@@ -103,7 +106,7 @@ export default function MessagesNavButton() {
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="M3 6l9 7 9-7" />
       </svg>
-      {phone && unread > 0 && <span className="nx-nav-dot" style={{ right: 9 }} aria-hidden="true" />}
+      {phone && unread > 0 && <span className="nx-nav-dot" style={{ right: 2 }} aria-hidden="true" />}
       {!phone && unread > 0 && (
         <span
           style={{

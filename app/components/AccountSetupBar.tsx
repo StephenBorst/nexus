@@ -68,59 +68,37 @@ function Bar({ address, step, holding, isMobile, status }: { address: string; st
     const id = dialogIdFor(step, isMobile);
     if (id) void Promise.resolve(modal.show(id, { initAccountState: status })).catch(() => undefined);
   };
-  const toggleStyle: React.CSSProperties = {
-    display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-    width: isMobile ? 36 : 28, height: isMobile ? 36 : 28, borderRadius: 9999,
-    color: C.text.muted, cursor: "pointer", padding: 0,
-  };
-  if (minimized) {
-    const label = collapsedBannerLabel(step, holding ?? 0);
-    return (
-      <div role="status" aria-label="Trading account setup"
-        style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
-          fontFamily: UI, fontSize: isMobile ? 12 : 12.5, lineHeight: 1.2,
-          padding: isMobile ? "4px 12px" : "4px 16px", minHeight: isMobile ? 44 : 36,
-          borderBottom: `1px solid ${C.border}`, background: C.surface, color: C.text.bright,
-        }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <span style={{ fontFamily: step.key === "deposit" ? MONO : UI, fontSize: 12, color: C.text.fog, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{label}</span>
-          <span aria-hidden="true" style={{ color: C.text.muted }}>·</span>
-          <button type="button" className="nx-tap nx-pill-silver" onClick={open}
-            style={{
-              flexShrink: 0, minHeight: isMobile ? 36 : 28, padding: isMobile ? "0 14px" : "0 12px", borderRadius: 9999,
-              color: C.text.bright, fontFamily: UI, fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
-            }}>
-            {step.action}
-          </button>
-        </div>
-        <button type="button" className="nx-pill-dark" onClick={() => setMin(false)}
-          aria-label="Expand setup banner" title="Expand" aria-expanded={false} style={toggleStyle}>
-          <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
-        </button>
-      </div>
-    );
-  }
+  // One layout for both states, so the action and the chevron never move when it opens or closes.
+  const Chevron = minimized ? ChevronDown : ChevronUp;
   return (
     <div role="status" aria-label="Trading account setup"
       style={{
-        display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap",
+        display: "flex", alignItems: "flex-start", gap: 10, boxSizing: "border-box",
         fontFamily: UI, fontSize: isMobile ? 12 : 12.5, lineHeight: 1.45,
-        padding: isMobile ? "8px 12px" : "6px 16px",
+        padding: isMobile ? "0 12px" : "0 16px", minHeight: !minimized && isMobile ? 45 : 37,
         borderBottom: `1px solid ${C.border}`, background: C.surface, color: C.text.bright,
       }}>
-      <span style={{ flex: "1 1 220px", minWidth: 0, overflowWrap: "anywhere" }}>{step.line}</span>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: isMobile ? "auto" : undefined }}>
-        <button type="button" className="nx-tap nx-pill-silver" onClick={open}
-          style={{
-            flexShrink: 0, minHeight: isMobile ? 44 : 36, padding: "6px 16px", borderRadius: 9999,
-            color: C.text.bright, fontFamily: UI, fontSize: 12.5, fontWeight: 600, cursor: "pointer",
-          }}>
-          {step.action}
+      {minimized ? (
+        <span style={{
+          flex: "1 1 0", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: "36px",
+          fontFamily: step.key === "deposit" ? MONO : UI, fontSize: 12, color: C.text.fog, fontVariantNumeric: "tabular-nums",
+        }}>
+          {collapsedBannerLabel(step, holding ?? 0)}
+        </span>
+      ) : (
+        <span style={{ flex: "1 1 0", minWidth: 0, padding: "9px 0", overflowWrap: "anywhere" }}>{step.line}</span>
+      )}
+      <div className="nx-setup-acts" data-open={!minimized}>
+        <button type="button" onClick={open}>
+          <span className="nx-pill-silver" style={{ height: 28, boxSizing: "border-box", padding: "0 14px", color: C.text.bright, fontFamily: UI, fontSize: 12, fontWeight: 600 }}>
+            {step.action}
+          </span>
         </button>
-        <button type="button" className="nx-pill-dark" onClick={() => setMin(true)}
-          aria-label="Minimize setup banner" title="Minimize" aria-expanded={true} style={toggleStyle}>
-          <ChevronUp size={14} strokeWidth={2} aria-hidden="true" />
+        <button type="button" onClick={() => setMin(!minimized)} aria-expanded={!minimized}
+          aria-label={minimized ? "Expand setup banner" : "Minimize setup banner"} title={minimized ? "Expand" : "Minimize"}>
+          <span className="nx-pill-dark" style={{ width: 28, height: 28, boxSizing: "border-box", color: C.text.muted }}>
+            <Chevron size={14} strokeWidth={2} aria-hidden="true" />
+          </span>
         </button>
       </div>
     </div>
