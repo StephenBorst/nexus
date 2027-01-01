@@ -18,7 +18,7 @@ import { trailingPct, basisDeviationSeries, basisExtremeSeries } from "../../app
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
 import { GRADED_EXIT, GRADED_CONTRACTS, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
 import { contractOfRead, exitKeyOfRead, hasOwnExit } from "../../app/lib/readExit.mjs";
-import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
+import { fundingByHour, heldFundingByPart } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { separateBetsBySide } from "../../app/lib/separateBets.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
@@ -466,6 +466,7 @@ export function gradeEventR(cbh, eventHour, side, entry, opts = R_CONTRACT) {
   const risk = entry * atrFrac * atrMult;
   if (!(risk > 0)) return null;
   const long = side === "LONG";
+  if (opts.halfAtR > 0) return walkRunner(cbh, eventHour, long, entry, risk, opts).r;
   const stop = long ? entry - risk : entry + risk;
   const target = long ? entry + rMultiple * risk : entry - rMultiple * risk;
   for (let h = eventHour + 1; h <= eventHour + maxHoldH; h++) {
@@ -484,6 +485,29 @@ export function gradeEventR(cbh, eventHour, side, entry, opts = R_CONTRACT) {
   }
   return 0; // time-stop / no touch → flat, credit no unrealized drift (frozen contract)
 }
+// The runner contract (rContract.mjs R_CONTRACT_RUNNER) on the same frozen terms: half closes at halfAtR and the stop moves to
+// the entry, the rest closes at rMultiple. Outcomes are −1, ½·halfAtR (the rest back at the entry, or out of time) or
+// ½·halfAtR + ½·rMultiple, and 0 when neither level was touched. An hourly bar hides its own order, so: stop and first target
+// in one bar = a loss; the break-even stop counts from the NEXT bar; break-even and last target in one bar = break-even.
+// `done` = the trade is over on the recorded bars (half off with the rest still open is not).
+function walkRunner(cbh, eventHour, long, entry, risk, { rMultiple, maxHoldH, halfAtR }) {
+  const px = (r) => (long ? entry + r * risk : entry - r * risk);
+  const stop = px(-1), first = px(halfAtR), last = px(rMultiple), half = halfAtR / 2, full = half + rMultiple / 2;
+  let off = false;
+  for (let h = eventHour + 1; h <= eventHour + maxHoldH; h++) {
+    const c = cbh.get(h); if (!c) continue;
+    const fav = long ? c.h : c.l, adv = long ? c.l : c.h;
+    const up = (level) => (long ? fav >= level : fav <= level), down = (level) => (long ? adv <= level : adv >= level);
+    if (!off) {
+      if (down(stop)) return { r: -1, done: true };
+      if (!up(first)) continue;
+      if (up(last)) return { r: full, done: true };
+      off = true;
+    } else if (down(entry)) return { r: half, done: true };
+    else if (up(last)) return { r: full, done: true };
+  }
+  return { r: off ? half : 0, done: false };
+}
 // ── EXIT-MATCHED grading — the read, traded through a PRESET's own exit ──────────
 // The horizons above answer "where was price N hours later?" and the R contract grades a
 // frozen 1.5R/168h exit. Neither is what a preset trades. This walks the SAME hourly
@@ -499,7 +523,7 @@ export const EXIT_GRACE_H = 6;
 // fixed percentages. No ATR (thin candles, insane value) ⇒ null: the agent would sit that one out.
 export function gradeEventExit(cbh, eventHour, side, entry, exit) {
   if (!cbh || !cbh.size || !(entry > 0) || !exit) return null;
-  const config = { tpPercent: exit.tpPercent, slPercent: exit.slPercent, maxHoldHours: exit.maxHoldHours };
+  const config = { tpPercent: exit.tpPercent, slPercent: exit.slPercent, maxHoldHours: exit.maxHoldHours, ...(exit.exitContract ? { exitContract: exit.exitContract } : {}) };
   let lvl = null;
   // The house contract, or the wide stop (R_CONTRACT_WIDE, the paper test): the same ruler, its own multiple.
   const contract = gradedContractOf(exit);
@@ -509,10 +533,12 @@ export function gradeEventExit(cbh, eventHour, side, entry, exit) {
   }
   const maxH = (Number(exit.maxHoldHours) > 0 ? Number(exit.maxHoldHours) : R_CONTRACT.maxHoldH) + EXIT_GRACE_H;
   const pos = openPosition(config, side, entry, eventHour * 3600, lvl);
+  let partH = null; // the hour half came off (the runner contract only)
   for (let h = eventHour + 1; h <= eventHour + maxH; h++) {
     const c = cbh.get(h); if (!c || !Number.isFinite(c.h) || !Number.isFinite(c.l)) continue;
     const hit = stepExit(pos, c, (h - eventHour) * 3600000, config);
-    if (hit) return { pnlPct: closedPnlPct(pos, hit.px), reason: hit.reason, holdH: h - eventHour, slPercent: pos.state.slPercent };
+    if (hit) return { pnlPct: closedPnlPct(pos, hit.px), reason: hit.reason, holdH: h - eventHour, slPercent: pos.state.slPercent, ...(partH ? { partH } : {}) };
+    if (partH == null && pos.remaining < 1) partH = h - eventHour;
   }
   return null;
 }
@@ -553,7 +579,8 @@ export function tradeableExitTrades(all, exit, windowH = Number(exit?.maxHoldHou
       const g = gradeEventExit(cbh, h0, e.side, e.pmap.get(h0), exit);
       if (!g) continue;
       busyThrough = h0 + g.holdH;
-      out.push({ t: e.t, side: e.side, ...g, fundingBps: e.fmap ? heldFundingBps(e.fmap, h0, g.holdH, e.side) : null });
+      // Half that closed early stopped paying then.
+      out.push({ t: e.t, side: e.side, ...g, fundingBps: e.fmap ? heldFundingByPart(e.fmap, h0, g.partH ? [[0.5, g.partH], [0.5, g.holdH]] : [[1, g.holdH]], e.side) : null });
     }
   }
   return out;
@@ -948,7 +975,10 @@ export function eventsWithR(coinSets, signalGen, ctxSets = null, contract = R_CO
     const r = gradeEventR(e.cbh, h, e.side, e.pmap.get(h), contract);
     if (r == null) continue;
     if (!lastH.has(e.cbh)) { let m = -Infinity; for (const k of e.cbh.keys()) if (k > m) m = k; lastH.set(e.cbh, m); }
-    const settled = r !== 0 || h + contract.maxHoldH <= lastH.get(e.cbh);
+    // On the runner contract a half winner's rest may still be open: its R isn't final until the trade is.
+    const over = contract.halfAtR > 0
+      ? walkRunner(e.cbh, h, e.side === "LONG", e.pmap.get(h), e.pmap.get(h) * atrPctH4At(e.cbh, h) * contract.atrMult, contract).done : r !== 0;
+    const settled = over || h + contract.maxHoldH <= lastH.get(e.cbh);
     out.push({ t: e.t, coin: e.coin, side: e.side, r: settled ? r : null });
   }
   return out;

@@ -84,7 +84,8 @@ test("the bar: all nine or it's cut; a flat result never passes", () => {
 });
 
 test("the fades: every bounce and washout strategy that runs, the session fades, the basis fade", () => {
-  const running = REGISTERED_READS.filter((r) => r.status === "running").map((r) => r.axis), fam = (k) => FAMILIES.find((f) => f.key === k).reads;
+  // The study is closed: a strategy registered after it (quiet_runner_*, 2027-01-01) isn't in it.
+  const running = REGISTERED_READS.filter((r) => r.status === "running" && Date.parse(r.registeredAt) < Date.parse("2026-12-27")).map((r) => r.axis), fam = (k) => FAMILIES.find((f) => f.key === k).reads;
   assert.deepEqual([...R.FADES].sort(), running.filter((a) => fam("bounce").includes(a) || fam("washout").includes(a) || a.startsWith("session_fade") || a === "basis_relative_fade").sort());
 });
 

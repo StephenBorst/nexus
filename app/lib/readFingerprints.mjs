@@ -79,4 +79,8 @@ export const READ_FINGERPRINTS = Object.freeze({
   xs_regime_momo: Object.freeze({ at: "2026-12-23", events: 70, sha256: "c5c27a9c33ecbdd1b42b1b11393d5ff3b052c301c0da47aabdebe288af6d3be6" }),
   // 2026-12-23 (borst, paper only): level_reclaim_tight on BTC, ETH and SOL only. Tape set 1; its ARB tape fires nothing, by design.
   quiet_reclaim: Object.freeze({ at: "2026-12-23", events: 25, sha256: "29fdc802c9496a27b8c3f912a5bcdad538f295e7ff8f1c81103a4525867dcb00" }),
+  // 2027-01-01 (borst, paper only): quiet_reclaim's signals one coin each, on the runner exit. Set 3's own BTC, ETH and SOL tapes.
+  quiet_runner_btc: Object.freeze({ at: "2027-01-01", events: 11, sha256: "cd5fe959de01707aae1c288734f21dd98a95e1f6656bd39f6b87e68dea5dadcb" }),
+  quiet_runner_eth: Object.freeze({ at: "2027-01-01", events: 11, sha256: "bb3f26378c44b2f872ff5215436bf7b4e8423750b02ba7557ee7e29891f4d47e" }),
+  quiet_runner_sol: Object.freeze({ at: "2027-01-01", events: 14, sha256: "94d3868664b40ee8bac62ac340ec51e43979327e8789ceec6b1cdc402faf9350" }),
 });

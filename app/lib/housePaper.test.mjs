@@ -49,15 +49,16 @@ test("the config: a paper run, the read by name, the same run as the hand-made p
     assert.ok(BRAIN_READS.includes(read), `${read}: the brain runs it`);
     assert.equal(registeredReadRefusal(c), isStopped(read) ? `${read} is stopped` : null);
     assert.equal(gradedExitRefusal(c, true), null);
-    assert.equal(gradedExitRefusal(c, false), null, "a live copy of it may run");
+    const runner = read.startsWith("quiet_runner_"); // its exit is on paper only for now (quiet-runner.md)
+    if (runner) assert.match(gradedExitRefusal(c, false), /on paper only for now/); else assert.equal(gradedExitRefusal(c, false), null, "a live copy of it may run");
     assert.ok(gradedExitRefusal({ ...c, signalMode: "OI_DIV_4H" }, false), "OI_DIV_4H never does");
-    // one strategy trades its own coins (readCoins.mjs), every other one the 11
-    const symbols = read === "quiet_reclaim" ? ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"] : [...LEVEL_RECLAIM_MAIN_SYMBOLS];
+    // some strategies trade their own coins (readCoins.mjs), every other one the 11
+    const symbols = runner ? [`PERP_${read.slice(-3).toUpperCase()}_USDC`] : read === "quiet_reclaim" ? ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"] : [...LEVEL_RECLAIM_MAIN_SYMBOLS];
     assert.deepEqual(c.symbols, symbols);
     const { signalMode: _a, read: _r, ...rest } = c;
     const { signalMode: _b, ...hand } = LEVEL_RECLAIM_PAPER_CONFIG;
-    // one read trades an exit of its own (readExit.mjs, readExit.test.mjs); the rest of its config is the same too
-    const own = read === "oi_flush_snap" ? { exitContract: "R_CONTRACT_SNAP", maxHoldHours: 24 } : {};
+    // these trade an exit of their own (readExit.mjs, readExit.test.mjs); the rest of its config is the same too
+    const own = read === "oi_flush_snap" ? { exitContract: "R_CONTRACT_SNAP", maxHoldHours: 24 } : runner ? { exitContract: "R_CONTRACT_RUNNER" } : {};
     assert.deepEqual(rest, { ...hand, ...own, symbols }, "same exit, coins and caps as level_reclaim's paper wallet");
   }
   assert.throws(() => housePaperConfig("level_reclaim"), /no house paper run/);

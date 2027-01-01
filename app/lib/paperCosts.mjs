@@ -8,7 +8,8 @@
 // can't be read (an hour with no recorded rate) is counted in `fundingMissing` and left out
 // of the funding sum, never read as free.
 
-import { fundingByHour, heldFundingBps } from "./funding.mjs";
+import { fundingByHour } from "./funding.mjs";
+import { rowFundingBps } from "./tradeLegs.mjs";
 import { tradeNotional, holdHours } from "./paperStats.mjs";
 
 /** What the Lab assumes until the account's real taker rate is set (the grader's 3 bps/side). */
@@ -51,7 +52,7 @@ export function paperCostReread(trades, { feeBps, oiHistBySymbol = {} }) {
     const hh = holdHours(t);
     const side = t.direction === "LONG" || t.direction === "SHORT" ? t.direction : null;
     const bps = Number.isFinite(opened) && hh != null && side
-      ? heldFundingBps(fmapFor(String(t.symbol || "")), Math.round(opened / 3600000), Math.max(1, Math.round(hh)), side)
+      ? rowFundingBps(fmapFor(String(t.symbol || "")), t, opened, opened + hh * 3600000, side)
       : null;
     if (bps == null) fundingMissing++;
     else funding += entryN * bps / 10_000;

@@ -123,6 +123,11 @@ const TAPE_SET_2 = new Set(["liquidation_flush_absorb"]);
 // relativeReversal.mjs basketContext from these 11). Set 1 must never be edited, so a read that needs the whole main card
 // is fingerprinted here (TAPES3_SHA256 in app/lib/readFingerprints.mjs). Same three fingerprinted tapes, same ids.
 const BASKET_EXTRA = Object.freeze([["XRP", 29], ["DOGE", 31], ["BNB", 37], ["AVAX", 41], ["LINK", 43], ["HYPE", 47], ["WLD", 53]]);
+// quiet_runner_* (2027-01-01) trade one coin each, and set 1 has no BTC tape: their tapes are set 3's own BTC, ETH and SOL
+// inputs (already pinned by TAPES3_SHA256), so each fires on its coin's tape and on nothing else.
+const TAPE_SET_3_MAJORS = new Set(["quiet_runner_btc", "quiet_runner_eth", "quiet_runner_sol"]);
+const majorTapes = () => fingerprintTapes3().basketSets.filter((cs) => ["BTC", "ETH", "SOL"].includes(cs.coin)).map((cs) => ({ id: cs.coin, cs, ctx: fingerprintTapes()[0].ctx }));
+
 let cached3 = null;
 /** Tape set 3: set 1's tapes with the 11-coin basket in their context, and the basket's own tapes. */
 export function fingerprintTapes3() {
@@ -197,7 +202,7 @@ export function tapeSha256() {
 export function readFingerprint(name) {
   const axis = AXES.find((a) => a.name === name);
   if (!axis) throw new Error(`${name} is not on the scoreboard`);
-  const tapes = TAPE_SET_4.has(name) ? fingerprintTapes4() : TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
+  const tapes = TAPE_SET_3_MAJORS.has(name) ? majorTapes() : TAPE_SET_4.has(name) ? fingerprintTapes4() : TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
   const lines = [];
   for (const t of tapes) {
     for (const e of axis.gen(t.cs, priceByHour(t.cs.oiHist), t.ctx) || []) if (e) lines.push(`${t.id}|${e.t}|${e.side}`);

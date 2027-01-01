@@ -2,7 +2,7 @@
 // Data: GET /signals/paper-run/:axis (rule app/lib/paperRun.mjs). Trades in R, price move only: the dollar total after fees
 // and funding is /proof's table (one place, one sum). The link card comes from functions/proof/paper/[axis].js.
 
-import { R_CONTRACT } from "@/lib/rContract.mjs";
+import { R_CONTRACT, fullWinR } from "@/lib/rContract.mjs";
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -10,7 +10,7 @@ import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { L as C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { paperRunLine } from "@/lib/paperRun.mjs";
+import { otherWords, paperRunLine } from "@/lib/paperRun.mjs";
 import { coinWords } from "@/lib/readCoins.mjs";
 import { quietAgeText } from "@/lib/quietLine.mjs";
 import { useAccount } from "@orderly.network/hooks";
@@ -35,6 +35,7 @@ type Trade = {
   entry: number | null; exit: number | null; reason: string | null; outcome: string; movePct: number | null;
   r: number | null; rBasis: "fill" | "contract" | null;
   maeR?: number; mfeR?: number;
+  ended?: string; parts?: { px: number; at: string; tape?: string; source?: string }[]; // a trade that closed in two parts
   tape?: { entry: string; exit: string; trigger?: string; entrySource?: string; exitSource?: string };
 };
 type TapeSummary = { fills: number; judged: number; onTape: number; near: number; off: number; noTrades: number; noData: number; averaged: number; pending: number; triggers?: number; markOnly?: number; line: string | null };
@@ -44,7 +45,7 @@ type Run = {
   tally: { win: number; loss: number; time: number; other: number };
   open: { n?: number; coin: string; side: string; openedAt: string | null; entry?: number | null; tape?: { entry: string; entrySource?: string } } | null; trades: Trade[];
   tape?: TapeSummary;
-  contract?: { atrMult: number; rMultiple: number; maxHoldH: number }; // only on a read with an exit of its own
+  contract?: { atrMult: number; rMultiple: number; maxHoldH: number; halfAtR?: number }; // only on a read with an exit of its own
   quiet?: { text: string; ageMin: number; stale: boolean; checkedAt: number } | null;
 };
 
@@ -71,7 +72,7 @@ const fmtR = (r: number | null) => (r == null ? "unread" : `${r > 0 ? "+" : r < 
 const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 const fmtHold = (h: number | null) => (h == null ? "—" : h < 48 ? `${Math.round(h)}h` : `${(h / 24).toFixed(1)}d`);
 const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop" };
-const HOUSE_EXIT = { atrMult: R_CONTRACT.atrMult, rMultiple: R_CONTRACT.rMultiple, maxHoldH: R_CONTRACT.maxHoldH };
+const HOUSE_EXIT: NonNullable<Run["contract"]> = { atrMult: R_CONTRACT.atrMult, rMultiple: R_CONTRACT.rMultiple, maxHoldH: R_CONTRACT.maxHoldH };
 
 export default function PaperRunPage() {
   const { axis = "" } = useParams();
@@ -130,7 +131,7 @@ export default function PaperRunPage() {
 
           <p style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
             {run.tally.win} hit the target · {run.tally.loss} hit the stop · {run.tally.time} closed at the time stop
-            {run.tally.other ? ` · ${run.tally.other} other` : ""}
+            {run.tally.other ? ` · ${otherWords(run)}` : ""}
             {run.open ? <span style={{ color: FOG }}><SideWords text={` · 1 open: ${run.open.coin} ${run.open.side}, since ${fmtDay(run.open.openedAt)}`} /></span> : null}
           </p>
           {/* Run this on paper (borst 2026-12-04): the visitor's OWN paper agent on this exact rule, one tap + one signature.
@@ -160,8 +161,10 @@ export default function PaperRunPage() {
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
               <li>Every entry comes from the registered read, as measured, on <SideWords text={coinWords(axis)} />. Paper only. Nothing is armed.</li>
-              <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>
-              <li>R = the price move in the trade’s direction ÷ its stop. +{exit.rMultiple.toFixed(2)}R is a full target. −1.00R is a full stop.</li>
+              {exit.halfAtR
+                ? <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Half closes at {exit.halfAtR}× the stop and the stop moves to break-even. The rest closes at {exit.rMultiple}×, or after {exit.maxHoldH} hours.</li>
+                : <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>}
+              <li>R = the price move in the trade’s direction ÷ its stop. +{fullWinR(exit).toFixed(2)}R is a full target. −1.00R is a full stop.{exit.halfAtR ? " A trade closed in two parts is one trade: its exit price and R are the two together." : ""}</li>
               <li>This page shows the price moves in R, before costs. The dollar total after fees and funding is on the <Link to="/proof" style={{ color: BRIGHT }}>proof table</Link>.</li>
             </ul>
           </details>
@@ -227,12 +230,13 @@ export default function PaperRunPage() {
                             <>
                               <TapeCell v={t.tape.entry} source={t.tape.entrySource} label="Entry" />
                               <span style={{ color: MUTED }}> <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> </span>
+                              {t.parts?.slice(0, -1).map((p) => <span key={p.at}><TapeCell v={p.tape || "PENDING"} source={p.source} label="First half" /> </span>)}
                               <TapeCell v={t.tape.exit} source={t.tape.exitSource} label="Exit" />
                               {t.tape.trigger === "MARK_ONLY" && <span style={{ color: SIGNAL.watch }}> mark only</span>}
                             </>
                           ) : <span style={{ color: FOG }}>—</span>}
                         </td>
-                        <td style={{ padding: "9px 10px 9px 0" }}>{t.reason === "TIMEOUT" ? `Time stop (${exit.maxHoldH}h)` : EXIT_WORD[t.reason || ""] || t.reason || "—"}</td>
+                        <td style={{ padding: "9px 10px 9px 0" }}>{t.ended ? t.ended : t.reason === "TIMEOUT" ? `Time stop (${exit.maxHoldH}h)` : EXIT_WORD[t.reason || ""] || t.reason || "—"}</td>
                         {/* MAE / MFE in R while open, from the hourly tape (app/lib/excursion.mjs). Per trade, never summed. */}
                         <td style={{ padding: "9px 10px 9px 0", color: FOG, whiteSpace: "nowrap" }}
                             title={t.maeR != null ? `Went ${t.maeR.toFixed(2)}R against it and ${(t.mfeR ?? 0).toFixed(2)}R for it while open (hourly bars).` : "No hourly bars to read for this trade."}>

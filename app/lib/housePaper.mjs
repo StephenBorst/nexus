@@ -55,6 +55,9 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   xs_regime_momo: "0x07eac316776a99978a82b83fbbcb7a29557ce9e8",
   oi_flush_snap: "0x84a9e2d2c40d746128b5de5959e010a197519795",
   quiet_reclaim: "0x3c38abe9cc80fd85da0a62e291139e442ec57bb2",
+  quiet_runner_btc: "0x64783200d9017df382e4c04747985bc986a7fa50",
+  quiet_runner_eth: "0xc67390f2d8bee78378ec0b52b2971337a6c0675d",
+  quiet_runner_sol: "0xcfda9af60c2ad81939820e62b9ab6c9b5ca1c35d",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({

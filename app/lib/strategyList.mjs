@@ -78,7 +78,8 @@ function setup(axis, config, listed) {
     direction: SIDES[REGISTERED_READS.find((r) => r.axis === axis)?.side] ?? SIDES.BOTH,
     coinsWatched: on.map(coinLabel),
     coinsNotListedNow: listed ? all.filter((s) => !on.includes(s)).map(coinLabel) : null, // null = Orderly's list wasn't read
-    exit: `Stop at ${c.atrMult}× the coin’s 4h ATR, target at ${c.rMultiple}× the stop distance, closed after ${c.maxHoldH} hours at the latest.`,
+    exit: `Stop at ${c.atrMult}× the coin’s 4h ATR, ${c.halfAtR > 0
+      ? `half off at ${c.halfAtR}× the stop distance with the stop then at break-even, the rest at ${c.rMultiple}×` : `target at ${c.rMultiple}× the stop distance`}, closed after ${c.maxHoldH} hours at the latest.`,
     stopAtrMultiple: c.atrMult, targetR: c.rMultiple, maxHoldHours: c.maxHoldH,
   };
 }

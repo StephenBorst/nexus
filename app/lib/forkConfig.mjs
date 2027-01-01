@@ -7,7 +7,7 @@ import { contractOfRead } from "./readExit.mjs";
 import { coinsOfRead } from "./readCoins.mjs";
 import { registrationFor } from "./readPipeline.mjs";
 import { HOLDOUT_COINS } from "./recordedUniverse.mjs";
-import { cleanForkExit, forkExitProblem, isFork, exitWords } from "./forkExit.mjs";
+import { cleanForkExit, exitOfContract, forkExitProblem, isFork, exitWords } from "./forkExit.mjs";
 import { BASIS_COINS, BASIS_EXIT_WORDS, BASIS_STRATEGIES, basisDayLimit, basisIdOf, isBasisId } from "./basisAgent.mjs";
 import { DRY_RUN, isDryRunMode } from "./dryRun.mjs";
 import { shortName } from "./strategyNames.mjs";
@@ -55,15 +55,14 @@ export function forkCoins(read) {
 
 /** The original's exit, written the way a fork's is. */
 const originalExit = (read) => {
-  const c = contractOfRead(read);
-  return { stopAtr: c.atrMult, targetR: c.rMultiple, halfAtR: 0, beAtR: 0, trailR: 0 };
+  return exitOfContract(contractOfRead(read));
 };
 export const originalHold = (read) => contractOfRead(read).maxHoldH;
 
 /** The exits a style chip fills in, scaled to the strategy's own target: at a 1.5R target, half off at 1R and the rest to 2R,
  *  or half off at 1.5R and the rest trailing 1R behind. */
 export function styleExit(read, style) {
-  const c = contractOfRead(read), t = c.rMultiple;
+  const c = contractOfRead(read), t = c.halfAtR || c.rMultiple; // a contract that already scales out is scaled from its first target
   if (style === "scale") return { stopAtr: c.atrMult, targetR: n2(t * 4 / 3), halfAtR: n2(t * 2 / 3), beAtR: n2(t * 2 / 3), trailR: 0 };
   if (style === "trail") return { stopAtr: c.atrMult, targetR: n2(t * 10 / 3), halfAtR: n2(t), beAtR: 0, trailR: n2(t * 2 / 3) };
   return originalExit(read);

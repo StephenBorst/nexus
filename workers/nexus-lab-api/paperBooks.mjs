@@ -7,7 +7,7 @@
 // Read-only at Orderly (one public socket, no key). READS the bots' records and writes only pbook:*: exec, the ledger, the judge and
 // every published number know nothing of it. Shown beside the record on /proof (routes-story.mjs).
 import { connectWs, readQuotes } from "../nexus-carry-engine/carryQuotes.mjs";
-import { NEAR_MIN, bookKey, compactBook, crossBps, legSizes, minuteOf } from "../../app/lib/bookCost.mjs";
+import { NEAR_MIN, bookKey, compactBook, crossBps, exitOrders, legSizes, minuteOf } from "../../app/lib/bookCost.mjs";
 import { BASKET_COINS } from "./relativeReversal.mjs";
 import { chunkOf } from "./histArchive.mjs";
 import { readJsonStrict, readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
@@ -49,11 +49,15 @@ async function bookNear(kv, cache, coin, minute) {
 export async function costOf(kv, cache, key, row) {
   const size = legSizes(row), coin = coinOf(row.symbol);
   if (!size) return { k: key, none: "size" };
-  const legs = [["in", row.opened_at, size.buyIn, size.entryUsd], ["out", row.closed_at, !size.buyIn, size.exitUsd]], out = { k: key };
-  for (const [name, at, buy, usd] of legs) {
-    const near = await bookNear(kv, cache, coin, minuteOf(at)), c = near && crossBps(near.book, buy, usd);
-    if (!c) return { k: key, none: name };
-    Object.assign(out, { [name]: c.bps, [`${name}At`]: near.minute * 60_000 }, c.thin ? { thin: true } : {});
+  const legs = [["in", size.buyIn, [[size.entryUsd, row.opened_at]]], ["out", !size.buyIn, exitOrders(row)]], out = { k: key };
+  for (const [name, buy, orders] of legs) {
+    let cost = 0, all = 0; // a trade closed in parts: each close on the book of its own minute, averaged by size
+    for (const [usd, at] of orders) {
+      const near = await bookNear(kv, cache, coin, minuteOf(at)), c = near && crossBps(near.book, buy, usd);
+      if (!c) return { k: key, none: name };
+      cost += c.bps * usd; all += usd;
+      Object.assign(out, { [name]: orders.length > 1 ? cost / all : c.bps, [`${name}At`]: near.minute * 60_000 }, c.thin ? { thin: true } : {});
+    }
   }
   return out;
 }

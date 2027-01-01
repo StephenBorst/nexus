@@ -14,9 +14,21 @@ const ids = ["basis_fade", "basis_cvd", ...REGISTERED_READS.map((r) => r.axis)];
 const configs = ids.flatMap((id) => { const p = defaultPicks(id); const b = p && forkAgentConfig(id, p); return b ? [[id, b.config]] : []; });
 const refusals = (c) => registeredReadRefusal(c) ?? paperOnlyRefusal(c) ?? gradedExitRefusal(c, false) ?? forkExitRefusal(c, false);
 
-test("every /proof strategy passes the strategy gates in Assisted and Live", () => {
+// The runner exit (quiet-runner.md, 2027-01-01) is on paper only until borst opens it in its own PR.
+const onPaper = configs.filter(([id]) => id.startsWith("quiet_runner_"));
+
+test("the runner strategies are refused in Assisted and Live, and run on Paper and Dry run", () => {
+  assert.equal(onPaper.length, 3);
+  for (const [id, config] of onPaper) {
+    for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.match(refusals({ ...config, mode }), /on paper only for now/, id);
+    for (const mode of ["PAPER", "dry_run"]) assert.equal(gradedExitRefusal({ ...config, mode }, true), null, id);
+    assert.equal(paperAndDryOnly(config), true, id);
+  }
+});
+
+test("every other /proof strategy passes the strategy gates in Assisted and Live", () => {
   assert.ok(configs.length > 30);
-  for (const [id, config] of configs) for (const mode of ["ASSISTED", "AUTONOMOUS"]) {
+  for (const [id, config] of configs.filter((c) => !onPaper.includes(c))) for (const mode of ["ASSISTED", "AUTONOMOUS"]) {
     const c = { ...config, mode };
     assert.equal(refusals(c), null, id + " " + mode);
     assert.equal(paperAndDryOnly(c), false, id);

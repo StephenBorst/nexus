@@ -7,6 +7,7 @@
 // start: an older trade has no book and is never given today's. A leg with no book leaves its trade out, counted: never a free fill.
 // Pure; tested: bookCost.test.mjs.
 
+import { rowLegs } from "./tradeLegs.mjs";
 import { RISK_USD } from "./storyWords.mjs";
 import { ledgerRowKey } from "./runLedger.mjs";
 export { KEEP_USD, compactBook, crossBps } from "./orderBook.mjs";
@@ -24,6 +25,15 @@ export function legSizes(row) {
   if (!(entry > 0) || !(exit > 0) || !(stop > 0) || (row.direction !== "LONG" && row.direction !== "SHORT")) return null;
   const usd = RISK_USD / (stop / 100);
   return { entryUsd: usd, exitUsd: usd * exit / entry, buyIn: row.direction === "LONG" };
+}
+
+/** The closing orders one trade needed: [[dollars, minute it happened], …]. One, unless it closed in parts (tradeLegs.mjs). */
+export function exitOrders(row) {
+  const s = legSizes(row), legs = rowLegs(row);
+  if (!s) return null;
+  if (!legs) return [[s.exitUsd, row.closed_at]];
+  const total = legs.reduce((n, l) => n + l.qty, 0), entry = Number(row.entry_price);
+  return legs.map((l) => [s.entryUsd * (l.qty / total) * l.px / entry, l.at]);
 }
 
 /** Both legs priced → dollars per $100 risked. */

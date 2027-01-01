@@ -29,11 +29,12 @@ function legal(d, why) {
   assert.equal(picksProblem(d.read, d.picks), null, why);
   const { config } = forkAgentConfig(d.read, d.picks);
   assert.equal(draftRefusal(config), null, why); assert.equal(capsRefusal(config), null, why); assert.equal(config.invertSignal, false, why);
-  for (const mode of ["AUTONOMOUS", "ASSISTED"]) {
+  const runner = config.exitContract === "R_CONTRACT_RUNNER"; // on paper only for now (quiet-runner.md)
+  for (const mode of runner ? [] : ["AUTONOMOUS", "ASSISTED"]) {
     const live = { ...config, mode };
     assert.equal(gradedExitRefusal(live, false) ?? forkExitRefusal(live, false) ?? liveArmingRefusal(live, { killPending: false, halt: { on: false }, twapActive: false }), null, `${why}: ${mode} passes the strategy gates`);
   }
-  assert.equal(paperAndDryOnly(config), false, why);
+  assert.equal(paperAndDryOnly(config), runner, why);
   assert.deepEqual(parseForkLink(forkHref(d.read, d.picks).split("?")[1]), { read: d.read, picks: d.picks }, `${why}: the link carries it whole`);
 }
 
@@ -101,9 +102,9 @@ test("35 sentences: the strategy, coins, size, exits and mode asked for, and eve
 
 test("every running strategy can be drafted by its own name, and a tap on a choice settles it", () => {
   for (const s of STRATEGIES) {
-    const said = `Run ${s.name} on BTC`, d = draftAgent({ said });
+    const coin = /^quiet_runner_(\w+)$/.exec(s.id)?.[1].toUpperCase() ?? "BTC", said = `Run ${s.name} on ${coin}`, d = draftAgent({ said });
     if (s.stopped) { assert.equal(d.ok, false); continue; }
-    assert.equal(d.read, s.id, said); assert.deepEqual(d.picks.coins, ["BTC"], said); assert.deepEqual(d.leftOut, [], said); legal(d, said);
+    assert.equal(d.read, s.id, said); assert.deepEqual(d.picks.coins, [coin], said); assert.deepEqual(d.leftOut, [], said); legal(d, said);
   }
   const ask = draftAgent({ said: "build a reclaim bot on sol with $80" });
   const d = draftAgent({ ...ask.ask, pick: "level_reclaim" }); assert.equal(d.read, "level_reclaim"); assert.deepEqual(d.picks.coins, ["SOL"]); assert.equal(d.picks.margin, 80);

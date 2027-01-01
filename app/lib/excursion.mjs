@@ -10,6 +10,8 @@
 // side never past the target the trade exited at (`maxFavor`). Bars are 1-minute for calls graded on minutes,
 // 1-hour otherwise and for paper trades (candle:hist): precision = the bar.
 
+import { rowLegs } from "./tradeLegs.mjs";
+
 const r2 = (x) => Math.round(x * 100) / 100;
 
 /**
@@ -48,9 +50,10 @@ export function paperExcursion(row, candleHist) {
   if (!bars.length) return null;
   const long = row.direction !== "SHORT", risk = entry * sl / 100;
   const exitIdx = bars.findIndex((c) => Number(c.t) === exitHour);
-  const exitPx = Number(row.exit_price);
+  const end = rowLegs(row)?.at(-1); // closed in parts: the last close is the one in the exit bar, not their average
+  const exitPx = end ? end.px : Number(row.exit_price);
   const exitR = exitPx > 0 ? ((long ? exitPx - entry : entry - exitPx) / risk) : null;
-  const tp = Number(row.tp_percent);
+  const tp = end ? end.pct : Number(row.tp_percent);
   return excursionR({
     long, entry, risk, highs: bars.map((c) => +c.h), lows: bars.map((c) => +c.l), exitBar: exitIdx >= 0 ? exitIdx : null,
     maxAdverse: Math.max(1, exitR != null && exitR < 0 ? -exitR : 0),

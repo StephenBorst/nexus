@@ -20,7 +20,7 @@ test("a read loads at its exact rule: the house run's config, loaded on paper", 
     assert.equal(c.read, axis);
     assert.equal(registeredReadRefusal(c), null);
     assert.equal(gradedExitRefusal(c, true), null, `${axis}: the graded exit, nothing on top`);
-    assert.equal(gradedExitRefusal({ ...c, mode: "AUTONOMOUS" }, false), null, `${axis}: may run live`);
+    assert.equal(!gradedExitRefusal({ ...c, mode: "AUTONOMOUS" }, false), !axis.startsWith("quiet_runner_"), `${axis}: may run live, but for the runner exit`);
     assert.equal(registeredReadRefusal({ ...c, mode: "AUTONOMOUS" }), null);
     assert.notEqual(gradedExitRefusal({ ...c, mode: "AUTONOMOUS", signalMode: "OI_DIV_4H" }, false), null);
     if (HOUSE_PAPER_IDS[axis]) assert.deepEqual(readPaperConfig(axis), housePaperConfig(axis), "a user's run = the house run's config");
