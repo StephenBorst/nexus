@@ -83,6 +83,9 @@ line here, in the PR that starts it. No signature.
 | quiet_runner_btc | `0x64783200d9017df382e4c04747985bc986a7fa50` | 2026-12-22T00:00:00Z |
 | quiet_runner_eth | `0xc67390f2d8bee78378ec0b52b2971337a6c0675d` | 2026-12-22T00:00:00Z |
 | quiet_runner_sol | `0xcfda9af60c2ad81939820e62b9ab6c9b5ca1c35d` | 2026-12-22T00:00:00Z |
+| slow_trend_btc | `0x331344ae91fae9e83e53fe9e5cea47b3d704fb23` | 2026-12-22T00:00:00Z |
+| slow_trend_eth | `0x65dff6ea418949eb766e5e1f7c1f7a9b9cafa709` | 2026-12-22T00:00:00Z |
+| slow_trend_sol | `0x5ccbfa871c75b76d40313f1be68560ecb0c750e4` | 2026-12-22T00:00:00Z |
 
 Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
@@ -102,6 +105,9 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
 - quiet_runner_btc, quiet_runner_eth and quiet_runner_sol are quiet_reclaim's own signals, one coin each, on an exit of their own
   (`quiet-runner.md`): half off at 2R, the stop to break-even, the rest to 5R. A trade that closes in two parts is one trade in
   every count. All three are paired with quiet_reclaim and its parents: one bet, never two.
+- slow_trend_btc, slow_trend_eth and slow_trend_sol go with the daily trend, one coin each, on an exit of their own
+  (`slow-trend.md`): a 5× ATR stop, no target, closed when the trend turns or after 7 days. They hold a trade nearly all the time, so
+  they are never counted in an agreement between families.
 
 ## The two yardstick bots
 

@@ -47,10 +47,12 @@ import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from ".
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
 import { slipBreach, slipPauseOf, slipAlert, slipWhy, opensLive } from "../../app/lib/slippagePause.mjs";
 import { legOf, oneTrade } from "../../app/lib/tradeLegs.mjs";
-import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf } from "../../app/lib/forkExit.mjs";
+import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf, holdStartOf } from "../../app/lib/forkExit.mjs";
 import { TAP_KINDS, HALF_REASON, tapKey, tapAsked, tapFailedText, breakevenNow, breakevenPct, breakevenProblem, halfOf, ladderBase } from "../../app/lib/tradeTaps.mjs";
 import { marketFees } from "../../app/lib/marketFees.mjs";
-import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
+import { barsOf, dayOf, dayStart, voteOn, votedOtherwise } from "../../app/lib/slowTrend.mjs";
+import { historyReader } from "../nexus-lab-api/histArchive.mjs";
+import { usesTrendExit, usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
@@ -1692,8 +1694,18 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // Graded-exit levels are read BEFORE anything is placed (and before sizing: fixed-risk needs the stop): no H4 ATR → sit this one out, never a
   // fallback to the flat config % (that would trade an exit the scoreboard didn't grade).
   let gradedLv = null;
+  // The trend exit (slowTrend.mjs): a side its stop closed is left alone until the daily vote has changed, and its stop is measured on
+  // the candles closed by the signal's own time, as the scoreboard measures it.
+  const trendAt = !directive && usesTrendExit(config) ? Number(signal.sourceT) || dayStart(Date.now()) : null;
+  if (trendAt !== null && state.trend_stop?.symbol === symbol && state.trend_stop.side === signal.direction
+    && !(await trendChangedSince(symbol, state.trend_stop, dayOf(trendAt), env))) {
+    state.last_signal_key = brainSignalKey(signal) ?? state.last_signal_key; // this signal is spent: not asked again every minute
+    await passed("trend_wait");
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    return;
+  }
   if (!directive && (usesGradedExit(config) || usesForkExit(config))) {
-    gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config) || forkContractOf(config));
+    gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config) || forkContractOf(config), trendAt);
     if (!gradedLv) {
       console.error(`[exec] ${address.slice(0, 10)} graded exit: no H4 ATR for ${symbol}, sitting out`);
       await passed("no_range");
@@ -1781,7 +1793,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     effTp = gradedLv.tpPercent; effSl = gradedLv.slPercent;
     console.log(`[exec] ${address.slice(0, 10)} graded exit → tp=${effTp} sl=${effSl} hold=${config.maxHoldHours}h`);
     forkPlan = forkPlanAt(config, gradedLv); // null for every agent but a fork with its own exits
-    takeProfits = normTakeProfits({ takeProfits: forkPlan?.takeProfits, tpPercent: effTp }, {});
+    takeProfits = normTakeProfits({ takeProfits: forkPlan?.takeProfits, tpPercent: effTp, no_target: trendAt !== null }, {});
   } else {
     if (config.volScaledStops) {
       const atrPct = await fetchAtrPct(symbol, env);
@@ -1845,6 +1857,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
     // A fork's own trade: whose fork, which version of it, and its exits in % of this entry (app/lib/forkExit.mjs).
     ...(directive ? {} : forkStamp(config, brainSignalKey(signal))),
     ...(forkPlan ? { exit_plan: forkPlan.exit_plan } : {}),
+    // The trend exit: no target, out when the daily vote changes, its 7 days counted from the signal's own time.
+    ...(trendAt !== null ? { turn: true, no_target: true, hold_from: trendAt, vote_day: dayOf(trendAt) } : {}),
     // A frozen contract that closes in two parts (the runner exit): on paper its closes are booked as ONE trade (tradeLegs.mjs).
     ...(forkPlan && usesGradedExit(config) && !live ? { one_row: true } : {}),
     // Back-link to the source directive so the one-shot close can retire it.
@@ -2034,7 +2048,7 @@ async function openFilled(address, state, config, env, cache, keyData, note, fil
   const tkEnter = symbol.replace("PERP_", "").replace("_USDC", "");
   await notifyTelegram(address, env,
     `${dry ? "Would open: " : paper ? "📝 <b>[PAPER]</b> " : "🟢 "}<b>OPEN ${signal.direction} ${tkEnter}</b> @ $${markPrice}\n` +
-    `TP ${effTp}% · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}${pos.lev_line ? `\n${pos.lev_line}` : ""}`);
+    `${effTp == null ? "No target" : `TP ${effTp}%`} · SL ${effSl}% · ${effLeverage}x${directive ? " · directive" : ` · ${config.signalMode || "CONFLUENCE"}`}${pos.cut ? `\n${pos.cut.line}` : ""}${pos.lev_line ? `\n${pos.lev_line}` : ""}`);
 
   if (paused) await liveAlert(address, env, paused());
 
@@ -2128,13 +2142,15 @@ async function settleOpenEntry(address, pos, keyData) {
 // The graded exit's stop/target from the coin's H4 ATR-14 — built from the last 80h of 1h candles by
 // the SAME function the scoreboard's R grade uses (app/lib/atr.mjs via gradedExit.mjs). null on any
 // failure; the caller sits out. `contract` = the config's graded contract (the house one, or the wide paper test).
-async function fetchGradedExitLevels(symbol, contract) {
+// `closedBy` (ms) = only the hours closed by then: the trend exit's stop is the scoreboard's own (slowTrend.mjs walkTrend).
+async function fetchGradedExitLevels(symbol, contract, closedBy = null) {
   try {
     const now = Math.floor(Date.now() / 1000);
     const from = now - (GRADED_EXIT_LOOKBACK_H + 2) * 3600;
     const d = await orderlyPublicGet(`${ORDERLY_API}/tv/history?symbol=${symbol}&resolution=60&from=${from}&to=${now}`);
     if (!d || d.s !== "ok" || !Array.isArray(d.t)) return null;
-    const hourly = d.t.map((t, i) => ({ t: Number(t), h: Number(d.h[i]), l: Number(d.l[i]), c: Number(d.c[i]) }));
+    const hourly = d.t.map((t, i) => ({ t: Number(t), h: Number(d.h[i]), l: Number(d.l[i]), c: Number(d.c[i]) }))
+      .filter((b) => closedBy === null || (b.t + 3600) * 1000 <= closedBy);
     return gradedExitLevelsFromHourly(hourly, contract || undefined);
   } catch { return null; }
 }
@@ -2336,6 +2352,26 @@ async function finishClose(address, state, config, env, cache) {
   if (state.current_position && again) await liveAlert(address, env, `🚨 <b>Still trying to close ${direction} ${coinOf(symbol)}</b>\n${cache.get(`dead:${address}`) ? "The agent's trading key no longer works, so the close can't be sent. It goes out as soon as you set up a new key in Settings." : `${(state.current_position.close_progress.why ?? "Orderly hasn’t confirmed it").replace(/’/g, "'")}. The agent tries again every minute.`} Close it yourself on the Trade page now.`);
 }
 
+// ── The daily trend (app/lib/slowTrend.mjs), read from the recorded hours the strategy itself trades on ─────────────────
+const trendBars = async (symbol, env) => barsOf(await historyReader(env.NEXUS_AGENT)(`candle:hist:${symbol}`));
+/** Has the day's vote turned against this trade? Asked until it has an answer, then once a day: every minute in the first hour (the
+ *  last candle of the day before lands a few minutes in), then once an hour. No answer = no: the stop and the 7 days still run. */
+async function trendTurned(pos, env) {
+  const now = Date.now(), day = dayOf(now);
+  if (pos.vote_day === day || (now - dayStart(now) >= 3_600_000 && Math.floor(now / 60_000) % 60 !== 0)) return false;
+  let vote = null;
+  try { vote = voteOn(coinOf(pos.symbol), await trendBars(pos.symbol, env), day); } catch (e) { console.error(`[exec] ${pos.symbol} daily trend unread:`, e.message); }
+  if (!vote) return false;
+  if (vote !== pos.direction) return true;
+  pos.vote_day = day;
+  return false;
+}
+/** After a stop: has the vote been anything else since that day? Unread = no, so nothing opens. */
+async function trendChangedSince(symbol, stop, day, env) {
+  try { return votedOtherwise(coinOf(symbol), await trendBars(symbol, env), stop.side, stop.day, day) === true; }
+  catch (e) { console.error(`[exec] ${symbol} daily trend unread:`, e.message); return false; }
+}
+
 async function monitorPosition(address, state, config, env, cache) {
   const pos = state.current_position;
   if (!pos) return;
@@ -2439,7 +2475,7 @@ async function monitorPosition(address, state, config, env, cache) {
   // without a price is the time-based TIMEOUT. Fire it so a position can't be held
   // forever during a price outage, then bail.
   if (!Number.isFinite(currentPrice) || currentPrice <= 0) {
-    if (Date.now() - pos.opened_at >= exitConfigOf(pos, config).maxHoldHours * 60 * 60 * 1000) {
+    if (Date.now() - holdStartOf(pos) >= exitConfigOf(pos, config).maxHoldHours * 60 * 60 * 1000) {
       console.log(`[exec] ${address.slice(0, 10)} no price + past max hold — force TIMEOUT close`);
       await closePosition(address, state, config, env, "TIMEOUT", cache);
     }
@@ -2508,7 +2544,7 @@ async function monitorPosition(address, state, config, env, cache) {
   // Exit decision: multi-TP scale-out + trailing stop, with hard-stop priority
   // BE→SL→TIMEOUT→trail over take-profit (tested in logic.mjs). Uses per-position
   // levels resolved at entry, falling back to config for legacy positions.
-  const action = evaluateExit(pos, pnlPct, Date.now() - pos.opened_at, {
+  const action = evaluateExit(pos, pnlPct, Date.now() - holdStartOf(pos), {
     tpPercent: pos.tpPercent ?? config.tpPercent,
     slPercent: pos.slPercent ?? config.slPercent,
     maxHoldHours: exits.maxHoldHours,
@@ -2519,6 +2555,11 @@ async function monitorPosition(address, state, config, env, cache) {
     targetsFirst: exits.targetsFirst,
   });
 
+  // The trend exit's own way out, after the stop (the same minute = the stop).
+  if (pos.turn === true && action?.reason !== "SL" && await trendTurned(pos, env)) {
+    await closePosition(address, state, config, env, "TURN", cache, currentPrice);
+    return;
+  }
   if (action && action.type === "FULL_CLOSE") {
     await closePosition(address, state, config, env, action.reason, cache, currentPrice);
     return;
@@ -3130,6 +3171,8 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // (scale-out slices included); the pause starts only when the user switched it on. The parity check replays the same rule.
   Object.assign(state, guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd, at: Date.now() }));
   state.current_position = null;
+  // The trend exit: after a stop, that side waits for the vote to change; any other way out clears the wait.
+  if (pos.turn === true) { if (reason === "SL") state.trend_stop = { symbol: pos.symbol, side: pos.direction, day: dayOf(Date.now()) }; else delete state.trend_stop; }
   // Closed because no stop would rest: the second one in 24h switches the agent off, now that it is flat (autoPause.mjs).
   const forced = !paper && reason === FORCED_CLOSE_REASON;
   if (forced) Object.assign(state, afterForcedClose(state, Date.now()));

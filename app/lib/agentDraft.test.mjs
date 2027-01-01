@@ -29,7 +29,7 @@ function legal(d, why) {
   assert.equal(picksProblem(d.read, d.picks), null, why);
   const { config } = forkAgentConfig(d.read, d.picks);
   assert.equal(draftRefusal(config), null, why); assert.equal(capsRefusal(config), null, why); assert.equal(config.invertSignal, false, why);
-  const runner = config.exitContract === "R_CONTRACT_RUNNER"; // on paper only for now (quiet-runner.md)
+  const runner = ["R_CONTRACT_RUNNER", "R_CONTRACT_TREND"].includes(config.exitContract); // on paper only for now (quiet-runner.md, slow-trend.md)
   for (const mode of runner ? [] : ["AUTONOMOUS", "ASSISTED"]) {
     const live = { ...config, mode };
     assert.equal(gradedExitRefusal(live, false) ?? forkExitRefusal(live, false) ?? liveArmingRefusal(live, { killPending: false, halt: { on: false }, twapActive: false }), null, `${why}: ${mode} passes the strategy gates`);
@@ -102,7 +102,7 @@ test("35 sentences: the strategy, coins, size, exits and mode asked for, and eve
 
 test("every running strategy can be drafted by its own name, and a tap on a choice settles it", () => {
   for (const s of STRATEGIES) {
-    const coin = /^quiet_runner_(\w+)$/.exec(s.id)?.[1].toUpperCase() ?? "BTC", said = `Run ${s.name} on ${coin}`, d = draftAgent({ said });
+    const coin = /^(?:quiet_runner|slow_trend)_(\w+)$/.exec(s.id)?.[1].toUpperCase() ?? "BTC", said = `Run ${s.name} on ${coin}`, d = draftAgent({ said });
     if (s.stopped) { assert.equal(d.ok, false); continue; }
     assert.equal(d.read, s.id, said); assert.deepEqual(d.picks.coins, [coin], said); assert.deepEqual(d.leftOut, [], said); legal(d, said);
   }

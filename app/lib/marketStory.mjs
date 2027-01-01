@@ -17,7 +17,7 @@
 // Pure: no fetch, no KV. Tested: marketStory.test.mjs.
 
 import { RISK_USD, STORY_NOTE, STORY_TOTAL } from "./storyWords.mjs";
-import { FAMILIES } from "./engineFamilies.mjs";
+import { FAMILIES, NEVER_AGREES } from "./engineFamilies.mjs";
 import { independentFamilies } from "./familyCount.mjs";
 import { rowFundingBps } from "./tradeLegs.mjs";
 import { R_CONTRACT, leastWinR } from "./rContract.mjs";
@@ -70,8 +70,8 @@ export function tally(trades, contract = R_CONTRACT) {
   const mean = (xs) => (xs.length ? xs.reduce((s, t) => s + t.usd, 0) / xs.length : null);
   const w = mean(wins), l = losses.length ? -mean(losses) : null;
   // With no win or no loss there is no average to use: the contract's own payoff before costs (1 ÷ (1 + 1.5) = 40% on the
-  // house contract; a bot's own row passes its own, readExit.mjs).
-  const need = w != null && l != null && w + l > 0 ? l / (w + l) : 1 / (1 + leastWinR(contract));
+  // house contract; a bot's own row passes its own, readExit.mjs). An exit with no target has no such payoff: 1R for 1R.
+  const need = w != null && l != null && w + l > 0 ? l / (w + l) : 1 / (1 + (leastWinR(contract) ?? 1));
   return { n, usd: trades.reduce((s, t) => s + t.usd, 0), winPct: n ? 100 * wins.length / n : null, needPct: 100 * need };
 }
 
@@ -113,7 +113,7 @@ export { independentFamilies };
 export function consensusOf(open, pairs) {
   const names = new Map(FAMILIES.map((f) => [f.key, f.name]));
   const groups = new Map();
-  for (const o of open) { const k = `${o.coin}|${o.side}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
+  for (const o of open) { if (NEVER_AGREES.includes(o.axis)) continue; const k = `${o.coin}|${o.side}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
   const count = (coin, side) => independentFamilies(groups.get(`${coin}|${side}`) || [], pairs);
   const out = [];
   for (const [k, bots] of groups) {
@@ -168,7 +168,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null, status: b?.status, live: b?.live }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
     if (!b || b.unread) continue;
     everyTrade.push(...p.trades);
-    played.push({ usds: p.trades.map((t) => t.usd), rMultiple: leastWinR(contractOfRead(axis)) });
+    played.push({ usds: p.trades.map((t) => t.usd), rMultiple: leastWinR(contractOfRead(axis)) ?? 1 });
     leftOut += p.leftOut.filter((t) => t > since).length;
     trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));
     if (b.open) open.push({ axis, family: f.key, ...holds(b) });

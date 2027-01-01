@@ -20,7 +20,7 @@
 // is no live path for this mode. Pure: no fetch, no KV, no clock of its own.
 
 import { YARDSTICK_IDS, YARDSTICK_MODE, HOUSE_PAPER_IDS } from "./housePaper.mjs";
-import { FAMILIES, familyOf } from "./engineFamilies.mjs";
+import { FAMILIES, NEVER_AGREES, familyOf } from "./engineFamilies.mjs";
 import { independentFamilies } from "./familyCount.mjs";
 
 const H = 3_600_000;
@@ -83,7 +83,7 @@ export function agreementAt(open, pairs, now) {
 /** The engine bots' open trades, from their positions by lowercase wallet (`positions`: wallet → current_position|null). */
 export function engineOpenTrades(positions, reads) {
   const wallets = new Map(reads.map((r) => [r.axis, String(r.paperWallet || HOUSE_PAPER_IDS[r.axis] || "").toLowerCase()]));
-  return FAMILIES.flatMap((f) => f.reads).flatMap((axis) => {
+  return FAMILIES.flatMap((f) => f.reads).filter((axis) => !NEVER_AGREES.includes(axis)).flatMap((axis) => {
     const p = positions[wallets.get(axis)];
     const openedAt = typeof p?.opened_at === "number" ? p.opened_at : Date.parse(p?.opened_at ?? "");
     if (!p?.paper || !(openedAt > 0) || (p.direction !== "LONG" && p.direction !== "SHORT")) return [];

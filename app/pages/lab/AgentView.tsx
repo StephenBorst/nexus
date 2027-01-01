@@ -960,7 +960,7 @@ function AgentPanel() {
   const nSymbols = (config.symbols || []).length;
   const universeSummary = `${modeLabel(config.mode)} · ${signalModeLabel(config.signalMode, config.read)} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
   const showAdvanced = advancedPick ?? !!config.dcaEnabled;
-  const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : config.exitContract === "R_CONTRACT_RUNNER" ? "Runner contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
+  const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : config.exitContract === "R_CONTRACT_RUNNER" ? "Runner contract" : config.exitContract === "R_CONTRACT_TREND" ? "Trend contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
   // Saved on the server and not touched here: the URL and secret are never sent back (types.ts callbackSet).
@@ -1649,6 +1649,9 @@ function AgentPanel() {
           {config.exitContract === "R_CONTRACT_SNAP" ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even.</div>
           ) : null}
+          {config.exitContract === "R_CONTRACT_TREND" ? (
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the trend exit: a stop at 5× the 4-hour ATR and no target. It closes when the daily trend turns or after 7 days, and opens again while the trend holds. Paper and Dry run only for now.</div>
+          ) : null}
           {config.exitContract === "R_CONTRACT_RUNNER" ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the runner exit: the same stop, half off at 2R with the stop then at break-even, the rest at 5R or after 7 days. Paper and Dry run only for now.</div>
           ) : null}
@@ -1671,7 +1674,7 @@ function AgentPanel() {
                 <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
               <div style={{ ...agentHelperStyle, marginTop: 6 }}>
-                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : config.exitContract === "R_CONTRACT_RUNNER" ? "1 to 3.5" : "1.5"}× that. Capital per trade caps the margin.
+                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. {config.exitContract === "R_CONTRACT_TREND" ? "A win has no fixed size." : `A win at the target pays ${config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : config.exitContract === "R_CONTRACT_RUNNER" ? "1 to 3.5" : "1.5"}× that.`} Capital per trade caps the margin.
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, placesNoOrders(config.mode));

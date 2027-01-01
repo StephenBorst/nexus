@@ -59,7 +59,13 @@ function partsOf(row, tape) {
   };
 }
 /** The trades that ended no other way, in words. On the runner exit that is half off, then stopped at break-even. */
-export const otherWords = (run) => (run?.contract?.halfAtR > 0 ? `${run.tally.other} took half at ${run.contract.halfAtR}R, then break-even` : `${run?.tally?.other} other`);
+export const otherWords = (run) => (run?.contract?.turn ? `${run.tally.other} closed when the trend turned` : run?.contract?.halfAtR > 0 ? `${run.tally.other} took half at ${run.contract.halfAtR}R, then break-even` : `${run?.tally?.other} other`);
+
+/** How its closed trades ended, in one line. A contract with no target says nothing about one. */
+export const tallyWords = (run) => [
+  ...(run.contract?.turn ? [] : [`${run.tally.win} hit the target`]), `${run.tally.loss} hit the stop`,
+  run.contract?.turn ? `${run.tally.time} closed after ${run.contract.maxHoldH / 24} days` : `${run.tally.time} closed at the time stop`,
+].join(" · ");
 
 /**
  * @param {string} axis a registered read
@@ -163,7 +169,7 @@ export function paperRunLine(run) {
   if (!run) return null;
   if (run.unread) return `${run.axis} on paper: record unread right now.`;
   const t = run.tally;
-  const parts = [`${t.win} TP`, `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [otherWords(run)] : [])];
+  const parts = [...(run.contract?.turn ? [] : [`${t.win} TP`]), `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [otherWords(run)] : [])];
   return `${run.axis} on paper: ${tradesText(run.count)}. ${parts.join(" · ")}.`;
 }
 
@@ -173,7 +179,7 @@ export function paperRunLine(run) {
 // React replaces it when the live page mounts. Same rules as the page: no dollars, no totals.
 const escH = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmtRs = (r) => (r == null ? "—" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
-const EXIT_WORDS = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop" };
+const EXIT_WORDS = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop", TURN: "Trend turned" };
 export function paperRunSnapshotHtml(run) {
   if (!run || run.unread || !Array.isArray(run.trades)) return null;
   const B = BRAND;
@@ -187,7 +193,7 @@ export function paperRunSnapshotHtml(run) {
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`
     + `<div style="font:500 10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:${B.fog};margin-bottom:12px">The proof · On paper</div>`
     + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(tradesText(run.count))}.</span></h1>`
-    + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(run.tally.win)} hit the target · ${escH(run.tally.loss)} hit the stop · ${escH(run.tally.time)} closed at the time stop${run.contract?.halfAtR > 0 && run.tally.other ? ` · ${escH(otherWords(run))}` : ""}${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
+    + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(tallyWords(run))}${(run.contract?.halfAtR > 0 || run.contract?.turn) && run.tally.other ? ` · ${escH(otherWords(run))}` : ""}${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
     + (rows ? `<div style="overflow-x:auto"><table style="width:100%;min-width:320px;border-collapse:collapse;font:12.5px ui-monospace,Menlo,monospace"><thead><tr>${th("#")}${th("Market")}${th("Side")}${th("Exit")}${th("R", "right")}</tr></thead><tbody>${rows}</tbody></table></div>` : "")
     + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">Each trade in R, before fees and funding. Loading the full page…</p>`
     + `</main></div>`;

@@ -7,7 +7,7 @@
 // slippage, and a stop that gaps loses more than its level. A graded exit (stop from each coin's own H4 ATR at entry) has no
 // fixed stop % to multiply, so its dollars are known only with fixed-risk sizing; without it they are said "not fixed".
 import { usesForkExit, exitWords } from "./forkExit.mjs";
-import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER } from "./rContract.mjs";
+import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER, R_CONTRACT_TREND } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
 import { paperAndDryOnly } from "./liveArming.mjs";
@@ -18,8 +18,8 @@ import { signalModeLabel } from "./strategyNames.mjs";
 export const STRESS_STREAK = 3;
 /** Said once under the stress line: what the dollars leave out. */
 export const STRESS_NOTE = "Before fees, funding and slippage. A gap can fill past the stop.";
-const CONTRACTS = { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER };
-const CONTRACT_NAMES = { R_CONTRACT: "House", R_CONTRACT_WIDE: "Wide", R_CONTRACT_SNAP: "Snap", R_CONTRACT_RUNNER: "Runner" };
+const CONTRACTS = { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER, R_CONTRACT_TREND };
+const CONTRACT_NAMES = { R_CONTRACT: "House", R_CONTRACT_WIDE: "Wide", R_CONTRACT_SNAP: "Snap", R_CONTRACT_RUNNER: "Runner", R_CONTRACT_TREND: "Trend" };
 
 const num = (x) => {
   if (x === undefined || x === null || x === "") return null;
@@ -70,7 +70,7 @@ function exitLine(config) {
   const paper = paperAndDryOnly(config) ? " Paper & Dry run only." : ""; // asked of the live gates themselves, never typed here
   if (key) {
     const c = CONTRACTS[key];
-    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, ${c.halfAtR > 0 ? `half off at ${plain(c.halfAtR)}R and the stop to break-even, the rest at ${plain(c.rMultiple)}R` : `target ${plain(c.rMultiple)}R`}, ${c.maxHoldH}h hold.${paper}`;
+    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, ${c.turn ? "no target, out when the daily trend turns" : c.halfAtR > 0 ? `half off at ${plain(c.halfAtR)}R and the stop to break-even, the rest at ${plain(c.rMultiple)}R` : `target ${plain(c.rMultiple)}R`}, ${c.maxHoldH}h hold.${paper}`;
   }
   if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)}${paper}`;
   const sl = num(config.slPercent), tp = num(config.tpPercent), hold = num(config.maxHoldHours);

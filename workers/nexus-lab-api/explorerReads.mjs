@@ -25,6 +25,7 @@ import { xsRegimeMomoEvents } from "./xsRegimeMomo.mjs"; // it reads hourMap + t
 import { oiFlushSnapEvents } from "./oiFlushSnap.mjs";
 import { quantileFloor } from "../../app/lib/orderStat.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
+import { TREND_READS, barsOf, slowTrendEvents } from "../../app/lib/slowTrend.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -310,6 +311,13 @@ const quietRunner = (read) => (cs, pmap, ctx) => (READ_COINS[read].includes(Stri
 export const quietRunnerBtcEvents = quietRunner("quiet_runner_btc");
 export const quietRunnerEthEvents = quietRunner("quiet_runner_eth");
 export const quietRunnerSolEvents = quietRunner("quiet_runner_sol");
+
+// ── slow_trend_btc / _eth / _sol — 2027-01-01 (docs/research/slow-trend.md): the daily trend, held a week at a time. The whole rule
+// is app/lib/slowTrend.mjs; this only hands it the coin's own recorded hours and the scoreboard's own entry price.
+const slowTrend = (read) => (cs, pmap) => (String(cs?.coin).toUpperCase() === TREND_READS[read] ? slowTrendEvents(TREND_READS[read], barsOf(cs.candleHist), (h) => pmap?.get(h)) : []);
+export const slowTrendBtcEvents = slowTrend("slow_trend_btc");
+export const slowTrendEthEvents = slowTrend("slow_trend_eth");
+export const slowTrendSolEvents = slowTrend("slow_trend_sol");
 
 // ── 10 · spot_absorb — registered 2026-11-06, counts from 2026-11-20T00:00Z ─────────────────────────
 // docs/research/spot-absorb-prereg.md (from spot-perp-cvd-draft.md). A move led by the PERP book while the
@@ -1197,5 +1205,9 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "quiet_runner_btc", label: "Quiet runner BTC (half off at 2R, the rest to 5R)", gen: quietRunnerBtcEvents }),
   Object.freeze({ name: "quiet_runner_eth", label: "Quiet runner ETH (half off at 2R, the rest to 5R)", gen: quietRunnerEthEvents }),
   Object.freeze({ name: "quiet_runner_sol", label: "Quiet runner SOL (half off at 2R, the rest to 5R)", gen: quietRunnerSolEvents }),
+  // docs/research/slow-trend.md: the daily trend on its own exit (readExit.mjs), one strategy per coin, paper only
+  Object.freeze({ name: "slow_trend_btc", label: "Slow trend BTC (daily 28, 60 and 120 day majority)", gen: slowTrendBtcEvents }),
+  Object.freeze({ name: "slow_trend_eth", label: "Slow trend ETH (daily 28, 60 and 120 day majority)", gen: slowTrendEthEvents }),
+  Object.freeze({ name: "slow_trend_sol", label: "Slow trend SOL (daily 28, 60 and 120 day majority)", gen: slowTrendSolEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

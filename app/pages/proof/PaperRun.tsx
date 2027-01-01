@@ -10,7 +10,7 @@ import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { L as C, LAB_SIGNAL as SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { otherWords, paperRunLine } from "@/lib/paperRun.mjs";
+import { otherWords, paperRunLine, tallyWords } from "@/lib/paperRun.mjs";
 import { coinWords } from "@/lib/readCoins.mjs";
 import { quietAgeText } from "@/lib/quietLine.mjs";
 import { useAccount } from "@orderly.network/hooks";
@@ -45,7 +45,7 @@ type Run = {
   tally: { win: number; loss: number; time: number; other: number };
   open: { n?: number; coin: string; side: string; openedAt: string | null; entry?: number | null; tape?: { entry: string; entrySource?: string } } | null; trades: Trade[];
   tape?: TapeSummary;
-  contract?: { atrMult: number; rMultiple: number; maxHoldH: number; halfAtR?: number }; // only on a read with an exit of its own
+  contract?: { atrMult: number; rMultiple: number | null; maxHoldH: number; halfAtR?: number; turn?: boolean }; // only on a read with an exit of its own
   quiet?: { text: string; ageMin: number; stale: boolean; checkedAt: number } | null;
 };
 
@@ -71,7 +71,7 @@ function TapeCell({ v, source, label }: { v: string; source?: string; label: str
 const fmtR = (r: number | null) => (r == null ? "unread" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
 const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 const fmtHold = (h: number | null) => (h == null ? "—" : h < 48 ? `${Math.round(h)}h` : `${(h / 24).toFixed(1)}d`);
-const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop" };
+const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop", TURN: "Trend turned" };
 const HOUSE_EXIT: NonNullable<Run["contract"]> = { atrMult: R_CONTRACT.atrMult, rMultiple: R_CONTRACT.rMultiple, maxHoldH: R_CONTRACT.maxHoldH };
 
 export default function PaperRunPage() {
@@ -130,7 +130,7 @@ export default function PaperRunPage() {
           </h1>
 
           <p style={{ margin: "16px 0 0", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
-            {run.tally.win} hit the target · {run.tally.loss} hit the stop · {run.tally.time} closed at the time stop
+            {tallyWords(run)}
             {run.tally.other ? ` · ${otherWords(run)}` : ""}
             {run.open ? <span style={{ color: FOG }}><SideWords text={` · 1 open: ${run.open.coin} ${run.open.side}, since ${fmtDay(run.open.openedAt)}`} /></span> : null}
           </p>
@@ -161,10 +161,12 @@ export default function PaperRunPage() {
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
               <li>Every entry comes from the registered read, as measured, on <SideWords text={coinWords(axis)} />. Paper only. Nothing is armed.</li>
-              {exit.halfAtR
+              {exit.turn
+                ? <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. No target. It closes when the daily trend turns, or after {exit.maxHoldH / 24} days, and opens again if the trend still holds. After a stop it waits for the trend to change.</li>
+                : exit.halfAtR
                 ? <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Half closes at {exit.halfAtR}× the stop and the stop moves to break-even. The rest closes at {exit.rMultiple}×, or after {exit.maxHoldH} hours.</li>
                 : <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>}
-              <li>R = the price move in the trade’s direction ÷ its stop. +{fullWinR(exit).toFixed(2)}R is a full target. −1.00R is a full stop.{exit.halfAtR ? " A trade closed in two parts is one trade: its exit price and R are the two together." : ""}</li>
+              <li>R = the price move in the trade’s direction ÷ its stop. {exit.turn ? "" : `+${fullWinR(exit)!.toFixed(2)}R is a full target. `}−1.00R is a full stop.{exit.halfAtR ? " A trade closed in two parts is one trade: its exit price and R are the two together." : ""}</li>
               <li>This page shows the price moves in R, before costs. The dollar total after fees and funding is on the <Link to="/proof" style={{ color: BRIGHT }}>proof table</Link>.</li>
             </ul>
           </details>

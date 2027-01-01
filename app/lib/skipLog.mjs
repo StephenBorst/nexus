@@ -100,6 +100,7 @@ const REASONS = {
   size: (n) => `the trade is below Orderly’s smallest order${paren(n.min && usd(n.min))}`,
   no_range: () => "its recent price range couldn’t be read, so its stop couldn’t be set",
   no_stop: () => "no usable stop could be worked out",
+  trend_wait: () => "its stop was hit, so it waits for the daily trend to change",
   cooldown: () => "15 minute wait after the last trade",
   stale_signal: (n) => `the signal was old${paren(n.min != null && `${Math.round(n.min)} minutes`)}`,
   stale_webhook: () => "the webhook arrived too late",

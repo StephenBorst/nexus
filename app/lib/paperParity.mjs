@@ -13,6 +13,7 @@
 //
 // Pure: no fetch, no KV. Callers pass the paper ledger, the config and the axis events.
 import { activeGuardrails, closeR, pauseWindows } from "./agentGuardrails.mjs";
+import { usesTrendExit } from "./gradedExit.mjs";
 
 // The brain only acts on the LATEST hourly basis reading, so an event is actionable until the
 // next reading lands (~1h). basisFadeFromHistory still trades a reading up to 3h old when the
@@ -109,11 +110,11 @@ const ms = (v) => (typeof v === "number" ? v : Date.parse(v));
 // alarm). It joins as an entry with closedAt null (its closed slices, if any, merge into it).
 export function entriesFromPaperTrades(trades, openPosition = null) {
   const by = new Map();
-  const add = (sym, side, o, c, pnl, id, risk = null) => {
+  const add = (sym, side, o, c, pnl, id, risk = null, reason = null) => {
     const coin = bare(sym), key = `${coin}:${side}:${o}`;
     const cur = by.get(key);
     // riskUsd: the dollars a fixed-risk position risked (paper rows carry risk_usd), so a close reads in R (circuit breakers).
-    if (!cur) { by.set(key, { id: id || key, coin, side, openedAt: o, closedAt: Number.isFinite(c) ? c : null, pnl, riskUsd: risk }); return by.get(key); }
+    if (!cur) { by.set(key, { id: id || key, coin, side, openedAt: o, closedAt: Number.isFinite(c) ? c : null, pnl, riskUsd: risk, reason }); return by.get(key); }
     if (Number.isFinite(c)) cur.closedAt = Math.max(cur.closedAt ?? c, c);
     cur.pnl += pnl;
     if (cur.riskUsd == null && risk != null) cur.riskUsd = risk;
@@ -123,7 +124,7 @@ export function entriesFromPaperTrades(trades, openPosition = null) {
     if (!t) continue;
     const o = ms(t.opened_at);
     if (!Number.isFinite(o)) continue;
-    add(t.symbol, t.direction, o, ms(t.closed_at), Number(t.pnl) || 0, t.parent_id || t.id, Number(t.risk_usd) > 0 ? Number(t.risk_usd) : null);
+    add(t.symbol, t.direction, o, ms(t.closed_at), Number(t.pnl) || 0, t.parent_id || t.id, Number(t.risk_usd) > 0 ? Number(t.risk_usd) : null, t.reason ?? null);
   }
   const po = openPosition && ms(openPosition.opened_at);
   if (openPosition && Number.isFinite(po) && (openPosition.direction === "LONG" || openPosition.direction === "SHORT")) {
@@ -171,6 +172,12 @@ function explainMiss(ev, entries, config, lastReset = null, guard = null) {
     const x = first.x;
     if (x.coin === ev.coin && x.side === ev.side) return { code: "HOLDING", text: `already in this ${ev.side} on ${ev.coin}` };
     return { code: "BUSY", text: `in a ${x.coin} ${x.side} (opened ${new Date(x.openedAt).toISOString().slice(5, 16)}Z) — one position at a time` };
+  }
+  // The trend exit (slowTrend.mjs): its stop is watched every minute here and hour by hour on the scoreboard, so the agent can be
+  // stopped where the graded trade wasn't. It then leaves that side alone until the vote changes: its next trade is the other side.
+  if (usesTrendExit(config)) {
+    const last = entries.filter((x) => x.coin === ev.coin && x.closedAt != null && x.closedAt <= end).at(-1);
+    if (last?.reason === "SL" && last.side === ev.side) return { code: "AFTER_STOP", text: `its ${ev.coin} ${ev.side} was stopped: that side waits until the daily trend has changed` };
   }
   if (other) return { code: "OTHER_MARKET", text: `the brain handed the wallet ${other.coin} ${other.side} that hour` };
   // The user's losing-streak pause (agentGuardrails.mjs): exec's own counters replayed over the ledger, + the pause exec

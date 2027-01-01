@@ -4,5 +4,5 @@ export const EXIT_WORDS = Object.freeze({
   BE: "its break-even stop", KILLED: "the kill switch", WEBHOOK_CLOSE: "a webhook close",
   NO_STOP: "no stop could be set on Orderly, so the agent closed it",
   OUTSIDE: "a close made on Orderly, not by the agent", LIQUIDATED: "a liquidation on Orderly",
-  DELISTED: "Orderly delisting its market", HALF: "your tap, half of it",
+  DELISTED: "Orderly delisting its market", HALF: "your tap, half of it", TURN: "the daily trend turning",
 });

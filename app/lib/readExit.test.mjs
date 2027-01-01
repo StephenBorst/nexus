@@ -24,9 +24,10 @@ test("the numbers: the house stop, a 0.75R target, 24 hours; the house contract 
   assert.deepEqual([breakEvenPctOf(R_CONTRACT), breakEvenPctOf(R_CONTRACT_SNAP)], [40, 57]);
 });
 
-test("four reads have an exit of their own; every other read, preset and odd name is on the house contract", () => {
-  assert.deepEqual({ ...READ_EXITS }, { oi_flush_snap: "R_CONTRACT_SNAP", quiet_runner_btc: "R_CONTRACT_RUNNER", quiet_runner_eth: "R_CONTRACT_RUNNER", quiet_runner_sol: "R_CONTRACT_RUNNER" });
-  for (const r of REGISTERED_READS) assert.equal(hasOwnExit(r.axis), r.axis === "oi_flush_snap" || r.axis.startsWith("quiet_runner_"), r.axis);
+test("seven reads have an exit of their own; every other read, preset and odd name is on the house contract", () => {
+  assert.deepEqual({ ...READ_EXITS }, { oi_flush_snap: "R_CONTRACT_SNAP", quiet_runner_btc: "R_CONTRACT_RUNNER", quiet_runner_eth: "R_CONTRACT_RUNNER", quiet_runner_sol: "R_CONTRACT_RUNNER",
+    slow_trend_btc: "R_CONTRACT_TREND", slow_trend_eth: "R_CONTRACT_TREND", slow_trend_sol: "R_CONTRACT_TREND" });
+  for (const r of REGISTERED_READS) assert.equal(hasOwnExit(r.axis), r.axis === "oi_flush_snap" || /^(quiet_runner|slow_trend)_/.test(r.axis), r.axis);
   for (const x of [undefined, null, "", "toString", "__proto__", "basis_x_cvd", "coin_flip"]) {
     assert.equal(exitKeyOfRead(x), GRADED_EXIT);
     assert.equal(contractOfRead(x), R_CONTRACT);

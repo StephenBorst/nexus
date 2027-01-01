@@ -10,7 +10,7 @@
 // evaluateExit fires at that level and not before. Display only: nothing trades on it.
 //
 // Every string is finished here; the component formats nothing. Ink only: green / red stay on the P&L.
-import { exitConfigOf } from "./forkExit.mjs";
+import { exitConfigOf, holdStartOf } from "./forkExit.mjs";
 import { fmtPrice, holdText } from "./tradeLog.mjs";
 import { restingStop } from "./agentControls.mjs";
 import { breakevenNow } from "./tradeTaps.mjs";
@@ -44,6 +44,7 @@ export function priceAtPct(direction, entry, pct) {
 
 // exec's take-profit ladder (normTakeProfits): the position's own ladder, else one level at its tpPercent.
 function ladder(pos, config) {
+  if (pos.no_target === true) return []; // the trend exit (rContract.mjs)
   const tps = pos.takeProfits || config.takeProfits;
   if (Array.isArray(tps) && tps.length) {
     return tps.map((t) => ({ pct: num(t.pct), sizePct: num(t.sizePct) }))
@@ -127,10 +128,10 @@ export function agentExitMap({ position, config: agent = {}, now = Date.now() } 
 
   // The time stop (exec: opened_at + config.maxHoldHours, read live each tick).
   const holdH = pos0(config.maxHoldHours);
-  const opened = pos0(pos.opened_at);
+  const opened = pos0(pos.opened_at), from = pos0(holdStartOf(pos));
   let time = null;
   if (holdH && opened) {
-    const due = opened + holdH * H;
+    const due = from + holdH * H;
     const held = holdText(opened, now);
     const left = due > now ? holdText(now, due) : null;
     time = {
@@ -171,7 +172,7 @@ export function agentExitMap({ position, config: agent = {}, now = Date.now() } 
   } else if (targets.length > 1) {
     rows.push({ k: "targets", text: targets.map((t) => `${fmtPrice(t.price)}${withR(t.pct)} for ${t.sizePct}%${t.hit ? ", filled" : ""}`).join(" · ") + "." });
   } else {
-    rows.push({ k: "target", text: "No target set: it closes on the stop or the time limit." });
+    rows.push({ k: "target", text: pos.turn === true ? "None: it closes when the daily trend turns (checked at 00:00 UTC), on the stop, or at the time limit." : "No target set: it closes on the stop or the time limit." });
   }
   if (be) rows.push({ k: "break-even", text: be.text });
   if (trail) rows.push({ k: "trail", text: trail.text });

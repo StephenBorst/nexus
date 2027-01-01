@@ -26,7 +26,7 @@ test("the wide contract is the signed page's: 2.0× H4 ATR, 1.5R, 168h; only the
   assert.match(page, /\| Time stop \| 168h \| 168h \|/);
   assert.match(page, /Name: \*\*`R_CONTRACT_WIDE`\*\*/);
   assert.equal(GRADED_EXIT_WIDE, "R_CONTRACT_WIDE");
-  assert.deepEqual(Object.keys(GRADED_CONTRACTS), ["R_CONTRACT", "R_CONTRACT_WIDE", "R_CONTRACT_SNAP", "R_CONTRACT_RUNNER"]); // the snap exit: readExit.test.mjs · the runner: quietRunner.test.mjs
+  assert.deepEqual(Object.keys(GRADED_CONTRACTS), ["R_CONTRACT", "R_CONTRACT_WIDE", "R_CONTRACT_SNAP", "R_CONTRACT_RUNNER", "R_CONTRACT_TREND"]); // the snap exit: readExit.test.mjs · the runner: quietRunner.test.mjs · the trend: slowTrend.test.mjs
 });
 
 test("one lookup: the config's exitContract picks its contract; anything else trades neither", () => {
@@ -111,6 +111,6 @@ test("the scoreboard's exit grader reads the wide contract too, and its house li
 
 test("exec reads the levels through the config's contract, never a hard-coded one", () => {
   const src = read("workers/nexus-agent-exec/index.js");
-  assert.match(src, /fetchGradedExitLevels\(symbol, gradedContractOf\(config\) \|\| forkContractOf\(config\)\)/);
+  assert.match(src, /fetchGradedExitLevels\(symbol, gradedContractOf\(config\) \|\| forkContractOf\(config\), trendAt\)/);
   assert.match(src, /gradedExitLevelsFromHourly\(hourly, contract \|\| undefined\)/);
 });

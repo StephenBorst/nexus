@@ -110,6 +110,9 @@ export function forkPlanAt(config, levels) {
   };
 }
 
+/** When an open position's longest hold is counted from: its entry, or the signal's own time on a strategy that is closed and opened
+ *  again every 7 days (`hold_from`, slowTrend.mjs), so a few minutes' wait never adds up week after week. */
+export const holdStartOf = (pos) => (Number(pos?.hold_from) > 0 ? Number(pos.hold_from) : Number(pos?.opened_at));
 /** The exit settings an open position is managed with: its own plan where it has one, the agent's settings otherwise. */
 export const exitConfigOf = (pos, config) => (isDoc(pos?.exit_plan) ? { ...config, ...pos.exit_plan } : config);
 

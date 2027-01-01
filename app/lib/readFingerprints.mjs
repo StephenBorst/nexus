@@ -20,6 +20,10 @@ export const TAPES3_SHA256 = "20f8b751b4c10235db721ef12904376482116cc9537d9dd7cd
 // oi_coil_break_okx and oi_flush_snap.
 export const TAPES4_SHA256 = "a3940f6af3bc49e136b79b244c619da5136a669d771ed1256f4d1081f52daedd";
 
+// Tape set 5 (fingerprintTapes5): BTC, ETH and SOL, 300 days from 2027-01-01, for slow_trend_*: it looks 120 days back and never
+// trades before 2027-01-04, so no older set can see it.
+export const TAPES5_SHA256 = "466f9a3077fa473fcd86e8aafda93c530c8d668494e274b509e40f44c8af73e0";
+
 export const READ_FINGERPRINTS = Object.freeze({
   rsi_reset_deep: Object.freeze({ at: "2026-11-20", events: 48, sha256: "d683ee0b625b1a642f65853960ee425b18716fffd7310b7e0ee1f472e5e1ffb3" }),
   level_reclaim: Object.freeze({ at: "2026-11-20", events: 85, sha256: "4ee72442a922259aac81cf3bd394ef78901637d8a4b5b1df0dc900891400678b" }),
@@ -83,4 +87,8 @@ export const READ_FINGERPRINTS = Object.freeze({
   quiet_runner_btc: Object.freeze({ at: "2027-01-01", events: 11, sha256: "cd5fe959de01707aae1c288734f21dd98a95e1f6656bd39f6b87e68dea5dadcb" }),
   quiet_runner_eth: Object.freeze({ at: "2027-01-01", events: 11, sha256: "bb3f26378c44b2f872ff5215436bf7b4e8423750b02ba7557ee7e29891f4d47e" }),
   quiet_runner_sol: Object.freeze({ at: "2027-01-01", events: 14, sha256: "94d3868664b40ee8bac62ac340ec51e43979327e8789ceec6b1cdc402faf9350" }),
+  // 2027-01-01 (borst, paper only): the daily trend, held a week at a time, one coin each. Tape set 5.
+  slow_trend_btc: Object.freeze({ at: "2027-01-01", events: 45, sha256: "228b611bc5b712b7a606f8decdfe7fe424a368413cd78d21539b6e778ebe0fd8" }),
+  slow_trend_eth: Object.freeze({ at: "2027-01-01", events: 20, sha256: "e0f6caaa038cec62bd559f84dcd8a1454902fc68e46f98c8142ef4b14fec1873" }),
+  slow_trend_sol: Object.freeze({ at: "2027-01-01", events: 26, sha256: "7ff6629635445811f9cabe353e778522936ab429ff82ddb83dae3ceb39f5d3f6" }),
 });

@@ -22,7 +22,13 @@ export const R_CONTRACT_SNAP = Object.freeze({ atrMult: 1.2, rMultiple: 0.75, ma
 // `rMultiple` = where the LAST of it closes, as on every contract; `halfAtR` / `beAtR` only exist here. PAPER ONLY (and Dry
 // run). Which reads trade it: readExit.mjs. A changed number = a new name.
 export const R_CONTRACT_RUNNER = Object.freeze({ atrMult: 1.2, rMultiple: 5, maxHoldH: 168, halfAtR: 2, beAtR: 2 });
-/** What a trade that reaches every target pays, in R. */
+// ── The TREND exit: a wide stop, no target, out when the trend turns (docs/research/slow-trend.md, 2027-01-01) ──────────────
+// Stop at 5× the H4 ATR-14, no target (`rMultiple` null), closed when the daily vote changes (`turn`, slowTrend.mjs) or after 168
+// hours. A trade closed by either is scored at what it is really worth then, where every other contract here scores the time
+// stop as 0: only a contract with `turn` takes that path (axisbt.mjs). PAPER ONLY (and Dry run).
+export const R_CONTRACT_TREND = Object.freeze({ atrMult: 5, rMultiple: null, maxHoldH: 168, turn: true });
+/** What a trade that reaches every target pays, in R. null = no target. */
 export const fullWinR = (c) => (c.halfAtR > 0 ? (c.halfAtR + c.rMultiple) / 2 : c.rMultiple);
-/** What the smallest win pays: all of it on one target, or half of it with the rest stopped at the entry. */
+/** What the smallest win pays: all of it on one target, or half of it with the rest stopped at the entry. null = no target, so a
+ *  win can be any size. */
 export const leastWinR = (c) => (c.halfAtR > 0 ? c.halfAtR / 2 : c.rMultiple);
