@@ -145,10 +145,10 @@ test("OKX's open interest beside ours: its own coins, its own reading, and a fai
     "okxoi:hist:BTC": JSON.stringify([{ t: TOP - 5 * H, coin: 30000, usd: 1 }, { t: TOP - H, coin: 30300, usd: 9 }]) }, new Set(["okxoi:hist:ETH"]));
   const f = await composeFlow({ NEXUS_AGENT: agent, LAB_STORE: kv() }, { dispatch: dispatch({ "/intel/table": TABLE, "/intel/regime": REGIME }), now: NOW });
   assert.deepEqual(Object.fromEntries(f.points.map((p) => [p.coin, p.okx])), {
-    BTC: "Open interest on OKX +1.00% · both in coins",
-    ETH: "Open interest on OKX: unread",
-    TAO: "Open interest on OKX: not recorded",
-    ZEC: "Open interest on OKX: no recent reading",
+    BTC: "OKX open interest +1.00% in coins",
+    ETH: "OKX open interest: unread",
+    TAO: "OKX open interest: not recorded",
+    ZEC: "OKX open interest: no recent reading",
   });
   assert.equal(agent.m.size, 5, "nothing is written to the recorded series");
 });

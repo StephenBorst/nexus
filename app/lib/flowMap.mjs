@@ -117,7 +117,7 @@ export const OKX_LEGEND = "Open interest is counted in coins, so a price move al
  * @returns {string}
  */
 export function okxLine(rows, at, windowH) {
-  const say = (t) => `Open interest on OKX${t}`;
+  const say = (t) => `OKX open interest${t}`;
   if (rows === undefined) return say(": not recorded");
   if (!Array.isArray(rows)) return say(": unread");
   const coins = new Map();
@@ -127,7 +127,7 @@ export function okxLine(rows, at, windowH) {
   if (end === undefined) return say(": no recent reading");
   const was = coins.get(end - windowH);
   if (was === undefined) return say(`: no reading ${windowH}h earlier`);
-  return say(` ${signedPct((coins.get(end) / was - 1) * 100)}${end === H ? "" : ` · ${windowH}h to ${hhmm(end * 3_600_000)} UTC`} · both in coins`);
+  return say(` ${signedPct((coins.get(end) / was - 1) * 100)} in coins${end === H ? "" : ` · ${windowH}h to ${hhmm(end * 3_600_000)} UTC`}`);
 }
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");

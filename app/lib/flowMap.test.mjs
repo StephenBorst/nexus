@@ -360,11 +360,11 @@ const okxRows = (coin, hours = 30, end = TOP) => Array.from({ length: hours }, (
 
 test("OKX's change is its COINS over the same window, each row placed at the hour it was known", () => {
   const rows = okxRows((k) => 1000 - 10 * k);
-  assert.equal(okxLine(rows, TOP, 4), "Open interest on OKX +4.17% · both in coins", "1000 / 960");
-  assert.equal(okxLine(rows, TOP, 1), "Open interest on OKX +1.01% · both in coins");
-  assert.equal(okxLine(rows, TOP, 24), "Open interest on OKX +31.58% · both in coins");
+  assert.equal(okxLine(rows, TOP, 4), "OKX open interest +4.17% in coins", "1000 / 960");
+  assert.equal(okxLine(rows, TOP, 1), "OKX open interest +1.01% in coins");
+  assert.equal(okxLine(rows, TOP, 24), "OKX open interest +31.58% in coins");
   // the price doubles and nobody opens anything: dollars double, coins don't move
-  assert.equal(okxLine(okxRows(() => 500).map((r, i) => ({ ...r, usd: 500 * (100 + i * 50) })), TOP, 4), "Open interest on OKX 0.00% · both in coins");
+  assert.equal(okxLine(okxRows(() => 500).map((r, i) => ({ ...r, usd: 500 * (100 + i * 50) })), TOP, 4), "OKX open interest 0.00% in coins");
   // joined on `t` itself it would read an hour that hasn't closed
   assert.equal(okxLine([...rows, { t: TOP, coin: 9999, usd: 1 }], TOP, 4), okxLine(rows, TOP, 4));
   assert.equal(okxLine(rows.map((r) => ({ ...r, late: true })), TOP, 4), okxLine(rows, TOP, 4), "a row recorded late still describes its hour");
@@ -372,13 +372,13 @@ test("OKX's change is its COINS over the same window, each row placed at the hou
 
 test("OKX before its :11 run is an hour behind, and the line says which hours it covers; anything older or missing is said, never 0", () => {
   const rows = okxRows((k) => 1000 - 10 * k);
-  assert.equal(okxLine(rows.slice(0, -1), TOP, 4), "Open interest on OKX +4.21% · 4h to 13:00 UTC · both in coins");
-  assert.equal(okxLine(rows.slice(0, -3), TOP, 4), "Open interest on OKX: no recent reading");
-  assert.equal(okxLine(rows.filter((r) => r.t !== TOP - 5 * H), TOP, 4), "Open interest on OKX: no reading 4h earlier");
-  assert.equal(okxLine(null, TOP, 4), "Open interest on OKX: unread");
-  assert.equal(okxLine(undefined, TOP, 4), "Open interest on OKX: not recorded");
-  assert.equal(okxLine([], TOP, 4), "Open interest on OKX: no recent reading");
-  assert.equal(okxLine(okxRows(() => 0), TOP, 4), "Open interest on OKX: no recent reading", "0 coins is an unread hour, never −100%");
+  assert.equal(okxLine(rows.slice(0, -1), TOP, 4), "OKX open interest +4.21% in coins · 4h to 13:00 UTC");
+  assert.equal(okxLine(rows.slice(0, -3), TOP, 4), "OKX open interest: no recent reading");
+  assert.equal(okxLine(rows.filter((r) => r.t !== TOP - 5 * H), TOP, 4), "OKX open interest: no reading 4h earlier");
+  assert.equal(okxLine(null, TOP, 4), "OKX open interest: unread");
+  assert.equal(okxLine(undefined, TOP, 4), "OKX open interest: not recorded");
+  assert.equal(okxLine([], TOP, 4), "OKX open interest: no recent reading");
+  assert.equal(okxLine(okxRows(() => 0), TOP, 4), "OKX open interest: no recent reading", "0 coins is an unread hour, never −100%");
 });
 
 test("OKX moves no dot: same points, quadrants, axes and groups with it or without it, on every window; its words stay a description", () => {
@@ -386,9 +386,9 @@ test("OKX moves no dot: same points, quadrants, axes and groups with it or witho
   for (const window of ["1h", "4h", "24h"]) for (const replay of [false, true]) {
     const without = flowMap({ ...input, window, replay });
     const withOkx = flowMap({ ...input, window, replay, okx: { BTC: okxRows((k) => 1000 + 50 * k) } });
-    assert.match(withOkx.points[0].okx, /^Open interest on OKX −/, "OKX can go the other way, and is just printed");
+    assert.match(withOkx.points[0].okx, /^OKX open interest −/, "OKX can go the other way, and is just printed");
     assert.ok(withOkx.points[0].detail.includes(withOkx.points[0].okx), "the hover line and the screen reader say it too");
-    assert.equal(withOkx.points.find((p) => p.coin === "XAU").okx, "Open interest on OKX: not recorded");
+    assert.equal(withOkx.points.find((p) => p.coin === "XAU").okx, "OKX open interest: not recorded");
     const strip = (m) => ({ ...m, legend: m.legend.filter((l) => l !== OKX_LEGEND), points: m.points.map(({ okx, detail, ...p }) => p) });
     assert.deepEqual(strip(withOkx), strip(without));
     assert.doesNotMatch(JSON.stringify(withOkx), /\b(bullish|bearish|buy|sell|weak|strong|strength|confirms?|agree|disagree|continu\w*|expect\w*|likely)\b/i);
