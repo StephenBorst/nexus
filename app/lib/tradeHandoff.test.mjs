@@ -25,7 +25,7 @@ test("boardTradeHref: no filter picks a side, whatever the row says; each only n
 test("the ticket: a link that names no side opens with neither picked; only a plain visit starts on Long", async () => {
   const { readFileSync } = await import("node:fs");
   const tsx = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
-  assert.match(tsx, /useState<Side \| null>\(\(\) => \(handoff \? handoff\.side : initialSide \?\? "LONG"\)\)/);
+  assert.match(tsx, /useState<Side \| null>\(\(\) => \(handoff \? handoff\.side : initialSide\)\)/);
   assert.match(tsx, /\n    setSide\(handoff\.side\);/, "a second link without a side clears the first one's");
 });
 

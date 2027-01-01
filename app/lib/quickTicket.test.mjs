@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clipDisabled, readLeverage, readOneTap, readSizeMode, saveLeverage, saveOneTap, saveSizeMode, sideParam, simpleHref, USD_CLIPS, wantsSimple } from "./quickTicket.mjs";
+import { readFileSync } from "node:fs";
+import { clipDisabled, openingSide, readLeverage, readOneTap, readSizeMode, saveLeverage, saveOneTap, saveSizeMode, sideParam, simpleHref, USD_CLIPS, wantsSimple } from "./quickTicket.mjs";
 import { simpleTicket, SL_PCTS, TP_PCTS } from "./simpleTicket.mjs";
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -40,4 +41,20 @@ test("Lab deep links open Simple with a side, and junk picks none", () => {
   assert.equal(simpleHref("PERP_ETH_USDC"), "/perp/PERP_ETH_USDC?view=simple");
   assert.equal(simpleHref("PERP_ETH_USDC", "SHORT"), "/perp/PERP_ETH_USDC?view=simple&side=short");
   assert.deepEqual(["?view=simple", "?side=long", "?src=boards_all", "", "?guest=1"].map(wantsSimple), [true, true, true, false, false]);
+});
+
+test("a Trade link that names no side opens with neither picked; /markets names Long; only a plain visit starts on Long", () => {
+  const q = (href) => href.slice(href.indexOf("?"));
+  assert.equal(openingSide(q(simpleHref("PERP_ETH_USDC"))), null);
+  assert.equal(openingSide(q(simpleHref("PERP_ETH_USDC", "LONG"))), "LONG");
+  assert.deepEqual(["?view=simple&side=short", "?view=simple&side=buy", "?src=boards_all", "", "?guest=1", null].map(openingSide), ["SHORT", null, null, "LONG", "LONG", "LONG"]);
+  const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  assert.match(src("../pages/perp/SimpleView.tsx"), /initialSide=\{openingSide\(query\)\}/);
+  // the coin panel, Q Signals, the agreement cards and /intel hand over the coin alone
+  for (const f of ["components/MarketDrawer", "components/Agreements", "pages/lab/QSignals", "pages/intel/index"]) {
+    const calls = src(`../${f}.tsx`).match(/simpleHref\([^;\n]*/g);
+    assert.ok(calls.length, f);
+    for (const c of calls) assert.doesNotMatch(c, /LONG|SHORT|side/i, f);
+  }
+  assert.match(src("../pages/lab/CoinSheet.tsx"), /: simpleHref\(r\.symbol, "LONG"\)\)\}/);
 });

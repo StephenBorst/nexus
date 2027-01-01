@@ -59,12 +59,12 @@ function Field({ label, value, onChange, right, unit = "$" }: { label: string; u
 
 export type StagedHandoff = { key: string; src: string; label: string; side: Side | null; tpPct: number; slPct: number };
 
-export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, clock = null, handoff = null, initialSide = null, onClearHandoff, onLines }: {
-  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; initialSide?: Side | null; onClearHandoff?: () => void; onLines: OnLines;
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, clock = null, handoff = null, initialSide, onClearHandoff, onLines }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; initialSide: Side | null; onClearHandoff?: () => void; onLines: OnLines;
 }) {
   const wide = useWide();
   // a link that names no side opens with neither picked: on Long it would have been picked for them (borst 2027-01-01)
-  const [side, setSide] = useState<Side | null>(() => (handoff ? handoff.side : initialSide ?? "LONG"));
+  const [side, setSide] = useState<Side | null>(() => (handoff ? handoff.side : initialSide));
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
   const [pct, setPct] = useState<number | null>(null);

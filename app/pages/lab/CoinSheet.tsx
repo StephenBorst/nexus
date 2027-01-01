@@ -1,5 +1,5 @@
 // A coin's sheet with its buttons wired (borst 2026-12-25): one row of GET /intel/table in, CrowdSheet.tsx out. Every market and
-// /markets both open THIS, so a tap on a coin reads and does the same thing on either list. Trade is its first button.
+// /markets both open THIS, so a tap on a coin reads and does the same thing on either list. Trade is its first button: on a Lab board it picks no side, on /markets it opens on Long (borst 2027-01-01).
 import { simpleHref } from "@/lib/quickTicket.mjs";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -48,7 +48,7 @@ export default function CoinSheet({ row: read, walletsRead, turn, onClose: close
   ];
   return (
     <CrowdSheet r={r} price={priceCell(row.price)} change24hPct={row.change24hPct} more={more} isMobile={isMobile} turn={turn} onClose={close}
-      onTrade={() => navigate(sourceChip ? boardTradeHref({ symbol: r.symbol, chip: sourceChip }) : simpleHref(r.symbol))}
+      onTrade={() => navigate(sourceChip ? boardTradeHref({ symbol: r.symbol, chip: sourceChip }) : simpleHref(r.symbol, "LONG"))}
       onBracket={offer ? () => { close(); openBracket(offer.coin, offer.read); } : null}
       onCall={row.symbol ? null : () => { close(); handOffCall(r.symbol, fade, navigate, "crowd-smart", { chosen: false, facts }); }}
       onSide={(side) => { close(); handOffCall(r.symbol, side, navigate, "market-table", { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } }); }}
