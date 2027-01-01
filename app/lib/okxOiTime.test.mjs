@@ -49,6 +49,7 @@ const HANDS_ON = {
   "app/lib/readFingerprints.mjs": "a comment",
   "workers/nexus-lab-api/okxOi.mjs": "the recorder: writes the rows and serves them as stored, `t` explained in the reply",
   "workers/nexus-lab-api/globalPositioning.mjs": "serves the rows as stored, `t` explained in the reply",
+  "workers/nexus-lab-api/routes-flow.mjs": "loads the series for the Flow Map, which places it on the close (flowMap.mjs okxLine)",
   "workers/nexus-lab-api/registeredReadLive.mjs": "loads the series for the registered reads",
   "workers/nexus-lab-api/axisbt.mjs": "passes the series to the registered reads",
   "workers/nexus-lab-api/index.js": "loads the series for the scoreboard",

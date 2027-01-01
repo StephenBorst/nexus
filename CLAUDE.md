@@ -2258,6 +2258,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **Tap sheet** (borst 2026-12-31, `TapSheet` in FlowMap.tsx, tested; wins over older lines here on the pinned coin's buttons): a tapped coin shows its move, its funding, then **Long X | Short X, drawn alike, never one picked or lit**.
   `flowTradeHref` takes the side from the button only; quadrant, trap and stretched fee name where the ticket came from, nothing more. Then Open · Bracket · "On paper" + the strategies holding it. The sheet sits under the plot and sticks above
   the phone's bottom bar until that is on screen (Orderly's wrapper goes `overflow: clip` while it is up, or nothing sticks). Window chips print 1H · 4H · 24H. No "net flow": buy and sell pressure isn't recorded.
+  **OKX beside ours on a tap** (borst 2027-01-01, `okxLine`, tested): one line, OKX's open-interest change over the same window, for the 19 coins `okxoi:hist` records. **Both venues are counted in COINS, never dollars**
+  (Orderly's `open_interest` is coins): dollars rise with the price, so a dollar change plots price twice. It moves no dot, quadrant or axis; missing, unread and not recorded are said, never 0. Flow's words never name a
+  direction or say what the two venues together mean: the four quadrants carried no directional edge in the multi-year study borst brought (43 to 53% continuation).
   Flow waits 14 s for the market table (a first build after a quiet hour takes ~9); at 8 s that visitor got "0 of 0 markets".
 - **Runs pills + tight cards (borst 2026-12-11, "abstract the 43-market scroll"; `heroViews` in heroTable.mjs, tested):**
   `hero.views` = Active (a read holds or closed in 24h a paper trade on the coin) · Leads (those rows whose read is Lead or

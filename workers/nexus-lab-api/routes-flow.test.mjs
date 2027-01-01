@@ -25,7 +25,8 @@ test("reads the table, the regime and each table coin's oi:hist; a failed get = 
   assert.deepEqual(f.notRecorded.coins, ["TAO"]);
   assert.deepEqual(f.unread, []);
   assert.equal(agent.gets.filter((k) => k === "oi:hist:PERP_ZEC_USDC").length, 2, "a failed get is retried once (readSeriesStrict)");
-  assert.ok(agent.gets.every((k) => k.startsWith("oi:hist:")), "reads oi:hist only; writes nothing there");
+  assert.ok(agent.gets.every((k) => /^(oi|okxoi):hist:/.test(k)), "reads the two recorded open-interest series only; writes nothing there");
+  assert.ok(!agent.gets.includes("okxoi:hist:TAO"), "never asks for a coin OKX isn't recorded for");
 });
 
 test("no table = nothing drawn, named, and never cached; a good map is cached 60 s", async () => {
@@ -137,4 +138,17 @@ test("the first visitor after a quiet hour waits for the table's whole build, ne
   const f = await got;
   assert.deepEqual(f.unread, []);
   assert.equal(f.total, TABLE.rows.length);
+});
+
+test("OKX's open interest beside ours: its own coins, its own reading, and a failed read never hides the coin or reads as 0", async () => {
+  const agent = kv({ "oi:hist:PERP_BTC_USDC": hist(1), "oi:hist:PERP_ETH_USDC": hist(-1), "oi:hist:PERP_TAO_USDC": hist(1), "oi:hist:PERP_ZEC_USDC": hist(1),
+    "okxoi:hist:BTC": JSON.stringify([{ t: TOP - 5 * H, coin: 30000, usd: 1 }, { t: TOP - H, coin: 30300, usd: 9 }]) }, new Set(["okxoi:hist:ETH"]));
+  const f = await composeFlow({ NEXUS_AGENT: agent, LAB_STORE: kv() }, { dispatch: dispatch({ "/intel/table": TABLE, "/intel/regime": REGIME }), now: NOW });
+  assert.deepEqual(Object.fromEntries(f.points.map((p) => [p.coin, p.okx])), {
+    BTC: "Open interest on OKX +1.00% · both in coins",
+    ETH: "Open interest on OKX: unread",
+    TAO: "Open interest on OKX: not recorded",
+    ZEC: "Open interest on OKX: no recent reading",
+  });
+  assert.equal(agent.m.size, 5, "nothing is written to the recorded series");
 });

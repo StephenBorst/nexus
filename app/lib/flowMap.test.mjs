@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  flowMap, coinFlow, changeAt, rowsByHour, quadrantOf, axisCap, fundingRing,
+  flowMap, coinFlow, changeAt, rowsByHour, quadrantOf, axisCap, fundingRing, okxLine, OKX_LEGEND,
   FLOW_NOTE, QUADRANTS, FLOW_STALE_MS, FLOW_TRAIL_H,
   FLOW_WINDOWS, FLOW_HEAD, FLOW_REPLAY_H, flowWindow, flowReplay, flowCopy,
 } from "./flowMap.mjs";
@@ -352,4 +352,51 @@ test("replay: opt-in, up to 24 hourly positions per coin with real stamps; a mis
   const w = flowMap({ table, regime: null, hists: { BTC: long(60), ETH: long(60), SOL: long(60) }, now: NOW, window: "24h", replay: true });
   assert.equal(w.window, "24h");
   assert.equal(w.points[0].replay.length, 24);
+});
+
+// ── OKX's open interest beside ours, in coins (borst 2027-01-01) ─────────────────────────────────────────────────────
+// OKX's `t` is its bar's OPEN: the reading known at 14:00 is the row stamped 13:00.
+const okxRows = (coin, hours = 30, end = TOP) => Array.from({ length: hours }, (_, i) => { const k = hours - 1 - i; return { t: end - (k + 1) * H, coin: coin(k), usd: 5e6 + k }; });
+
+test("OKX's change is its COINS over the same window, each row placed at the hour it was known", () => {
+  const rows = okxRows((k) => 1000 - 10 * k);
+  assert.equal(okxLine(rows, TOP, 4), "Open interest on OKX +4.17% · both in coins", "1000 / 960");
+  assert.equal(okxLine(rows, TOP, 1), "Open interest on OKX +1.01% · both in coins");
+  assert.equal(okxLine(rows, TOP, 24), "Open interest on OKX +31.58% · both in coins");
+  // the price doubles and nobody opens anything: dollars double, coins don't move
+  assert.equal(okxLine(okxRows(() => 500).map((r, i) => ({ ...r, usd: 500 * (100 + i * 50) })), TOP, 4), "Open interest on OKX 0.00% · both in coins");
+  // joined on `t` itself it would read an hour that hasn't closed
+  assert.equal(okxLine([...rows, { t: TOP, coin: 9999, usd: 1 }], TOP, 4), okxLine(rows, TOP, 4));
+  assert.equal(okxLine(rows.map((r) => ({ ...r, late: true })), TOP, 4), okxLine(rows, TOP, 4), "a row recorded late still describes its hour");
+});
+
+test("OKX before its :11 run is an hour behind, and the line says which hours it covers; anything older or missing is said, never 0", () => {
+  const rows = okxRows((k) => 1000 - 10 * k);
+  assert.equal(okxLine(rows.slice(0, -1), TOP, 4), "Open interest on OKX +4.21% · 4h to 13:00 UTC · both in coins");
+  assert.equal(okxLine(rows.slice(0, -3), TOP, 4), "Open interest on OKX: no recent reading");
+  assert.equal(okxLine(rows.filter((r) => r.t !== TOP - 5 * H), TOP, 4), "Open interest on OKX: no reading 4h earlier");
+  assert.equal(okxLine(null, TOP, 4), "Open interest on OKX: unread");
+  assert.equal(okxLine(undefined, TOP, 4), "Open interest on OKX: not recorded");
+  assert.equal(okxLine([], TOP, 4), "Open interest on OKX: no recent reading");
+  assert.equal(okxLine(okxRows(() => 0), TOP, 4), "Open interest on OKX: no recent reading", "0 coins is an unread hour, never −100%");
+});
+
+test("OKX moves no dot: same points, quadrants, axes and groups with it or without it, on every window; its words stay a description", () => {
+  const input = { table: { rows: [row("BTC"), row("XAU")], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - 5 * k, 30), XAU: series((k) => 100 + k, (k) => 900 + k, 30) }, now: NOW };
+  for (const window of ["1h", "4h", "24h"]) for (const replay of [false, true]) {
+    const without = flowMap({ ...input, window, replay });
+    const withOkx = flowMap({ ...input, window, replay, okx: { BTC: okxRows((k) => 1000 + 50 * k) } });
+    assert.match(withOkx.points[0].okx, /^Open interest on OKX −/, "OKX can go the other way, and is just printed");
+    assert.ok(withOkx.points[0].detail.includes(withOkx.points[0].okx), "the hover line and the screen reader say it too");
+    assert.equal(withOkx.points.find((p) => p.coin === "XAU").okx, "Open interest on OKX: not recorded");
+    const strip = (m) => ({ ...m, legend: m.legend.filter((l) => l !== OKX_LEGEND), points: m.points.map(({ okx, detail, ...p }) => p) });
+    assert.deepEqual(strip(withOkx), strip(without));
+    assert.doesNotMatch(JSON.stringify(withOkx), /\b(bullish|bearish|buy|sell|weak|strong|strength|confirms?|agree|disagree|continu\w*|expect\w*|likely)\b/i);
+  }
+});
+
+test("our own open interest is in coins too: the brain stores Orderly's count as sent, and dollars only exist once it is multiplied by the price", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  assert.match(read("../../workers/nexus-agent-brain/index.js"), /price: parseFloat\(d\.mark_price\), oi: parseFloat\(d\.open_interest\) \|\| 0,/);
+  assert.match(read("./marketTable.mjs"), /oiUsd = \(n\(r\.open_interest\) \?\? 0\) \* mark/);
 });
