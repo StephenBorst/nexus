@@ -118,7 +118,7 @@ Steps:
 4. **Publisher Portal** (publish.solanamobile.com): connect the Solana wallet, finish KYC/KYB, create the publisher,
    then the app (mints the App NFT).
 5. **Listing:** everything is in `marketing/solana-dapp-store/` (icon, 1200×600 banner, 1200×1200 feature graphic,
-   4 screenshots, `listing.md` copy, privacy URL).
+   `listing.md` copy, privacy URL), except the five phone screenshots: both stores use the ones in `marketing/play-store/`.
 6. **Release:** upload the `.apk` (the portal reads the package name from it), mint the Release NFT, submit for review.
 7. Updates later: bump `versionCode`/`versionName`, sign with the dApp Store key, submit a new release.
 

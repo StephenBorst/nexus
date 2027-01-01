@@ -3418,3 +3418,6 @@ Headings of the old file, for the code comments that cite them: What this is · 
 - Why the 360px skip is a job condition: borst is turning on required checks for `main`, and a workflow that is filtered out never reports, so the PR would wait on it for ever.
 - Why the deploy still installs fresh: a restored `node_modules` isn't checked against yarn.lock, and the deploy is what ships.
 - Held until after the paper launches settle (Tuesday 2027-01-05, borst): the carry engine's `structuredClone` of its whole state each step (`carryPaper.mjs`), and `yarn check:workers` (38 old errors, not in CI).
+- Same PR, a test bug #1205 brought in: `noWaits` made a KILL's 40 lock tries (one a second, `takeOver`) take no time, so on a busy CPU it gave up before the other tick finished, and "KILL while another tick is placing an entry"
+  failed 1 run in 15. That wait now takes a real 5 ms in the test (`poll`): 0 failures in 105 runs under the same load. The worker was never at fault.
+- Also: both style baselines are empty (the 22 buttons were the removed `/mini` page's, the one colour was unused), and the five store screenshots have one copy, in `marketing/play-store/`.

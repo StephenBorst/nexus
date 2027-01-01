@@ -10,10 +10,10 @@ Assets in this folder:
 | `icon-512.png` | App icon | 512×512 PNG. |
 | `banner-1200x600.png` | Banner | 1200×600 PNG. Source: `graphic.html?w=1200&h=600`. |
 | `feature-graphic-1200x1200.png` | Feature graphic (optional, for featured placement) | 1200×1200 PNG. Source: `graphic.html?w=1200&h=1200`. |
-| `phone-1-trade.png` … `phone-5-spot.png` | Screenshots 1–5 | 1080×1920. The Play set, same files. |
+| `../play-store/phone-1-trade.png` … `phone-5-spot.png` | Screenshots 1–5 | 1080×1920. The Play set: one copy, kept in `marketing/play-store/`. |
 
 The store asks for at least 4 screenshots, each at least 1080px on both sides, same orientation. The five are the Play set
-(2026-12-23, live captures of the real app; `../play-store/phone-set.cjs` renders both folders at once). `graphic.html` loads Manrope from
+(2026-12-23, live captures of the real app; `../play-store/phone-set.cjs` renders them). `graphic.html` loads Manrope from
 `public/fonts` and IBM Plex Mono from `node_modules/@fontsource`, so render it from a checkout with
 dependencies installed.
 
