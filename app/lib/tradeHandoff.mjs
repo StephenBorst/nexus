@@ -81,34 +81,13 @@ const buildHref = (symbol, { src, q = null, side = null, tpPct = DEFAULT_HANDOFF
 };
 
 /**
- * Resolve the implied side from a Lab Board filter chip + row.
- * Stays strictly neutral (null) on Every market ("all"), Watchlist, and High OI/Vol.
- * @param {string} chip
- * @param {{ fundingPast?: string | null, smart?: { side?: string | null } | null } | null} [row]
- * @returns {"LONG" | "SHORT" | null}
- */
-export function boardHandoffSide(chip, row = null) {
-  if (chip === "fee") {
-    if (row?.fundingPast === "LONGS") return "SHORT";
-    if (row?.fundingPast === "SHORTS") return "LONG";
-    return null;
-  }
-  if (chip === "smart" || chip === "divergent") {
-    const s = row?.smart?.side;
-    return s === "LONG" || s === "SHORT" ? s : null;
-  }
-  return null;
-}
-
-/**
- * Build the safe /perp/:symbol URL from a Lab Boards CoinSheet.
- * @param {{ symbol: string, chip?: string, row?: { fundingPast?: string | null, smart?: { side?: string | null } | null } | null }} opts
+ * Build the safe /perp/:symbol URL from a Lab Boards CoinSheet. Never a side (borst 2027-01-01): who pays the fee and what the top
+ * wallets hold aren't measured signals, so the filter only names where the ticket came from and the ticket opens with none picked.
+ * @param {{ symbol: string, chip?: string }} opts
  * @returns {string}
  */
-export function boardTradeHref({ symbol, chip = "all", row = null }) {
-  const src = Object.hasOwn(BOARD_SRC, chip) ? BOARD_SRC[chip] : "boards_all";
-  const side = boardHandoffSide(chip, row);
-  return buildHref(symbol, { src, side });
+export function boardTradeHref({ symbol, chip = "all" }) {
+  return buildHref(symbol, { src: Object.hasOwn(BOARD_SRC, chip) ? BOARD_SRC[chip] : "boards_all" });
 }
 
 /** A market an event on the Macro board touches. Never a side: which way an event moves it isn't measured. */

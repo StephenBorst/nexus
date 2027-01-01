@@ -139,8 +139,31 @@ export function midPrice({ best, side, mark, tick, now }) {
   return ok ? { label: "Mid", text: inputPrice(snap((best.bid + best.ask) / 2, tick, side === "LONG" ? Math.floor : Math.ceil), tick) } : { label: "Mark", text: inputPrice(mark, tick) };
 }
 
+/** The button while neither side is picked. */
+export const PICK_SIDE = "Pick Long or Short";
+const same = (a, b) => (a === b ? a : null);
+const sameRows = (a, b) => a.map((r, i) => ({ ...r, value: same(r.value, b[i]?.value) ?? "—" }));
 /**
- * The whole ticket for this render.
+ * The ticket for this render. `side` null = neither picked (a link that named none): it shows only what is the same both ways, so
+ * nothing on it leans, and it never has an order.
+ * @param {Omit<Parameters<typeof ticketFor>[0], "side"> & { side: Side|null }} o
+ * @returns {ReturnType<typeof ticketFor>}
+ */
+export function simpleTicket(o) {
+  if (o.side) return ticketFor({ ...o, side: o.side });
+  const a = ticketFor({ ...o, side: "LONG", armed: null }), b = ticketFor({ ...o, side: "SHORT", armed: null });
+  const early = a.early && b.early && a.label === b.label; // what stands in the way before a side matters
+  return {
+    ...a, label: early ? a.label : PICK_SIDE, why: early ? a.why : null, how: o.preview && !early ? PICK_SIDE : same(a.how, b.how) ?? "", ready: false, pro: early && a.pro, deposit: early && a.deposit, plan: null,
+    draft: { limit: same(a.draft.limit, b.draft.limit), tp: same(a.draft.tp, b.draft.tp), sl: same(a.draft.sl, b.draft.sl) },
+    tpShown: o.tpPct == null ? null : "", slShown: o.slPct == null ? null : "", tp: null, sl: null,
+    maxUsd: same(a.maxUsd, b.maxUsd), maxText: same(a.maxText, b.maxText), sizeShown: same(a.sizeShown, b.sizeShown), qtyText: same(a.qtyText, b.qtyText),
+    compact: sameRows(a.compact, b.compact), facts: sameRows(a.facts, b.facts), note: same(a.note, b.note),
+  };
+}
+
+/**
+ * The whole ticket for one side.
  * `preview` = no wallet that can trade: the numbers of an account holding only this trade's margin, and never an order.
  * `tpPct` / `slPct` = a tapped exit, which follows the price until the order is `armed`, then stays where it was armed.
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
@@ -148,7 +171,7 @@ export function midPrice({ best, side, mark, tick, now }) {
  *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any, rwaMarkets?: Record<string, unknown>|null,
  *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, clock?: { rate: string, periodH: number|null, left: string|null }|null, waiting?: string|null }} o
  */
-export function simpleTicket(o) {
+function ticketFor(o) {
   const { symbol, side, type, preview = false } = o;
   const long = side === "LONG", dir = long ? 1 : -1, coin = coinLabel(symbol), limit = type === "LIMIT";
   const info = o.infos?.[symbol] ?? null, tick = num(info?.quote_tick), step = num(info?.base_tick), mark = num(o.mark);
@@ -195,6 +218,7 @@ export function simpleTicket(o) {
   const band = limit ? priceBand(side, mark, info) : null;
   const pxText = (p) => tickPrice(p, tick);
 
+  let early = true; // what is in the way has nothing to do with the order's own numbers
   // the first thing in the way: `label` on the button, `why` under it when the button can't hold it
   const stop = (() => {
     if (o.unlisted) return { label: `${coin} isn’t listed here`, why: null };
@@ -209,6 +233,7 @@ export function simpleTicket(o) {
       ? { label: `No collateral free at ${leverage}×`, why: "Your open positions and orders are using it." }
       : o.canDeposit ? { deposit: true, label: "Deposit USDC to trade", why: "Your trading account has nothing to trade with yet." }
         : { label: "No USDC to trade with", why: "Deposit from the wallet this phone is linked to." };
+    early = false;
     if (limit && limitPx == null) return { label: "Enter a price", why: null };
     if (band && limitPx > band.max) return { label: "Price is too high", why: `Orderly takes a ${long ? "buy" : "sell"} up to ${pxText(snap(band.max, tick, Math.floor))} right now.` };
     if (band && limitPx < band.min) return { label: "Price is too low", why: `Orderly takes a ${long ? "buy" : "sell"} from ${pxText(snap(band.min, tick, Math.ceil))} right now.` };
@@ -249,7 +274,7 @@ export function simpleTicket(o) {
     coin, tick, max, leverage, qty, choices: leverageChoices(max), leverageBox: box,
     label: stop ? stop.label : preview ? `${verb} ${coin}` : `${verb} ${coin} · ${sizeText} · ${leverage}×`,
     maxUsd: maxQ != null && px > 0 ? maxQ * px : null,
-    ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
+    early, ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
     // the button is the wallet's own before one connects, so what is wrong with the preview is said under it
     tpShown: o.tpPct == null ? null : inputPrice(tp, tick), slShown: o.slPct == null ? null : inputPrice(sl, tick),
     maxText: maxQ && px > 0 ? `Max ${sizeUsd(maxQ * px)}` : null,

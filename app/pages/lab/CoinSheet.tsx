@@ -48,7 +48,7 @@ export default function CoinSheet({ row: read, walletsRead, turn, onClose: close
   ];
   return (
     <CrowdSheet r={r} price={priceCell(row.price)} change24hPct={row.change24hPct} more={more} isMobile={isMobile} turn={turn} onClose={close}
-      onTrade={() => navigate(sourceChip ? boardTradeHref({ symbol: r.symbol, chip: sourceChip, row }) : simpleHref(r.symbol))}
+      onTrade={() => navigate(sourceChip ? boardTradeHref({ symbol: r.symbol, chip: sourceChip }) : simpleHref(r.symbol))}
       onBracket={offer ? () => { close(); openBracket(offer.coin, offer.read); } : null}
       onCall={row.symbol ? null : () => { close(); handOffCall(r.symbol, fade, navigate, "crowd-smart", { chosen: false, facts }); }}
       onSide={(side) => { close(); handOffCall(r.symbol, side, navigate, "market-table", { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } }); }}

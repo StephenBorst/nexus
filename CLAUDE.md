@@ -2972,6 +2972,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **Ticket layout** (borst 2026-12-23): every control in the ticket + the candle sizes has a 44px tap area on a phone (`::after`, no added height: the main
   button must stay above the bottom bar at 360×800). Above the button (2026-12-25): `facts` = Avail · Margin · Est. liq · Fee, each once,
   shown at all times with an account (dashes before a size, so the button stays put) and in the preview only once there is a size; under them `note` = a day of funding, or what the order closes. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
+  **A link that names no side opens with neither picked** (borst 2027-01-01, `simpleTicket` with `side: null`, tested): Boards, Macro and any `src=` link without `side=`. No order, no exits, no chart lines until Long or Short is tapped. Only a
+  plain visit starts on Long. A board's filter never picks a side (`boardTradeHref`).
   **Quick trade** (borst 2026-12-23): TP +2 / 5 / 10% and SL −1 / 2 / 5% chips = a move of the PRICE from the entry, never of the margin. A tapped one
   follows the price until the order is armed, then stays (`armed`); typing takes over. The $ beside each = after the fee in and the taker fee out.
   Limit opens on today's mark every time; its button is **Mid** only while a live `<symbol>@bbo` pair is in (`useBestPrices`, `midPrice`: never

@@ -455,3 +455,21 @@ test("the ticket formats nothing, signs through the one hook, and Simple loads n
   assert.deepEqual([...hook.matchAll(/useMutation\("([^"]+)", "(\w+)"\)/g)].map((m) => `${m[2]} ${m[1]}`).sort(), ["DELETE /v1/algo/order", "DELETE /v1/order", "GET /v1/algo/orders", "GET /v1/orders", "POST /v1/algo/order", "POST /v1/order", "POST /v1/order", "PUT /v1/algo/order"]);
   assert.doesNotMatch(src("lib/simpleTicket.mjs"), /bracketTicket|bracketExec/);
 });
+
+test("neither side picked: no order, nothing that leans, and the button asks for the side", () => {
+  const flat = tk({ side: null, tpPct: 5, slPct: 2 }), long = tk({ tpPct: 5, slPct: 2 }), short = tk({ side: "SHORT", tpPct: 5, slPct: 2 });
+  assert.deepEqual([flat.label, flat.ready, flat.plan, flat.pro, flat.deposit], [T.PICK_SIDE, false, null, false, false]);
+  assert.deepEqual([flat.tpShown, flat.slShown, flat.tp, flat.sl, flat.draft], ["", "", null, null, { limit: null, tp: null, sl: null }], "no exits, no lines on the chart");
+  assert.ok(long.tpShown !== short.tpShown && long.plan && short.plan, "the two sides do differ, and each works once tapped");
+  assert.equal(flat.maxText, long.maxText, "what is the same both ways stays: the max on a flat account");
+  flat.facts.forEach((f, i) => assert.equal(f.value, long.facts[i].value === short.facts[i].value ? long.facts[i].value : "—", f.label));
+  assert.equal(tk({ side: null, positions: [held(0.1)] }).maxText, null, "with a position open the two maxes differ, so neither is shown");
+  assert.equal(tk({ side: null, type: "LIMIT", priceText: "2990", sizeText: "" }).label, T.PICK_SIDE);
+  for (const o of [{ waiting: "Waiting for a live price…" }, { collateral: 0, canDeposit: true }, { marginMode: "ISOLATED" }, { unlisted: true }]) {
+    const t = tk({ side: null, ...o }), l = tk(o);
+    assert.deepEqual([t.label, t.pro, t.deposit, t.plan], [l.label, l.pro, l.deposit, null], "what stands in the way before a side matters is still said, and Deposit still opens");
+  }
+  const preview = tk({ side: null, preview: true });
+  assert.equal(preview.how, T.PICK_SIDE);
+  assert.equal(preview.plan, null);
+});
