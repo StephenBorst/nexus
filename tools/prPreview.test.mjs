@@ -33,7 +33,7 @@ test("only deploy.yml deploys production (--branch=main) or any worker", () => {
     assert.doesNotMatch(y, /wrangler@?\d*\s+deploy\b/, `${f} deploys a worker`);
     assert.doesNotMatch(y, /pages project create/, f);
   }
-  assert.match(read("deploy.yml"), /\non:\n {2}push:\n {4}branches: \[main\]\n {2}# [^\n]*\n {2}workflow_dispatch:\n/, "production deploys on push to main / by hand only");
+  assert.match(read("deploy.yml"), /\non:\n {2}push:\n {4}branches: \[main\]\n(?: {4}#[^\n]*\n)* {4}paths-ignore:\n(?: {6}- '[^'\n]+'\n)+ {2}# [^\n]*\n {2}workflow_dispatch:\n/, "production deploys on push to main / by hand only");
 });
 
 test("the preview job: same-repo PRs only, pr-<number> branch, Pages only, never a gate", () => {

@@ -66,17 +66,9 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: |
-          corepack enable
-          n=0
-          until [ "$n" -ge 3 ]; do
-            yarn install --frozen-lockfile && break
-            n=$((n+1))
-            echo "::warning::yarn install failed (attempt $n/3) — retrying in 10s"
-            sleep 10
-          done
-          [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
-          for d in nexus-lab-api nexus-agent-exec nexus-carry-engine; do (cd "workers/$d" && npm ci); done
+        uses: ./.github/actions/yarn-install
+      - name: Install worker dependencies
+        run: for d in nexus-lab-api nexus-agent-exec nexus-carry-engine; do (cd "workers/$d" && npm ci); done
       # Retired stage / verdict / grading words stay retired (tools/check-copy.mjs). Also run by the test suite, so the deploy is gated too.
       - run: node tools/check-copy.mjs
       - run: node tools/run-tests.mjs
@@ -111,16 +103,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: |
-          corepack enable
-          n=0
-          until [ "$n" -ge 3 ]; do
-            yarn install --frozen-lockfile && break
-            n=$((n+1))
-            echo "::warning::yarn install failed (attempt $n/3) — retrying in 10s"
-            sleep 10
-          done
-          [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
+        uses: ./.github/actions/yarn-install
       # The same build command as deploy.yml (manifest before and after), so the preview below serves
       # exactly what production would.
       - name: Build
