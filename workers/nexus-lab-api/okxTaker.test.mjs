@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { takerRows, runOkxTaker, readOkxTaker, handleOkxTaker, takerKey, SERIES, TAKER_COINS, TAKER_STATE_KEY, TAKER_RUN_MINUTE, MAX_PAGES, OVERLAP_H } from "./okxTaker.mjs";
+import { takerRows, newestSettled, runOkxTaker, readOkxTaker, handleOkxTaker, takerKey, SERIES, TAKER_COINS, TAKER_STATE_KEY, TAKER_RUN_MINUTE, MAX_PAGES, OVERLAP_H } from "./okxTaker.mjs";
 import { OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { ARCHIVE_COINS, ARCHIVE_KEYS, chunkOf } from "./histArchive.mjs";
 import { READ_SERIES } from "./registeredReadLive.mjs";
@@ -42,11 +42,12 @@ const TOO_MANY = { code: "50011", msg: "Too Many Requests" };
 const run = (k, { now = NOW, net = okx({ now }), coins = ["BTC", "ETH"], ...o } = {}) => runOkxTaker({ NEXUS_AGENT: k }, { now, lock, coins, fetchImpl: net.fetchImpl, ...quiet, ...o });
 const get = async (k, path, now = NOW) => { const r = await handleOkxTaker(path.split("?")[0].split("/"), new Request(`https://og.nexustradinglabs.com/${path}`), { NEXUS_AGENT: k }, { now }); return { status: r.status, body: await r.json() }; };
 
-test("rows: OKX sends sell before buy; closed bars only; a blank is never a zero; a recent zero is an unfinished hour, an old one is data", () => {
+test("rows: OKX sends sell before buy; settled bars only; a blank, a zero side or a bad number is never stored", () => {
   const t = NEWEST;
-  assert.deepEqual(takerRows([[String(t + H), "1", "2"], [String(t), "3.00000000004", "4"], [String(t - H), "0", "5"], [String(t - 7 * H), "0", "5"]], NOW), [{ t: t - 7 * H, buy: 5, sell: 0 }, { t, buy: 4, sell: 3 }]);
-  for (const bad of [[t, "", "4"], [t, null, "4"], [t, "3"], [t, "-1", "4"], [t, "x", "4"], [t + MIN, "3", "4"], [null, "3", "4"], null]) assert.deepEqual(takerRows([bad], NOW), [], JSON.stringify(bad));
+  assert.deepEqual(takerRows([[String(t + H), "1", "2"], [String(t), "3.00000000004", "4"], [String(t - H), "0.5", "5"]], NOW), [{ t: t - H, buy: 5, sell: 0.5 }, { t, buy: 4, sell: 3 }]);
+  for (const bad of [[t, "", "4"], [t, null, "4"], [t, "3"], [t, "-1", "4"], [t, "0", "4"], [t, "3", "0"], [t, "x", "4"], [t + MIN, "3", "4"], [null, "3", "4"], null]) assert.deepEqual(takerRows([bad], NOW), [], JSON.stringify(bad));
   assert.deepEqual(takerRows({ msg: "nope" }, NOW), []);
+  assert.deepEqual([24, 25].map((m) => newestSettled(HOUR + m * MIN)), [NEWEST - H, NEWEST], "an hour is taken 25 minutes after it closes, not before");
 });
 
 test("the backfill takes everything OKX still serves, over a quarter end, with no hole; then an hour costs one small page a series", async () => {
@@ -85,7 +86,7 @@ test("perp refused, spot fine: each keeps its own hours; a refused hour comes ba
   assert.deepEqual([r.ok, r.missing], [true, 0]);
   const perp = await readOkxTaker(k, "perp", "BTC"), lateOf = (rows) => rows.filter((x) => x.late).map((x) => (x.t - NEWEST) / H);
   assert.ok(hourly(perp));
-  assert.deepEqual([lateOf(perp), lateOf(await readOkxTaker(k, "spot", "BTC"))], [[1, 2], []], "+3 came 1h13 after its close: in time. The backfill is history, not lateness");
+  assert.deepEqual([lateOf(perp), lateOf(await readOkxTaker(k, "spot", "BTC"))], [[1, 2], []], "+3 came 1h28 after its close: in time. The backfill is history, not lateness");
   const long = await run(k, { now: NOW + 12 * H, net: okx({ now: NOW + 12 * H, refuse: noPerp }) });
   assert.deepEqual([long.ok, long.behind], [false, ["perp:BTC", "perp:ETH"]], "over 6 hours behind = no heartbeat");
 });
@@ -196,7 +197,7 @@ test("wired once, its own lease, the 19 coins, a minute clear of the other OKX j
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.equal(src.match(/runOkxTaker\(env/g).length, 1);
   assert.match(src, /minute === TAKER_RUN_MINUTE[\s\S]{0,260}if \(r\.ok\) await stampJob\(env, "okxtaker"\)/);
-  assert.ok(![OKX_OI_RUN_MINUTE, 12, 17, 18, 21, 22, 25, 26].includes(TAKER_RUN_MINUTE) && TAKER_RUN_MINUTE % 5 !== 0);
+  assert.ok(![OKX_OI_RUN_MINUTE, 12, 13, 17, 18, 21, 22, 25, 26, 27].includes(TAKER_RUN_MINUTE) && TAKER_RUN_MINUTE % 5 !== 0);
   assert.ok(Object.entries(LOCK_KEYS).filter(([, f]) => { try { return f("x") === LOCK_KEYS.okxTaker(); } catch { return false; } }).length === 1);
   assert.deepEqual(TAKER_COINS, ARCHIVE_COINS);
   assert.equal(JOBS.find((j) => j.id === "okxtaker").alert, undefined);

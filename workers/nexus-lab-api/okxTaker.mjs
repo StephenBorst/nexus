@@ -12,6 +12,10 @@
 // Why: cvd:hist and spotcvd:hist are the last 100 trades at one moment of the hour, often seconds of a busy market. Against
 // this series their direction agreed 51-52% of the time (60 days, 2027-01-01). Both stay exactly as they are: the strategies on them keep their record.
 //
+// A closed hour isn't settled at once (all 38 series watched over the 04:00 close, 2027-01-01): perp matched OKX's own candles after 3
+// minutes, but spot answers moved for 11 minutes, up to 45% on one side, and now and then a server sent a finished hour with one side
+// as 0. After that nothing moved, and none of 15,542 older hours had a 0. Hence SETTLE_MS, and a 0 is never stored.
+//
 // OKX keeps 1,440 hours of perp and 720 of spot, and the oldest leaves every hour. So each run asks for the newest hour it is
 // MISSING: a refused hour, an outage and the first backfill are one step. A stored hour is never rewritten, nothing is trimmed.
 import { okxGetAll } from "./okx.mjs";
@@ -30,7 +34,7 @@ export const SERIES = Object.freeze({
   spot: { depthH: 712, pageH: 720, url: (coin, from, to) => `${RUBIK}/taker-volume?ccy=${coin}&instType=SPOT&period=1H&begin=${from}&end=${to}` },
 });
 export const TAKER_COINS = ARCHIVE_COINS;           // the 19 coins every strategy trades or is checked on
-export const TAKER_RUN_MINUTE = 13;                 // after :11's OKX run, done before :17's
+export const TAKER_RUN_MINUTE = 28;                 // past SETTLE_MS, and after :25's OKX run
 export const TAKER_STATE_KEY = "okxtaker:state:v1";
 export const takerKey = (series, coin, chunk) => `okxtaker:${series}:${coin}:${chunk}`;
 export const MAX_PAGES = 90;                        // a run: 38 newest pages + backfill (~300 pages in all, ~6 runs)
@@ -39,7 +43,11 @@ export const GAP_MS = 300;
 export const OVERLAP_H = 24;                        // stored hours asked for again, to see whether OKX ever changes one
 const GIVE_UP_AFTER = 3;                            // answers without an hour before we stop asking for it
 const FRESH_H = 6;
+const SETTLE_MS = 25 * 60_000;                      // an hour is taken no sooner than this after it closes
 export const DAYS_DEFAULT = 30, DAYS_MAX = 90;
+
+/** The newest hour OKX has settled (its OPEN time). newestClosed brings 5 minutes of its own. */
+export const newestSettled = (now) => newestClosed(now - (SETTLE_MS - 5 * 60_000));
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
 const why = (e) => String(e?.message || e).slice(0, 120);
@@ -49,16 +57,14 @@ const num = (v) => (v == null || v === "" ? NaN : Number(v));
 const round = (x) => Number(x.toPrecision(9));
 
 /**
- * OKX's [time, sell, buy] rows → ascending, closed bars only. A bad row is dropped, never read as 0. While OKX is still adding an
- * hour up it can show one side as 0 (ENA, 2027-01-01: sell 0, ten minutes later buy 0), and no closed hour looked at ever had one:
- * in the last 6 hours a 0 is an hour not finished, left for the next run. Older than that it is taken as sent.
+ * OKX's [time, sell, buy] rows → ascending, settled bars only. A bad row is dropped, never read as 0. A side at exactly 0 is an
+ * unfinished answer, not a quiet hour (see the top): that hour is left missing and asked for again, never stored.
  */
 export function takerRows(data, now) {
-  const last = newestClosed(now), settled = last - FRESH_H * H, out = new Map();
+  const last = newestSettled(now), out = new Map();
   for (const r of Array.isArray(data) ? data : []) {
     const t = num(r?.[0]), sell = num(r?.[1]), buy = num(r?.[2]);
-    if (!(t > 0) || t % H !== 0 || t > last || !(buy >= 0 && buy < Infinity) || !(sell >= 0 && sell < Infinity)) continue;
-    if (t > settled && (buy === 0 || sell === 0)) continue;
+    if (!(t > 0) || t % H !== 0 || t > last || !(buy > 0 && buy < Infinity) || !(sell > 0 && sell < Infinity)) continue;
     out.set(t, { t, buy: round(buy), sell: round(sell) });
   }
   return [...out.values()].sort((a, b) => a.t - b.t);
@@ -73,13 +79,13 @@ async function readChunk(kv, key, atLeast) {
 
 /** Closed hours OKX still serves that we don't hold, newest first. */
 function missing(s, now) {
-  const top = newestClosed(now), out = [];
+  const top = newestSettled(now), out = [];
   for (let i = 0; i < SERIES[s.series].depthH; i++) if (!s.rows.has(top - i * H)) out.push(top - i * H);
   return out;
 }
 
 async function load(kv, series, coin, was = {}, now) {
-  const floor = newestClosed(now) - SERIES[series].depthH * H, chunks = { ...was.chunks }, rows = new Map();
+  const floor = newestSettled(now) - SERIES[series].depthH * H, chunks = { ...was.chunks }, rows = new Map();
   for (const id of new Set([chunkOf(floor), chunkOf(now)])) {
     const got = await readChunk(kv, takerKey(series, coin, id), chunks[id] || 0);
     for (const r of got) rows.set(r.t, r);
@@ -107,7 +113,7 @@ async function fillPage(s, now, get, since) {
     else if (old.buy !== row.buy || old.sell !== row.sell) s.changed++;
   }
   // The last few hours may simply not be published yet, so they are always asked for again.
-  for (let t = Math.min(to, newestClosed(now) - FRESH_H * H); t >= from; t -= H) if (!s.rows.has(t)) s.absent[t] = (s.absent[t] || 0) + 1;
+  for (let t = Math.min(to, newestSettled(now) - FRESH_H * H); t >= from; t -= H) if (!s.rows.has(t)) s.absent[t] = (s.absent[t] || 0) + 1;
   return "read";
 }
 
@@ -124,7 +130,7 @@ async function save(kv, s, now) {
 }
 
 /**
- * One run (hourly at :13). Every series gets its newest page first, then the pages left go round again. The order starts one
+ * One run (hourly at :28). Every series gets its newest page first, then the pages left go round again. The order starts one
  * series later each hour, so a run cut short never starves the same ones. `ok` = every series is up to date.
  */
 export async function runOkxTaker(env, { now = Date.now(), lock, coins = TAKER_COINS, fetchImpl = globalThis.fetch,
@@ -163,7 +169,7 @@ export async function runOkxTaker(env, { now = Date.now(), lock, coins = TAKER_C
       catch (e) { state.series[s.series][s.coin] = { ...was(s.series, s.coin), error: why(e) }; console.error("[okx-taker]", s.series, s.coin, why(e)); }
     }
     await kv.put(TAKER_STATE_KEY, JSON.stringify(state));
-    const behind = jobs.filter(({ series, coin }) => !(state.series[series][coin]?.to >= newestClosed(now) - FRESH_H * H)).map((j) => `${j.series}:${j.coin}`);
+    const behind = jobs.filter(({ series, coin }) => !(state.series[series][coin]?.to >= newestSettled(now) - FRESH_H * H)).map((j) => `${j.series}:${j.coin}`);
     return { ok: behind.length === 0, pages, added, behind, missing: jobs.reduce((a, j) => a + (state.series[j.series][j.coin]?.missing || 0), 0) };
   });
 }
