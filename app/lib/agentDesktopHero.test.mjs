@@ -27,5 +27,5 @@ test("connected header dismisses and flagship rows are desktop only", () => {
   assert.match(lib, /nx-strat-row/);
   const at = css.indexOf(".nx-agent-head-x { display: none; }");
   assert.ok(at > 0);
-  for (const c of ['[data-agent-head="gone"]', ".nx-strat-row", ".nx-mode-grid", ".nx-preset-btn", ".nx-mkt-tabs { padding-inline: 18px"]) assert.ok(css.indexOf(c) > at, c);
+  for (const c of ['[data-agent-head="gone"]', ".nx-strat-row", ".nx-mode-grid", ".nx-preset-btn"]) assert.ok(css.indexOf(c) > at, c);
 });

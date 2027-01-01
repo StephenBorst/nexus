@@ -271,13 +271,13 @@ test("the lean point and the funding word", async () => {
   assert.ok(m.TABLE_INTRO.startsWith("One row per coin"));
 });
 
-test("the table's marks claim nothing; the lean dot wears its side (2026-12-28)", () => {
+test("the table's marks claim nothing; the wallets' split bar wears its sides (2026-12-28)", () => {
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /Crowded Short|Spot-Led|Crowded Long/, "no ungraded verdict words");
-  assert.match(ui, /<LeanMark /);
+  assert.match(ui, /<SplitMark /);
   const marks = readFileSync(new URL("../pages/lab/marketMarks.tsx", import.meta.url), "utf8");
-  assert.match(marks, /function LeanMark/);
-  assert.match(marks, /background: sideColor\(p\.side, C\.text\.muted\)/, "green long, red short, muted with no lean");
+  assert.match(marks, /function SplitMark/);
+  assert.match(marks, /\$\{1 - p\.pos\} 0 0`, background: sideColor\("SHORT"\)[\s\S]*\$\{p\.pos\} 0 0`, background: sideColor\("LONG"\)/, "short on the left as the counts read, long on the right");
   assert.match(ui, /\{TABLE_INTRO\}/, "the intro lives in the columns drawer");
 });
 

@@ -732,34 +732,44 @@ body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
 .nx-row-tap:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
 
 /* Every market (app/pages/lab/MarketTable.tsx): one row on every width, laid out here so nothing is measured in the page.
-   Phone: Coin · Fee · Top wallets. A tablet adds OI/Vol and 24h vol, a desktop paper trades and open bets. */
-.nx-mkt-row { display: grid; grid-template-columns: minmax(0, 1fr) 108px 62px 14px; gap: 7px; align-items: center; width: 100%; min-height: 44px; padding: 5px 0; box-sizing: border-box; border: none; text-align: left; color: inherit; cursor: pointer; }
-.nx-mkt-row.nx-mkt-heads { min-height: 30px; margin-top: 4px; padding-block: 0; cursor: default; }
-.nx-mkt-head { min-width: 0; min-height: 30px; }
-.nx-mkt-phone { display: block; }
-.nx-mkt-desk, .nx-mkt-wide { display: none; }
+   Phone: Coin · Fee · Top wallets. A tablet adds OI/Vol and 24h vol; from 1080px a row is one line and adds price, 24h, paper
+   trades and open bets, so no wide gap sits between columns. */
+.nx-mkt-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 68px; gap: 8px; align-items: center; width: 100%; min-height: 50px; padding: 7px 10px; box-sizing: border-box; border: none; text-align: left; color: inherit; cursor: pointer; }
+.nx-mkt-row.nx-mkt-heads { min-height: 34px; padding-block: 0; cursor: default; }
+.nx-mkt-head { min-width: 0; min-height: 34px; }
+.nx-mkt-phone, .nx-mkt-wallets { display: block; }
+.nx-mkt-under { display: flex; overflow: hidden; }
+.nx-mkt-desk, .nx-mkt-wide, .nx-mkt-desk-word, .nx-mkt-row .nx-mkt-chev { display: none; }
+.nx-mkt-line { padding-inline: 10px; }
+/* Top wallets: the counts, and a 2px split bar flush under them. */
+.nx-mkt-wallets { width: max-content; margin-left: auto; line-height: 18px; }
+.nx-mkt-split { display: flex; gap: 1px; width: 100%; height: 2px; margin: 6px 0; overflow: hidden; border-radius: 2px; }
+/* The one quiet pill beside a ticker (Divergent, else headlines today), and the count of open paper trades. */
+.nx-mkt-tag { flex-shrink: 0; height: 15px; line-height: 13px; padding: 0 5px; box-sizing: border-box; border: 1px solid var(--nx-border); border-radius: 9999px; font-family: var(--nx-font-ui); font-size: 9.5px; color: var(--nx-fog); white-space: nowrap; }
+.nx-mkt-tag-strong { color: var(--nx-bright); border-color: var(--nx-border-strong); font-weight: 600; }
+.nx-mkt-count { display: inline-block; min-width: 20px; height: 18px; line-height: 16px; padding: 0 6px; box-sizing: border-box; text-align: center; border: 1px solid var(--nx-border-strong); border-radius: 9999px; color: var(--nx-bright); font-weight: 600; font-size: 11.5px; }
 @media (min-width: 768px) {
-  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) 124px 80px 80px 104px 16px; gap: 14px; min-height: 50px; padding: 6px 8px; }
+  .nx-mkt-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 14px; gap: 12px; padding-inline: 14px; }
+  .nx-mkt-line { padding-inline: 14px; }
   .nx-mkt-phone { display: none; }
-  .nx-mkt-desk { display: block; }
+  .nx-mkt-desk, .nx-mkt-row .nx-mkt-chev { display: block; }
+  .nx-mkt-desk-word { display: inline; }
+  .nx-mkt-wallets { position: relative; }
+  .nx-mkt-split { position: absolute; left: 0; bottom: -4px; margin: 0; }
 }
 @media (min-width: 1080px) {
-  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) 130px 96px 96px 110px 104px 96px 16px; }
+  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) repeat(8, minmax(0, 1fr)) 14px; gap: 10px; min-height: 46px; }
   .nx-mkt-wide { display: block; }
+  .nx-mkt-under { display: none; }
 }
-.nx-mkt-list { border-bottom: 1px solid var(--nx-border); }
-/* Desktop only (borst 2026-12-29): the board takes the shared page rails (.nx-page), its columns share the width, and the list sits in one
-   hairline card on the page's own black. A phone and a tablet keep the bare rows. */
+/* One hairline card on the page's own black, at every width (borst 2027-01-01). Each row draws one full-width hairline above itself
+   and no cell draws its own, so a divider never steps or breaks. */
+.nx-mkt-card { width: 100%; max-width: 100%; box-sizing: border-box; margin-top: 8px; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: var(--nx-r-lg); overflow: hidden; }
 @media (min-width: 1024px) {
-  .nx-mkt-card { width: 100%; max-width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid var(--nx-border); border-radius: 18px; overflow: hidden; }
   .nx-mkt-card .nx-mkt-row { padding-inline: 18px; }
-  .nx-mkt-card .nx-mkt-heads { min-height: 38px; margin-top: 0; }
   .nx-mkt-card .nx-mkt-line { padding-inline: 18px; }
-  .nx-mkt-list { border-bottom: none; }
 }
-@media (min-width: 1080px) {
-  .nx-mkt-row { grid-template-columns: minmax(0, 1.5fr) minmax(130px, 1fr) repeat(5, minmax(96px, 1fr)) 16px; }
-}
+@media (hover: hover) { .nx-mkt-card .nx-row-tap:not(.nx-mkt-heads):hover { background: rgba(255, 255, 255, 0.04); } }
 /* The one desktop page container (desktop only: phones and tablets keep each page's own width and inset). Every top-level page
    shares these rails, so switching tabs never moves an edge. !important because most pages set their shell inline. */
 :root { --nx-page-w: 1400px; --nx-page-x: 24px; }
@@ -767,19 +777,31 @@ body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
   .nx-page { width: 100%; max-width: var(--nx-page-w) !important; margin-left: auto !important; margin-right: auto !important; padding-left: var(--nx-page-x) !important; padding-right: var(--nx-page-x) !important; box-sizing: border-box; }
   .nx-page > .nx-page-row { padding-left: 0 !important; padding-right: 0 !important; }
 }
-/* Its filters: text tabs, never pills. The active one is bright over a 2px silver bar, painted as a background: nothing moves. */
+/* Its toolbar: the filter pills (one row that scrolls sideways) and the sort pill, flush with the card's edges. A filter that keeps
+   nothing right now is muted, so the ones with something stand out. */
+.nx-mkt-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.nx-mkt-bar > .nx-mkt-tabs { flex: 1 1 0; min-width: 0; padding-block: 2px; }
+/* Beside the sort pill a pill can run out of room at any width: it fades out, never cut square. */
+.nx-mkt-bar > .nx-mkt-tabs[data-more="true"] { -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,1) calc(100% - 32px), transparent); mask-image: linear-gradient(to right, rgba(0,0,0,1) calc(100% - 32px), transparent); }
+.nx-mkt-bar .nx-sort-pill { height: 30px; }
+.nx-mkt-bar .nx-sort-pick { padding: 0 10px; font-size: 12px; }
+.nx-mkt-bar .nx-sort-dir { width: 30px; }
+/* A small phone: the sort pill gives its room to the filters (the arrow beside it already says "sortable"). */
+@media (max-width: 420px) {
+  .nx-mkt-bar .nx-sort-pick { padding: 0 9px; gap: 0; }
+  .nx-mkt-bar .nx-sort-pick svg { display: none; }
+  .nx-mkt-bar .nx-sort-dir { width: 28px; }
+  .nx-mkt-bar .nx-mkt-tab { padding: 0 9px; }
+}
 .nx-mkt-tab {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
-  font-family: var(--nx-font-ui); font-size: 12.5px; font-weight: 600; white-space: nowrap; color: var(--nx-fog);
-  background: none; border: none; cursor: pointer; transition: color var(--nx-dur) var(--nx-ease);
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; box-sizing: border-box;
+  font-family: var(--nx-font-ui); font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--nx-fog);
+  background: none; border: 1px solid var(--nx-border); border-radius: 9999px; cursor: pointer; transition: color var(--nx-dur) var(--nx-ease);
 }
-.nx-mkt-tabs > .nx-mkt-tab:first-child { padding-left: 0 !important; } /* starts on the board's own edge */
+.nx-mkt-tab[data-zero] { color: var(--nx-muted); font-weight: 500; border-color: rgba(255, 255, 255, 0.05); }
 .nx-mkt-tab:hover { color: var(--nx-bright); }
-.nx-mkt-tab[aria-pressed="true"] {
-  color: var(--nx-bright);
-  background: linear-gradient(var(--nx-accent), var(--nx-accent)) left bottom / 100% 2px no-repeat content-box;
-}
-.nx-mkt-tab:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; border-radius: 6px; }
+.nx-mkt-tab[aria-pressed="true"] { color: var(--nx-bright); background: var(--nx-raised); border-color: var(--nx-border-strong); }
+.nx-mkt-tab:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .nx-mkt-tab { transition: none; } }
 
 /* SortPill (app/components/ui): the pill draws the choice, an invisible native <select> over it opens the device's own picker. */
@@ -2430,7 +2452,6 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-preset-btn { padding: 20px 22px !important; border-radius: 14px !important; min-height: 104px; }
   .nx-mkt { width: 100%; box-sizing: border-box; }
   .nx-mkt-card .nx-mkt-row, .nx-mkt-card .nx-mkt-line { max-width: 100%; box-sizing: border-box; }
-  .nx-mkt-tabs { padding-inline: 18px; box-sizing: border-box; }
 }
 
 /* Agent presets, desktop only: full-width rows with what each one does. Phones and tablets keep the pill strip. */
@@ -2445,7 +2466,6 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
 }
 
 /* Desktop pass (borst 2026-12-29): Auto/XRay/Trade/Boards/Proof/Feed alignment. Desktop only, phones untouched. */
-.nx-mkt-reserve { display: none; }
 @media (min-width: 1024px) {
   /* Auto: X sits on the card inset, hero dead space trimmed, one row rhythm */
   [data-agent-hero] { padding: 20px 28px !important; }
@@ -2463,9 +2483,7 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-simple { padding-bottom: 14px; }
   .nx-simple-book { margin-top: 14px; }
   html:has(.nx-simple) .oui-scaffold-root { padding-bottom: 8px !important; }
-  /* Boards + Proof: two-line rhythm, subtext space always reserved */
-  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) { min-height: 70px; padding-block: 8px; }
-  .nx-mkt-reserve { display: block; height: 14px; line-height: 14px; }
+  /* Proof: two-line rhythm, subtext space always reserved */
   .nx-proof-row { min-height: 64px; box-sizing: border-box; }
   .nx-proof-pair > :last-child { min-height: 16px; }
   /* Feed: metrics spread to the right rail */
@@ -2479,10 +2497,7 @@ html.nx-leaderboard-route .oui-trading-leaderboard-general-leaderboard .oui-tabs
   .nx-agent-hero-x, .nx-agent-head-x { right: 35px; }
   [data-agent-head] { padding-right: 84px; }
   .nx-show { padding-right: 33px !important; }
-  /* Boards + Proof: a hairline between each figure and its subtext */
-  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) > span:not(:first-child) > span:last-child:not(:first-child),
-  .nx-mkt-card .nx-mkt-row:not(.nx-mkt-heads) .nx-mkt-reserve { display: block; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--nx-border); }
-  .nx-mkt-card .nx-mkt-reserve { height: 18px; box-sizing: border-box; }
+  /* Proof: a hairline between each figure and its subtext */
   .nx-proof-pair > :last-child:not(:first-child) { justify-self: stretch; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--nx-border); min-height: 18px; }
   /* Proof: the numbers share the spare width, so no dead gap after the strategy name */
   .nx-proof-table { --nx-proof-cols: minmax(0, 2.4fr) minmax(78px, 1fr) minmax(80px, 1fr) minmax(72px, 1fr) minmax(86px, 1fr) minmax(74px, 1fr) minmax(56px, 1fr) minmax(84px, 1fr) 92px; }

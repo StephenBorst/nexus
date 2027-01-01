@@ -20,11 +20,17 @@ test("a hairline between rows, on the page itself", () => {
   assert.match(css, /\.nx-row-tap \{ background: none; \}/);
 });
 
-test("a phone shows Coin, Fee and Top wallets; OI/Vol and 24h vol sit under the fee until it is a high one", () => {
-  assert.match(css, /\.nx-mkt-desk, \.nx-mkt-wide \{ display: none; \}/);
-  assert.match(row, /f\.high \? <span[^\n]*\{f\.paysText\}/);
+test("a phone shows Coin, Fee and Top wallets; OI/Vol and 24h vol sit under every fee, a high one included", () => {
+  assert.match(css, /\.nx-mkt-desk, \.nx-mkt-wide, [^{]*\{ display: none; \}/);
+  assert.doesNotMatch(row, /f\.high \? </, "a high fee is a tint, never a line that takes OI/Vol's place or grows the row");
+  assert.match(row, /const tint[^\n]*f\.high && f\.pays \?[^\n]*sideColor\(f\.pays\)/);
   assert.match(row, /nx-mkt-phone"[^\n]*\{oiVolCell\(r\)\}<\/span> · \{volCell\(r\)\}/);
   assert.ok(Number(css.match(/\.nx-mkt-row \{[^}]*min-height: (\d+)px/)[1]) >= 44, "44px to tap");
+});
+
+test("one full-width hairline a row and no cell draws its own: a divider can't step or break", () => {
+  assert.doesNotMatch(css, /\.nx-mkt-(card|row)[^{}]*(span|reserve)[^{}]*\{[^}]*border-(top|bottom)/);
+  assert.doesNotMatch(row, /border(Top|Bottom)[^\n]*<span|<span[^\n]*border(Top|Bottom)/);
 });
 
 test("the layout is CSS, never measured or switched in script: nothing can jump", () => {

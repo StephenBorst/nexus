@@ -7,15 +7,14 @@ export function EveryTag({ every }: { every: string | null }) {
   return <span title={`This market charges every ${every}. The rate shown is scaled to 8h, so rows compare.`} style={{ fontFamily: MONO, fontSize: 9.5, fontWeight: 400, color: C.text.fog, marginRight: 5 }}>{every}</span>;
 }
 
-/** Top wallets' lean as a dot on a short track: short end left, long end right, a tick at even. The dot is green when they lean long, red
- *  when they lean short (sideColor, borst 2026-12-28), muted when they don't lean. */
-export function LeanMark({ p }: { p: { pos: number; side: string } | null }) {
+/** Top wallets' split as a 2px bar under the counts, in their order: short (red) on the left, long (green) on the right. `p.pos` is the long
+ *  share (leanPoint). No tracked wallet = no bar. It hangs below the text, so the figures stay on one line across the row. */
+export function SplitMark({ p }: { p: { pos: number } | null }) {
   if (!p) return null;
   return (
-    <span aria-hidden="true" title="Tracked wallets: short end left, long end right" style={{ display: "block", position: "relative", width: 40, height: 8, margin: "4px 0 0 auto" }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: 3.5, height: 1, background: C.borderStrong }} />
-      <span style={{ position: "absolute", left: "50%", top: 1, width: 1, height: 6, background: C.borderStrong }} />
-      <span style={{ position: "absolute", left: `calc(${p.pos * 100}% - 3px)`, top: 1, width: 6, height: 6, borderRadius: "50%", background: sideColor(p.side, C.text.muted) }} />
+    <span aria-hidden="true" className="nx-mkt-split">
+      <span style={{ flex: `${1 - p.pos} 0 0`, background: sideColor("SHORT") }} />
+      <span style={{ flex: `${p.pos} 0 0`, background: sideColor("LONG") }} />
     </span>
   );
 }

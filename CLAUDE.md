@@ -51,12 +51,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   signals, same file, same settings, same bar.
 - **Every market is the ONE coin list** (borst 2026-12-25; wins over every older line here about the Crowd board, Crowd fee, Crowd vs top wallets,
   the market table's columns, tags, Gap, range bar, ☆ on a row and per-row Call / Bracket):
-  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`): bare on the canvas under 1024px; from 1024px the board takes the shared desktop
-    rails (`.nx-page`, 1400px / 24px, every top-level page), its rows in ONE 18px hairline card with no fill (borst 2026-12-29); a hairline between coins, two tight lines, the whole row
-    one button. Coin (icon + ticker · price, 24h, then ONE quiet tag: Divergent, else "4 news") | Fee per 8h (a 4h / 1h tag; under it "shorts pay
-    41%/yr" at 12%+ a year, else OI/Vol · 24h vol) | Top wallets S · L + the lean. 768px+ adds OI/Vol + 24h vol, 1080px+ Paper trades + Open bets.
-    Never a button, a star or a grey strip in a row.
-  - **Filters** (`marketFilters.mjs`, tested; text tabs with a flat 2px silver bar under the active one, `.nx-mkt-tab`, never pills): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
+  - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`, the Snapshot board's look, borst 2027-01-01): title + "updated" line, one toolbar, then ONE hairline card with no fill at every width
+    (`.nx-page` rails from 1024px); uppercase mono column names; one full-width hairline a row and **no cell draws its own** (a divider stepped), every row the same height, the whole row one button.
+    Coin (icon + ticker + ONE quiet pill: Divergent, else "4 news"; under it price, 24h) | Fee per 8h (a 4h / 1h tag; 12%+ a year = a faint tint of the PAYING side's colour behind the number, the
+    sentence on hover; **nothing added to the row**; OI/Vol · 24h vol under every fee on a phone) | Top wallets S · L over a 2px split bar (no lean dot). 768px+ adds OI/Vol + 24h vol; 1080px+ a row is one line
+    and adds Price, 24h %, Paper trades (a count badge) + Open bets. Never a button, a star or a grey strip in a row.
+  - **Filters** (`marketFilters.mjs`, tested; compact pills `.nx-mkt-tab` on one row with the sort, a zero count muted): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
     source = "—" and a line, never 0. `SortPill` + the column names sort.
   - **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2× rule) sit on the other** (`crowdBoard.mjs`, tested): +0.01% per 8h is
     Orderly's base rate, never a crowd. The strict bar stays even when it keeps nothing. "Same side" is said in the sheet only.
