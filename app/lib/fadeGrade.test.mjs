@@ -55,7 +55,7 @@ test("every drawer lens gets its nearest graded relative, named exactly, or 'not
   assert.equal(lensGradeLine("smart", null), null, "unread board: say nothing rather than guess");
   // once the exact 2× rule is served as a registered read, the line names its own out-of-sample count instead
   const withExact = { ...board, axes: [...board.axes, { name: "smart_consensus_2x", verdict: "PREDICTIVE", r: { samples: 477 }, oos: { since: "2026-11-15T00:00:00.000Z", r: { samples: 4 } } }] };
-  assert.equal(lensGradeLine("smart", withExact), "Nearest measured rule: following the recorded smart-money lean (any margin) averaged above zero before fees, but not in both halves of our data; beat 18% of random tries over 90 separate bets (12,032 signals). The 2× rule itself counts from Nov 15: 4 signals since, too few to say much.");
+  assert.equal(lensGradeLine("smart", withExact), "Nearest measured rule: following the recorded smart-money lean (any margin) averaged above zero before fees, but not in both halves of our data; beat 18% of random tries over 90 separate bets (12,032 signals). The 2× strategy counts from Nov 15, market makers included: 4 signals since, too few to say much.");
   assert.doesNotMatch(lensGradeLine("smart", withExact), /477|both halves of our data; 4/, "the in-sample row of the exact rule is never quoted");
   assert.equal(lensGradeLine("tape", board), null);
 });

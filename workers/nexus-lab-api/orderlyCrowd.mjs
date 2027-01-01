@@ -121,7 +121,12 @@ export function tradersRows(list, coins, t) {
 }
 
 const READERS = {
-  pos: async (io, coins) => { const { rows, t } = await readPositions(io); return crowdRows(rows, coins, t); },
+  pos: async (io, coins) => {
+    const { rows, t } = await readPositions(io);
+    // The whole list, for the one other thing that needs it (smartMakers.mjs). Its failure never costs this recording.
+    try { await io.onPositions?.(rows, t); } catch (e) { console.error("[orpos] hand-over failed:", why(e)); }
+    return crowdRows(rows, coins, t);
+  },
   tr: async (io, coins) => {
     const body = await orderlyGet(TRADERS_OI_URL, { tries: TRIES, sleep: io.sleep, random: io.random, fetchImpl: (u, init) => io.fetchImpl(u, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }) });
     if (body?.success !== true || !body.data?.rows?.length) throw new Error("traders: reply not in the shape we know");
@@ -165,9 +170,9 @@ const readState = (kv) => readJsonStrict(kv, CROWD_STATE_KEY, { empty: EMPTY(), 
 
 /** One run. `ok` = this hour is recorded in BOTH series for every coin Orderly lists: the only case the job is stamped. */
 export async function runOrderlyCrowd(env, { lock, coins = CROWD_COINS, fetchImpl = (...a) => globalThis.fetch(...a), clock = Date.now,
-  random = Math.random, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  onPositions = null, random = Math.random, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   if (typeof lock !== "function") throw new Error("runOrderlyCrowd needs the NexusLock lease");
-  const kv = kvOf(env), io = { fetchImpl, sleep, random, clock };
+  const kv = kvOf(env), io = { fetchImpl, sleep, random, clock, onPositions };
   return lock(LOCK_KEYS.orderlyCrowd(), async () => {
     const hour = hourOf(clock()), state = await readState(kv);
     const due = SERIES.filter((k) => state[k].doneHour !== hour);

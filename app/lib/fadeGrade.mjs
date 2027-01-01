@@ -93,8 +93,8 @@ function exactLine(axisName, scorecard) {
   const day = since.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const k = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
   return k >= 30
-    ? `The 2× rule itself counts from ${day}: ${k} signals since, its record is on /proof.`
-    : `The 2× rule itself counts from ${day}: ${k} signals since, too few to say much.`;
+    ? `The 2× strategy counts from ${day}, market makers included: ${k} signals since, its record is on /proof.`
+    : `The 2× strategy counts from ${day}, market makers included: ${k} signals since, too few to say much.`;
 }
 export const UNGRADED_LENSES = Object.freeze(["forecast", "catalysts", "venues"]);
 

@@ -161,6 +161,7 @@ import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { runOkxTaker, handleOkxTaker, TAKER_RUN_MINUTE } from "./okxTaker.mjs";
 import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
+import { readCounted, storeMakers } from "./smartMakers.mjs";
 import { runOrderlyCrowd, handleOrderlyCrowd, CROWD_RUN_MINUTES, CROWD_LEASE_MS } from "./orderlyCrowd.mjs";
 import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
@@ -1082,7 +1083,7 @@ const worker = {
       if (CROWD_RUN_MINUTES.includes(minute)) {
         ctx.waitUntil((async () => {
           try {
-            const r = await runOrderlyCrowd(env, { lock: lockFor(env, { ttlMs: CROWD_LEASE_MS }) });
+            const r = await runOrderlyCrowd(env, { lock: lockFor(env, { ttlMs: CROWD_LEASE_MS }), onPositions: (rows, t) => storeMakers(env.LAB_STORE, rows, t) });
             if (!r.skipped) console[r.ok ? "log" : "error"](`[orpos] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "orpos");
           } catch (e) { console.error("[orpos] run failed:", String(e?.message || e)); }
@@ -1471,12 +1472,11 @@ const worker = {
     if (parts[0] === "og" && (parts[1] === "board" || parts[1] === "board.png")) {
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
       const isPng = parts[1].endsWith(".png");
-      const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
       const domLean = (t) => (t.L > t.S ? "LONG" : t.S > t.L ? "SHORT" : null);
       let signals = [], smart = {}, catalyst = {}, forecast = {};
       try { signals = await computeSignalRows(env); } catch (e) { console.error("[og board] signals", String(e)); }
       try {
-        const c = await AGENT_KV.get("sm:consensus"); const m = c ? JSON.parse(c) : {};
+        const m = (await readCounted(env.LAB_STORE))?.consensus ?? {};
         for (const [k, v] of Object.entries(m)) if (v && (v.side === "LONG" || v.side === "SHORT")) smart[k.toUpperCase()] = v.side;
       } catch { /* smart lens dim */ }
       try {
@@ -2847,8 +2847,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         // tension is the read. One cheap KV get; fail-soft null so the row simply hides when
         // we have no read. Rides the board's 180s cache.
         try {
-          const smRaw = await (env.NEXUS_AGENT || env.LAB_STORE).get("sm:consensus");
-          const sm = smRaw ? JSON.parse(smRaw) : {};
+          const sm = (await readCounted(env.LAB_STORE))?.consensus ?? {};
           for (const m of board.markets) {
             const s = sm[m.coin];
             if (s && s.side) m.smartMoney = { side: s.side, count: s.count || 0, long: s.long ?? null, short: s.short ?? null };

@@ -120,7 +120,7 @@ test("?with=read adds the Thesis Read from the same boards + its own, under its 
   const env = { LAB_STORE: kv() };
   const READ = {
     ...BOARDS,
-    "/smart/board": { traders: [{ address: "0xa", positions: [{ coin: "ETH", side: "SHORT", szUsd: 9e5 }] }, { address: "0xb", positions: [{ coin: "ETH", side: "SHORT", szUsd: 4e5 }] }] },
+    "/smart/board": { makerRule: "under-15", traders: [{ address: "0xa", positions: [{ coin: "ETH", side: "SHORT", szUsd: 9e5 }] }, { address: "0xb", positions: [{ coin: "ETH", side: "SHORT", szUsd: 4e5 }] }] },
     "/intel/beta/ETH": { coin: "ETH", available: true, beta: 1.1, correlation: 0.8, drivenPct: 64, verdict: "MIXED" },
     "/intel/liqmap/ETH": { available: true, currentPrice: 1850, below: [{ price: 1800, side: "long", mag: 3 }], above: [] },
     "/intel/flow/ETH": { basis: { basisPct: -0.04 }, basisSignal: { side: "LONG", basisPct: -0.04 }, obSignal: null, cvdSignal: null, unread: [] },

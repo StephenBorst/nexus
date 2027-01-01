@@ -11,6 +11,7 @@
 // Labels are plain words (borst 2026-12-03, plain-language pass): the ids, the help lines and every number are unchanged.
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, MIN_SIGNAL_VOL } from "./intelTape.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
+import { MAKER_LINE } from "./smartMakers.mjs";
 import { eightHourRate } from "./funding.mjs";
 import { STRETCH_FLOOR_PCT_YR } from "./marketQuotes.mjs";
 
@@ -26,7 +27,7 @@ export const TABLE_COLUMNS = Object.freeze([
   { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume (hidden below $25k traded). Marked above ${OI_CONC_X}× on a market trading > $100k.` },
   // 24h vol took the exchange gap's place (borst 2026-12-24). The gap lives on the Exchanges board and in the coin panel (gapCell).
   { id: "vol", label: "24h vol", help: "Traded on Orderly in the last 24 hours, USD." },
-  { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
+  { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more. ${MAKER_LINE}` },
   { id: "forecast", label: "Prediction bets", help: "Price-target markets that lean against funding, of those listed." },
   { id: "news", label: "News, last day", help: "Headlines naming the coin in the last day." },
   { id: "reads", label: "Paper trades", help: "Strategies holding a paper trade on it now." },

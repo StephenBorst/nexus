@@ -82,7 +82,7 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
       ? `${S} short · ${L} long among tracked traders: they agree, ${S > L ? "short" : "long"}. Context, not a strategy.`
       : `${S} short · ${L} long among tracked traders: split, no clear agreement.`,
     { tone: clear ? "plain" : "faint" });
-  } else add("smart", "Smart money", "No tracked trader holds it right now.", { tone: "faint" });
+  } else add("smart", "Smart money", smart ? "No two tracked traders share a side on it right now." : "Tracked traders didn’t load, so their side isn’t known.", { tone: "faint" });
 
   // Graded callers' lean (merit-weighted from open positions + active public calls).
   const cl = callers?.consensus?.[c] ?? null;

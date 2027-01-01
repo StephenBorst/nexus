@@ -85,7 +85,7 @@ test("past the carry limit, or with nothing to carry, the hour is skipped: no ro
   const first = await run(env, T0, { hl: (a) => three.has(a) });
   assert.deepEqual(first.board.unread, [...three]);
   assert.equal(env.NEXUS_AGENT.m["sm:consensus"], undefined);
-  assert.deepEqual(env.LAB_STORE.puts.find(([k]) => k === "sm:board:v5")[1], { expirationTtl: 60 });
+  assert.deepEqual(env.LAB_STORE.puts.find(([k]) => k === "sm:board:v6")[1], { expirationTtl: 60 });
   await run(env, T0 + H);
   const before = env.NEXUS_AGENT.m["sm:consensus"];
   await run(env, T0 + H + CARRY_MAX_MS, { hl: (a) => three.has(a) });
