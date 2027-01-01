@@ -106,7 +106,7 @@ test("a button that names a side is dark, so the side can wear its colour", () =
 
 // borst 2026-12-29: who PAYS the funding is a fact about the fee, not a side to take, so it stays in ink everywhere (the rule is in sideParts).
 test("funding payers stay in ink on every Lab screen; the snapshot bar's own counts keep their colours", () => {
-  assert.match(lab("MarketTable"), /\{f\.paysText\}<\/span>/);
+  assert.match(lab("MarketTable"), /title=\{f\.high \? f\.paysText : undefined\}/);
   assert.doesNotMatch(lab("ThesisView"), /<SideWords text=\{formFunding/);
   assert.match(lab("CallStarts"), /color: FOG \}\}>\{c\.fact\}<\/span>/);
   const vis = code("../pages/intel/IntelVisuals.tsx");

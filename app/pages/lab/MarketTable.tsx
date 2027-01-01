@@ -1,21 +1,22 @@
-// EVERY MARKET (Lab · Boards): the ONE list of coins (borst 2026-12-25). It took in the Crowd board and wears its row: bare on the
-// page on a phone or tablet, inside one hairline card of capped width on a desktop (borst 2026-12-29), a hairline
-// between coins, two tight lines, nothing to press in a row but the row. GET /intel/table (lab-api
+// EVERY MARKET (Lab · Boards): the ONE list of coins (borst 2026-12-25). It took in the Crowd board and wears its row: a title,
+// one toolbar (filter pills + sort) and one hairline card at every width (borst 2027-01-01, the Snapshot board's look), a
+// hairline between coins, every row the same height, nothing to press in a row but the row. GET /intel/table (lab-api
 // routes-table.mjs, rules app/lib/marketTable.mjs), plus the coins Orderly lists only under a venue name.
-//   Coin          ticker · then price, 24h and one quiet tag: Divergent (crowdBoard.mjs) or headlines today
-//   Fee           per 8h (a 4h / 1h tag = how often that market charges), amber past the Intel tape's line · then what a high fee
-//                 adds up to in a year, else OI/Vol and 24h vol on a phone (a desktop has their columns)
-//   Top wallets   short · long, and where they lean (the side they lean to wears its colour)
+//   Coin          ticker + one quiet pill: Divergent (crowdBoard.mjs) or headlines today · then price and 24h (their own
+//                 columns from 1080px, where a row is one line)
+//   Fee           per 8h (a 4h / 1h tag = how often that market charges), amber past the Intel tape's line; a high fee sits on a
+//                 tint of the paying side's colour · under it OI/Vol and 24h vol on a phone (wider screens have their columns)
+//   Top wallets   short · long, over a 2px split bar
 // A tap opens the coin's sheet (CoinSheet.tsx, loaded then; /markets opens the same one): Trade, Bracket, Call, ☆, the fee, the range, open interest, news.
 // Layout is CSS (.nx-mkt-*, index.css), so nothing is measured and nothing moves. No combined score; a sort is one input.
 // YOUR COINS FIRST (borst 2026-11-20): the coins on this device's watchlist stay on top, whatever the sort.
-// Filter tabs (plain text, a silver bar under the active one) + sort pill: rules app/lib/marketFilters.mjs.
+// Filter pills (a zero count is muted) + sort pill: rules app/lib/marketFilters.mjs.
 // Old Crowd links (?lens=crowd, &play=COIN) land here, biggest fee first.
 import { ChevronRight } from "lucide-react";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
-import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL } from "@/config/theme";
+import { L as C, MONO, UI, LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { feeFirst } from "@/lib/intelLenses.mjs";
 import {
@@ -33,7 +34,7 @@ import { TABLE_URL, TABLE_COPY, tableOk, statusUrl, statusOk } from "@/lib/feedS
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
-import { EveryTag, LeanMark } from "./marketMarks";
+import { EveryTag, SplitMark } from "./marketMarks";
 import { coinLabel } from "@/lib/ticker.mjs";
 import type { CrowdRow } from "./CrowdSheet";
 import type { MarketRow as Row } from "./CoinSheet";
@@ -133,71 +134,82 @@ export function MarketTable() {
 
   const num: React.CSSProperties = { textAlign: "right", fontFamily: MONO, fontSize: 12.5, color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   const sub: React.CSSProperties = { fontFamily: MONO, fontSize: 10.5, lineHeight: "14px", color: MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+  const caps: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.07em", textTransform: "uppercase", whiteSpace: "nowrap" };
   const head = (col: string, cls = "", left = false) => {
     const on = sort.col === col, name = col === "coin" ? "Coin" : nameOf(col);
     return (
       <button key={col} type="button" className={`nx-mkt-head ${cls}`} aria-pressed={on} aria-label={`Sort by ${name}`} onClick={() => pick(nextSort(sort, col))}
-        style={{ fontFamily: UI, fontSize: 11, fontWeight: on ? 600 : 400, color: on ? BRIGHT : MUTED, textAlign: left ? "left" : "right", whiteSpace: "nowrap", background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-        {name}{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}
+        style={{ ...caps, fontWeight: on ? 600 : 400, color: on ? BRIGHT : MUTED, textAlign: left ? "left" : "right", background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+        {col === "smart" ? <><span className="nx-mkt-desk-word">Top </span>wallets</> : col === "funding" ? "Fee 8h" : name}{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}
       </button>
     );
   };
-  const group = (label: string) => <div className="nx-mkt-line" style={{ paddingBlock: "8px 5px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 11, color: MUTED }}>{label}</div>;
+  const group = (label: string) => <div className="nx-mkt-line" style={{ ...caps, paddingBlock: "9px 6px", borderTop: `1px solid ${C.border}`, color: MUTED }}>{label}</div>;
 
   const renderRow = (row: Row) => {
     const r = liveOf(row), f = feeRow(r, walletsRead) as CrowdRow, ch = r.change24hPct, mark = marks[r.coin];
     const tag = rowTag(r, f) as { text: string; title: string; strong?: boolean } | null;
+    const change = ch == null ? null : <span style={{ color: ch > 0 ? C.pos : ch < 0 ? C.neg : MUTED }}>{ch > 0 ? "+" : ch < 0 ? "−" : ""}{Math.abs(ch).toFixed(1)}%</span>;
+    // a high fee: a faint wash of the paying side's colour behind the number. Nothing added to the row, so no row grows.
+    const tint: React.CSSProperties = f.high && f.pays ? { background: `color-mix(in srgb, ${sideColor(f.pays)} 16%, transparent)`, borderRadius: 5, padding: "1px 4px", marginRight: -4 } : {};
     return (
       <button key={r.coin} type="button" className="nx-row-tap nx-mkt-row" data-coin={r.coin} aria-haspopup="dialog" aria-label={`Open ${r.coin}`} onClick={() => setOpen(r.coin)} style={{ borderTop: `1px solid ${C.border}` }}>
         <span style={{ minWidth: 0 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6, height: 18, minWidth: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 5, height: 18, minWidth: 0, overflow: "hidden" }}>
             <CoinLogo coin={r.coin} size={15} />
             <span style={{ fontFamily: MONO, fontSize: 13.5, fontWeight: 600, color: BRIGHT, whiteSpace: "nowrap" }}>{r.coin}</span>
             {mark?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ fontSize: 9, color: BRIGHT }}>●</span>}
             {mark?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ fontSize: 9, color: FOG }}>○</span>}
             {r.thin && <span title="Under $30k of open interest" style={{ fontFamily: UI, fontSize: 10.5, color: MUTED }}>small</span>}
+            {tag && <span title={tag.title} className={tag.strong ? "nx-mkt-tag nx-mkt-tag-strong" : "nx-mkt-tag"}>{tag.text}</span>}
           </span>
-          <span style={{ ...sub, display: "flex", alignItems: "center", gap: 4, marginRight: -7, overflow: "hidden" }}>
+          <span className="nx-mkt-under" style={{ ...sub, gap: 5 }}>
             <span>{priceCell(r.price)}</span>
-            {ch != null && <span style={{ color: ch > 0 ? C.pos : ch < 0 ? C.neg : MUTED }}>{ch > 0 ? "+" : ch < 0 ? "−" : ""}{Math.abs(ch).toFixed(1)}%</span>}
-            {tag && <span title={tag.title} style={{ fontFamily: UI, fontSize: 10, color: tag.strong ? BRIGHT : MUTED }}>{tag.text}</span>}
+            {change}
           </span>
         </span>
-        <span style={num}>
-          <EveryTag every={f.every} /><span style={{ color: f.past ? SIGNAL.watch : f.high ? BRIGHT : FOG, fontWeight: f.high ? 600 : 400 }}>{f.feeText}</span>
-          {f.high ? <span style={{ ...sub, display: "block", fontSize: 10 }}>{f.paysText}</span>
-            : <><span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span><span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></>}
+        <span className="nx-mkt-wide" style={num}>{priceCell(r.price)}</span>
+        <span className="nx-mkt-wide" style={num}>{change ?? "—"}</span>
+        <span style={num} title={f.high ? f.paysText : undefined}>
+          <span style={{ display: "block", lineHeight: "18px" }}>
+            <EveryTag every={f.every} /><span style={{ ...tint, color: f.past ? SIGNAL.watch : f.high ? BRIGHT : FOG, fontWeight: f.high ? 600 : 400 }}>{f.feeText}</span>
+          </span>
+          <span className="nx-mkt-phone" style={{ ...sub, fontSize: 10 }}><span style={{ color: r.oiVolPast ? SIGNAL.watch : undefined }}>{oiVolCell(r)}</span> · {volCell(r)}</span>
         </span>
-        <span className="nx-mkt-desk nx-mkt-cell" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
-        <span className="nx-mkt-desk nx-mkt-cell" style={num}>{volCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
-        <span className="nx-mkt-cell" style={{ ...num, color: f.wallets ? FOG : MUTED }}>{walletsRead ? <SideWords text={smartCell(r)} /> : "unread"}<LeanMark p={leanPoint(r.smart)} /><span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
-        <span className="nx-mkt-wide nx-mkt-cell" style={{ ...num, color: r.reads?.length ? BRIGHT : MUTED }}>{readsCell(r)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
-        <span className="nx-mkt-wide nx-mkt-cell" style={num}>{usdShort(r.oiUsd)}<span className="nx-mkt-reserve" aria-hidden="true">&nbsp;</span></span>
-        <ChevronRight size={14} strokeWidth={2} aria-hidden="true" style={{ color: MUTED }} />
+        <span className="nx-mkt-desk" style={{ ...num, color: r.oiVolPast ? SIGNAL.watch : FOG }}>{oiVolCell(r)}</span>
+        <span className="nx-mkt-desk" style={num}>{volCell(r)}</span>
+        <span style={{ ...num, color: f.wallets ? FOG : MUTED }}>
+          <span className="nx-mkt-wallets">{walletsRead ? <SideWords text={smartCell(r)} /> : "unread"}<SplitMark p={leanPoint(r.smart)} /></span>
+        </span>
+        <span className="nx-mkt-wide" style={{ ...num, color: MUTED }}>{r.reads?.length ? <span className="nx-mkt-count">{readsCell(r)}</span> : readsCell(r)}</span>
+        <span className="nx-mkt-wide" style={num}>{usdShort(r.oiUsd)}</span>
+        <ChevronRight className="nx-mkt-chev" size={14} strokeWidth={2} aria-hidden="true" style={{ color: MUTED }} />
       </button>
     );
   };
 
   return (
     <section aria-label="Every market" className="nx-mkt" style={{ marginBottom: isMobile ? 24 : 32 }}>
-      <div style={{ minHeight: 32, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 12 }}>
-          {table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} />}
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+        <h2 style={{ margin: 0, fontFamily: UI, fontSize: 17, fontWeight: 600, lineHeight: "22px", letterSpacing: "-0.01em", color: BRIGHT, whiteSpace: "nowrap" }}>Every market</h2>
+        <div style={{ minWidth: 0, textAlign: "right" }}>{table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} />}</div>
+      </div>
+      <div style={{ marginTop: 4, fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: C.text.muted }}>One row per coin. Tap one to open it.</div>
+      <div className="nx-mkt-bar">
+        <div ref={(el: HTMLDivElement | null) => { rail.current = el; setRailFade(el); }} role="group" aria-label="Filter the markets" className="nx-chip-rail nx-mkt-tabs">
+          {MARKET_FILTERS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={chip === f.id} data-zero={counts?.[f.id] === 0 ? "" : undefined} className="nx-hit nx-mkt-tab" onClick={() => pickChip(f.id)}>
+              {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
+            </button>
+          ))}
+          <span aria-hidden="true" className="nx-fade-end" />
         </div>
         <SortPill label="Sort markets" options={MARKET_SORTS} value={sort.col} onChange={(col) => { if (col !== sort.col) pick(nextSort(sort, col)); }} dir={sort.dir as "asc" | "desc"} onDir={() => pick(nextSort(sort, sort.col))} />
-      </div>
-      <div ref={(el: HTMLDivElement | null) => { rail.current = el; setRailFade(el); }} role="group" aria-label="Filter the markets" className="nx-chip-rail nx-mkt-tabs" style={{ marginTop: 8 }}>
-        {MARKET_FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={chip === f.id} className="nx-hit nx-mkt-tab" onClick={() => pickChip(f.id)}>
-            {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
-          </button>
-        ))}
-        <span aria-hidden="true" className="nx-fade-end" />
       </div>
 
       <div className="nx-mkt-card">
       <div className="nx-mkt-row nx-mkt-heads">
-        {head("coin", "", true)}{head("funding")}{head("oiVol", "nx-mkt-desk")}{head("vol", "nx-mkt-desk")}{head("smart")}{head("reads", "nx-mkt-wide")}{head("oi", "nx-mkt-wide")}<span />
+        {head("coin", "", true)}<span className="nx-mkt-wide" style={{ ...caps, textAlign: "right", color: MUTED }}>Price</span>{head("change", "nx-mkt-wide")}{head("funding")}{head("oiVol", "nx-mkt-desk")}{head("vol", "nx-mkt-desk")}{head("smart")}{head("reads", "nx-mkt-wide")}{head("oi", "nx-mkt-wide")}<span className="nx-mkt-chev" />
       </div>
       <div style={{ minHeight: hold && !unread ? "100vh" : undefined }}>
       {feed.data === undefined && <div role="status" className="nx-mkt-line" style={{ minHeight: "100vh", paddingBlock: 14, borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>Reading the markets…</div>}
@@ -228,6 +240,7 @@ export function MarketTable() {
       {help && (
         <div style={{ marginTop: 4, maxWidth: 760, fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: MUTED }}>
           <p style={{ margin: 0 }}><SideWords text={TABLE_INTRO} /></p>
+          <p style={{ margin: "6px 0 0" }}>A tinted fee is 12% a year or more. The tint is the colour of the side paying it.</p>
           {TABLE_COLUMNS.filter((c) => HELP.includes(c.id)).map((c) => <p key={c.id} style={{ margin: "6px 0 0" }}><span style={{ color: FOG }}>{c.id === "coin" ? c.label : nameOf(c.id)}.</span> <SideWords text={c.help} /></p>)}
         </div>
       )}

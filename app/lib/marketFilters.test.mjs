@@ -74,11 +74,15 @@ test("the sort pill: borst's six plus the opening order and open bets; every one
 test("on the screen: one row that scrolls sideways with no bar, 44px to tap, the counts hold their width", () => {
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   assert.match(ui, /className="nx-chip-rail nx-mkt-tabs"/);
-  // text tabs, not pills (borst 2026-12-29); the silver bar is a background, so picking one moves nothing
+  // compact pills in one toolbar with the sort (borst 2027-01-01): the one that is on is raised, a filter keeping nothing is muted
   assert.match(ui, /className="nx-hit nx-mkt-tab"/);
   assert.doesNotMatch(ui, /nx-pill-(silver|dark)/);
   const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
-  assert.match(css, /\.nx-mkt-tab\[aria-pressed="true"\] \{[^}]*color: var\(--nx-bright\);[^}]*2px no-repeat content-box/);
+  assert.match(css, /\.nx-mkt-tab \{[^}]*height: 30px;[^}]*border: 1px solid var\(--nx-border\); border-radius: 9999px/);
+  assert.match(css, /\.nx-mkt-tab\[aria-pressed="true"\] \{ color: var\(--nx-bright\); background: var\(--nx-raised\)/);
+  assert.match(css, /\.nx-mkt-tab\[data-zero\] \{ color: var\(--nx-muted\)/);
+  assert.match(ui, /data-zero=\{counts\?\.\[f\.id\] === 0 \? "" : undefined\}/, "0 is muted; unread (—) is not a 0");
+  assert.match(ui, /<div className="nx-mkt-bar">[\s\S]*nx-mkt-tabs[\s\S]*<SortPill/, "filters and sort share one row");
   assert.match(ui, /MARKET_FILTERS\.map/);
   assert.match(ui, /aria-pressed=\{chip === f\.id\}/);
   assert.match(ui, /minWidth: "2ch"/, "a count landing late moves nothing");
