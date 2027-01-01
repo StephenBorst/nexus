@@ -1,0 +1,43 @@
+# Installs the app's packages for a PR check, from a saved copy when nothing about them changed.
+# What is saved is the finished node_modules, not Yarn's download folder: the download is only about 16 s of the install,
+# and unpacking and building the packages is the other minute. The key covers everything that decides what gets installed,
+# so any change to it means a full, lockfile-checked install.
+# PR checks only. deploy.yml never uses this: what ships is always installed fresh, every package checked against yarn.lock.
+# A PR's saved copy is visible to that PR alone (GitHub's rule); the shared one is written from main by dependency-cache.yml.
+name: Yarn install (cached)
+description: Installs the app's packages, from a saved node_modules when the lockfile hasn't changed.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: corepack enable
+    - id: node
+      shell: bash
+      run: echo "version=$(node -v)" >> "$GITHUB_OUTPUT"
+    - id: saved
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          node_modules
+          .yarn/install-state.gz
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ hashFiles('yarn.lock', 'package.json', '.yarnrc.yml', '.yarn/patches/**') }}
+    - if: steps.saved.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        rm -rf node_modules .yarn/install-state.gz # a half-unpacked copy must never pass for an install
+        for n in 1 2 3; do
+          yarn install --frozen-lockfile && exit 0
+          echo "::warning::yarn install failed (attempt $n/3) — retrying in 10s"
+          sleep 10
+        done
+        echo "::error::yarn install failed after 3 attempts"
+        exit 1
+    # Saved straight after the install, before a build or a test can write into it. Two jobs racing to save is fine: one wins.
+    - if: steps.saved.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          node_modules
+          .yarn/install-state.gz
+        key: ${{ steps.saved.outputs.cache-primary-key }}

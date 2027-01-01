@@ -3411,3 +3411,13 @@ Headings of the old file, for the code comments that cite them: What this is · 
 - Tests: the waits in the exec harnesses were `setTimeout(f, 0)`, which Node rounds up to 1 ms (36 s of sleep in `liveExecution.test.mjs` alone): now
   `tools/testkit/noWaits.mjs`. With the retry jitter seeded, old and new send the same 48,436 requests byte for byte. `settlementReliability` and
   `storageReliability` keep their real waits: the first tests KV's one-write-a-second rule on the real clock.
+
+### 2027-01-01 · CI: docs-only merges, cached installs, two guard hooks
+- borst asked for it after #1205: no deploy for docs-only merges, the 360px job skipped on them, cached installs, a 200-line test on CLAUDE.md, and the live-money and merge guards as Claude Code hooks that fail closed.
+- Why `node_modules` is cached and not Yarn's download folder: in three deploy logs the fetch step took 16 to 20 s and linking plus building the packages took the rest of a 63 to 130 s install.
+- Why the 360px skip is a job condition: borst is turning on required checks for `main`, and a workflow that is filtered out never reports, so the PR would wait on it for ever.
+- Why the deploy still installs fresh: a restored `node_modules` isn't checked against yarn.lock, and the deploy is what ships.
+- Held until after the paper launches settle (Tuesday 2027-01-05, borst): the carry engine's `structuredClone` of its whole state each step (`carryPaper.mjs`), and `yarn check:workers` (38 old errors, not in CI).
+- Same PR, a test bug #1205 brought in: `noWaits` made a KILL's 40 lock tries (one a second, `takeOver`) take no time, so on a busy CPU it gave up before the other tick finished, and "KILL while another tick is placing an entry"
+  failed 1 run in 15. That wait now takes a real 5 ms in the test (`poll`): 0 failures in 105 runs under the same load. The worker was never at fault.
+- Also: both style baselines are empty (the 22 buttons were the removed `/mini` page's, the one colour was unused), and the five store screenshots have one copy, in `marketing/play-store/`.

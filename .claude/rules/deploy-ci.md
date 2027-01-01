@@ -1,6 +1,9 @@
 ---
 paths:
   - ".github/**"
+  - ".claude/settings.json"
+  - ".claude/hooks/**"
+  - "tools/ci/**"
   - "package.json"
   - ".yarnrc.yml"
   - ".yarn/**"
@@ -48,6 +51,12 @@ Named below but no longer in the code (history only): `.test.mjs`.
   limit, not the runner (16 GB + swap).
 - **Deploys queue in commit order** (2026-12-04, `concurrency: deploy-production`, cancel-in-progress false;
   `tools/deployConcurrency.test.mjs`): a queued run waits; GitHub keeps only the newest pending one.
+- **Docs-only changes** (borst 2027-01-01, one list: `tools/ci/docsOnly.mjs`, tested): a merge that touches only `docs/`, `.claude/` or a root `*.md` starts NO deploy (`paths-ignore`), and its PR
+  skips the 360px job. The skip is a job `if`, never a workflow-level filter: a skipped job passes a required check, a skipped workflow leaves it Pending for ever. To deploy anyway: `workflow_dispatch`.
+- **Package cache** (2027-01-01, `.github/actions/yarn-install`): PR checks restore a finished `node_modules` keyed on yarn.lock, package.json, .yarnrc.yml, the patches and the Node version; any change = a full
+  install. `dependency-cache.yml` saves the shared copy from main. **deploy.yml never uses it** (test-pinned): what ships is installed fresh and checked against yarn.lock.
+- **Claude Code hooks** (borst 2027-01-01, `.claude/settings.json`, tested in `tools/claudeHooks.test.mjs`): `live-money-guard.mjs` blocks an edit, a command or a commit that turns a live switch on (off is always allowed);
+  `merge-guard.mjs` blocks a merge unless every check is green. Both fail closed. Blocked on a live switch = stop and tell borst: he changes that line himself on GitHub. Never work around or edit a guard to get through.
 - **If Actions runs stop:** trigger a `workflow_dispatch` first. "Actions has been disabled for this user." = an
   account-level flag (GitHub support, not repo settings; Oct 17–22 2026). Any other message → repo Settings → Actions.
   While runs are blocked, hold merges. After a merge, check a run started (cloud sessions can't read Actions settings).

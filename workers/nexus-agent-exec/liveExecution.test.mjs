@@ -180,7 +180,7 @@ function world({ rule, config = {}, signal = {}, state = {}, lock = true, kvRule
 }
 
 async function run(w, fn) {
-  const real = { fetch: globalThis.fetch, timers: noWaits({ onWait: (ms) => (w.waits ??= []).push(ms) }), log: console.log, err: console.error, warn: console.warn };
+  const real = { fetch: globalThis.fetch, timers: noWaits({ onWait: (ms) => (w.waits ??= []).push(ms), poll: 1_000 }), log: console.log, err: console.error, warn: console.warn };
   mock.timers.enable({ apis: ["Date"], now: T0 + w.minute * MIN });
   console.log = console.error = console.warn = () => {};
   globalThis.fetch = async (u, init = {}) => {

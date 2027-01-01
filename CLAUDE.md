@@ -51,7 +51,7 @@ Basis fade are out of date. Still no live: OI_DIV_4H, LEVEL_RECLAIM, the wide st
 `slow_trend_*`. 4. If a rule and the code disagree, trust the code and fix the rule.
 
 ## Never, without borst saying so in this session
-- **Arm live money.** `live` / `status` in `app/lib/readPipeline.mjs`, `GRADED_EXIT_LIVE_LIFT`, `CARRY_LIVE`, `TWAP_OPEN`: each is his
+- **Arm live money** (a hook blocks it: borst flips the switch himself on GitHub). `live` / `status` in `app/lib/readPipeline.mjs`, `GRADED_EXIT_LIVE_LIFT`, `CARRY_LIVE`, `TWAP_OPEN`: each is his
   own reviewed PR.
 - **Rewrite the record.** Text above `## Results` on a signed page, `docs/research/pipeline-stages.json`, `app/lib/pipelineRecords.mjs`,
   fingerprints, `registeredAt`, house ids, ledger rows. A changed rule = a new strategy with a new name and date. Append, never edit.
@@ -86,7 +86,7 @@ Basis fade are out of date. Still no live: OI_DIV_4H, LEVEL_RECLAIM, the wide st
 - **Merge your own green PR** on `StephenBorst/nexus` and `StephenBorst/nexus-landing` (borst 2026-11-14) once CI is
   green on the head and it's mergeable. Hold and tell borst on: red/pending CI, a conflict, an unanswered review, a
   failing Claude Approvals check, a PR that isn't yours or is on another repo (BankrBot/skills), a `Pipeline watch:` PR
-  you did not open as the watcher, or anything that arms live money. After a merge, check the deploy run started (the
+  you did not open as the watcher, or anything that arms live money. After a merge, check the deploy run started (a docs-only merge starts none; the
   landing ships on push to main via its own deploy.yml).
 - **After opening a PR, stop** (the section below), unless borst asked you to watch it.
 
