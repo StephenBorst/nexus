@@ -162,7 +162,7 @@ test("slippage: each close walks the book of its own minute; no book for one of 
 // ── The page and the words ──────────────────────────────────────────────────────────────────────────────────────────
 test("the page is fixed above Results, says the bad years, and states what the code runs", () => {
   const at = PAGE.indexOf("## Results"), flat = PAGE.replace(/\s+/g, " ");
-  assert.equal(sha(PAGE.slice(0, at)), "2da9cb41b95aa03b6087a2227622cc55296ccf70a97fd432d79deb6b76b638b7", `${DOC} changed above Results`);
+  assert.equal(sha(PAGE.slice(0, at)), "3a96b2bdcfdd677d3825e56ac74002e627954c967b1b0d4e8fe0252d384e53b6", `${DOC} changed above Results`);
   for (const axis of Object.keys(RUNNERS)) { const fp = READ_FINGERPRINTS[axis]; assert.ok(PAGE.slice(at).includes(`\`${axis}\`: ${fp.events} events, sha256 \`${fp.sha256}\``), axis); }
   for (const words of ["**2017 to 2021: it didn't work.**", "did no better than entering at random times", "1.2× the 4h ATR-14", "**Half off at +2R.**", "**The rest closes at +5R**", "at 168 hours", "Paper and Dry run only."]) assert.ok(flat.includes(words), words);
 });

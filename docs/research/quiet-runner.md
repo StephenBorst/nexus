@@ -54,7 +54,7 @@ funding really paid. "Beat random" is the share of 200 tries with the same signa
 Over those four and a half years it made nothing, fell 25R to 29R from its own high, and did no better than entering at random
 times. By year, in total R: 2017 +9, 2018 −9, 2019 +6, 2020 +2, 2021 −8.
 
-**2022 to October 2026: it did.**
+**2022 to Dec 30, 2026: it did.**
 
 | | Trades | Wins | Average | 95% range | Deepest fall | Beat random |
 |---|---|---|---|---|---|---|
@@ -69,7 +69,7 @@ Four things to hold against it:
 
 - **The good years are the years it was picked on.** The signal, the coins and this exit were all chosen after looking at them.
   2017 to 2019 is the only stretch nobody had looked at first, and it was flat.
-- **A few trades carry it.** Without the best 5% of trades, September 2021 to October 2026 averaged +0.04R.
+- **A few trades carry it.** Without the best 5% of trades, September 2021 to Dec 30, 2026 averaged +0.04R.
 - **About 6 in 10 trades lose.** Ten losses in a row happened twice.
 - Nobody knows why it started working around 2022, so nobody knows when it would stop.
 
@@ -98,3 +98,7 @@ Fingerprints on the seeded BTC, ETH and SOL tapes of set 3 (`app/lib/readFingerp
 - `quiet_runner_btc`: 11 events, sha256 `cd5fe959de01707aae1c288734f21dd98a95e1f6656bd39f6b87e68dea5dadcb`
 - `quiet_runner_eth`: 11 events, sha256 `bb3f26378c44b2f872ff5215436bf7b4e8423750b02ba7557ee7e29891f4d47e`
 - `quiet_runner_sol`: 14 events, sha256 `94d3868664b40ee8bac62ac340ec51e43979327e8789ceec6b1cdc402faf9350`
+
+**Correction, 2027-01-01 (asked for by borst):** where the tables and text above said "to October 2026" they now say "to Dec 30,
+2026". The tests always ran to that day; only the label was wrong, and no number changed. December 2026's funding was not in the archive yet,
+so trades in that month count fees and slippage but no funding.
