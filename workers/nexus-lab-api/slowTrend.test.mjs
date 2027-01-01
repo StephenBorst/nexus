@@ -266,7 +266,7 @@ test("votedOtherwise: only a readable day on another side frees it", () => {
 
 test("the page is fixed above Results, says the bad parts, and states what the code runs", () => {
   const at = PAGE.indexOf("\n## Results"); assert.ok(at > 0);
-  assert.equal(sha(PAGE.slice(0, at)), "55f527c572b5c8611b211752c195d26c3297b114859243e28ff934860299cf71", `${DOC} changed above Results`);
+  assert.equal(sha(PAGE.slice(0, at)), "555761137674db56b0b4567851f01d101f894137e9f3a517b9860fb21c753456", `${DOC} changed above Results`);
   for (const s of ["**28**", "**60**", "**120**", "5× the 4h ATR-14", "wider than 20%", "168 hours", "2027-01-04T00:00:00Z", "once fell 128R", "made +0.01R: nothing", "BTC alone is not clear of zero"]) assert.ok(PAGE.includes(s), s);
   for (const r of READS) assert.ok(PAGE.includes(`\`${r}\`: ${READ_FINGERPRINTS[r].events} events, sha256 \`${READ_FINGERPRINTS[r].sha256}\``), r);
 });

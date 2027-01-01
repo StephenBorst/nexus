@@ -60,13 +60,13 @@ it is the perps.
 |---|---|---|---|---|---|---|
 | 2018 and 2019 | 181 | 45% | +0.22R | +0.04 to +0.43 | 7R | 98% |
 | 2020 and 2021 | 170 | 49% | +0.24R | −0.01 to +0.52 | 9R | 94% |
-| 2022 to October 2026 | 650 | 48% | +0.14R | +0.05 to +0.23 | 12R | 100% |
+| 2022 to Dec 30, 2026 | 650 | 48% | +0.14R | +0.05 to +0.23 | 12R | 100% |
 | All nine years | 1,001 | 48% | +0.17R | +0.09 to +0.26 | 12R | 100% |
 
 At double the costs all nine years read +0.16R and a 13R fall. Every year made money: 2018 +18R, 2019 +22R, 2020 +23R, 2021 +15R,
 2022 +22R, 2023 +24R, 2024 +9R, 2025 +15R, 2026 +24R.
 
-| | Trades | Average | Deepest fall | 2022 to October 2026 |
+| | Trades | Average | Deepest fall | 2022 to Dec 30, 2026 |
 |---|---|---|---|---|
 | BTC | 378 | +0.14R | 6R | +0.07R (−0.04 to +0.19) |
 | ETH | 361 | +0.19R | 6R | +0.16R |
@@ -110,3 +110,7 @@ Fingerprints on the seeded BTC, ETH and SOL tapes of set 5 (`app/lib/readFingerp
 - `slow_trend_btc`: 45 events, sha256 `228b611bc5b712b7a606f8decdfe7fe424a368413cd78d21539b6e778ebe0fd8`
 - `slow_trend_eth`: 20 events, sha256 `e0f6caaa038cec62bd559f84dcd8a1454902fc68e46f98c8142ef4b14fec1873`
 - `slow_trend_sol`: 26 events, sha256 `7ff6629635445811f9cabe353e778522936ab429ff82ddb83dae3ceb39f5d3f6`
+
+**Correction, 2027-01-01 (asked for by borst):** where the tables and text above said "to October 2026" they now say "to Dec 30,
+2026". The tests always ran to that day; only the label was wrong, and no number changed. December 2026's funding was not in the archive yet,
+so trades in that month count fees and slippage but no funding.
