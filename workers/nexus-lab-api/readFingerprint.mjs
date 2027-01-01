@@ -20,6 +20,8 @@ import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
 import { basketContext } from "./relativeReversal.mjs";
 import { basisGroupContext } from "./basisRelativeFade.mjs";
 import { xsContext } from "./xsRegimeMomo.mjs";
+import { TREND_READS } from "../../app/lib/slowTrend.mjs";
+import { SEED_CLOSES } from "../../app/lib/slowTrendCloses.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 6, 1, 0, 0, 0);
@@ -168,6 +170,39 @@ export function fingerprintTapes4() {
 }
 const TAPE_SET_4 = new Set(["oi_coil_break_okx", "oi_flush_snap"]);
 
+// Tape set 5 (2027-01-01, slow_trend_*): the trend looks 120 days back and never trades before 2027-01-04, so sets 1 to 4 (July to
+// November 2026) can't see it. 300 days of hours per coin from 2027-01-01T00:00Z, starting at the coin's last frozen close
+// (slowTrendCloses.mjs), drifting one way for weeks at a time, with a handful of violent hours so the wide stop is reached.
+const T5 = Date.UTC(2027, 0, 1);
+function tape5(coin, seed) {
+  let s = seed >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  let p = SEED_CLOSES[coin].at(-1), drift = 0;
+  const oiHist = [], candleHist = [];
+  for (let i = 0; i < 300 * 24; i++) {
+    if (i % 840 === 0) drift = (rnd() - 0.5) * 0.0016;
+    const o = p, shock = rnd() < 0.0015 ? (rnd() - 0.5) * 0.3 : 0;
+    p *= 1 + drift + (rnd() - 0.5) * 0.012 + shock;
+    candleHist.push({ t: T5 + i * H, o, h: Math.max(o, p) * (1 + rnd() * 0.003), l: Math.min(o, p) * (1 - rnd() * 0.003), c: p, v: 1 });
+    oiHist.push({ t: T5 + i * H + 120000, price: o, oi: 1000, funding: (rnd() - 0.5) * 0.0002 });
+  }
+  return { coin, oiHist, candleHist, cvdHist: [], spotCvdHist: [], basisHist: [], smHist: [] };
+}
+let cached5 = null;
+/** Tape set 5: BTC, ETH and SOL, 300 days from 2027-01-01. */
+export function fingerprintTapes5() {
+  cached5 ??= [["BTC", 101], ["ETH", 103], ["SOL", 107]].map(([coin, seed]) => ({ id: coin, cs: tape5(coin, seed), ctx: {} }));
+  return cached5;
+}
+const TAPE_SET_5 = new Set(Object.keys(TREND_READS));
+
+/** sha256 over the tape set 5 tapes: pinned like the other sets. */
+export function tape5Sha256() {
+  const h = createHash("sha256");
+  for (const t of fingerprintTapes5()) h.update(`${t.id}\n${JSON.stringify(t.cs)}\n`);
+  return h.digest("hex");
+}
+
 /** sha256 over the tape set 4 tapes: pinned like the other sets. */
 export function tape4Sha256() {
   const h = createHash("sha256");
@@ -197,12 +232,12 @@ export function tapeSha256() {
 }
 
 /** The events a read fires on the fixed tapes, as `tape|t|side` lines, and their sha256. Reads in TAPE_SET_2
- * run on tape set 2 (they need liq:hist, which set 1 lacks), TAPE_SET_3 on set 3 (the 11-coin basket), TAPE_SET_4 on set 4 (OKX open interest); every other
+ * run on tape set 2 (they need liq:hist, which set 1 lacks), TAPE_SET_3 on set 3 (the 11-coin basket), TAPE_SET_4 on set 4 (OKX open interest), TAPE_SET_5 on set 5 (2027, a year's daily closes); every other
  * read runs on set 1. */
 export function readFingerprint(name) {
   const axis = AXES.find((a) => a.name === name);
   if (!axis) throw new Error(`${name} is not on the scoreboard`);
-  const tapes = TAPE_SET_3_MAJORS.has(name) ? majorTapes() : TAPE_SET_4.has(name) ? fingerprintTapes4() : TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
+  const tapes = TAPE_SET_5.has(name) ? fingerprintTapes5() : TAPE_SET_3_MAJORS.has(name) ? majorTapes() : TAPE_SET_4.has(name) ? fingerprintTapes4() : TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
   const lines = [];
   for (const t of tapes) {
     for (const e of axis.gen(t.cs, priceByHour(t.cs.oiHist), t.ctx) || []) if (e) lines.push(`${t.id}|${e.t}|${e.side}`);

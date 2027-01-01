@@ -7,7 +7,7 @@
 
 export const FAMILIES = Object.freeze([
   Object.freeze({ key: "momentum", name: "Momentum", what: "Goes with a move, a leader coin or the tracked wallets.",
-    reads: Object.freeze(["confluence_follow", "bb_rsi_momentum", "oi_trend_confirm", "btc_lead_lag", "btc_lead_lag_short", "smart_consensus_2x", "xs_regime_momo"]) }),
+    reads: Object.freeze(["confluence_follow", "bb_rsi_momentum", "oi_trend_confirm", "btc_lead_lag", "btc_lead_lag_short", "smart_consensus_2x", "xs_regime_momo", "slow_trend_btc", "slow_trend_eth", "slow_trend_sol"]) }),
   Object.freeze({ key: "breakout", name: "Breakout", what: "Trades the break out of a coil, a shelf or a 24h high.",
     reads: Object.freeze(["oi_coil_break", "oi_coil_break_v2", "oi_coil_break_okx", "shelf_breakdown_short", "disbelief_squeeze_long"]) }),
   Object.freeze({ key: "bounce", name: "Bounce", what: "Fades a stretched move back toward normal.",
@@ -21,5 +21,9 @@ export const FAMILIES = Object.freeze([
 ]);
 
 const BY_READ = new Map(FAMILIES.flatMap((f) => f.reads.map((r) => [r, f.key])));
+/** Strategies that are in a trade nearly all the time. Agreement is about families that moved on the same coin and side together; one
+ *  that always holds a side would make almost any other strategy's trade an "agreement". So they are never counted in it: not on
+ *  /proof, and not by the family-agreement strategy, whose record would change with them (docs/research/slow-trend.md). */
+export const NEVER_AGREES = Object.freeze(["slow_trend_btc", "slow_trend_eth", "slow_trend_sol"]);
 /** The family key of a read, or null for one not placed. */
 export const familyOf = (axis) => BY_READ.get(axis) ?? null;

@@ -7,7 +7,7 @@ import { readPaperConfig, HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, housePaperWideC
 import { gradedExitRefusal, gradedExitLevels, gradedContractOf } from "./gradedExit.mjs";
 import { paperConfigMismatch, PAPER_SETUPS } from "./paperClaim.mjs";
 import { parsePaperLink } from "./callLink.mjs";
-import { forkCoins, defaultPicks, styleExit, styleOf, picksProblem, forkAgentConfig, forkChanges, exitWords, forkHref, parseForkLink, picksOf, EXIT_STYLES } from "./forkConfig.mjs";
+import { fixedExits, forkCoins, defaultPicks, styleExit, styleOf, picksProblem, forkAgentConfig, forkChanges, exitWords, forkHref, parseForkLink, picksOf, EXIT_STYLES } from "./forkConfig.mjs";
 import { cleanForkExit, forkExitProblem, forkExitRefusal, forkContractOf, forkPlanAt, exitConfigOf, isFork, settleFork, keepFork, forkRule, forkStamp } from "./forkExit.mjs";
 
 const RUNNING = REGISTERED_READS.filter((r) => r.status !== "stopped").map((r) => r.axis);
@@ -25,7 +25,7 @@ test("nothing changed = the original's exact config, with no fork on it (every r
 });
 
 test("every style on every strategy is a valid paper config, and only a registered read may take its exits live", () => {
-  for (const r of RUNNING) for (const s of ["scale", "trail"]) {
+  for (const r of RUNNING.filter((x) => !fixedExits(x))) for (const s of ["scale", "trail"]) { // the slow trend keeps its own exit: slowTrend.test.mjs
     const { config, changed } = make(r, { exit: styleExit(r, s) });
     assert.equal(changed, true); assert.equal(config.mode, "PAPER"); assert.equal(config.invertSignal, false); assert.equal(config.read, r);
     assert.equal(config.exitContract, undefined); assert.equal(gradedExitRefusal(config, true), null);
@@ -138,8 +138,8 @@ test("what it changed, said plainly", () => {
 });
 
 test("the link carries every pick there and back, and nothing it can't run", () => {
-  for (const r of RUNNING) for (const s of ["original", "scale", "trail"]) {
-    const p = { ...defaultPicks(r), exit: styleExit(r, s), margin: 75, leverage: 4 }, href = forkHref(r, p);
+  for (const r of RUNNING) for (const s of fixedExits(r) ? ["original"] : ["original", "scale", "trail"]) {
+    const p = { ...defaultPicks(r), exit: fixedExits(r) ? null : styleExit(r, s), margin: 75, leverage: 4 }, href = forkHref(r, p);
     assert.deepEqual(parseForkLink(href.split("?")[1]), { read: r, picks: p }); assert.equal(parsePaperLink(href.split("?")[1]), null, "never also the run-as-is link");
   }
   assert.deepEqual(parseForkLink("tab=agent&fork=range_z_fade").picks, defaultPicks(X));

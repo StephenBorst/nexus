@@ -2,8 +2,8 @@
 // registered read's events on the fixed tapes hash to its recorded line. Run: node --test workers/nexus-lab-api/readFingerprint.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFingerprint, tapeSha256, tape2Sha256, tape3Sha256, tape4Sha256, fingerprintTapes } from "./readFingerprint.mjs";
-import { READ_FINGERPRINTS, TAPES_SHA256, TAPES2_SHA256, TAPES3_SHA256, TAPES4_SHA256 } from "../../app/lib/readFingerprints.mjs";
+import { readFingerprint, tapeSha256, tape2Sha256, tape3Sha256, tape4Sha256, tape5Sha256, fingerprintTapes } from "./readFingerprint.mjs";
+import { READ_FINGERPRINTS, TAPES_SHA256, TAPES2_SHA256, TAPES3_SHA256, TAPES4_SHA256, TAPES5_SHA256 } from "../../app/lib/readFingerprints.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 
 test("the tapes are the recorded tapes", () => {
@@ -20,6 +20,10 @@ test("the third tape set is the recorded one", () => {
 
 test("the fourth tape set is the recorded one", () => {
   assert.equal(tape4Sha256(), TAPES4_SHA256, "tape set 4 changed: it is pinned beside sets 1 to 3, never edited");
+});
+
+test("the fifth tape set is the recorded one", () => {
+  assert.equal(tape5Sha256(), TAPES5_SHA256, "tape set 5 changed: it is pinned beside sets 1 to 4, never edited");
 });
 
 test("every registered read fires on the tapes and matches its recorded fingerprint; no stray entries", () => {

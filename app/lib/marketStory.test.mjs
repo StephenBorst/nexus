@@ -92,7 +92,7 @@ test("agreement counts families, never siblings or recorded pairs", () => {
 test("an unread bot is said, never read as no trades; BTC unread says so", () => {
   const s = build({ sfp_oi_trap: { unread: true, rows: undefined } }, { btc4h: null });
   assert.deepEqual(s.unread, ["sfp_oi_trap"]);
-  assert.match(s.gaps, /^1 of 38 strategies unread, not counted\.$/);
+  assert.match(s.gaps, /^1 of 41 strategies unread, not counted\.$/);
   assert.equal(s.families.find((f) => f.key === "washout").bots, "3 strategies · 0 open · 1 unread");
   assert.equal(s.regime, "BTC 4h unread");
 });

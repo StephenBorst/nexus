@@ -172,7 +172,8 @@ test("the coin set carries every series the scoreboard loads, under the same KV 
 test("parity, read by read: ticked hour by hour on what the brain has stored, it fires exactly the graded events", () => {
   // a group read needs all 11 main-card coins on the tape: its own walk is relativeReversal / xsRegimeMomo.test.mjs; a
   // basis-group read the nine basis coins: basisRelativeFade.test.mjs
-  for (const read of BRAIN_READS.filter((r) => !GROUP_READS.includes(r) && !BASIS_GROUP_READS.includes(r))) {
+  // slow_trend_* trade from January 2027 only, after this tape ends: slowTrend.test.mjs walks theirs.
+  for (const read of BRAIN_READS.filter((r) => !GROUP_READS.includes(r) && !BASIS_GROUP_READS.includes(r) && !r.startsWith("slow_trend_"))) {
     const ref = graded(AXES.find((a) => a.name === read).gen, SETS); // what the scoreboard grades
     const all = Object.entries(ref).flatMap(([coin, ev]) => ev.map((e) => ({ ...e, coin })));
     assert.ok(all.length > 0, `${read}: the tape must make it fire`);

@@ -89,7 +89,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
   - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
-  (false for all 35; both pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
+  (false for all; both pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
   empty). **Stopping one = `status: "stopped"`, nothing else** (2026-12-24, tested): the brain opens nothing new for it (`registeredReadRefusal`), the
   hourly setup job takes its house + wide runs off `agent:users` once flat, "Run on paper" stops offering it. Keep its house id: that is its record on /proof.
@@ -1196,6 +1196,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - exec builds the ladder with `forkPlanAt` and books **one trade as one row**: `exit_price` = the average, `legs` = each real close (`app/lib/tradeLegs.mjs`, tested on the deployed exec in `runnerExit.test.mjs`).
     Anything that prices, checks or funds a paper row reads the parts through `rowLegs`, never the average. People's own scale-outs still write one row a part.
   - Its scoreboard R is −1, 0, +1 (half, then break-even or out of time) or +3.5 (`walkRunner`, axisbt.mjs); a half winner whose rest is open is pending. Never compare its win rate with a house-contract read's.
+- **slow_trend_btc / _eth / _sol** (borst 2027-01-01; rules + nine years of history `docs/research/slow-trend.md`, pinned above Results by `workers/nexus-lab-api/slowTrend.test.mjs`; counts from
+  2027-01-04T00:00Z, flat before): the daily majority of 28 / 60 / 120 days on RAW 00:00 UTC closes (no averages; our 23:00 candle, a frozen list up to 2026-12-31), stop 5× H4 ATR, no target, out when the vote
+  turns or after 7 days, then open again while it holds; after a stop that side waits for the vote to change. **Paper and Dry run only**; live = its own PR. One copy of the rule: `app/lib/slowTrend.mjs`.
+  - **The trend exit** (`R_CONTRACT_TREND`, `turn: true`, `rMultiple: null`) is the ONLY one scored at what a clock-closed trade is really worth. Every other exit still scores a time stop as 0: changing that
+    moves every record on /proof (the ISOLATION tests compare the whole board with and without it). `rMultiple` can be null: a reader that prints a target or a break-even rate asks first.
+  - **Never counted in family agreement** (`NEVER_AGREES`, engineFamilies.mjs): it nearly always holds a side and would change what `family_agreement` trades.
+  - exec reads the vote itself, once a day from `candle:hist` (`trendTurned`, exit reason `TURN`), counts the 7 days from the signal's own time (`hold_from`) and keeps the wait in `state.trend_stop`
+    (`trendExit.test.mjs`, the deployed exec). No vote read = it stays in; the stop and the clock still run. The scoreboard checks the stop on hourly highs and lows, the agent every minute on the mark.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),

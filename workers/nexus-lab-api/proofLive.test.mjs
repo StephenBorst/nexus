@@ -14,11 +14,11 @@ const ids = ["basis_fade", "basis_cvd", ...REGISTERED_READS.map((r) => r.axis)];
 const configs = ids.flatMap((id) => { const p = defaultPicks(id); const b = p && forkAgentConfig(id, p); return b ? [[id, b.config]] : []; });
 const refusals = (c) => registeredReadRefusal(c) ?? paperOnlyRefusal(c) ?? gradedExitRefusal(c, false) ?? forkExitRefusal(c, false);
 
-// The runner exit (quiet-runner.md, 2027-01-01) is on paper only until borst opens it in its own PR.
-const onPaper = configs.filter(([id]) => id.startsWith("quiet_runner_"));
+// The runner exit (quiet-runner.md) and the trend exit (slow-trend.md, both 2027-01-01) are on paper only until borst opens it in its own PR.
+const onPaper = configs.filter(([id]) => /^(quiet_runner|slow_trend)_/.test(id));
 
-test("the runner strategies are refused in Assisted and Live, and run on Paper and Dry run", () => {
-  assert.equal(onPaper.length, 3);
+test("the runner and trend strategies are refused in Assisted and Live, and run on Paper and Dry run", () => {
+  assert.equal(onPaper.length, 6);
   for (const [id, config] of onPaper) {
     for (const mode of ["ASSISTED", "AUTONOMOUS"]) assert.match(refusals({ ...config, mode }), /on paper only for now/, id);
     for (const mode of ["PAPER", "dry_run"]) assert.equal(gradedExitRefusal({ ...config, mode }, true), null, id);

@@ -22,6 +22,7 @@ export function strategyLabel(config = {}) {
   if (config?.exitContract === "R_CONTRACT_WIDE") return `${entry} · wide stop (paper test)`;
   if (config?.exitContract === "R_CONTRACT_SNAP") return `${entry} · snap exit${config.signalMode === "REGISTERED_READ" ? "" : " (paper only)"}`;
   if (config?.exitContract === "R_CONTRACT_RUNNER") return `${entry} · runner exit (paper only)`;
+  if (config?.exitContract === "R_CONTRACT_TREND") return `${entry} · trend exit (paper only)`;
   return config?.exitContract === "R_CONTRACT" ? `${entry} · house exit` : entry;
 }
 function entryLabel(config) {
@@ -61,6 +62,7 @@ export function backtestGateSupport(config = {}) {
   if (config.exitContract === "R_CONTRACT_WIDE") applied.push("wide stop (2.0× H4 ATR stop, 168h)");
   if (config.exitContract === "R_CONTRACT_SNAP") applied.push("snap exit (H4 ATR stop, 0.75R, 24h)");
   if (config.exitContract === "R_CONTRACT_RUNNER") applied.push("runner exit (H4 ATR stop, half at 2R, rest at 5R, 168h)");
+  if (config.exitContract === "R_CONTRACT_TREND") applied.push("trend exit (5× H4 ATR stop, no target, 168h)");
   if (config.respectRegime) skipped.push("regime (RISK_ON/RISK_OFF tape)");
   if (config.respectSmartMoney) skipped.push("smart-money consensus");
   if ((config.maxSignalAgeSec ?? 0) > 0) skipped.push("signal-age (live latency guard)");

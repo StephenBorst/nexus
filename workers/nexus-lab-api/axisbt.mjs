@@ -14,6 +14,7 @@
 import { hourBucket, priceByHour, cvdSideForRow, smByHour, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
+import { walkTrend, withVotes } from "../../app/lib/slowTrend.mjs";
 import { trailingPct, basisDeviationSeries, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
 import { GRADED_EXIT, GRADED_CONTRACTS, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
@@ -461,6 +462,9 @@ export { R_CONTRACT };
 export function gradeEventR(cbh, eventHour, side, entry, opts = R_CONTRACT) {
   const { atrMult, rMultiple, maxHoldH } = { ...R_CONTRACT, ...opts };
   if (!cbh || !cbh.size || !(entry > 0)) return null;
+  // Only a contract that closes when the trend turns (rContract.mjs R_CONTRACT_TREND) is scored at the real result of a trade
+  // closed by the clock. Every other contract takes the path below, unchanged: its time stop is 0.
+  if (opts.turn === true) return walkTrend(cbh, eventHour, side, entry, opts)?.r ?? null;
   const atrFrac = atrPctH4At(cbh, eventHour);
   if (atrFrac == null || !(atrFrac > 0)) return null;
   const risk = entry * atrFrac * atrMult;
@@ -527,6 +531,10 @@ export function gradeEventExit(cbh, eventHour, side, entry, exit) {
   let lvl = null;
   // The house contract, or the wide stop (R_CONTRACT_WIDE, the paper test): the same ruler, its own multiple.
   const contract = gradedContractOf(exit);
+  if (contract?.turn === true) {
+    const t = walkTrend(cbh, eventHour, side, entry, { ...contract, voteOf: exit.voteOf });
+    return t?.done ? { pnlPct: t.r * t.slPercent, reason: t.reason, holdH: t.h - eventHour, slPercent: t.slPercent } : null;
+  }
   if (contract) {
     lvl = gradedExitLevels(atrPctH4At(cbh, eventHour), contract);
     if (!lvl) return null;
@@ -572,11 +580,13 @@ export function tradeableExitTrades(all, exit, windowH = Number(exit?.maxHoldHou
     let lastH = -Infinity;
     for (const h of cbh.keys()) if (h > lastH) lastH = h;
     evs.sort((a, b) => a.t - b.t);
+    // The trend exit closes at an hour's open and its strategy opens again at that same open, so that hour is free.
+    const trend = gradedContractOf(exit)?.turn === true, cfg = trend ? withVotes({ ...exit, turn: true }, evs[0].coin, cbh) : exit;
     let busyThrough = -Infinity;
     for (const e of evs) {
       const h0 = hourBucket(e.t);
-      if (h0 > lastH - windowH || h0 <= busyThrough) continue;
-      const g = gradeEventExit(cbh, h0, e.side, e.pmap.get(h0), exit);
+      if (h0 > lastH - windowH || (trend ? h0 < busyThrough : h0 <= busyThrough)) continue;
+      const g = gradeEventExit(cbh, h0, e.side, e.pmap.get(h0), cfg);
       if (!g) continue;
       busyThrough = h0 + g.holdH;
       // Half that closed early stopped paying then.
@@ -724,12 +734,12 @@ export function buildRandomPools(coinSets, contract = R_CONTRACT) {
     if (pmap.size < 2) return;
     const cbh = candlesByHour(cs?.candleHist);
     if (!cbh.size) return;
-    const L = { hs: [], rs: [] }, S = { hs: [], rs: [] };
+    const L = { hs: [], rs: [] }, S = { hs: [], rs: [] }, own = withVotes(contract, cs.coin, cbh);
     for (const h of [...pmap.keys()].sort((a, b) => a - b)) {
       const px = pmap.get(h);
       if (!(px > 0)) continue;
-      const rl = gradeEventR(cbh, h, "LONG", px, contract); if (rl != null) { L.hs.push(h); L.rs.push(rl); }
-      const rsh = gradeEventR(cbh, h, "SHORT", px, contract); if (rsh != null) { S.hs.push(h); S.rs.push(rsh); }
+      const rl = gradeEventR(cbh, h, "LONG", px, own); if (rl != null) { L.hs.push(h); L.rs.push(rl); }
+      const rsh = gradeEventR(cbh, h, "SHORT", px, own); if (rsh != null) { S.hs.push(h); S.rs.push(rsh); }
     }
     pools.set(mktKey(cs, i), { LONG: L, SHORT: S });
   });
@@ -972,6 +982,11 @@ export function eventsWithR(coinSets, signalGen, ctxSets = null, contract = R_CO
   const out = [];
   for (const e of buildEvents(coinSets, signalGen, ctxSets)) {
     const h = hourBucket(e.t);
+    if (contract.turn === true) { // scored once it has really ended: still open = pending
+      const w = walkTrend(e.cbh, h, e.side, e.pmap.get(h), withVotes(contract, e.coin, e.cbh));
+      if (w) out.push({ t: e.t, coin: e.coin, side: e.side, r: w.r });
+      continue;
+    }
     const r = gradeEventR(e.cbh, h, e.side, e.pmap.get(h), contract);
     if (r == null) continue;
     if (!lastH.has(e.cbh)) { let m = -Infinity; for (const k of e.cbh.keys()) if (k > m) m = k; lastH.set(e.cbh, m); }
@@ -1040,7 +1055,7 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
   const rSamples = [], rFst = [], rSnd = [];
   for (const e of all) {
     const entry = e.pmap.get(hourBucket(e.t));
-    const r = gradeEventR(e.cbh, hourBucket(e.t), e.side, entry, GRADED_CONTRACTS[exitKey]);
+    const r = gradeEventR(e.cbh, hourBucket(e.t), e.side, entry, withVotes(GRADED_CONTRACTS[exitKey], e.coin, e.cbh));
     e._r = r; // graded once; the side split and the random baseline reuse it
     if (r == null) continue;
     rSamples.push({ t: e.t, r }); (e.t <= medT ? rFst : rSnd).push(r);

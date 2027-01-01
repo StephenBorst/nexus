@@ -7,7 +7,7 @@
 import { splitLabel } from "./signalCard.mjs";
 
 const sideWord = (s) => String(s || "").toLowerCase();
-const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
+const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven", TURN: "trend turn" });
 const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R` : null);
 
 /** Said once under a coin's paper card: what a paper run is. */

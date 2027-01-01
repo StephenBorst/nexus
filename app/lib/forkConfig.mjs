@@ -19,13 +19,15 @@ export { exitWords };
 export const RUN_AS = Object.freeze([{ id: "PAPER", label: "Paper" }, { id: DRY_RUN, label: "Dry run" }, { id: "ASSISTED", label: "Assisted" }, { id: "AUTONOMOUS", label: "Live" }]);
 const runAs = (mode) => (isDryRunMode(mode) ? DRY_RUN : RUN_AS.some((m) => m.id === mode) ? mode : "PAPER");
 const LINK_AS = { [DRY_RUN]: DRY_RUN, ASSISTED: "assisted", AUTONOMOUS: "live" };
-/** Basis fade isn't a registered strategy (basisAgent.mjs): its exits are fixed, so only coins, size and the mode are picked. */
-export const fixedExits = isBasisId;
+/** Strategies whose exits aren't a pick, only coins, size and the mode: Basis fade (not a registered strategy, basisAgent.mjs), and a
+ *  strategy that closes when its own trend turns (rContract.mjs R_CONTRACT_TREND): that exit can't be written as a fork's numbers. */
+export const fixedExits = (id) => isBasisId(id) || contractOfRead(id).turn === true;
 export const strategyName = (id) => (isBasisId(id) ? BASIS_STRATEGIES[id].name : shortName(id));
 /** The strategy's own config, on paper; null for one nobody can run. */
 const baseConfig = (id) => (isBasisId(id) ? { ...BASIS_STRATEGIES[id].config } : shelfConfig({ kind: "read", id }));
 /** Its exits in words, whichever kind it has. */
-export const exitLine = (read, p) => (fixedExits(read) ? BASIS_EXIT_WORDS : exitWords(p.exit, p.hold));
+export const exitLine = (read, p) => (isBasisId(read) ? BASIS_EXIT_WORDS : fixedExits(read) ? trendExitWords(contractOfRead(read)) : exitWords(p.exit, p.hold));
+const trendExitWords = (c) => `Stop at ${c.atrMult}× the 4h ATR (that is 1R). No target: it closes when the daily trend turns, or after ${c.maxHoldH}h and opens again if the trend still holds.`;
 
 /** Coins a strategy's stored coin list still names that Orderly no longer lists: never offered in a fork. */
 export const DELISTED = Object.freeze(["WLD"]);
@@ -99,10 +101,10 @@ export function forkAgentConfig(read, p) {
   if (picksProblem(read, p)) return null;
   const own = baseConfig(read), base = runAs(p.mode) === "PAPER" ? own : { ...own, mode: p.mode }, d = defaultPicks(read);
   const coins = !sameSet(p.coins, d.coins), size = p.margin !== d.margin || p.leverage !== d.leverage;
-  if (fixedExits(read)) {
+  if (isBasisId(read)) {
     return { config: { ...base, symbols: p.coins.map(perp), capitalPerTrade: p.margin, leverage: p.leverage, maxDailyLossUsdc: basisDayLimit(p.margin, p.leverage) }, changed: coins || size };
   }
-  const exits = !sameExit(p.exit, d.exit) || p.hold !== d.hold;
+  const exits = !fixedExits(read) && (!sameExit(p.exit, d.exit) || p.hold !== d.hold);
   if (!coins && !size && !exits) return { config: base, changed: false };
   const { exitContract, ...rest } = base;
   const config = { ...rest, ...(exits ? {} : { exitContract }), capitalPerTrade: p.margin, leverage: p.leverage, volTargetPct: 0, fork: { of: read, at: 0 } }; // the size picked is the size traded

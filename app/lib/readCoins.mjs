@@ -7,6 +7,8 @@ export const READ_COINS = Object.freeze({
   quiet_reclaim: Object.freeze(["BTC", "ETH", "SOL"]),
   // One coin each, so each coin has its own record and a trade on one never blocks another (quiet-runner.md, 2027-01-01).
   quiet_runner_btc: Object.freeze(["BTC"]), quiet_runner_eth: Object.freeze(["ETH"]), quiet_runner_sol: Object.freeze(["SOL"]),
+  // The same for the slow trend (slow-trend.md, 2027-01-01).
+  slow_trend_btc: Object.freeze(["BTC"]), slow_trend_eth: Object.freeze(["ETH"]), slow_trend_sol: Object.freeze(["SOL"]),
 });
 
 /** The strategy's own coin list, or null for the usual 11. */

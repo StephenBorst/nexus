@@ -135,6 +135,7 @@ export function exitReason(pnlPct, holdMs, config) {
  * positions opened before multi-TP existed behave exactly as before.
  */
 export function normTakeProfits(pos, config) {
+  if (pos.no_target === true) return []; // the trend exit has none (rContract.mjs): never a level at 0
   const tps = pos.takeProfits || config.takeProfits;
   if (Array.isArray(tps) && tps.length) {
     return tps

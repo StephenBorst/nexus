@@ -25,7 +25,7 @@ const BLOCKING_PARITY = new Set(["DRIFT", "UNVERIFIABLE"]);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const fmtR = (r) => (r == null ? "R unread" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
 const TAPE = { ON_TAPE: "✓", NEAR: "≈", OFF: "✗", NO_TRADES: "–", NO_DATA: "?", AVERAGED: "avg", PENDING: "…" };
-const EXIT = { TP: "target", SL: "stop", TIMEOUT: "time stop" };
+const EXIT = { TP: "target", SL: "stop", TIMEOUT: "time stop", TURN: "trend turned" };
 
 /** The state a run leaves for the next one to compare against. `prev` = the state it compared with itself. */
 export function digestState(facts, prev = null) {

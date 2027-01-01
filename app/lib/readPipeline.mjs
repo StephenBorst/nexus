@@ -489,6 +489,42 @@ const CODED_READS = Object.freeze([
     status: "running",
     live: false,
   }),
+  // borst 2027-01-01 (slow-trend.md): the daily majority of 28, 60 and 120 days on raw 00:00 UTC closes, a 5× ATR stop, no
+  // target, closed when the vote changes or after 7 days. One strategy per coin. Paper and Dry run only. It starts flat and at
+  // zero on `registeredAt` (slowTrend.mjs TREND_START_MS, pinned equal).
+  Object.freeze({
+    axis: "slow_trend_btc",
+    side: "BOTH",
+    registeredAt: "2027-01-04T00:00:00Z",
+    doc: "docs/research/slow-trend.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
+  Object.freeze({
+    axis: "slow_trend_eth",
+    side: "BOTH",
+    registeredAt: "2027-01-04T00:00:00Z",
+    doc: "docs/research/slow-trend.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
+  Object.freeze({
+    axis: "slow_trend_sol",
+    side: "BOTH",
+    registeredAt: "2027-01-04T00:00:00Z",
+    doc: "docs/research/slow-trend.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

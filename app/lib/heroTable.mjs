@@ -33,10 +33,10 @@ export const CONTRACT_LINE = `House exit: stop ${R_CONTRACT.atrMult}× the 4h AT
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "").replace(/^\$/, "");
 const side = (s) => String(s || "").toLowerCase();
 export const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R` : null);
-export const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
+export const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven", TURN: "trend turn" });
 const exitWord = (t) => EXIT_WORD[t?.reason] || String(t?.reason || t?.outcome || "").toLowerCase();
 // How a closed paper trade ended, in plain words; null when no exit reason exists (never a guess).
-const EXIT_PLAIN = Object.freeze({ target: "target hit", stop: "stop hit", "time stop": "time stop", trail: "trailed out", breakeven: "breakeven" });
+const EXIT_PLAIN = Object.freeze({ target: "target hit", stop: "stop hit", "time stop": "time stop", trail: "trailed out", breakeven: "breakeven", "trend turn": "trend turned" });
 export const exitPlain = (w) => (w ? EXIT_PLAIN[w] || String(w) : null);
 const ms = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? t : null; };
 

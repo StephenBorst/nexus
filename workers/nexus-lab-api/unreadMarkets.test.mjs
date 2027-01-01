@@ -36,7 +36,7 @@ test("WLD's delisting: it would have named xs_regime_momo as stuck; with it stop
   const now = await findUnreadMarkets(env, { now: NOW, delisted: yes });
   assert.deepEqual(now.rows.map((r) => [r.market, r.stuck, r.lastReadAt]), [[WLD, [], GONE]]);
   assert.ok(now.rows[0].skip.includes("relative_reversal") && !now.rows[0].skip.includes("quiet_reclaim"));
-  assert.equal(now.rows[0].skip.length, S.length - 4, "everyone but quiet_reclaim and the three quiet_runner_* lists it");
+  assert.equal(now.rows[0].skip.length, S.length - 7, "everyone but quiet_reclaim, the three quiet_runner_* and the three slow_trend_* lists it");
 });
 
 test("Orderly is asked only about a market past the limit; a failed record is 'couldn't check', never unread or fine", async () => {
