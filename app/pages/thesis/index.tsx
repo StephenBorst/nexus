@@ -53,7 +53,7 @@ type FeedThesis = {
   fillState?: "WORKING" | "OPEN" | "EXPIRED"; expiredReason?: string; trailStop?: number; // server: has the entry traded yet (grading.mjs applyFillStamp)
   maeR?: number; mfeR?: number;    // server: how far it went against / for it while open, in R (grading.mjs callExcursion)
   filledAt?: number;
-  publishMark?: { px: number; at: number; src?: string }; // server-read market price at first publish
+  publishMark?: { px: number; at: number; src?: string; last?: number; stated?: number }; // server-read market price at first publish
   actualPnl: number | null;
   createdAt: number;
   notes: string;

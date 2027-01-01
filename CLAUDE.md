@@ -1621,7 +1621,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `lensRecord`. Nothing reads it yet (a later split of the trader's own record by regime). The trader's own record, not a grade of the lens.
 - **The entry must trade:** filled at the post only if the entry is within 0.3% (`ENTRY_AT_MARK_PCT`, in
   `app/lib/entryAtMark.mjs`) of the server's `publishMark`, else inside the posting hour's range (calls without a mark);
-  otherwise a resting order graded from its fill hour; never filled = PENDING. Stamps: `fillState` WORKING/OPEN,
+  otherwise a resting order graded from its fill hour; never filled = PENDING. **The publish settles the fill** (borst 2027-01-01, `postFill` in
+  entryAtMark.mjs, callLock.mjs): a call at the market is stored at the WORSE of its typed entry, the mark and the last trade (`publishMark.last`), the typed
+  price kept as `publishMark.stated`; a first target already at or past that price = refused (saved private, reason said). No price read = `markUnread`, a
+  resting order. New publishes only: no stored call moves, no `GRADE_V` bump. A sealed read publishes on the one mark its levels were built from. Stamps: `fillState` WORKING/OPEN,
   `filledAt`, `tp1HitAt`, `exitedAt`.
 - **Published calls are permanent:** the first public save registers the call in `callreg:{addr}` (server clock,
   frozen copy). Every writer of `lab:{addr}` goes through `labWrite.mjs prepareSeal → commit` → `callLock.mjs

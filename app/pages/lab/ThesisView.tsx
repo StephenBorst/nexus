@@ -1230,7 +1230,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   const venueMarket = venueOnly[symbolUpper] || linkVenue;
   const symbolListed = !linkVenue && (!marketTickers || !symbolUpper || marketTickers.includes(symbolUpper));
   // A call posts on its levels alone (quickCall.mjs: the grader's own validity rule).
-  const ready = callReady(form, { dirArmed, listed: symbolListed });
+  const ready = callReady(form, { dirArmed, listed: symbolListed, mark: formLiveMark });
   const formValid = ready.ok && !splitBad;
   // ONE order path (borst 2026-12-11, PR C): a real trade goes through the Bracket Ticket (bracketTicket.mjs + bracketExec.mjs:
   // the Lab signature, this market's leverage, success checked, the fill read back, one stop/target, the UNPROTECTED alarm).

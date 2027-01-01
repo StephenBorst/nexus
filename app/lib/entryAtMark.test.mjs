@@ -1,7 +1,7 @@
 // Run: node --test app/lib/entryAtMark.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENTRY_AT_MARK_PCT, atMark, publishMarkLine } from "./entryAtMark.mjs";
+import { ENTRY_AT_MARK_PCT, atMark, publishMarkLine, postFill, targetPassed } from "./entryAtMark.mjs";
 import { ENTRY_AT_MARK_PCT as GRADER_PCT } from "../../workers/nexus-lab-api/logic.mjs";
 
 test("the call page and the grader use the same band", () => {
@@ -53,5 +53,21 @@ test("before Post: the live band, the button's two words, one line on who decide
   for (const s of [postBandLine(0.31), postButtonLabel(0.3, 0.31), postButtonLabel(0.31, 0.31), SERVER_MARK_LINE]) {
     assert.doesNotMatch(s, /graded|regular|ungraded|unsettled|not measured/i, "both kinds are graded: the words never split them");
   }
-  assert.equal(SERVER_MARK_LINE, "Server decides the fill using its own mark at the moment you post.");
+  assert.equal(SERVER_MARK_LINE, "Server decides the fill using its own mark at the moment you post: your entry or the market, whichever is worse for you.");
+});
+
+test("a call at the market fills at the worst of its entry, the mark and the last trade; a resting order keeps its own price", () => {
+  const at = (direction, entryPrice, market, takeProfit1 = direction === "LONG" ? 200 : 50) => [postFill({ direction, entryPrice }, market), targetPassed({ direction, entryPrice, takeProfit1 }, market)];
+  assert.deepEqual(at("LONG", 99.8, { px: 100 }), [100, false]);
+  assert.deepEqual(at("LONG", 100.2, { px: 100 }), [100.2, false], "a worse entry than the market is kept");
+  assert.deepEqual(at("SHORT", 100.2, { px: 100 }), [100, false]);
+  assert.deepEqual(at("short", 99.8, { px: 100 }), [99.8, false]);
+  assert.deepEqual(at("LONG", 99.8, { px: 100, last: 100.1 }), [100.1, false]);
+  assert.deepEqual(at("SHORT", 100, { px: 100, last: 99.9 }), [99.9, false]);
+  assert.deepEqual(at("LONG", 99.8, { px: 100 }, 99.95), [100, true]);
+  assert.deepEqual(at("LONG", 99.8, { px: 100 }, 100), [100, true], "exactly at the market has already traded");
+  assert.deepEqual(at("SHORT", 100.2, { px: 100 }, 100.05), [100, true]);
+  assert.deepEqual(at("LONG", 99, { px: 100 }, 99.5), [null, false], "a limit under the market with a target under it is an ordinary order");
+  for (const m of [null, undefined, {}, { px: 0 }, { px: NaN }]) assert.deepEqual(at("LONG", 100, m), [null, false]);
+  assert.equal(publishMarkLine({ entryPrice: 100, publishMark: { px: 100, stated: 99.8 } }).line, "Posted at $99.80, filled at $100.00: a call posted at the market fills at the worse of its entry and the market.");
 });

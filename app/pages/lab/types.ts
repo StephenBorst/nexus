@@ -63,7 +63,7 @@ export interface ThesisTrade {
   // traded yet, and the market price read at the first publish. Private calls never carry them.
   fillState?: "WORKING" | "OPEN" | "EXPIRED"; expiredReason?: string; trailStop?: number;
   filledAt?: number;
-  publishMark?: { px: number; at: number; src?: string };
+  publishMark?: { px: number; at: number; src?: string; last?: number; stated?: number };
   // lab-api publishLens.mjs: what the smart-money 2× rule + the funding stretch showed at the first publish.
   publishLens?: { smartSide: "LONG" | "SHORT" | "NONE" | null; smartL?: number | null; smartS?: number | null; stretched: boolean | null; fundAnnual?: number | null; at: number };
   actualPnl: number | null;
