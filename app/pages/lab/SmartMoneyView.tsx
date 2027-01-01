@@ -23,6 +23,7 @@ import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { feedRows, FEED_MIN_USD } from "@/lib/smartFeed.mjs";
 import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
+import { countedWallets, MAKER_LINE, MAKERS_UNREAD_LINE } from "@/lib/smartMakers.mjs";
 import { scoredWalletConsensus, consensusText, NO_CONSENSUS_LINE } from "@/lib/smartMoneyConsensus.mjs";
 import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
@@ -45,7 +46,7 @@ interface SmConsensus { sym: string; side: "LONG" | "SHORT"; count: number; netU
 const AGENT_API = "https://og.nexustradinglabs.com";
 
 interface SmPosition { coin: string; sym: string | null; tradeable: boolean; side: "LONG" | "SHORT"; szUsd: number; entry: number; lev: number | null; uPnl: number; }
-interface SmTrader { source: "orderly" | "hl"; address: string; accountId?: string; pnl: number; pnlLabel: string; roi?: number | null; accountValue?: number; positions: SmPosition[]; }
+interface SmTrader { source: "orderly" | "hl"; address: string; accountId?: string; pnl: number; pnlLabel: string; roi?: number | null; accountValue?: number; maker?: number; positions: SmPosition[]; }
 // Compact graded Tracked Record per wallet (from /smart/xray/tracked) — turns the
 // board from a raw-single-number leaderboard into a graded-consistency one.
 interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; lossWindows?: number; gapNet?: number; netWatched?: number; maxDrawdown?: number; }
@@ -284,6 +285,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [board, setBoard] = useState<SmTrader[] | null>(null);
+  const [counted, setCounted] = useState<SmTrader[] | null>(null); // the wallets that vote: no market makers. null = not known
   const [events, setEvents] = useState<SmEvent[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -364,8 +366,9 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   const usdMin = `$${FEED_MIN_USD.toLocaleString()}`;
   const shovel = useMemo(() => {
     const pnlBy: Record<string, number> = {};
-    for (const t of board || []) pnlBy[String(t.address || "").toLowerCase()] = Number(t.pnl) || 0;
-    return sharpCluster(events || [], pnlBy);
+    const makers = new Set<string>();
+    for (const t of board || []) { const a = String(t.address || "").toLowerCase(); pnlBy[a] = Number(t.pnl) || 0; if (t.maker) makers.add(a); }
+    return sharpCluster((events || []).filter((e) => !makers.has(String(e.addr || "").toLowerCase())), pnlBy);
   }, [events, board]);
 
   // Smart-money CONSENSUS — coins where ≥2 tracked traders hold the same side.
@@ -373,16 +376,16 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   // from the board data we already have.
   // Coins where tracked traders actually agree: the leading side needs CONSENSUS_RATIO × the other side's traders
   // (app/lib/smartConsensus.mjs, tested). Near splits ("10 short · 8 long") come back apart, named in one line.
-  const consensusRead = useMemo(() => consensusFromBoard(board ?? []), [board]);
-  const scoredConsensus = useMemo(() => scoredWalletConsensus(board, trackMap), [board, trackMap]);
+  const consensusRead = useMemo(() => consensusFromBoard(counted ?? []), [counted]);
+  const scoredConsensus = useMemo(() => scoredWalletConsensus(counted, trackMap), [counted, trackMap]);
   const consensus: SmConsensus[] = consensusRead.rows;
 
   // Net smart-money bias per coin (all board positions, both sources) → the side
   // with more $ behind it. Powers "You vs Smart Money".
   const smartBias = useMemo(() => {
     const m = new Map<string, { longUsd: number; shortUsd: number; traders: number }>();
-    if (!board) return m;
-    for (const t of board) for (const p of t.positions) {
+    if (!counted) return m;
+    for (const t of counted) for (const p of t.positions) {
       if (!p.sym) continue;
       const e = m.get(p.sym) || { longUsd: 0, shortUsd: 0, traders: 0 };
       if (p.side === "LONG") e.longUsd += p.szUsd; else e.shortUsd += p.szUsd;
@@ -390,7 +393,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       m.set(p.sym, e);
     }
     return m;
-  }, [board]);
+  }, [counted]);
 
   // #1 You vs Smart Money — your live positions vs the net smart bias per coin.
   const alignment = useMemo(() => {
@@ -446,7 +449,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         fetch(`${AGENT_API}/smart/board`, { signal: ctl.signal }).then((r) => r.json()).catch(() => null),
         fetch(`${AGENT_API}/smart/events`, { signal: ctl.signal }).then((r) => r.json()).catch(() => null),
       ]);
-      if (b?.traders) setBoard(b.traders);
+      if (b?.traders) { setBoard(b.traders); setCounted(countedWallets(b) as SmTrader[] | null); }
       if (e?.events) setEvents(e.events);
       if (!b?.traders && !e?.events) setError("Couldn't reach the Smart Money feed. Try again shortly.");
       else setError(null);
@@ -649,9 +652,10 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
               <div key={t.address} className="nx-sm-wallet" style={{ border: "1px solid #232327", borderRadius: 18, background: "#050608", padding: isMobile ? "8px 12px" : "12px 14px", display: "flex", flexDirection: "column", gap: isMobile ? 6 : 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span role="button" tabIndex={0} onClick={() => openDetail(t.address, t.source, t.accountId)} onKeyDown={pressKey(() => openDetail(t.address, t.source, t.accountId))} title="View trader detail" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#33333a" }}>{short(t.address)}</span>
-                  <span className="nx-sm-badges" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span className="nx-sm-badges" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                     <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.05em", color: "#a1a1aa", border: "1px solid #232327", borderRadius: 999, padding: "1px 5px", flexShrink: 0 }}>{t.source === "orderly" ? "ORDERLY" : "HL"}</span>
                     <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 6px", borderRadius: 999, border: `1px solid ${STAGE_INK[stage].border}`, color: STAGE_INK[stage].text, flexShrink: 0 }}>{tk?.tier?.glyph ? `${tk.tier.glyph} ` : ""}{STAGE_WORD[stage]}</span>
+                    {t.maker ? <span title={MAKER_LINE} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap" }}>{t.maker} markets, not counted</span> : null}
                   </span>
                   <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
                     <button onClick={() => toggleWatch(t.address)} aria-label={starred ? "Unwatch" : "Watch"} title={starred ? "Unwatch: no more move notes" : "Watch: a note when their Orderly positions open or close"}
@@ -829,6 +833,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           hero card with its own Ask / Share / Draft / <Bolt />Trade per coin, a second copy of the coin panel's actions and of
           the old Crowd board. Now each coin is a tap into its panel (call, trade, every lens); the fused
           board has ONE home under Market boards. The 2× rule (smartConsensus.mjs) is unchanged. */}
+      {board && !counted && <div style={{ ...agentCardStyle, marginBottom: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa" }}>{MAKERS_UNREAD_LINE}</div>}
       {(consensus.length > 0 || consensusRead.splits.length > 0) && (
         <div style={{ ...agentCardStyle, marginBottom: 12 }}>
           <div style={agentLabelStyle}>WHERE TRACKED TRADERS AGREE</div>
@@ -850,7 +855,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             </div>
           )}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
-            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a strategy. Tap a coin for its panel.{" "}
+            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. {MAKER_LINE} Agreement across independent traders: context, not a strategy. Tap a coin for its panel.{" "}
             <Link to="/lab?lens=crowd" style={{ color: "#ededf0" }}>Every market, biggest fee first</Link>
           </div>
         </div>

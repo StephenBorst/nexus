@@ -16,6 +16,7 @@ import { callRR } from "@/lib/callMath.mjs";
 import { buildOperatorProfile, profileNarrative, PUBLIC_READS } from "@/lib/operatorProfile.mjs";
 import { bookConcentration } from "@/lib/bookRisk.mjs";
 import { fusePositioning, positioningRead } from "@/lib/positioning.mjs";
+import { countedWallets, MAKER_LINE, MAKERS_UNREAD_LINE } from "@/lib/smartMakers.mjs";
 import { rankConviction } from "@/lib/conviction.mjs";
 import { fetchDeribitTerm } from "@/lib/deribit.mjs";
 import { fetchHLTape, fetchHLPortfolio } from "@/utils/hyperliquid";
@@ -566,7 +567,7 @@ export const TOOLS: ToolDef[] = [
         coin, side_weighed: dir || "(no funding extreme — the trader picks a side)",
         inputs_pointing_with_it: confirm, inputs_pointing_against_it: against,
         funding_annual_pct: mkt?.fundingAnnualPct ?? null,
-        smart_money: smSide || "n/a", graded_callers: cSide || "n/a",
+        smart_money: sm?.consensus ? smSide || "n/a" : "unread", graded_callers: cSide || "n/a",
         base_rate: br?.available ? { hit_rate_pct: br.hitRate, expectancy_r: br.expectancyR, samples: br.samples } : "insufficient history",
         spot_perp_basis_pct: flow?.basis?.basisPct ?? null,
         cvd_flow: flow?.cvdSignal ? { side: flow.cvdSignal.side, kind: flow.cvdSignal.kind } : "no divergence",
@@ -688,9 +689,10 @@ export const TOOLS: ToolDef[] = [
       ]);
       const traders = b?.traders ?? [];
       if (!traders.length) return JSON.stringify({ error: "smart money data unavailable" });
+      const counted = countedWallets(b);
       // Consensus: coins where ≥2 top traders share a side (agreement > any one whale).
       const byCoin = new Map<string, { sym: string; side: string; traders: Set<string>; netUsd: number }>();
-      for (const t of traders) for (const p of (t.positions ?? [])) {
+      for (const t of counted ?? []) for (const p of (t.positions ?? [])) {
         if (!p.sym) continue;
         const k = `${p.sym}|${p.side}`;
         const c = byCoin.get(k) ?? { sym: p.sym, side: p.side, traders: new Set(), netUsd: 0 };
@@ -701,12 +703,13 @@ export const TOOLS: ToolDef[] = [
         .sort((a, b) => b.traders - a.traders || b.netUsd - a.netUsd);
       const focus = bareTicker(String(args.symbol ?? "")).toUpperCase();
       if (focus) consensus = consensus.filter((c) => c.coin.toUpperCase() === focus);
-      const topTraders = traders.slice(0, 8).map((t: { address: string; source: string; pnl: number; pnlLabel: string; positions?: { side: string; sym: string; szUsd: number }[] }) => ({
+      const topTraders = traders.slice(0, 8).map((t: { address: string; source: string; pnl: number; pnlLabel: string; maker?: number; positions?: { side: string; sym: string; szUsd: number }[] }) => ({
         address: t.address, source: t.source, pnl: t.pnl, pnlLabel: t.pnlLabel,
+        ...(t.maker ? { markets_held: t.maker, not_counted: "likely a market maker" } : {}),
         positions: (t.positions ?? []).slice(0, 4).map((p) => `${p.side} ${p.sym} $${Math.round(p.szUsd / 1000)}k`),
       }));
       const recentMoves = (e?.events ?? []).slice(0, 8).map((ev: { sym: string; side: string; type: string; szUsd: number; source?: string }) => ({ coin: ev.sym, side: ev.side, type: ev.type, szUsd: ev.szUsd, source: ev.source ?? "hl" }));
-      return JSON.stringify({ note: "Smart money is context, often early AND often wrong — not a signal.", consensus: consensus.slice(0, 8), topTraders, recentMoves });
+      return JSON.stringify({ note: "Smart money is context, often early AND often wrong — not a signal.", consensus: counted ? consensus.slice(0, 8) : MAKERS_UNREAD_LINE, counting: MAKER_LINE, topTraders, recentMoves });
     },
   },
   {
@@ -719,7 +722,9 @@ export const TOOLS: ToolDef[] = [
         fetch(`${AGENT_API}/intel/mispriced`).then((r) => r.json()).catch(() => null),
         fetch(`${AGENT_API}/smart/board`).then((r) => r.json()).catch(() => null),
       ]);
-      const rows = fusePositioning(mp?.markets ?? [], sb?.traders ?? []) as { coin: string; verdict: string; crowdFade: string | null; smartSide: string | null; fundingAnnualPct: number | null; smartTraders: number }[];
+      const counted = countedWallets(sb);
+      if (!counted) return JSON.stringify({ error: "tracked wallets unread right now" });
+      const rows = fusePositioning(mp?.markets ?? [], counted) as { coin: string; verdict: string; crowdFade: string | null; smartSide: string | null; fundingAnnualPct: number | null; smartTraders: number }[];
       const both = rows.filter((r) => r.verdict === "CONFLUENCE" || r.verdict === "SPLIT");
       return JSON.stringify({
         confluence: rows.filter((r) => r.verdict === "CONFLUENCE").length,

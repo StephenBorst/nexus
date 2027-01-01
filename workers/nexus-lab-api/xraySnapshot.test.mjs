@@ -56,7 +56,7 @@ const T0 = 1_790_000_000_000;
 const tapeAt = (syncedAt, fills = [], completeFrom = null) => ({ record: { v: 1, fills, completeFrom, syncedAt, seededAt: syncedAt } });
 
 test("Hyperliquid wallets on the board get a daily record from their fill tape; a stale tape is never stored", async () => {
-  const env = { LAB_STORE: kv({ "sm:board:v5": JSON.stringify({ traders: [{ source: "hl", address: HL }, { source: "orderly", address: A }] }) }) };
+  const env = { LAB_STORE: kv({ "sm:board:v6": JSON.stringify({ traders: [{ source: "hl", address: HL }, { source: "orderly", address: A }] }) }) };
   const aggregate = async () => full(100);
   let syncs = 0;
   const hlSync = async (_env, a, { now }) => { syncs++; assert.equal(a, HL); return tapeAt(now); };
@@ -126,7 +126,7 @@ const okSync = async (_env, _a, { now }) => tapeAt(now);
 const runSweep = (env, warm) => sweepTrackedXray(env, { aggregate: async () => full(100), warm, hlSync: okSync, hlNow: () => T0, sleep: async () => {} });
 
 test("a COLD board cache no longer skips the board: the sweep builds it, snapshots its wallets, and stores the list", async () => {
-  const env = { LAB_STORE: kv() }; // no sm:board:v5, no watchlists
+  const env = { LAB_STORE: kv() }; // no sm:board:v6, no watchlists
   let built = 0;
   const warm = async () => { built++; return { traders: [{ source: "orderly", address: A }, { source: "hl", address: HL }] }; };
   const r = await runSweep(env, warm);
@@ -139,7 +139,7 @@ test("a COLD board cache no longer skips the board: the sweep builds it, snapsho
 });
 
 test("a warm board cache is used as is; the sweep builds nothing", async () => {
-  const env = { LAB_STORE: kv({ "sm:board:v5": JSON.stringify({ traders: [{ source: "orderly", address: A }] }) }) };
+  const env = { LAB_STORE: kv({ "sm:board:v6": JSON.stringify({ traders: [{ source: "orderly", address: A }] }) }) };
   let built = 0;
   const r = await runSweep(env, async () => { built++; return { traders: [] }; });
   assert.equal(built, 0);

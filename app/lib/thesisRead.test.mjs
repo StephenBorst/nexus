@@ -8,7 +8,7 @@ const MP = { markets: [
   { coin: "ETH", status: "MISPRICED", direction: "SHORT", fundingAnnualPct: 42 },
   ...Array.from({ length: 9 }, (_, i) => ({ coin: `C${i}`, fundingAnnualPct: 5 })),
 ] };
-const SB = { traders: [{ address: "0xa", positions: [{ coin: "ETH", side: "SHORT", szUsd: 5e5 }] }, { address: "0xb", positions: [{ coin: "ETH", side: "SHORT", szUsd: 3e5 }] }] };
+const SB = { makerRule: "under-15", traders: [{ address: "0xa", positions: [{ coin: "ETH", side: "SHORT", szUsd: 5e5 }] }, { address: "0xb", positions: [{ coin: "ETH", side: "SHORT", szUsd: 3e5 }] }] };
 
 test("every board read: each part trimmed to what the panel shows, nothing unread", () => {
   const r = composeThesisRead({
@@ -38,13 +38,17 @@ test("every board read: each part trimmed to what the panel shows, nothing unrea
 test("an unread board is named in plain words, never read as 'nothing on it'; half of positioning is never shown", () => {
   const r = composeThesisRead({ coin: "ETH", mispriced: MP, smartBoard: null, callers: { consensus: {} } });
   assert.equal(r.fused, null, "the fade without the wallets would read as the whole positioning input");
+  const noMakers = composeThesisRead({ coin: "ETH", mispriced: MP, smartBoard: { traders: SB.traders }, callers: { consensus: {} } });
+  assert.deepEqual([noMakers.fused, noMakers.unread[0]], [null, "tracked wallets"], "nobody could say which are market makers: unread");
+  const one = composeThesisRead({ coin: "ETH", mispriced: MP, smartBoard: { ...SB, traders: [SB.traders[0], { ...SB.traders[1], maker: 62 }] } });
+  assert.deepEqual([one.fused.verdict, one.fused.smartTraders], ["CROWD", 0], "a market maker doesn't vote");
   assert.deepEqual(r.unread, ["tracked wallets", "BTC beta", "liquidation map", "spot and perp flow", "liquidation feed", "fade history", "setup momentum"]);
   assert.equal(readUnreadLine(["liquidation map", "BTC beta"]), "Couldn’t read: liquidation map, BTC beta.");
   for (const w of Object.values(READ_SOURCE_WORDS)) assert.doesNotMatch(w, /_|[A-Z]{3,}(?!\b)/, "plain words on screen");
 });
 
 test("BTC has no beta to itself; an 'available: false' answer is empty, not unread", () => {
-  const r = composeThesisRead({ coin: "BTC", mispriced: { markets: [] }, smartBoard: { traders: [] }, callers: {}, beta: { available: false, self: true },
+  const r = composeThesisRead({ coin: "BTC", mispriced: { markets: [] }, smartBoard: { makerRule: "under-15", traders: [] }, callers: {}, beta: { available: false, self: true },
     liqmap: { available: false }, flow: {}, liquidations: {}, positioning: {}, persistence: { available: false } });
   assert.deepEqual([r.beta, r.magnets, r.flush, r.reversion, r.momentum, r.breadth], [null, null, null, null, null, null]);
   assert.deepEqual(r.unread, []);

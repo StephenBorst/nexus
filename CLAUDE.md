@@ -2899,6 +2899,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   when at most half the wallets failed on each venue (late past 26h = an owner alert); 5 wallets in a row with every venue
   unread = the sweep stops. `xray:sweep:last` keeps the counts + each wallet failing in a row; 4 in a row = named in the
   digest's "Needs you". An unread wallet never reads as "no markets".
+- **Market makers don't vote** (borst 2027-01-01, rules `app/lib/smartMakers.mjs`, records `workers/nexus-lab-api/smartMakers.mjs`, tested): a tracked wallet in `MAKER_MIN_MARKETS` 15+ markets at once stays on the
+  board, tagged, and isn't counted where a screen, alert, card, Ask Nexus or a new call's `publishLens` says where the top wallets lean. Orderly counts come from the hourly full position list (`onPositions`,
+  orderlyCrowd.mjs; the ranking shows only a wallet's top few). **Two lists, never mixed (test-pinned):** `sm:consensus` + `sm:hist:{COIN}` still count EVERY wallet, for the strategies, their grades and the agents' own
+  filter; `sm:consensus:counted:v1` is the screens' and is what `GET /smart/consensus` serves. Makers unread (> 24h) = 503 / "unread", never the unfiltered count. A changed rule = a new `MAKER_RULE`, or every alert fires.
 - **Flat is not negative, days are not dollars** (borst 2026-12-22): a scored record at $0 is stage `FLAT` (same sort
   rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
   reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles

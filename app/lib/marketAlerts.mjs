@@ -50,6 +50,7 @@ export function marketSnapshot(coin, { mispriced, smart, forecasts, outside } = 
     smartSide: sm === undefined ? null : side ?? "NONE",
     smartL: sm ? num(sm.long) : null,
     smartS: sm ? num(sm.short) : null,
+    smartRule: smart?.rule ?? null,
     fcId: fm === undefined ? null : fm ? String(fm.id ?? fm.question ?? "") : "",
     fcYes: fm ? num(fm.forecastProbPct) : null,
     fcQ: fm ? String(fm.question ?? "") : null,
@@ -67,6 +68,7 @@ export function marketTransitions(coin, prev, next) {
     stretched: keep("stretched"), fundAnnual: next.stretched === null ? prev?.fundAnnual ?? null : next.fundAnnual,
     smartSide: keep("smartSide"), smartL: next.smartSide === null ? prev?.smartL ?? null : next.smartL,
     smartS: next.smartSide === null ? prev?.smartS ?? null : next.smartS,
+    smartRule: next.smartSide === null ? prev?.smartRule ?? null : next.smartRule ?? null,
     fcId: keep("fcId"), fcQ: next.fcId === null ? prev?.fcQ ?? null : next.fcQ,
     fcBase: prev?.fcBase ?? null,
   };
@@ -79,7 +81,9 @@ export function marketTransitions(coin, prev, next) {
   if (next.stretched === true && prev.stretched === false && prev.fundAnnual !== null) {
     events.push({ kind: "FUNDING_STRETCH", coin: c, fundAnnual: next.fundAnnual });
   }
-  if (next.smartSide && next.smartSide !== "NONE" && prev.smartSide && next.smartSide !== prev.smartSide) {
+  // Counted by another rule than last time (smartMakers.mjs) = nobody flipped: this look is the new baseline.
+  const sameCount = (next.smartRule ?? null) === (prev.smartRule ?? null);
+  if (sameCount && next.smartSide && next.smartSide !== "NONE" && prev.smartSide && next.smartSide !== prev.smartSide) {
     events.push({ kind: prev.smartSide === "NONE" ? "CONSENSUS_FORMED" : "CONSENSUS_FLIPPED", coin: c, side: next.smartSide, long: next.smartL, short: next.smartS });
   }
   if (next.fcId !== null) {

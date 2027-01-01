@@ -186,7 +186,7 @@ test("no strategy, grader, bot or archive touches it, and it writes only its own
 test("wired once, on minutes no other job has; stamped only when the hour is recorded; a stall alerts the owner once, then says it's back", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.equal(src.match(/runOrderlyCrowd\(env/g).length, 1);
-  assert.match(src, /const r = await runOrderlyCrowd\(env[\s\S]{0,180}if \(r\.ok\) await stampJob\(env, "orpos"\)/);
+  assert.match(src, /const r = await runOrderlyCrowd\(env[\s\S]{0,260}if \(r\.ok\) await stampJob\(env, "orpos"\)/);
   const taken = readdirSync(new URL(".", import.meta.url)).filter((f) => /\.mjs$/.test(f) && !/test|orderlyCrowd/.test(f))
     .flatMap((f) => [...readFileSync(new URL(f, import.meta.url), "utf8").matchAll(/_RUN_MINUTES? = (?:Object\.freeze\(\[)?([\d, ]+)/g)].flatMap((m) => m[1].split(",").map(Number)));
   assert.ok(taken.length > 10 && CROWD_RUN_MINUTES.every((m) => m % 5 !== 0 && !taken.includes(m)));

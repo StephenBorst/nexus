@@ -14,7 +14,7 @@ const boards = {
 };
 
 test("reads the two cached boards from KV, last-good when the cache is cold, null when unreadable", async () => {
-  const env = { NEXUS_AGENT: kv({ "sm:consensus": JSON.stringify(boards.smart.consensus) }), LAB_STORE: kv({ "intel:mispriced:lastgood": JSON.stringify(boards.mispriced) }) };
+  const env = { NEXUS_AGENT: kv({ "sm:consensus": "every wallet: not what the screens show" }), LAB_STORE: kv({ "sm:consensus:counted:v1": JSON.stringify(boards.smart), "intel:mispriced:lastgood": JSON.stringify(boards.mispriced) }) };
   const b = await readLensBoards(env);
   assert.equal(b.smart.consensus.ETH.short, 9);
   assert.equal(b.mispriced.markets[0].coin, "ETH");

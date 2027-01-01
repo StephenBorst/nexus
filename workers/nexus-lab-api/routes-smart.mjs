@@ -20,6 +20,8 @@ import { readWatchlists } from "./walletWatch.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
 import { syncHlTape, readTape } from "./routes-hltape.mjs";
 import { nextHlRow } from "../../app/lib/hlRecord.mjs";
+import { leanByCoin, readCounted, readMakers, storeCounted } from "./smartMakers.mjs";
+import { countedWallets, tagMakers, MAKER_MIN_MARKETS, MAKER_RULE } from "../../app/lib/smartMakers.mjs";
 import { readBoard } from "./smartBoardReads.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 import { SWEEP_LAST_KEY, DOWN_STREAK, nextFailing } from "./xraySweepHealth.mjs";
@@ -92,7 +94,7 @@ const NEXUS_BROKER_ID = "nexus_trading";
 const ORDERLY_BROKERS = [NEXUS_BROKER_ID, "orderly", "woofi_pro", "raydium", "btse_dex", "aden", "vooi", "logx"];
 // Single source of truth for the board cache key — the board route WRITES it and the
 // Tracked-Record sweep READS it, so a version bump must not silently desync the two.
-const SM_BOARD_CACHE = "sm:board:v5";
+const SM_BOARD_CACHE = "sm:board:v6"; // v6 (2027-01-01): + maker tags
 
 // ── Public multi-venue wallet aggregate (the x-ray core) ─────────────────────
 // Probe every broker's ranking by the address's derived account_id and fold the
@@ -448,20 +450,11 @@ async function updateOrderlyFeed(env, orderly) {
 // Store smart-money consensus (coin → dominant side + trader count) to the SHARED
 // NEXUS_AGENT namespace so the agent brain can gate entries that fight it
 // (respectSmartMoney). Keyed by bare coin; 1h TTL (fail-safe stale = no gating).
+// EVERY wallet counts here, market makers included: strategies and agents run on these two. Screens read the list without
+// them (smartMakers.mjs).
 async function storeConsensus(env, traders, carried = 0) {
   try {
-    const byCoin = {};
-    for (const t of traders) for (const p of t.positions) {
-      if (!p.sym) continue;
-      const c = byCoin[p.sym] || (byCoin[p.sym] = { long: new Set(), short: new Set() });
-      (p.side === "LONG" ? c.long : c.short).add(t.address);
-    }
-    const out = {};
-    for (const coin in byCoin) {
-      const l = byCoin[coin].long.size, s = byCoin[coin].short.size;
-      const count = Math.max(l, s);
-      if (count >= 2) out[coin] = { side: l >= s ? "LONG" : "SHORT", count, long: l, short: s };
-    }
+    const out = leanByCoin(traders);
     await env.NEXUS_AGENT.put("sm:consensus", JSON.stringify(out), { expirationTtl: 3600 });
 
     // Persist an HOURLY history snapshot per coin (sm:hist:{coin}) so the smart-money
@@ -587,7 +580,8 @@ async function smartSeed(env) {
 async function readHlWallet(address, coinSet) {
   const state = await hlInfo({ type: "clearinghouseState", user: address });
   if (!Array.isArray(state?.assetPositions)) throw new Error("HL: no position list");
-  return { accountValue: Math.round(parseFloat(state.marginSummary?.accountValue || "0")), positions: hlPositions(state, coinSet) };
+  const markets = state.assetPositions.filter((a) => parseFloat(a?.position?.szi || "0") !== 0).length; // small ones too
+  return { accountValue: Math.round(parseFloat(state.marginSummary?.accountValue || "0")), positions: hlPositions(state, coinSet), markets };
 }
 
 // ── Hourly cron: snapshot the smart-money consensus + append sm:hist ────────────
@@ -598,7 +592,7 @@ async function readHlWallet(address, coinSet) {
 // oi:hist every tick), so the orthogonal-signal history matures reliably even when
 // nobody's viewing. Also warms the board cache. Best-effort; fail-soft on the cron side.
 async function buildBoard(env, { sleep, now } = {}) {
-  const [seed, coinSet] = await Promise.all([smartSeed(env), orderlyPerpCoins(env)]);
+  const [seed, coinSet, makers] = await Promise.all([smartSeed(env), orderlyPerpCoins(env), readMakers(env.LAB_STORE, now ?? Date.now())]);
   const b = await readBoard(env.LAB_STORE, {
     readOrderly: buildOrderlyBoard,
     readWallet: (a) => readHlWallet(a, coinSet),
@@ -606,8 +600,10 @@ async function buildBoard(env, { sleep, now } = {}) {
     eachWallet: (list, fn) => batched(list, 8, fn),
     sleep, now,
   });
-  const traders = [...b.orderly, ...b.hl]; // Orderly first (primary)
+  const all = [...b.orderly, ...b.hl]; // Orderly first (primary)
+  const traders = makers ? tagMakers(all, makers) : all;
   const payload = { traders, count: traders.length, orderly: b.orderly.length, hl: b.hl.length, updatedAt: Date.now() };
+  if (makers) payload.makerRule = MAKER_RULE; // absent = nobody checked (countedWallets reads it as unread)
   if (b.carried) payload.carried = b.carried;
   if (b.unread.length) payload.unread = b.unread;
   // Warm the board cache so the next viewer gets an instant, fresh board. An incomplete one is retried in a minute.
@@ -621,6 +617,10 @@ async function recordBoard(env, { payload, orderly, orderlyFresh }) {
   if (orderlyFresh) await updateOrderlyFeed(env, orderly);
   if (payload.unread) { console.error(`[smart] consensus not recorded, unread: ${payload.unread.join(", ")}`); return; }
   await storeConsensus(env, payload.traders, payload.carried || 0); // writes sm:consensus + appends sm:hist:{coin}
+  const counted = countedWallets(payload);
+  if (!counted) { console.error("[smart] market makers unread: the screens' list is not rewritten"); return; }
+  try { await storeCounted(env.LAB_STORE, counted, payload.traders.length - counted.length, payload.updatedAt); }
+  catch (e) { console.error("[smart] the screens' list didn't save:", String(e?.message || e)); }
 }
 
 export async function warmBoard(env, opts) {
@@ -722,7 +722,7 @@ export async function handleSmart(parts, request, env, ctx) {
   const url = new URL(request.url);
 
   // ── GET /smart/consensus[/history?coin=] — the smart-money lean (now + series) ──
-  // No coin → the current per-coin consensus map. ?coin= → that coin's hourly history
+  // No coin → the current per-coin map, market makers left out (smartMakers.mjs). ?coin= → that coin's hourly history, every wallet
   // (sm:hist, accumulating for the confluence backtest). Public, fail-soft.
   if (parts[0] === "smart" && parts[1] === "consensus" && request.method === "GET") {
     const coin = (url.searchParams.get("coin") || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
@@ -731,9 +731,9 @@ export async function handleSmart(parts, request, env, ctx) {
       try { const raw = await env.NEXUS_AGENT.get(`sm:hist:${coin}`); hist = raw ? JSON.parse(raw) : []; } catch { /* empty */ }
       return json({ coin, points: hist }, request);
     }
-    let map = {};
-    try { const c = await env.NEXUS_AGENT.get("sm:consensus"); map = c ? JSON.parse(c) : {}; } catch { /* empty */ }
-    return json({ consensus: map, updatedAt: Date.now() }, request);
+    const c = await readCounted(env.LAB_STORE);
+    if (!c) return json({ error: "unread" }, request, 503); // never an empty list: that reads as "no top wallet holds it"
+    return json({ consensus: c.consensus, rule: c.rule, leftOut: c.left, minMarkets: MAKER_MIN_MARKETS, updatedAt: c.at }, request);
   }
 
   if (parts[0] === "smart" && parts[1] === "board" && request.method === "GET") {

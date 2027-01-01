@@ -7,6 +7,7 @@
 // never shown as "nothing on it". Pure, tested (thesisRead.test.mjs).
 
 import { fusePositioning } from "./positioning.mjs";
+import { countedWallets } from "./smartMakers.mjs";
 import { marketCoin } from "./marketRead.mjs";
 
 /** The boards the Read needs, beyond the coin panel's own (routes-market.mjs adds these on `?with=read`). */
@@ -57,13 +58,14 @@ export function fundingBreadth(markets) {
  */
 export function composeThesisRead({ coin, mispriced, smartBoard, callers, beta, liqmap, flow, liquidations, positioning, persistence } = {}) {
   const c = marketCoin(coin);
-  const boards = { mispriced, smartBoard, callers, beta, liqmap, flow, liquidations, positioning, persistence };
+  const wallets = countedWallets(smartBoard); // no market makers; null = they couldn't be told apart, so unread
+  const boards = { mispriced, smartBoard: wallets, callers, beta, liqmap, flow, liquidations, positioning, persistence };
   const unread = Object.keys(boards).filter((k) => boards[k] == null).map((k) => READ_SOURCE_WORDS[k]);
 
   // Positioning = the funding fade fused with the smart wallets: only when BOTH boards read (half of it would mislead).
   let fused = null;
-  if (mispriced && smartBoard) {
-    const row = fusePositioning(mispriced.markets ?? [], smartBoard.traders ?? []).find((r) => r.coin === c) ?? null;
+  if (mispriced && wallets) {
+    const row = fusePositioning(mispriced.markets ?? [], wallets).find((r) => r.coin === c) ?? null;
     if (row) fused = { verdict: row.verdict, crowdFade: row.crowdFade, smartSide: row.smartSide, fundingAnnualPct: row.fundingAnnualPct, smartTraders: row.smartTraders };
   }
   const cl = callers?.consensus?.[c];

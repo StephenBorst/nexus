@@ -3,7 +3,8 @@
 // boards and the registry keeps the snapshot (callLock.mjs `publishLens`, a server field no save can set, move or
 // drop). The Lab's Stats then splits the trader's graded calls by what the lenses said at the post: with or
 // against the tracked traders' 2× agreement, with or against the funding fade (app/lib/lensRecord.mjs).
-//   smart     sm:consensus (NEXUS_AGENT, the Smart Money board's hourly snapshot) → the 2× rule (marketSnapshot)
+//   smart     what the screens showed: the hourly snapshot without market makers (smartMakers.mjs, since 2027-01-01; every
+//             tracked wallet before that, and those pins stay as they are) → the 2× rule (marketSnapshot)
 //   funding   intel:mispriced:v1 (LAB_STORE, the Mispriced Board's cache; its last-good copy when cold) → stretched
 //   regime    intel:regime:v1 (LAB_STORE, the */5 regime job's snapshot, borst 2026-12-11 PR B): BTC 4h trend, vol rank,
 //             macro window at the post. A snapshot older than REGIME_STALE_MS is not pinned (null, never a guess). Kept for
@@ -12,23 +13,22 @@
 import { marketSnapshot } from "../../app/lib/marketAlerts.mjs";
 import { normalizeSymbol } from "./logic.mjs";
 import { REGIME_KEY, REGIME_STALE_MS } from "./regime.mjs";
+import { readCounted } from "./smartMakers.mjs";
 
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 
 /** The two boards, as marketSnapshot reads them; either may be null. Never throws. */
 export async function readLensBoards(env) {
-  const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
-  const [sm, mp, mpLast, rg] = await Promise.all([
-    agentKv.get("sm:consensus").catch(() => null),
+  const [counted, mp, mpLast, rg] = await Promise.all([
+    readCounted(env.LAB_STORE),
     env.LAB_STORE.get("intel:mispriced:v1").catch(() => null),
     env.LAB_STORE.get("intel:mispriced:lastgood").catch(() => null),
     env.LAB_STORE.get(REGIME_KEY).catch(() => null),
   ]);
-  const consensus = parse(sm);
   const board = parse(mp) ?? parse(mpLast);
   const regime = parse(rg);
   return {
-    smart: consensus && typeof consensus === "object" ? { consensus } : null,
+    smart: counted ? { consensus: counted.consensus } : null,
     mispriced: board && Array.isArray(board.markets) ? board : null,
     regime: regime && typeof regime === "object" ? regime : null,
   };

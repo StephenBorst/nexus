@@ -45,7 +45,7 @@ export async function readBoard(kv, { readOrderly, readWallet, seed, eachWallet,
     } catch (e) {
       console.error("[smart] wallet unread:", s.a, String(e?.message || e));
       if (prev) keep.hl[s.a] = prev;
-      if (recent(prev, now)) return { ...row, accountValue: prev.accountValue, positions: prev.positions, carriedFrom: prev.at };
+      if (recent(prev, now)) return { ...row, accountValue: prev.accountValue, positions: prev.positions, markets: prev.markets, carriedFrom: prev.at };
       unread.push(s.a);
       return { ...row, accountValue: 0, positions: [], unread: true };
     }
