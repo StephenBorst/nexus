@@ -10,8 +10,8 @@
 // can't be reached the grade says UNAVAILABLE — it never falls back to a flattering claim.
 // Plan: swap this feed to the graded basis reads after the Oct-15 re-validation.
 //
-// LIVE GATE (borst 2026-11-27; the hand-set switch since 2026-12-23): the feed carries a registered read (SOLD_READS:
-// btc_lead_lag) ONLY while lab-api's GET /signals/read/:axis answers 200 with `cleared: true` (app/lib/soldRead.mjs: the
+// LIVE GATE (borst 2026-11-27; the hand-set switch since 2026-12-23): the feed carries a registered read (SOLD_READS,
+// EMPTY since 2027-01-01: btc_lead_lag came off) ONLY while lab-api's GET /signals/read/:axis answers 200 with `cleared: true` (app/lib/soldRead.mjs: the
 // registry says `live: true` for it; `cleared` is the name this handler was deployed with), re-checked on every call.
 // Anything else (403 not_live, 503, a timeout, a body without cleared/grade) = the funding-fade feed below, unchanged, with
 // its live grade. No read is live. Tested by app/lib/x402SignalsHandler.test.mjs. Changes go live only via
@@ -24,14 +24,14 @@
 // + n are merged from /intel/mispriced (best-effort — null when a market has no reversion history).
 
 const LAB_API = "https://og.nexustradinglabs.com";
-const SOLD_READS = ["btc_lead_lag"]; // = app/lib/soldRead.mjs SOLD_READS (test-pinned)
+const SOLD_READS: string[] = []; // = app/lib/soldRead.mjs SOLD_READS (test-pinned)
 const hdr = { "content-type": "application/json" };
 
 type SoldBody = { ok?: boolean; cleared?: boolean; axis?: string; grade?: Record<string, unknown> & { cleared?: boolean }; generated_at?: string; signals?: unknown[] };
 
 // A live read's feed, or null (anything short of a 200 marked cleared with its grade = null: the funding-fade feed serves).
-async function clearedFeed(fetchImpl: typeof fetch): Promise<Response | null> {
-  for (const axis of SOLD_READS) {
+async function clearedFeed(fetchImpl: typeof fetch, reads: string[]): Promise<Response | null> {
+  for (const axis of reads) {
     try {
       const r = await fetchImpl(`${LAB_API}/signals/read/${axis}`);
       if (r.status !== 200) continue;
@@ -50,9 +50,9 @@ async function clearedFeed(fetchImpl: typeof fetch): Promise<Response | null> {
   return null;
 }
 
-export default async function handler(_req: Request, fetchImpl: typeof fetch = fetch): Promise<Response> {
+export default async function handler(_req: Request, fetchImpl: typeof fetch = fetch, reads: string[] = SOLD_READS): Promise<Response> {
   try {
-    const sold = await clearedFeed(fetchImpl);
+    const sold = await clearedFeed(fetchImpl, Array.isArray(reads) ? reads : SOLD_READS);
     if (sold) return sold;
     const [sigR, mispR, gradeR] = await Promise.all([
       fetchImpl(`${LAB_API}/signals`),

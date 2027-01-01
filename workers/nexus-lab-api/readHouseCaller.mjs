@@ -1,5 +1,5 @@
 // ── The house caller for a registered read switched live (rules: app/lib/readHouseCall.mjs, borst 2026-11-27) ──────────
-// Runs on lab-api's */5 cron every 15 min. OFF until the registry says `live: true` for the read: each run asks the paid
+// Runs on lab-api's */5 cron every 15 min. NO read is wired since 2027-01-01 (READ_HOUSE_READS is empty). A wired one is OFF until the registry says `live: true` for the read: each run asks the paid
 // feed's gate again (soldRead.mjs soldReadGate → isLive, then the stored scoreboard), and a
 // refusal posts nothing. Also off while HOUSE_READ_CALLER_ADDRESS isn't a wallet address. Live = the brain's own
 // live read per main coin (routes-readsignals.mjs liveRead), each new event posted once as a call under that wallet
@@ -23,17 +23,17 @@ export function readHouseAddress(env) {
   return /^0x[0-9a-f]{40}$/.test(a) ? a : null;
 }
 
-const gateFor = async (env, axis, { scorecardKey, live }) => soldReadGate({ axis, scoreboard: await storedScoreboard(env, scorecardKey), live });
+const gateFor = async (env, axis, { scorecardKey, live, sold }) => soldReadGate({ axis, scoreboard: await storedScoreboard(env, scorecardKey), live, sold });
 
 /** One run for one read. dryRun = what it would post (still behind the gate), no write. */
 export async function generateReadHouseCalls(env, axis, {
-  dryRun = false, scorecardKey, now = Date.now, live = isLive, read = liveRead,
+  dryRun = false, scorecardKey, now = Date.now, live = isLive, reads = READ_HOUSE_READS, sold, read = liveRead,
   readMark = readPublishMark, readAtr = readAtrFrac, lock = withLock,
 } = {}) {
-  if (!READ_HOUSE_READS[axis]) return { skipped: "not_a_house_read" };
+  if (!Object.hasOwn(reads, axis)) return { skipped: "not_a_house_read" };
   const wallet = readHouseAddress(env);
   if (!wallet) return { skipped: "HOUSE_READ_CALLER_ADDRESS not set" };
-  const gate = await gateFor(env, axis, { scorecardKey, live });
+  const gate = await gateFor(env, axis, { scorecardKey, live, sold });
   if (!gate.ok) return { skipped: gate.error, line: gate.line };
   const run = async () => {
     const t = now();
@@ -46,7 +46,7 @@ export async function generateReadHouseCalls(env, axis, {
     const unread = [];
     for (const d of due) {
       const [mark, atrFrac] = await Promise.all([readMark(d.coin), readAtr(d.coin)]);
-      const call = readHouseCall({ axis, ...d, markPx: mark?.px, atrFrac, now: t });
+      const call = readHouseCall({ axis, ...d, markPx: mark?.px, atrFrac, now: t, reads });
       if (call) calls.push(call); else unread.push(d.coin);
     }
     if (dryRun) return { dryRun: true, house: wallet, candidates: calls, unread };
@@ -63,11 +63,11 @@ export async function generateReadHouseCalls(env, axis, {
 }
 
 /** The cron: every read, one log line + a 7-day note each. Off reads cost one KV read of the board. */
-export async function runReadHouseCallers(env, { scorecardKey } = {}) {
+export async function runReadHouseCallers(env, { scorecardKey, reads = READ_HOUSE_READS } = {}) {
   const out = {};
-  for (const axis of Object.keys(READ_HOUSE_READS)) {
+  for (const axis of Object.keys(reads)) {
     let r;
-    try { r = await generateReadHouseCalls(env, axis, { scorecardKey }); }
+    try { r = await generateReadHouseCalls(env, axis, { scorecardKey, reads }); }
     catch (e) { r = { error: String(e?.message || e).slice(0, 120) }; }
     out[axis] = r;
     if (r.skipped) continue; // off (not live / no address): nothing to log every 15 minutes
@@ -77,12 +77,12 @@ export async function runReadHouseCallers(env, { scorecardKey } = {}) {
 }
 
 /** GET /signals/read-house — status only. The read's events are never shown here while it isn't live. */
-export async function handleReadHouse(parts, request, env, { scorecardKey, live = isLive } = {}) {
+export async function handleReadHouse(parts, request, env, { scorecardKey, live = isLive, reads: wired = READ_HOUSE_READS, sold } = {}) {
   if (!(parts[0] === "signals" && parts[1] === "read-house" && parts.length === 2)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method not allowed" }, request, 405);
   const reads = {};
-  for (const axis of Object.keys(READ_HOUSE_READS)) {
-    const gate = await gateFor(env, axis, { scorecardKey, live });
+  for (const axis of Object.keys(wired)) {
+    const gate = await gateFor(env, axis, { scorecardKey, live, sold });
     let lastRun = null;
     try { const raw = await env.LAB_STORE.get(runKey(axis)); lastRun = raw ? JSON.parse(raw) : null; } catch { lastRun = null; }
     reads[axis] = { live: gate.ok, line: gate.ok ? "Live: new events post as calls." : gate.line, lastRun };

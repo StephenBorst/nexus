@@ -65,7 +65,8 @@ REVOKED_TRADING_WALLETS = "0xd9f7b3273b504e1473c3faba6341299d0ec9b449"
 # 0x76a2…b17b = our sealed in-house signal, house-1 (app/lib/sealedReads.mjs; borst 2026-12-26: it was counted as a person).
 ENGINE_CALLER_ADDRESSES = "0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4,0x493dc0ce72b8b761844cb25bc17b6aff9a28c086,0xbce4b16be2088696d11d271ad29149f2dd97f432,0x76a22635ecd0e86c555ccd2202d250d82f3bb17b"
 # The house caller for a registered read switched live (readHouseCaller.mjs, borst 2026-11-27): its own wallet, so its record
-# is its own. Posts NOTHING until the registry says `live: true` for the read (btc_lead_lag; the paid feed's gate, re-read each run).
+# is its own. Posts NOTHING until the registry says `live: true` for the read (the paid feed's gate, re-read each run).
+# No read is wired since 2027-01-01 (app/lib/readHouseCall.mjs READ_HOUSE_READS is empty), so this wallet posts nothing.
 # Left out of /calls/pulse people + engines like the other house callers. Calls are sealed server-side: no key here.
 HOUSE_READ_CALLER_ADDRESS = "0x65eca27cb89fd50063300c9be32b6107c912c0c8"
 # Wallets that were an engine and now post as a person, "0xaddr@ISO": only calls the server stamped
