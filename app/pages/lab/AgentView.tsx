@@ -7,7 +7,8 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
-import { DEFAULT_CONFIG } from "./types";
+import { DEFAULT_CONFIG, PLAIN_CONFIG } from "./types";
+import { onDefaultStrategy, stepOff } from "@/lib/defaultAgent.mjs";
 import { agentCardStyle, agentLabelStyle, agentHelperStyle, agentInputStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
 import { useSubscription } from "@/hooks/useSubscription";
 import { isProStrategy } from "@/config/subscription";
@@ -302,6 +303,8 @@ function AgentPanel() {
             window.localStorage.removeItem(AGENT_PREFILL_KEY);
             const p: AgentPrefill = JSON.parse(raw);
             if (p?.config && typeof p.config === "object") {
+              // Nothing saved yet: a coin, levels or a strategy from another screen fill in the plain config, never the starting strategy.
+              if (!data.config) setConfig((prev) => stepOff(prev, PLAIN_CONFIG));
               const onto = (prev: AgentConfig) => {
                 const merged = { ...prev, ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
                 // a daily stop in R left over from the last strategy needs a fixed risk a trade: without one the server refuses the start
@@ -319,7 +322,7 @@ function AgentPanel() {
               // A setup link's one-tap paper start (2026-12-04): the exact config is activated as it lands.
               if (p.start) {
                 const live = data.state?.active === true && !!data.config && !placesNoOrders(data.config.mode);
-                void startPaper(onto(data.config || DEFAULT_CONFIG), p.source || "this read", !!data.state?.current_position, live);
+                void startPaper(onto(data.config || PLAIN_CONFIG), p.source || "this read", !!data.state?.current_position, live);
               }
             }
           }
@@ -522,7 +525,7 @@ function AgentPanel() {
     // them). Applying the row on top of them saved a config the sweep never tested — with
     // INVERT on it traded the mirror image (+$12 → −$21 in the first real run). So the row
     // replaces the whole filter set: what you apply is exactly what was graded.
-    setConfig((prev) => ({ ...prev, ...EXPERIMENTAL_FILTERS_OFF, ...clean }));
+    setConfig((prev) => ({ ...stepOff(prev, PLAIN_CONFIG), ...EXPERIMENTAL_FILTERS_OFF, ...clean }));
     setSuccess("Row applied as tested. Experimental filters reset to off. Review, then Save or Backtest."); setTimeout(() => setSuccess(null), 5000);
   }
 
@@ -545,7 +548,7 @@ function AgentPanel() {
     } catch (e) { setError(errText(e)); } finally { setSaving(false); }
   }
   function loadStrategy(s: SavedStrategy) {
-    setConfig({ ...DEFAULT_CONFIG, ...EXPERIMENTAL_FILTERS_OFF, ...s.config }); // whole strategy: no default/leftover filter rides along
+    setConfig({ ...PLAIN_CONFIG, ...EXPERIMENTAL_FILTERS_OFF, ...s.config }); // whole strategy: no default/leftover filter rides along
     setSuccess(`Loaded "${s.name}". Review and activate.`); setTimeout(() => setSuccess(null), 3000);
   }
   async function deleteStrategy(id: string) {
@@ -580,7 +583,7 @@ function AgentPanel() {
     } catch { setCommunity([]); }
   }
   function copyStrategy(s: SavedStrategy) {
-    setConfig({ ...DEFAULT_CONFIG, ...EXPERIMENTAL_FILTERS_OFF, ...s.config }); // whole strategy: no default/leftover filter rides along
+    setConfig({ ...PLAIN_CONFIG, ...EXPERIMENTAL_FILTERS_OFF, ...s.config }); // whole strategy: no default/leftover filter rides along
     setSuccess(`Copied "${s.name}" into your editor. Set your own risk and save.`); setTimeout(() => setSuccess(null), 4000);
   }
 
@@ -783,7 +786,7 @@ function AgentPanel() {
     if (!entry.config) return;
     // Copy the STRATEGY only — keep the user's own capital/daily-loss budget,
     // and force PAPER so they prove the copied strategy before risking real funds.
-    setConfig((prev) => ({
+    setConfig((from) => { const prev = stepOff(from, PLAIN_CONFIG); return {
       ...prev,
       symbols: entry.config!.symbols ?? prev.symbols,
       leverage: entry.config!.leverage ?? prev.leverage,
@@ -796,7 +799,7 @@ function AgentPanel() {
       oiChangeThreshold: entry.config!.oiChangeThreshold ?? prev.oiChangeThreshold,
       priceChangeThreshold: entry.config!.priceChangeThreshold ?? prev.priceChangeThreshold,
       mode: "PAPER",
-    }));
+    }; });
     setTab("config");
     const who = entry.displayName || `${entry.wallet.slice(0, 6)}…${entry.wallet.slice(-4)}`;
     setSuccess(`Copied ${who}'s strategy. Running in PAPER. Review and activate below.`);
@@ -1319,7 +1322,7 @@ function AgentPanel() {
                 const active = deriveStyle(config) === k;
                 return (
                   <button key={k} type="button" onClick={() => {
-                    setConfig((prev) => ({ ...prev, ...p.config }));
+                    setConfig((prev) => ({ ...stepOff(prev, PLAIN_CONFIG), ...p.config }));
                     setSuccess(`${p.label} style loaded. Review and Save below.`);
                     setTimeout(() => setSuccess(null), 5000);
                   }} className={active ? "nx-obsidian-card" : "nx-obsidian-card nx-obsidian-interactive"} style={{
@@ -1364,7 +1367,7 @@ function AgentPanel() {
                       setProLock(null);
                       // A preset is a whole strategy — it replaces the filter set (its own filters,
                       // if any, come back in via p.config), so nothing ungraded rides along.
-                      setConfig((prev) => ({ ...prev, ...EXPERIMENTAL_FILTERS_OFF, ...p.config }));
+                      setConfig((prev) => ({ ...stepOff(prev, PLAIN_CONFIG), ...EXPERIMENTAL_FILTERS_OFF, ...p.config }));
                       setSuccess(`Loaded "${p.name}" exactly. Filters reset to the preset's. Review and Save below.`);
                       setTimeout(() => setSuccess(null), 5000);
                     }}
@@ -1374,7 +1377,7 @@ function AgentPanel() {
                     }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, minWidth: 0 }}>
                       <span style={{ fontSize: 13, color: locked ? C.text.fog : C.text.bright, fontFamily: "var(--nx-font-ui)", fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{locked ? " ◆" : ""}</span>
-                      <span style={{ fontSize: 9.5, color: p.tag.includes("EXPERIMENTAL") || p.tag.includes("LOSING") ? SIGNAL.watch : C.text.fog, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.04em", flexShrink: 0, whiteSpace: "nowrap" }}>{p.pro ? "PRO" : p.tag.includes("PAPER") ? "Paper" : p.tag.charAt(0) + p.tag.slice(1).toLowerCase()}</span>
+                      <span style={{ fontSize: 9.5, color: p.tag.includes("EXPERIMENTAL") || p.tag.includes("LOSING") || p.tag.includes("WEAK") ? SIGNAL.watch : C.text.fog, fontFamily: "var(--nx-font-ui)", letterSpacing: "0.04em", flexShrink: 0, whiteSpace: "nowrap" }}>{p.pro ? "PRO" : p.tag.includes("PAPER") ? "Paper" : p.tag.charAt(0) + p.tag.slice(1).toLowerCase()}</span>
                     </div>
                     <div style={{ fontSize: 11.5, color: C.text.fog, fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}><SideWords text={p.blurb} /></div>
                   </button>
@@ -1515,7 +1518,7 @@ function AgentPanel() {
                 const locked = isProStrategy(v) && !isPro;
                 return (
                   <button key={v} className="nx-mode-btn" title={locked ? "Advanced strategy — PRO" : hint}
-                    onClick={() => { if (locked) { setProLock({ where: "mode", name: label }); return; } setProLock(null); setConfig({ ...config, signalMode: v }); }}
+                    onClick={() => { if (locked) { setProLock({ where: "mode", name: label }); return; } setProLock(null); setConfig({ ...stepOff(config, PLAIN_CONFIG), signalMode: v }); }}
                     style={{
                     background: sel ? "#ededf015" : "#050608",
                     border: `1px solid ${sel ? "#ededf060" : "#232327"}`,
@@ -1567,7 +1570,7 @@ function AgentPanel() {
               </div>
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.5, marginTop: 8 }}>
                 {config.basisConfirm === "CVD"
-                  ? "Takes the basis fade only when same-hour CVD divergence agrees. Rarer entries. When it sits out, the status says why."
+                  ? "Weak data feed: its order flow is only the last 100 trades each hour. Takes the basis fade only when that flow agrees. Rarer entries. When it sits out, the status says why."
                   : config.basisConfirm === "SMART"
                     ? "Takes the basis fade only when the same-hour smart-money lean agrees. Rarer entries. When it sits out, the status says why. Unvalidated — test on paper first."
                     : config.basisConfirm === "LIQ"
@@ -1580,7 +1583,7 @@ function AgentPanel() {
           {/* Filters & conditioning: Invert signal + Min vol (4 dead entry filters pruned per #1064).
               Legacy saved fields stay intact on load/save until the user clicks Clear. */}
           <Collapsible title="Filters & conditioning" subtitle="experimental · validate on Test / Sweep first"
-            defaultOpen={!!(config.invertSignal || config.respectRegime || config.respectSmartMoney || config.volScaledStops || config.exitContract || (config.tradeSessions && config.tradeSessions.length) || config.minVolAtrPct || config.maxVolAtrPct)}
+            defaultOpen={!!(config.invertSignal || config.respectRegime || config.respectSmartMoney || config.volScaledStops || (config.exitContract && !onDefaultStrategy(config)) || (config.tradeSessions && config.tradeSessions.length) || config.minVolAtrPct || config.maxVolAtrPct)}
             storageKey="nx_agent_filters">
           {/* Opt-in INVERT — the "fade your own signal" lever. An inverted rule is a NEW rule: it is tested
               before it is trusted (CLAUDE.md: BELOW_RANDOM is never a licence to invert). */}

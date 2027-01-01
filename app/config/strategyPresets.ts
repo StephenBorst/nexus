@@ -62,9 +62,9 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
   {
     id: "basis-cvd-stack",
     name: "Basis × CVD Stack",
-    tag: "EXPERIMENTAL · PAPER",
+    tag: "WEAK DATA FEED",
     accent: "#ededf0",
-    blurb: "Fades extreme perp-spot basis only when aggressor flow diverges. 12h hold, paper only.",
+    blurb: "Its order flow is only the last 100 trades each hour. Fades extreme basis, 12h hold.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
       signalMode: "BASIS_FADE", basisConfirm: "CVD",

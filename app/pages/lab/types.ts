@@ -1,4 +1,5 @@
 import { presetById } from "@/config/strategyPresets";
+import { defaultStrategyConfig } from "@/lib/defaultAgent.mjs";
 export type ThesisStatus = "ACTIVE" | "HIT_TP" | "STOPPED_OUT" | "INVALIDATED" | "EXPIRED";
 
 /** One append-only entry on a thesis's lifecycle timeline (app/lib/lifecycle.mjs). */
@@ -330,13 +331,18 @@ const BASE_CONFIG: AgentConfig = {
   mode: "PAPER", // new users start in risk-free simulation by default
 };
 
-// New agents start on the scoreboard's lead read, traded exactly as its preset (Basis × CVD Stack,
-// PAPER). Before 2026-09-25 they started on FUNDING_ONLY — a read /proof grades NOISE. The preset is
-// the single source (strategyPresets.ts only type-imports this file, so no runtime cycle); BASE_CONFIG
-// keeps sane values for the fields the preset doesn't set (e.g. the funding knobs, used if the user
-// switches mode). Changing the lead preset changes the default with it — they can't drift.
-export const DEFAULT_CONFIG: AgentConfig = {
+// What fills the fields another strategy leaves out: a style, a preset, a sweep row, a copied or saved strategy, a hand-off
+// from another screen. It is the default new agents had from 2026-09-25 to 2027-01-01, unchanged, so a strategy saved then
+// loads exactly as it did. BASE_CONFIG keeps sane values for the fields the preset doesn't set.
+export const PLAIN_CONFIG: AgentConfig = {
   ...BASE_CONFIG,
   ...(presetById("basis-cvd-stack")?.config ?? {}),
+  mode: "PAPER",
+};
+
+// New agents start on Quiet reclaim, at its own public run's exact config (app/lib/defaultAgent.mjs, borst 2027-01-01).
+export const DEFAULT_CONFIG: AgentConfig = {
+  ...BASE_CONFIG,
+  ...((defaultStrategyConfig() as Partial<AgentConfig> | null) ?? PLAIN_CONFIG),
   mode: "PAPER", // always: a new agent never starts with real money
 };
