@@ -33,6 +33,8 @@ export const JOBS = Object.freeze([
   // The OKX open-interest recorder (okxOi.mjs): stamped when every coin is up to date. It refills missed hours from OKX's
   // own 60 days, so a late day costs nothing: the daily line is enough.
   { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
+  // The OKX taker-flow recorder (okxTaker.mjs): the same rule. OKX keeps 30 days of spot and 60 of perp to refill from.
+  { id: "okxtaker", label: "OKX taker flow", maxMin: 24 * 60 },
   // Global positioning (globalPositioning.mjs): stamped when the hour is recorded. Hyperliquid serves no past open interest,
   // so a missed hour is gone, but nothing trades on it: a line in the daily digest, no alert.
   { id: "gpos", label: "Hyperliquid positioning", maxMin: 180 },

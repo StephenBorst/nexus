@@ -158,6 +158,7 @@ import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
+import { runOkxTaker, handleOkxTaker, TAKER_RUN_MINUTE } from "./okxTaker.mjs";
 import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
 import { runOrderlyCrowd, handleOrderlyCrowd, CROWD_RUN_MINUTES, CROWD_LEASE_MS } from "./orderlyCrowd.mjs";
@@ -1055,6 +1056,16 @@ const worker = {
             console.log(`[okx-oi] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "okxoi");
           } catch (e) { console.error("[okx-oi] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly: OKX's own taker flow, perp + spot, into okxtaker:* (okxTaker.mjs). Recording only: no strategy reads it.
+      if (minute === TAKER_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runOkxTaker(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }) });
+            console[r.ok ? "log" : "error"](`[okx-taker] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "okxtaker");
+          } catch (e) { console.error("[okx-taker] run failed:", String(e?.message || e)); }
         })());
       }
       // Hourly: what Hyperliquid and OKX hold, into gpos:* (globalPositioning.mjs). Recording only: no strategy reads it.
@@ -2939,6 +2950,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const okxOiRes = await handleOkxOi(parts, request, env);
       if (okxOiRes) return okxOiRes;
+    }
+
+    // ── GET /intel/okx-taker[/:coin] — OKX's hourly taker flow, read-only (okxTaker.mjs). Recording only.
+    {
+      const takerRes = await handleOkxTaker(parts, request, env);
+      if (takerRes) return takerRes;
     }
 
     // ── GET /intel/global-positioning[/:coin] — Hyperliquid + OKX positioning, read-only (globalPositioning.mjs).
