@@ -53,9 +53,11 @@ test("the same read and side twice is one chip; the same read on both sides is t
 });
 
 test("FlowMap.tsx: the links sit in the pinned readout beside Open X and Bracket X, as plain chips, and the path comes from the helper", () => {
-  const readout = tsx.slice(tsx.indexOf(">Open {p.coin}</button>"), tsx.indexOf("</span>}", tsx.indexOf(">Open {p.coin}</button>")));
-  assert.ok(readout.includes("flowBracketOffer(p)"), "the bracket handoff is in the same row");
-  assert.match(readout, /\{flowPaperLinks\(p\)\.map\(\(l\) => <Link key=\{l\.key\} to=\{l\.href\} aria-label=\{l\.aria\} className="nx-pill-dark" style=\{paperLink\}><SideWords text=\{l\.label\} \/><\/Link>\)\}/);
+  const readout = tsx.slice(tsx.indexOf("function TapSheet("), tsx.indexOf("// One quadrant as a cell"));
+  assert.match(readout, /const onPaper = flowPaperLinks\(p\);/);
+  assert.match(readout, />On paper<\/span>/, "said to be paper: a side on a chip beside Long / Short must not read as a pick");
+  assert.ok(readout.includes("flowBracketOffer(p)"), "the bracket handoff is in the same sheet");
+  assert.match(readout, /\{onPaper\.map\(\(l\) => <Link key=\{l\.key\} to=\{l\.href\} aria-label=\{l\.aria\} className="nx-pill-dark" style=\{paperLink\}><span><SideWords text=\{l\.label\} \/><\/span><\/Link>\)\}/);
   assert.match(tsx, /import \{[^}]*\bLink\b[^}]*\} from "react-router-dom";/);
   assert.match(tsx, /import \{ flowPaperLinks \} from "@\/lib\/flowPaperLinks\.mjs";/);
   assert.doesNotMatch(tsx, /\/proof\/paper/, "no path is built in the component");

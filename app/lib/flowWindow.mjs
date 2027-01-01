@@ -13,6 +13,9 @@ export const FLOW_DEFAULT_WINDOW = "4h";
 /** The chips, in order. @type {readonly FlowWindowId[]} */
 export const FLOW_WINDOW_IDS = /** @type {readonly FlowWindowId[]} */ (Object.freeze(["1h", "4h", "24h"]));
 
+/** A window as its chip prints it: 1H · 4H · 24H, the case Simple Trade's own candle sizes use. @param {FlowWindowId} id */
+export const flowWindowLabel = (id) => id.toUpperCase();
+
 /**
  * A window id, strictly allowlisted: exactly "1h", "4h" or "24h" (case and edge spaces ignored); anything else is 4h.
  * @param {unknown} v the raw value

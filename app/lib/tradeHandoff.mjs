@@ -2,7 +2,6 @@
 // Display + pre-fill framing only: NEVER auto-submits an order, NEVER sets or raises margin or leverage,
 // and safely ignores invalid/unknown URL params.
 
-import { trapKind } from "./flowTraps.mjs";
 import { resolvePerpSymbol } from "./ticker.mjs";
 
 /** Default stop/TP framing percentages (matching SimpleTicket's own TP_PCTS / SL_PCTS chips). */
@@ -33,11 +32,12 @@ const SOURCE_LABELS = Object.freeze({
   feed_call: "Feed · Call",
 });
 
+// Names only. Where a market moved is not a side to take, so a quadrant never carries one (borst 2026-12-31).
 const QUAD_META = Object.freeze({
-  new_longs: Object.freeze({ label: "Flow · New longs", side: "LONG" }),
-  new_shorts: Object.freeze({ label: "Flow · New shorts", side: "SHORT" }),
-  short_covering: Object.freeze({ label: "Flow · Short covering", side: null }),
-  long_liquidation: Object.freeze({ label: "Flow · Long liquidation", side: null }),
+  new_longs: "Flow · New longs",
+  new_shorts: "Flow · New shorts",
+  short_covering: "Flow · Short covering",
+  long_liquidation: "Flow · Long liquidation",
 });
 
 const BOARD_SRC = Object.freeze({
@@ -115,31 +115,18 @@ export function boardTradeHref({ symbol, chip = "all", row = null }) {
 export const macroTradeHref = (symbol) => buildHref(symbol, { src: "boards_macro", side: null });
 
 /**
- * Build the safe /perp/:symbol URL from a Flow Map selected coin.
- * Uses Traps or Stretched funding fade when active and matched; neutral on Strategies/Watchlist/covering/liq.
- * @param {{ coin: string, point?: { coin?: string, quadrant?: string | null, funding?: { state?: string, sign?: number } | null } | null, filter?: string, traps?: boolean, listedSymbols?: string[] }} opts
+ * Build the safe /perp/:symbol URL from the Flow map's Long / Short buttons. The side is the button the trader tapped, never
+ * read off the map: no quadrant, trap or stretched fee picks one. What was on screen only names where the ticket came from.
+ * @param {{ coin: string, side: "LONG" | "SHORT" | null, point?: { quadrant?: string | null } | null, filter?: string, traps?: boolean, listedSymbols?: string[] }} opts
  * @returns {string}
  */
-export function flowTradeHref({ coin, point = null, filter = "all", traps = false, listedSymbols = [] }) {
+export function flowTradeHref({ coin, side, point = null, filter = "all", traps = false, listedSymbols = [] }) {
   const symbol = resolvePerpSymbol(coin, listedSymbols);
-  if (traps) {
-    const tk = point ? trapKind(point) : null;
-    if (tk === "LONGS_STUCK") return buildHref(symbol, { src: "flow_traps", side: "SHORT" });
-    if (tk === "SHORTS_STUCK") return buildHref(symbol, { src: "flow_traps", side: "LONG" });
-    return buildHref(symbol, { src: "flow_traps", side: null });
-  }
-  if (filter === "stretched") {
-    const f = point?.funding;
-    const side = f?.state === "past" ? (f.sign > 0 ? "SHORT" : f.sign < 0 ? "LONG" : null) : null;
-    return buildHref(symbol, { src: "flow_stretched", side });
-  }
-  if (filter === "paper") return buildHref(symbol, { src: "flow_paper", side: null });
-  if (filter === "watch") return buildHref(symbol, { src: "flow_watch", side: null });
-  const qKey = typeof point?.quadrant === "string" ? point.quadrant.toLowerCase() : "";
-  if (qKey && Object.hasOwn(QUAD_META, qKey)) {
-    return buildHref(symbol, { src: "flow_quad", q: qKey, side: QUAD_META[qKey].side });
-  }
-  return buildHref(symbol, { src: "flow_all", side: null });
+  const picked = normalizeSide(side);
+  const src = traps ? "flow_traps" : { stretched: "flow_stretched", paper: "flow_paper", watch: "flow_watch" }[filter];
+  if (src) return buildHref(symbol, { src, side: picked });
+  const q = typeof point?.quadrant === "string" ? point.quadrant.toLowerCase() : "";
+  return q && Object.hasOwn(QUAD_META, q) ? buildHref(symbol, { src: "flow_quad", q, side: picked }) : buildHref(symbol, { src: "flow_all", side: picked });
 }
 
 /**
@@ -168,7 +155,7 @@ export function parseTradeHandoff(search) {
   if (!src || !Object.hasOwn(SOURCE_LABELS, src)) return null;
   const q = params.get("q")?.trim().toLowerCase() || "";
   const label = src === "flow_quad" && q && Object.hasOwn(QUAD_META, q)
-    ? QUAD_META[q].label
+    ? QUAD_META[q]
     : SOURCE_LABELS[src];
   const side = normalizeSide(params.get("side"));
   const tpPct = clampPct(params.get("tp"), TP_MIN, TP_MAX, DEFAULT_HANDOFF_TP_PCT);

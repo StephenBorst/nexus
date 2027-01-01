@@ -46,50 +46,38 @@ test("boardTradeHref: neutral on Every market / Watchlist / High OI/Vol, directi
   assert.equal(div.side, "SHORT");
 });
 
-test("flowTradeHref: Traps, Stretched funding, Strategies, Watchlist, Quadrants, and venue symbol resolution", () => {
-  const longTrap = { coin: "SOL", quadrant: "NEW_SHORTS", funding: { state: "past", sign: 1 } };
-  const tHref = flowTradeHref({ coin: "SOL", point: longTrap, filter: "all", traps: true, listedSymbols: LISTED });
-  assert.match(tHref, /^\/perp\/PERP_SOL_USDC\?/);
-  const tParsed = parseTradeHandoff(tHref.split("?")[1]);
-  assert.equal(tParsed.label, "Flow · Traps");
-  assert.equal(tParsed.side, "SHORT");
+const flow = (o) => parseTradeHandoff(flowTradeHref({ listedSymbols: LISTED, ...o }).split("?")[1]);
 
-  const shortTrap = { coin: "BTC", quadrant: "NEW_LONGS", funding: { state: "past", sign: -1 } };
-  const stParsed = parseTradeHandoff(flowTradeHref({ coin: "BTC", point: shortTrap, traps: true, listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(stParsed.label, "Flow · Traps");
-  assert.equal(stParsed.side, "LONG");
+test("flowTradeHref: the side is the button tapped, on every quadrant, filter and trap; nothing on the map picks one", () => {
+  const points = [null, ...["NEW_LONGS", "NEW_SHORTS", "SHORT_COVERING", "LONG_LIQUIDATION", null].flatMap((quadrant) =>
+    [1, -1, 0].map((sign) => ({ coin: "SOL", quadrant, funding: { state: "past", sign } })))];
+  for (const point of points) for (const filter of ["all", "watch", "paper", "stretched"]) for (const traps of [false, true]) {
+    for (const side of ["LONG", "SHORT"]) assert.equal(flow({ coin: "SOL", side, point, filter, traps }).side, side);
+    assert.equal(flow({ coin: "SOL", side: null, point, filter, traps }).side, null, "no button, no side");
+    assert.equal(flow({ coin: "SOL", side: undefined, point, filter, traps }).side, null);
+  }
+});
 
-  const ambiguousTrap = { coin: "BTC", quadrant: "NEW_LONGS", funding: { state: "past", sign: 0 } };
-  const ambParsed = parseTradeHandoff(flowTradeHref({ coin: "BTC", point: ambiguousTrap, traps: true, listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(ambParsed.label, "Flow · Traps");
-  assert.equal(ambParsed.side, null, "ambiguous trap stays neutral");
+test("flowTradeHref: the ticket still says where it came from, and a venue market keeps its own symbol", () => {
+  const at = (o) => flow({ coin: "BTC", side: "LONG", point: { quadrant: "NEW_SHORTS" }, ...o }).label;
+  assert.equal(at({}), "Flow · New shorts");
+  assert.equal(at({ point: { quadrant: "SHORT_COVERING" } }), "Flow · Short covering");
+  assert.equal(at({ point: null }), "Flow · Map");
+  assert.equal(at({ filter: "stretched" }), "Flow · Stretched funding");
+  assert.equal(at({ filter: "paper" }), "Flow · Strategies");
+  assert.equal(at({ filter: "watch" }), "Flow · Watchlist");
+  assert.equal(at({ filter: "watch", traps: true }), "Flow · Traps");
+  assert.match(flowTradeHref({ coin: "BTC", side: "SHORT", listedSymbols: LISTED }), /^\/perp\/PERP_BTC_USDC\?.*side=short/);
+  assert.match(flowTradeHref({ coin: "NATGAS", side: "LONG", listedSymbols: LISTED }), /^\/perp\/PERP_NATGAS_USDC_mythos\?/);
+});
 
-  const noTrapPoint = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: null, traps: true, listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(noTrapPoint.label, "Flow · Traps");
-  assert.equal(noTrapPoint.side, null);
-
-  const stretched = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: { coin: "ETH", funding: { state: "past", sign: 1 } }, filter: "stretched", listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(stretched.label, "Flow · Stretched funding");
-  assert.equal(stretched.side, "SHORT");
-
-  const strat = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: { coin: "ETH", quadrant: "NEW_LONGS" }, filter: "paper", listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(strat.label, "Flow · Strategies");
-  assert.equal(strat.side, null);
-
-  const watch = parseTradeHandoff(flowTradeHref({ coin: "ETH", point: { coin: "ETH", quadrant: "NEW_SHORTS" }, filter: "watch", listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(watch.label, "Flow · Watchlist");
-  assert.equal(watch.side, null);
-
-  const nl = parseTradeHandoff(flowTradeHref({ coin: "BTC", point: { coin: "BTC", quadrant: "NEW_LONGS" }, listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(nl.label, "Flow · New longs");
-  assert.equal(nl.side, "LONG");
-
-  const sc = parseTradeHandoff(flowTradeHref({ coin: "BTC", point: { coin: "BTC", quadrant: "SHORT_COVERING" }, listedSymbols: LISTED }).split("?")[1]);
-  assert.equal(sc.label, "Flow · Short covering");
-  assert.equal(sc.side, null);
-
-  const ng = flowTradeHref({ coin: "NATGAS", listedSymbols: LISTED });
-  assert.match(ng, /^\/perp\/PERP_NATGAS_USDC_mythos\?/);
+test("the Flow page: Long and Short are one pair, drawn alike, and no other button there trades", async () => {
+  const { readFileSync } = await import("node:fs");
+  const tsx = readFileSync(new URL("../pages/lab/FlowMap.tsx", import.meta.url), "utf8");
+  assert.equal(tsx.split("flowTradeHref({").length - 1, 1);
+  assert.match(tsx, /\(\["LONG", "SHORT"\] as const\)\.map\(\(side\) => \(\s*<button key=\{side\} type="button" className="nx-pill-dark" style=\{sideBtn\}/, "same pill, same size, neither lit");
+  assert.match(tsx, /flowTradeHref\(\{ coin: p\.coin, side, point: p,/);
+  assert.doesNotMatch(tsx, /net flow/i, "buy and sell pressure isn't recorded, so no net flow is claimed");
 });
 
 test("parseTradeHandoff: safely rejects invalid params and ignores margin/leverage/auto-submit keys", () => {
