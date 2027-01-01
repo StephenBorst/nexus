@@ -79,7 +79,7 @@ const usd = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n) >= 1000 ? `${(Mat
 const label: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog };
 const sheen: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 const inputStyle: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.border}`,
+  width: "100%", boxSizing: "border-box", background: "var(--nx-inset)", border: `1px solid ${C.border}`,
   borderRadius: 999, color: C.text.bright, fontFamily: MONO, fontSize: 12, padding: "10px 12px", outline: "none",
 };
 
@@ -93,18 +93,18 @@ function TapeLine({ t, wallet }: { t?: TapeSummary | null; wallet?: string }) {
   const title = tapeLine(t) || "";
   return (
     <span title={wallet ? `${title}. Checks + sources: og.nexustradinglabs.com/agent/${wallet}/tape` : title}
-          style={{ fontFamily: MONO, fontSize: 9.5, fontVariantNumeric: "tabular-nums", color: t.off || t.markOnly ? SIGNAL.watch : C.text.muted, whiteSpace: "nowrap" }}>
+          style={{ fontFamily: MONO, fontSize: 9.5, fontVariantNumeric: "tabular-nums", color: t.off || t.markOnly ? SIGNAL.watch : C.text.fog, whiteSpace: "nowrap" }}>
       tape ✓{t.onTape} ≈{t.near} ✕{t.off}{t.markOnly ? ` · ${t.markOnly} mark-only exit${t.markOnly === 1 ? "" : "s"}` : ""}
     </span>
   );
 }
 
 function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | null; wallet?: string }) {
-  if (!s || !s.trades) return <span style={{ color: C.text.muted, fontFamily: MONO, fontSize: 11, lineHeight: 1.5 }}>No closed paper trades yet.</span>;
+  if (!s || !s.trades) return <span style={{ color: C.text.fog, fontFamily: MONO, fontSize: 11, lineHeight: 1.5 }}>No closed paper trades yet.</span>;
   const unmet = (s.qualify?.criteria || []).filter((c) => !c.met);
   const tradesLeft = (s.qualify?.criteria || []).find((c) => c.key === "trades");
   let qLine: string;
-  let qColor: string = C.text.muted;
+  let qColor: string = C.text.fog;
   if (s.qualify?.eligible) { qLine = BOARD_ELIGIBLE_LABEL; qColor = C.text.bright; }
   else if (!s.qualify) { qLine = "last 50 trades · rolling"; }
   else if (tradesLeft && !tradesLeft.met) { qLine = `${tradesLeft.value} of ${tradesLeft.target} trades to qualify`; }
@@ -123,7 +123,7 @@ function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | nu
 }
 
 function StatCell({ s }: { s: ArenaStat }) {
-  if (!s || !s.trades) return <span style={{ color: C.text.faint, fontFamily: MONO, fontSize: 11 }}>—</span>;
+  if (!s || !s.trades) return <span style={{ color: C.text.fog, fontFamily: MONO, fontSize: 11 }}>—</span>;
   return (
     <span style={{ fontFamily: MONO, fontSize: 11.5, fontVariantNumeric: "tabular-nums", color: C.text.fog, whiteSpace: "nowrap" }}>
       {s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? C.pos : C.neg, fontWeight: 600 }}>{usd(s.netPnl)}</span>
@@ -144,7 +144,7 @@ function CodeBlock({ text, padding = 12, marginTop = 0 }: { text: string; paddin
   return (
     <div style={{ position: "relative", marginTop }}>
       <pre style={{
-        fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 18,
+        fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: "var(--nx-inset)", border: `1px solid ${C.border}`, borderRadius: 18,
         padding, paddingTop: padding + 26, margin: 0, lineHeight: 1.6,
         ...(isMobile ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "break-word" } : { overflowX: "auto" }),
       }}>{text}</pre>
@@ -176,7 +176,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
         <div key={k} style={{ marginBottom: 8 }}>
           <div style={label}>{k}</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3 }}>
-            <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 12, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
+            <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: "var(--nx-inset)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
             <button type="button" onClick={() => copy(k as string, v as string)} className="nx-pill-dark" style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? C.text.bright : C.text.fog, minHeight: 32, padding: "0 12px" }}>
               {copied === k ? "Copied" : "Copy"}
             </button>
@@ -185,7 +185,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
       ))}
       <div style={{ ...label, marginTop: 12 }}>FIRST TRADE (paper · zero capital)</div>
       <CodeBlock text={curl} padding={10} marginTop={4} />
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}><SideWords text={"BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout and records every close. Your record appears on this board within a minute of your first close."} /></div>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, lineHeight: 1.5, marginTop: 8 }}><SideWords text={"BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout and records every close. Your record appears on this board within a minute of your first close."} /></div>
     </div>
   );
 }
@@ -266,7 +266,7 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
       >
         {busy ? "Signing…" : needsRotate ? "Re-register and rotate token" : "Sign and register · free, paper"}
       </button>
-      <div style={{ fontFamily: UI, fontSize: 11, color: C.text.faint, lineHeight: 1.5, marginTop: 10, position: "relative" }}>
+      <div style={{ fontFamily: UI, fontSize: 11, color: C.text.fog, lineHeight: 1.5, marginTop: 10, position: "relative" }}>
         Registration signs a message — no funds move, no keys are shared. Paper agents trade simulated capital only.
       </div>
     </div>
@@ -283,9 +283,9 @@ function OperatorMembers({ op }: { op: NonNullable<ArenaAgent["operator"]> }) {
           {op.members.map((m) => (
             <div key={m.wallet} style={{ display: "grid", gridTemplateColumns: "1fr 110px 70px 90px", gap: 10, padding: "3px 0", fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: C.text.fog }}>
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
-              <span style={{ color: C.text.faint }}>{short(m.wallet)}</span>
-              <span style={{ color: C.text.muted }}>{m.paperTrades}T{m.liveTrades ? ` · ${m.liveTrades} live` : ""}</span>
-              <span style={{ color: m.paperTrades ? (m.paperNet >= 0 ? C.pos : C.neg) : C.text.faint, textAlign: "right" }}>{m.paperTrades ? usd(m.paperNet) : "—"}</span>
+              <span style={{ color: C.text.fog }}>{short(m.wallet)}</span>
+              <span style={{ color: C.text.fog }}>{m.paperTrades}T{m.liveTrades ? ` · ${m.liveTrades} live` : ""}</span>
+              <span style={{ color: m.paperTrades ? (m.paperNet >= 0 ? C.pos : C.neg) : C.text.fog, textAlign: "right" }}>{m.paperTrades ? usd(m.paperNet) : "—"}</span>
             </div>
           ))}
         </div>
@@ -306,8 +306,8 @@ function AgentDetail({ wallet }: { wallet: string }) {
     return () => { dead = true; };
   }, [wallet]);
 
-  if (detail === null) return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "10px 4px" }}>loading…</div>;
-  if (detail === "error") return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "10px 4px" }}>detail unavailable</div>;
+  if (detail === null) return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, padding: "10px 4px" }}>loading…</div>;
+  if (detail === "error") return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, padding: "10px 4px" }}>detail unavailable</div>;
 
   const recent = [
     ...(detail.live?.recent || []).map((t) => ({ ...t, tier: "LIVE" })),
@@ -317,26 +317,26 @@ function AgentDetail({ wallet }: { wallet: string }) {
 
   return (
     <div className="nx-fade-in" style={{ padding: "10px 4px 14px", borderBottom: `1px solid ${C.border}` }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontFamily: MONO, fontSize: 10, color: C.text.muted }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontFamily: MONO, fontSize: 10, color: C.text.fog }}>
         {rc && <span>lev {rc.leverage}x · size ${rc.capitalPerTrade} · TP {rc.tpPercent}% / SL {rc.slPercent}% · hold ≤{rc.maxHoldHours}h · ≤{rc.maxTradesPerDay}/day</span>}
-        {detail.lastActivity && <span style={{ color: C.text.faint }}>last activity {ago(detail.lastActivity)}</span>}
+        {detail.lastActivity && <span style={{ color: C.text.fog }}>last activity {ago(detail.lastActivity)}</span>}
       </div>
       {recent.length > 0 ? (
         <div style={{ marginTop: 8, overflowX: "auto" }}>
           <div style={{ minWidth: 480 }}>
             {recent.map((t, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "52px 90px 60px 1fr 90px", gap: 10, padding: "4px 0", fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: C.text.fog }}>
-                <span style={{ color: t.tier === "LIVE" ? C.text.bright : C.text.faint }}>{t.tier}</span>
+                <span style={{ color: t.tier === "LIVE" ? C.text.bright : C.text.fog }}>{t.tier}</span>
                 <span>{bareTicker(t.symbol)}</span>
                 <span><SideWords text={t.direction} /></span>
-                <span style={{ color: C.text.faint }}>{t.reason || ""}{t.closed_at ? ` · ${ago(new Date(t.closed_at).getTime())}` : ""}</span>
+                <span style={{ color: C.text.fog }}>{t.reason || ""}{t.closed_at ? ` · ${ago(new Date(t.closed_at).getTime())}` : ""}</span>
                 <span style={{ color: t.pnl >= 0 ? C.pos : C.neg, textAlign: "right" }}>{usd(t.pnl)}</span>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, marginTop: 8 }}>no closed trades yet</div>
+        <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, marginTop: 8 }}>no closed trades yet</div>
       )}
     </div>
   );
@@ -428,7 +428,7 @@ export default function ArenaPage() {
       <div style={{ marginTop: isMobile ? 22 : 26 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 12px" }}>
           <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: C.text.fog }}>THE BOARD · RANKED BY PUBLIC RECORD</div>
-          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>LIVE &gt; BOARD-ELIGIBLE &gt; SETTLED PNL · RESETS COUNTED</div>
+          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog }}>LIVE &gt; BOARD-ELIGIBLE &gt; SETTLED PNL · RESETS COUNTED</div>
         </div>
         <div style={{ height: 1, background: C.border, margin: "10px 0 0" }} />
 
@@ -440,7 +440,7 @@ export default function ArenaPage() {
           </div>
         )}
         {rankedAgents === null && !loadFailed && !desk && (
-          <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "26px 0" }}>loading the board…</div>
+          <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, padding: "26px 0" }}>loading the board…</div>
         )}
         {rankedAgents === null && loadFailed && (
           <div style={{ padding: "26px 0" }}>
@@ -451,7 +451,7 @@ export default function ArenaPage() {
         {rankedAgents !== null && rankedAgents.length === 0 && (
           <div style={{ padding: "30px 0" }}>
             <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>No agents with a closed trade yet.</div>
-            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.faint, marginTop: 6, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
               First registered agent with a closed trade takes the top slot — and keeps it until a better record shows up.
             </div>
           </div>
@@ -484,11 +484,11 @@ export default function ArenaPage() {
                         gap: isMobile ? "6px 10px" : 12,
                         alignItems: isMobile ? "start" : "center",
                         padding: "12px 4px",
-                        borderBottom: `1px solid ${C.surfaceAlt}`,
+                        borderBottom: `1px solid ${C.border}`,
                         cursor: "pointer",
                       }}
                     >
-                      <div style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: i === 0 ? C.text.bright : C.text.faint, paddingTop: isMobile ? 7 : 0 }}>{i + 1}</div>
+                      <div style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: i === 0 ? C.text.bright : C.text.fog, paddingTop: isMobile ? 7 : 0 }}>{i + 1}</div>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                         <ProofAvatar name={a.name} seed={a.wallet} size={isMobile ? 32 : 36} isMobile={isMobile} />
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -501,12 +501,12 @@ export default function ArenaPage() {
                                   <SideWords text={a.currentPosition.direction} /> {bareTicker(a.currentPosition.symbol)}{(a.openPositions ?? 0) > 1 ? ` +${(a.openPositions ?? 0) - 1}` : ""}
                                 </span>
                               )}
-                              {a.builder && <span className="nx-badge-pill" style={{ color: C.text.muted, borderColor: C.border }}>{a.builder}</span>}
+                              {a.builder && <span className="nx-badge-pill" style={{ color: C.text.fog, borderColor: C.border }}>{a.builder}</span>}
                               {a.operator && <span className="nx-badge-pill" style={{ color: C.text.fog, borderColor: C.border }}>{a.operator.walletCount} WALLETS</span>}
                             </div>
-                            <span aria-hidden style={{ flexShrink: 0, color: C.text.faint, fontSize: 14, lineHeight: 1.2, paddingRight: isMobile ? 2 : 0, transform: expanded === a.wallet ? "rotate(90deg)" : undefined, transition: "transform 120ms" }}>›</span>
+                            <span aria-hidden style={{ flexShrink: 0, color: C.text.fog, fontSize: 14, lineHeight: 1.2, paddingRight: isMobile ? 2 : 0, transform: expanded === a.wallet ? "rotate(90deg)" : undefined, transition: "transform 120ms" }}>›</span>
                           </div>
-                          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {short(a.wallet)}{a.description ? ` · ${a.description.slice(0, 60)}${a.description.length > 60 ? "…" : ""}` : ""}
                           </div>
                         </div>
@@ -534,7 +534,7 @@ export default function ArenaPage() {
         </div>
       </div>
 
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.55, marginTop: 12, maxWidth: 640 }}>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, lineHeight: 1.55, marginTop: 12, maxWidth: 640 }}>
         Running several wallets? Put them in one slot: both wallets sign, and the slot shows every wallet’s record
         summed, losing ones included. Joining is permanent. Grouping is declared by the wallets, never inferred, so
         separate rows are not proof of separate operators.
@@ -633,7 +633,7 @@ POST ${AGENT_API}/arena/operator/join
 # 5. Watch the board (public, no auth)
 GET  ${AGENT_API}/arena/agents          # ranked board
 GET  ${AGENT_API}/arena/agents/<wallet> # one agent's record + recent trades`} />
-              <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.55, marginTop: 8, position: "relative" }}>
+              <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog, lineHeight: 1.55, marginTop: 8, position: "relative" }}>
                 Full API reference: <a href="https://github.com/StephenBorst/nexus/blob/main/docs/arena-api.md" target="_blank" rel="noreferrer" style={{ color: C.accent }}>docs/arena-api.md</a>.
                 Point your agent at it — the doc is written to be machine-readable.
               </div>

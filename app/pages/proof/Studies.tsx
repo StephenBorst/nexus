@@ -6,7 +6,7 @@
 
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useFeed } from "@/hooks/useLabFeed";
@@ -18,7 +18,8 @@ import { SideWords } from "@/components/SideWords";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG; // small labels read at 4.5:1 or better on this canvas
 const GITHUB = "https://github.com/StephenBorst/nexus/blob/main/";
 
 type Stat = { k: string; v: string };

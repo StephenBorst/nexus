@@ -7,7 +7,7 @@ import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "luci
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { readTitle } from "@/lib/agentShowcase.mjs";
-import { C } from "@/config/theme";
+import { L as C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { autopsyView } from "@/lib/shadowLane.mjs";
@@ -16,7 +16,8 @@ import { SideWords } from "@/components/SideWords";
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG; // small labels read at 4.5:1 or better on this canvas
 
 type Check = { key: string; title: string; groups: { key: string; label: string; trades: string; avg: string }[]; unreadLine: string | null; shuffleLine: string; moved: boolean };
 type View = {

@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Gana más como afiliado de Orderly",
   "extend.staking": "Staking",
   "extend.staking.description": "Haz staking de ORDER/esORDER para adquirir VALOR",
-  "extend.swap": "Intercambiar"
+  "extend.swap": "Intercambiar",
+  "vaults.header.title": "Estrategias de bóveda",
+  "vaults.header.description": "Deposita USDC desde una cadena compatible o desde tu cuenta de {{brokerName}}. La bóveda opera con tu depósito, así que su valor puede subir o bajar.",
+  "vaults.card.orderly.description": "OmniBóveda ejecuta estrategias de market-making, asume liquidaciones y cobra comisiones de plataforma."
 }

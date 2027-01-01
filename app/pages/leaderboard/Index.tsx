@@ -9,9 +9,11 @@ export default function LeaderboardIndex() {
   return (
     <>
       {renderSEOTags(pageMeta)}
+      <div className="nx-page">
       <NexusPageHeader eyebrow="Leaderboard · Traders" title="Leaderboard" sub="Top traders ranked by profit and volume. Rankings fill in from settled trades across Orderly markets." />
-      <div className="oui-py-6 oui-px-4 lg:oui-px-6 xl:oui-pl-4 lx:oui-pr-6">
+      <div className="nx-board-shell oui-py-6">
         <GeneralLeaderboardWidget />
+      </div>
       </div>
     </>
   );

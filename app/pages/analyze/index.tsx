@@ -50,7 +50,7 @@ const AGENT_API = "https://og.nexustradinglabs.com";
 const ORDERLY_API = "https://api-evm.orderly.org";
 const BONE = "#ededf0";
 const POS = "#3ecf8e", NEG = "#f7525f";
-const FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BRIGHT = "#f4f4f5";
+const FOG = "#a1a1aa", MUTED = FOG, FAINT = FOG, BRIGHT = "#f4f4f5";
 const BORDER = "#232327";
 
 const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: FOG };
@@ -521,7 +521,7 @@ export default function AnalyzePage() {
           placeholder="0x… address or name.eth"
           spellCheck={false}
           style={{
-            flex: "1 1 360px", boxSizing: "border-box", background: "#08080a",
+            flex: "1 1 360px", boxSizing: "border-box", background: "var(--nx-inset)",
             border: `1px solid ${parseWalletInput(input).kind === "address" || parseWalletInput(input).kind === "name" ? BONE : BORDER}`,
             borderRadius: 12, padding: "10px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none",
           }}
@@ -557,7 +557,7 @@ export default function AnalyzePage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "-8px 0 20px" }}>
             <input value={vsInput} onChange={(e) => setVsInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVs(); }}
               placeholder="Second wallet: 0x… or name.eth" spellCheck={false}
-              style={{ flex: "1 1 280px", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
+              style={{ flex: "1 1 280px", boxSizing: "border-box", background: "var(--nx-inset)", border: `1px solid ${BORDER}`, borderRadius: 12, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
             <button type="button" onClick={submitVs} className="nx-btn nx-tap" style={{ padding: "9px 16px" }}>Compare <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
             <button type="button" onClick={() => { setCompareOpen(false); setVsError(null); }} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 36 }}>Cancel</button>
             {vsError && <div style={{ flexBasis: "100%", fontFamily: MONO, fontSize: 11.5, color: NEG }}>{vsError}</div>}
@@ -604,7 +604,7 @@ export default function AnalyzePage() {
           { l: "OPEN NOW", v: String(openNow), c: openNow ? BRIGHT : FAINT },
         ].filter(Boolean)) as { l: string; v: string; c: string }[];
         return (
-          <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wFlat : flat) ? MUTED : hasWatched ? wColor : good ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
+          <div className="nx-obsidian nx-fade-in" style={{ padding: "18px 20px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
               <div style={label}>X-RAY READ · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
@@ -614,7 +614,7 @@ export default function AnalyzePage() {
               // Watched grade leads; lifetime is a demoted context line beneath it (Grok).
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wColor, letterSpacing: "-0.01em" }}>{wv.label}</span>
+                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: BRIGHT, letterSpacing: "-0.01em" }}>{wv.label}</span>
                   <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: wColor }}>{wFlat ? "$0" : `${wNet > 0 ? "+" : ""}${usd(wNet)}`}</span>
                   <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>{track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
                 </div>
@@ -622,7 +622,7 @@ export default function AnalyzePage() {
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
-                <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: flat ? BRIGHT : good ? POS : NEG, letterSpacing: "-0.01em" }}>{flat ? "Flat, $0 realized" : good ? "Net profitable" : "Underwater"}</span>
+                <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: BRIGHT, letterSpacing: "-0.01em" }}>{flat ? "Flat, $0 realized" : good ? "Net profitable" : "Underwater"}</span>
                 <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: flat ? BRIGHT : good ? POS : NEG }}>{flat ? "" : usd(combined)}</span>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>
                   {partialTape
@@ -637,7 +637,7 @@ export default function AnalyzePage() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12 }}>
               {stats.map((s) => (
                 <div key={s.l}>
-                  <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
+                  <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>{s.l}</div>
                   <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
                 </div>
               ))}
@@ -680,7 +680,7 @@ export default function AnalyzePage() {
                 aria-pressed={watch.includes(address)}
                 className={watch.includes(address) ? "nx-pill-silver nx-tap" : "nx-tap"}
                 title={watch.includes(address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money. Its record keeps accruing."}
-                style={{ ...(watch.includes(address) ? null : pillOff), borderRadius: 12, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BRIGHT : FOG }}
+                style={{ ...(watch.includes(address) ? null : pillOff), borderRadius: 9999, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BRIGHT : FOG }}
               >
                 {watch.includes(address) ? "★ Watching" : "☆ Watch"}
               </button>
@@ -769,7 +769,7 @@ export default function AnalyzePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                 <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, fontWeight: 700, letterSpacing: "0.04em" }}>{v.brokerId}</span>
                 {v.isNexus && (
-                  <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#050608", background: BONE, borderRadius: 999, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
+                  <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: "#050608", background: BONE, borderRadius: 999, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
                 )}
                 <span title={v.accountId} style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginLeft: "auto" }}>
                   acct {v.accountId.slice(0, 10)}…{v.accountId.slice(-6)}
@@ -794,7 +794,7 @@ export default function AnalyzePage() {
                   { l: "OPEN NOW", v: String(v.openPositions), c: v.openPositions ? BRIGHT : FAINT },
                 ].map(({ l, v: val, c }) => (
                   <div key={l}>
-                    <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{l}</div>
+                    <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>{l}</div>
                     <div style={{ fontFamily: MONO, fontSize: 15, color: c, fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{val}</div>
                   </div>
                 ))}

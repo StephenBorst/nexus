@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useXMTP } from "@/hooks/useXMTP";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { getLastRead, nsToMs, UNREAD_EVENT } from "@/utils/xmtpUnread";
@@ -15,6 +15,7 @@ import { getLastRead, nsToMs, UNREAD_EVENT } from "@/utils/xmtpUnread";
 export default function MessagesNavButton() {
   const { ready, getConversations, lastMessage, streamAllMessages, myInboxId } = useXMTP();
   const [unread, setUnread] = useState(0);
+  const { pathname } = useLocation();
   const phone = useIsMobile(); // a dot on phones, like the bell; the count badge from 768px up
   // One count at a time: a burst of messages / read marks runs at most one more after it.
   const running = useRef(false);
@@ -81,10 +82,13 @@ export default function MessagesNavButton() {
     };
   }, [ready, compute, streamAllMessages, myInboxId]);
 
+  const here = pathname.startsWith("/messages");
+
   return (
     <Link
       to="/messages"
       className="nx-nav-msg"
+      aria-current={here ? "page" : undefined}
       title="Messages"
       aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
       style={{
@@ -98,7 +102,7 @@ export default function MessagesNavButton() {
         paddingLeft: phone ? 2 : 0,
         paddingRight: phone ? 0 : 2,
         flexShrink: 0,
-        color: "var(--oui-color-base-contrast-54, #d4d4d8)",
+        color: here ? "#f4f4f5" : "var(--oui-color-base-contrast-54, #d4d4d8)",
         textDecoration: "none",
       }}
     >

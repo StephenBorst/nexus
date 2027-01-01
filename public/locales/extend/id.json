@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Hasilkan lebih banyak sebagai afiliasi Tertib",
   "extend.staking": "Staking",
   "extend.staking.description": "Staking ORDER/esORDER untuk mendapatkan VALOR",
-  "extend.swap": "Tukar"
+  "extend.swap": "Tukar",
+  "vaults.header.title": "Strategi vault",
+  "vaults.header.description": "Setor USDC dari chain yang didukung atau akun {{brokerName}} Anda. Vault memperdagangkan setoran Anda, jadi nilainya bisa naik atau turun.",
+  "vaults.card.orderly.description": "OmniVault menjalankan strategi market making, mengambil alih likuidasi, dan menerima biaya platform."
 }

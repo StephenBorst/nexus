@@ -1,0 +1,5 @@
+{
+  "vaults.header.title": "金庫策略",
+  "vaults.header.description": "從支援的鏈或您的 {{brokerName}} 帳戶存入 USDC。金庫會用您的存款進行交易，其價值可能上漲，也可能下跌。",
+  "vaults.card.orderly.description": "全能金庫運行做市策略，承擔清算，並收取平台費用。"
+}

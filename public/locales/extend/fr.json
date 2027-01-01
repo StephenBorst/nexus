@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Gagnez plus en tant qu'affilié Orderly",
   "extend.staking": "Staking",
   "extend.staking.description": "Stakez ORDER/esORDER pour acquérir VALOR",
-  "extend.swap": "Échanger"
+  "extend.swap": "Échanger",
+  "vaults.header.title": "Stratégies de coffre",
+  "vaults.header.description": "Déposez des USDC depuis une chaîne prise en charge ou votre compte {{brokerName}}. Le coffre trade votre dépôt : sa valeur peut monter comme baisser.",
+  "vaults.card.orderly.description": "OmniVault exécute des stratégies de market making, prend en charge des liquidations et perçoit des frais de plateforme."
 }

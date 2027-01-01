@@ -42,7 +42,7 @@ import { ensureChain, explorerTx, type Eip1193 } from "./swapExec";
 import { useEscapeKey } from "@/utils/a11y";
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = FOG, FAINT = FOG, BORD = "#232327", NEG = "#f7525f";
 const MAX_SLIPPAGE_BPS = 100;
 
 type AssetKey = keyof typeof XC_ASSETS;

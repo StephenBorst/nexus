@@ -21,7 +21,8 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const WATCH_KEY = "nexus_sm_watchlist";
-const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
+const { bright: BRIGHT, fog: FOG } = C.text;
+const MUTED = FOG, FAINT = FOG; // small labels read at 4.5:1 or better on this canvas
 const POS = C.pos, NEG = C.neg;
 
 const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", color: FOG, textTransform: "uppercase" as const };

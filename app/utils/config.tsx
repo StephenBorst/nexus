@@ -342,10 +342,10 @@ const moreMenu: SdkNavItem[] = moreDesktopChildren.length
 const allMenuItems: SdkNavItem[] = [...primaryDesktopMenus, ...moreMenu];
 // Mobile drawer = fully flat: primary + More's children inline, no "More" wrapper.
 const flatMenus: SdkNavItem[] = [...primaryMobileMenus, ...moreChildren];
-// Lookup-only additions for the mobile header: /token (Spot), /intel, and /ops/revenue are not
+// Lookup-only additions for the mobile header: /token (Spot), /intel, /ops/revenue and /messages are not
 // drawer items, but their Layouts set initialMenu to those hrefs, so without a top-level match
 // Scaffold gives them the back-chevron sub-page header. The drawer still gets flatMenus.
-const mobileMenus: SdkNavItem[] = [...flatMenus, ...tokenMenu, { name: "Intel", href: "/intel" }, { name: "Ops", href: "/ops/revenue" }];
+const mobileMenus: SdkNavItem[] = [...flatMenus, ...tokenMenu, { name: "Intel", href: "/intel" }, { name: "Ops", href: "/ops/revenue" }, { name: "Messages", href: "/messages" }];
 
     const supportedBottomNavMenus = [
       "Trading",

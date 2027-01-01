@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Verdien meer als een Orderly affiliate",
   "extend.staking": "Staking",
   "extend.staking.description": "ORDER/esORDER inzetten om VALOR te verwerven",
-  "extend.swap": "Ruilen"
+  "extend.swap": "Ruilen",
+  "vaults.header.title": "Vaultstrategieën",
+  "vaults.header.description": "Stort USDC vanaf een ondersteunde chain of je {{brokerName}}-account. De vault handelt met je storting, dus de waarde kan stijgen of dalen.",
+  "vaults.card.orderly.description": "OmniVault voert market-makingstrategieën uit, neemt liquidaties over en ontvangt platformkosten."
 }

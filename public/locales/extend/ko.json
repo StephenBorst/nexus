@@ -6,5 +6,8 @@
   "extend.affiliate.description": "Orderly 제휴 프로그램으로 더 많은 수익 창출",
   "extend.staking": "스테이킹",
   "extend.staking.description": "ORDER/esORDER 스테이킹으로 VALOR 획득",
-  "extend.swap": "스왑"
+  "extend.swap": "스왑",
+  "vaults.header.title": "볼트 전략",
+  "vaults.header.description": "지원되는 체인 또는 {{brokerName}} 계정에서 USDC를 입금하세요. 볼트는 입금액으로 거래하므로 가치가 오를 수도, 내릴 수도 있습니다.",
+  "vaults.card.orderly.description": "옴니볼트는 마켓 메이킹 전략을 운용하고 청산을 인수하며 플랫폼 수수료를 받습니다."
 }

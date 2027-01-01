@@ -41,7 +41,7 @@ const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, b
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a";
+const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = FOG;
 const POS = "#3ecf8e", NEG = "#f7525f";
 const BORDER = "#232327", SURFACE_ALT = "#050608";
 
@@ -119,10 +119,10 @@ const fmtDate = (ms?: number | null) => ms ? new Date(ms).toLocaleDateString(und
 function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
   const win = c.outcome === "WIN";
   const tone = win ? POS : NEG;
-  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.05em", color: BRIGHT, background: "#121417", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px", whiteSpace: "nowrap" };
+  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: "0.05em", color: BRIGHT, background: "#121417", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "2px 6px", whiteSpace: "nowrap" };
   return (
     <div role="button" tabIndex={0} onClick={onClick} onKeyDown={pressKey(onClick)} style={{
-      background: SURFACE_ALT, border: `1px solid ${BORDER}`, borderLeft: `2px solid ${tone}`,
+      background: SURFACE_ALT, border: `1px solid ${BORDER}`,
       borderRadius: 6, padding: 12, cursor: "pointer", display: "flex", flexDirection: "column", gap: 8,
     }}>
       {/* Author + outcome */}
@@ -137,8 +137,8 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: BONE }}>{c.coin}</span>
         <span style={chip}><SideWords text={c.direction} /></span>
-        {c.regimeTrend && <span style={{ fontFamily: MONO, fontSize: 8, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px" }}>{c.regimeTrend.replace("TREND_", "").replace("_", " ")}</span>}
-        {c.gradedAt && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>{fmtDate(c.createdAt)} → {fmtDate(c.gradedAt)}</span>}
+        {c.regimeTrend && <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px" }}>{c.regimeTrend.replace("TREND_", "").replace("_", " ")}</span>}
+        {c.gradedAt && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: MUTED }}>{fmtDate(c.createdAt)} → {fmtDate(c.gradedAt)}</span>}
       </div>
       {/* Thesis */}
       {c.thesis && (

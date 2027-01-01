@@ -19,10 +19,10 @@ export default function Fold({ title, count, note, open: openProp, onToggle, chi
         style={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 10, background: "none", border: "none", cursor: "pointer", padding: "14px 2px", textAlign: "left", minHeight: 44 }}>
         <span style={{ minWidth: 0, flex: 1 }}>
           <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}><SideWords text={title} /></span>
-          {count != null && <span style={{ fontFamily: UI, fontSize: 13, color: C.text.muted }}> ({count})</span>}
-          {note && <span style={{ display: "block", marginTop: 3, fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.45 }}><SideWords text={note} /></span>}
+          {count != null && <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}> ({count})</span>}
+          {note && <span style={{ display: "block", marginTop: 3, fontFamily: UI, fontSize: 12.5, color: C.text.fog, lineHeight: 1.45 }}><SideWords text={note} /></span>}
         </span>
-        <span aria-hidden style={{ fontFamily: MONO, fontSize: 13, color: C.text.muted, lineHeight: "20px" }}>{open ? "−" : "+"}</span>
+        <span aria-hidden style={{ fontFamily: MONO, fontSize: 13, color: C.text.fog, lineHeight: "20px" }}>{open ? "−" : "+"}</span>
       </button>
       {open && <div style={{ paddingBottom: 14 }}>{children}</div>}
     </div>

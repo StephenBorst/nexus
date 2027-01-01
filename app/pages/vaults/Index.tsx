@@ -11,9 +11,11 @@ export default function VaultsIndex() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
+      <div className="nx-page">
       <NexusPageHeader eyebrow="Vaults · Strategies" title="Vaults" sub="Managed strategy vaults on Orderly. Deposit into a vault and its trades, returns, and fees show here." />
       <div className="nx-vaults-shell">
         <VaultsPageComponent />
+      </div>
       </div>
     </>
   );

@@ -10,7 +10,6 @@ import { SideWords } from "@/components/SideWords";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG } = C.text;
-const MUTED = FOG;
 const AGENT_API = "https://og.nexustradinglabs.com";
 const EVERY_MS = 5 * 60_000;
 
@@ -25,7 +24,7 @@ export function WideStopSection({ read, compact = false }: { read: string; compa
   const head = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase" as const, color: FOG, marginBottom: 10 };
   return (
     <section id="wide-stop" aria-label={v.title}
-      style={compact ? { marginTop: 12 } : { marginTop: 28, borderTop: `1px solid ${MUTED}`, paddingTop: 18, maxWidth: 720 }}>
+      style={compact ? { marginTop: 12 } : { marginTop: 28, borderTop: `1px solid ${C.border}`, paddingTop: 18, maxWidth: 720 }}>
       <div style={head}>{v.title}</div>
       {!compact && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 14, lineHeight: 1.6, color: FOG }}>{v.intro}</p>}
       <p style={{ margin: "0 0 8px", fontFamily: UI, fontSize: compact ? 13.5 : 15, lineHeight: 1.6, color: BRIGHT }}>{v.run}</p>

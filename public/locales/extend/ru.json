@@ -4,5 +4,8 @@
   "extend.affiliate.description": "Зарабатывайте больше как партнер Orderly",
   "extend.staking": "Ставки",
   "extend.staking.description": "Ставка ORDER/esORDER для приобретения VALOR",
-  "extend.swap": "Обмен"
+  "extend.swap": "Обмен",
+  "vaults.header.title": "Стратегии хранилищ",
+  "vaults.header.description": "Внесите USDC из поддерживаемой сети или со счёта {{brokerName}}. Хранилище торгует вашим депозитом, поэтому его стоимость может как расти, так и падать.",
+  "vaults.card.orderly.description": "OmniVault ведёт маркет-мейкинг, принимает ликвидации и получает комиссии платформы."
 }

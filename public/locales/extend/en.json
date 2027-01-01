@@ -7,5 +7,8 @@
   "extend.swap": "Swap",
   "common.totalValue": "Orderly balance",
   "connector.expired": "Two free signatures set up your trading account: one creates it, one turns on trading. Signing sends no transaction and moves no money.",
-  "connector.somethingWentWrong": "Account setup didn’t go through. Nothing moved."
+  "connector.somethingWentWrong": "Account setup didn’t go through. Nothing moved.",
+  "vaults.header.title": "Vault strategies",
+  "vaults.header.description": "Deposit USDC from a supported chain or your {{brokerName}} account. The vault trades your deposit, so its value can fall as well as rise.",
+  "vaults.card.orderly.description": "OmniVault runs market-making strategies, takes on liquidations and collects platform fees."
 }
