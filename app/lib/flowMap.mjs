@@ -19,6 +19,7 @@ import { hourBucket } from "./basisStack.mjs";
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT } from "./intelTape.mjs";
 import { fundingEvery } from "./marketTable.mjs";
 import { regimeLine, REGIME_NOTE } from "./regimeLine.mjs";
+import { okxOiKnownAt } from "./okxOiTime.mjs";
 
 export const FLOW_NOTE = "A description of the move.";
 export const FLOW_SUB = "Where each market moved over 4 hours: price across, open interest up. From our hourly recording. Not measured.";
@@ -97,6 +98,36 @@ export function flowCopy(windowId) {
     trail: `Dot = now · tap a dot to see its trail: the rolling ${W.id} change as it read 1, 2 and 3 hours ago`,
     flat: `Flat (${W.id})`,
   };
+}
+
+// ── OKX's open interest beside ours (borst 2027-01-01) ───────────────────────────────────────────────────────────────
+// The dots, quadrants and axes are Orderly's book and stay so. A tapped coin also says what OKX's open interest did over the same
+// window. BOTH are counted in COINS (Orderly's `open_interest` is coins, OKX's row carries `coin`): dollars rise with the price, so a
+// dollar change would plot the price twice. The two are never added up or averaged, and what they say together is not worded.
+export const OKX_LEGEND = "Open interest is counted in coins, so a price move alone never shows as new positions. The dots are Orderly’s; tap a coin for OKX’s";
+
+/**
+ * OKX's open-interest change in coins over the window, as one finished line.
+ * OKX's `t` is its bar's open, so each row is placed at the hour its value was known (the bar's close). The window ends at the map's own
+ * hour when OKX has it; our recorder gets it at :11, so for the first minutes of an hour it is the hour before, and the line says so.
+ * A row recorded late still counts: this describes that hour, it is not a trade that had to know it in time.
+ * @param {Array<{ t: number, coin: number }>|null|undefined} rows OKX’s recorded rows; null = the read failed; undefined = OKX isn't recorded for this coin
+ * @param {number} at the map point's own hour (epoch ms)
+ * @param {number} windowH
+ * @returns {string}
+ */
+export function okxLine(rows, at, windowH) {
+  const say = (t) => `OKX open interest${t}`;
+  if (rows === undefined) return say(": not recorded");
+  if (!Array.isArray(rows)) return say(": unread");
+  const coins = new Map();
+  for (const r of rows) if (r && Number.isFinite(r.t) && fin(r.coin) > 0) coins.set(hourBucket(okxOiKnownAt(r)), Number(r.coin));
+  const H = hourBucket(at);
+  const end = [H, H - 1, H - 2].find((h) => coins.has(h));
+  if (end === undefined) return say(": no recent reading");
+  const was = coins.get(end - windowH);
+  if (was === undefined) return say(`: no reading ${windowH}h earlier`);
+  return say(` ${signedPct((coins.get(end) / was - 1) * 100)} in coins${end === H ? "" : ` · ${windowH}h to ${hhmm(end * 3_600_000)} UTC`}`);
 }
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
@@ -205,7 +236,8 @@ export function fundingRing(row) {
 
 /**
  * The whole map.
- * @param {{ table: any, regime: any, hists: Record<string, Array|null|undefined>, now?: number, window?: unknown, replay?: boolean }} input
+ * @param {{ table: any, regime: any, hists: Record<string, Array|null|undefined>, okx?: Record<string, Array|null>|null, now?: number, window?: unknown, replay?: boolean }} input
+ * `okx` = coin → OKX’s recorded rows (null = unread; a coin left out = OKX isn't recorded for it): adds `okx`, one line, to each point.
  * `window` is "1h" | "4h" | "24h" (anything else = 4h); `replay: true` adds `replay` (up to 24 hourly {x, y, at}) to each point. Neither
  * key appears on the default payload, so a request with no params is the same bytes as before the windows existed.
  * Each point carries `at` (epoch ms of its newest hour bucket), `trail` as Array<FlowPlotTrailPoint>, and `paperReads`
@@ -213,7 +245,7 @@ export function fundingRing(row) {
  *   table = GET /intel/table (null = unread); regime = GET /intel/regime (null = unread); hists = coin → oi:hist rows.
  * @returns {Record<string, any>} the served map; a non-default response also carries `window` and/or `replay: true`
  */
-export function flowMap({ table, regime, hists = {}, now = Date.now(), window: win = FLOW_DEFAULT_WINDOW, replay = false } = {}) {
+export function flowMap({ table, regime, hists = {}, okx = null, now = Date.now(), window: win = FLOW_DEFAULT_WINDOW, replay = false } = {}) {
   const W = FLOW_WINDOWS[flowWindow(win)];
   const wantReplay = replay === true;
   const copy = flowCopy(W.id);
@@ -258,9 +290,10 @@ export function flowMap({ table, regime, hists = {}, now = Date.now(), window: w
       funding: ring,
       paper: paper == null ? null : paper,
       paperReads: paperReads == null ? null : paperReads,
+      ...(okx ? { okx: okxLine(Object.prototype.hasOwnProperty.call(okx, coin) ? okx[coin] : undefined, f.at, W.hours) } : {}),
       paperLine: paper ? `${paper === 1 ? "A strategy holds" : `${paper} strategies hold`} an open paper trade here` : null,
     };
-  }).map((pt) => ({ ...pt, detail: [pt.line, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));
+  }).map((pt) => ({ ...pt, detail: [pt.line, pt.okx, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));
 
   // `members` = the Buckets view: each coin's own 4h price and OI change as finished strings, biggest price move first.
   const members = (pts) => [...pts].sort((a, b) => b.mag - a.mag || a.coin.localeCompare(b.coin)).map((p) => ({ coin: p.coin, price: p.price, oi: p.oi }));
@@ -299,6 +332,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now(), window: w
       : { line: regimeLine(null), trend: null, vol: null, macro: null, stale: false, note: REGIME_NOTE },
     legend: [
       copy.sub,
+      ...(okx ? [OKX_LEGEND] : []),
       copy.trail,
       `Ring = funding (dashed when shorts pay); white past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
       "Diamond = a strategy holds an open paper trade on this coin",

@@ -31,7 +31,7 @@ import { SideWords } from "@/components/SideWords";
 
 type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
-type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null; at?: number; paperReads?: Array<{ axis?: unknown; side?: unknown }> | null };
+type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null; okx?: string; at?: number; paperReads?: Array<{ axis?: unknown; side?: unknown }> | null };
 type Quad = { id: string; label: string; line: string; axes?: string; corner: "tl" | "tr" | "bl" | "br" };
 
 // Ambient trails (borst 2026-12-19): every coin at rest wears a faint, STATIC 3-segment trail (the same 4h change 1, 2 and 3
@@ -401,6 +401,7 @@ function TapSheet({ p, listed, filter, traps, onClose }: { p: Point; listed: str
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
         <div aria-live="polite" style={{ ...num, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45, minWidth: 0 }}>
           <div>{p.line}</div>
+          {p.okx && <div>{p.okx}</div>}
           {p.funding && <div>{p.funding.text}</div>}
           {onPaper.length === 0 && p.paperLine && <div>{p.paperLine}</div>}
         </div>

@@ -28,7 +28,7 @@ test("hover: mouse and keyboard focus only (never a touch), others dim to 25%, h
   assert.match(tsx, /y2=\{cy\}/, "vertical hairline to the price axis");
   assert.match(tsx, /x2=\{cx\}/, "horizontal hairline to the OI axis");
   assert.match(tsx, /\{hp && hp\.coin !== sel && <span><FlowWords text=\{hp\.detail \?\? hp\.line\} \/>/, "the hovered coin's readout is the server's finished string; the pinned one keeps its sheet");
-  assert.match(tsx, /<div>\{p\.line\}<\/div>\s*\{p\.funding && <div>\{p\.funding\.text\}<\/div>\}/);
+  assert.match(tsx, /<div>\{p\.line\}<\/div>\s*\{p\.okx && <div>\{p\.okx\}<\/div>\}\s*\{p\.funding && <div>\{p\.funding\.text\}<\/div>\}/);
   assert.match(tsx, /aria-pressed=\{pinned\}/, "a click still pins; hover never changes what is selected");
 });
 

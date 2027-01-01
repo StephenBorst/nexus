@@ -183,6 +183,7 @@ test("two registered reads read it, on paper, and one public route shows it: eve
     "workers/nexus-lab-api/okxTaker.mjs",           // when a bar is closed, when a row is late: no open interest
     "workers/nexus-lab-api/readFingerprint.mjs",    // a comment: tape set 4
     "workers/nexus-lab-api/registeredReadLive.mjs", // READ_SERIES: brain, parity, archive
+    "workers/nexus-lab-api/routes-flow.mjs",        // the Flow Map's tapped coin: its change in coins, display only, no rule in it
     "workers/nexus-lab-api/routes-oivenues.mjs",    // the coin panel's open interest by venue: display only, no rule in it
   ]);
   // the rule itself: two generators name the series, and every other read is loaded without it

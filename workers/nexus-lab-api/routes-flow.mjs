@@ -2,12 +2,13 @@
 // by its 4h price change vs its 4h open-interest change, from oi:hist (the brain's hourly recording). Reads, in-process:
 // the market table (its rows, funding column and the reads holding paper trades) and the regime; then each table coin's
 // oi:hist from NEXUS_AGENT through readSeriesStrict (absent = nothing recorded; a failed get = that coin unread, never
-// an empty series). $0: no new source, no new recorder, no write but its own 60 s cache. Read-only.
+// an empty series), and OKX's recorded open interest (okxoi:hist, in coins) for the 19 coins it is kept for, shown beside ours on a tap. $0: no new source, no new recorder, no write but its own 60 s cache. Read-only.
 
 import { swrServe } from "./swrCache.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readBoard } from "./routes-wire.mjs";
 import { flowMap, flowWindow, flowReplay, FLOW_DEFAULT_WINDOW } from "../../app/lib/flowMap.mjs";
+import { okxOiKey, OKX_OI_COINS } from "./okxOi.mjs";
 import { json } from "./shared.mjs";
 
 export const FLOW_CACHE_KEY = "intel:flow:v1"; // the default map (4h, no replay) lives here, as before the windows existed
@@ -43,9 +44,12 @@ export async function composeFlow(env, { dispatch, now = Date.now(), timeoutMs =
     readBoard(dispatch, "/intel/regime", timeoutMs),
   ]);
   const coins = Array.isArray(table?.rows) ? [...new Set(table.rows.map((r) => bare(r?.coin)).filter(Boolean))] : [];
-  const series = await Promise.all(coins.map((c) => readSeriesStrict(env.NEXUS_AGENT, `oi:hist:PERP_${c}_USDC`).catch(() => null)));
+  const readAll = (list, key) => Promise.all(list.map((c) => readSeriesStrict(env.NEXUS_AGENT, key(c)).catch(() => null)));
+  const okxCoins = coins.filter((c) => OKX_OI_COINS.includes(c));
+  const [series, okxSeries] = await Promise.all([readAll(coins, (c) => `oi:hist:PERP_${c}_USDC`), readAll(okxCoins, okxOiKey)]);
   const hists = Object.fromEntries(coins.map((c, i) => [c, series[i]]));
-  return flowMap({ table, regime, hists, now, window: win, replay });
+  const okx = Object.fromEntries(okxCoins.map((c, i) => [c, okxSeries[i]]));
+  return flowMap({ table, regime, hists, okx, now, window: win, replay });
 }
 
 /**
