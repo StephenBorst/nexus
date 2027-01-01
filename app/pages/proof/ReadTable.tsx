@@ -9,7 +9,7 @@ import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
 import { canRunOnPaper } from "@/utils/agentPrefill";
-import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, readRows, sortRows, filterRows, emptyLine } from "@/lib/readTable.mjs";
+import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, RANK_KEY, RANK_LABEL, readRows, rankGroups, filterRows, emptyLine } from "@/lib/readTable.mjs";
 import type { Scorecard } from "./scorecardTypes";
 import { SideWords } from "@/components/SideWords";
 
@@ -23,15 +23,25 @@ const CARDS_UNDER_PX = 1024;
 const GRID = "var(--nx-proof-cols, minmax(0, 1fr) 78px 80px 72px 86px 74px 56px 84px 136px)";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
-type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
+type Group = { id: string; title: string; line: string; empty: string | null; rows: Row[] };
+type Row = BoardRow & { hero: Hero; stopped: boolean; random: string; randomUnder: string | null; randomLine: string; footer: string; notes: string[] };
 
-// Active runs wear no badge; Stopped is muted (and sorted last), Live wears the bone mark: never green or red.
+// An active run wears no badge; Stopped is muted, and sorted last. Never "Live": every record in this table is paper (borst 2027-01-01).
 function Status({ r }: { r: Row }) {
-  if (!r.stopped && !r.live) return null;
-  const pill = (text: string, lit: boolean, ink: string) => (
-    <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", color: lit ? C.canvas : ink, background: lit ? C.accent : "transparent", border: `1px solid ${lit ? C.accent : C.border}`, borderRadius: 4, padding: "2px 6px" }}>{text}</span>
+  if (!r.stopped) return null;
+  return <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 4, padding: "2px 6px" }}>Stopped</span>;
+}
+
+// A group's own line: its name, how many, and the rule that put them there.
+function GroupHead({ g, isMobile }: { g: Group; isMobile: boolean }) {
+  return (
+    <div role="row" style={{ borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", background: "var(--nx-canvas)", padding: isMobile ? "14px 12px 10px" : "14px 14px 10px" }}>
+      <div role="cell" style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", minWidth: 0 }}>
+        <h3 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: "20px", color: BRIGHT }}>{g.title} <span style={{ ...num, fontSize: 12, fontWeight: 400, color: FOG }}>{g.rows.length}</span></h3>
+        <span style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: FOG, textWrap: "pretty" }}>{g.line}{g.empty ? ` ${g.empty}` : ""}</span>
+      </div>
+    </div>
   );
-  return <span style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>{r.stopped && pill("Stopped", false, C.text.muted)}{r.live && pill("Live", true, BRIGHT)}</span>;
 }
 
 // Create a risk-free paper copy of this strategy (ForkSheet, loaded on the tap).
@@ -99,12 +109,14 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
 export default function ReadTable({ scorecard, isMobile, titled, intro, onWords }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean; intro?: string; onWords?: () => void }) {
   const { story } = useStory();
   const cards = useIsMobile(CARDS_UNDER_PX);
-  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
+  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: RANK_KEY, dir: "desc" });
   const [direction, setDirection] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const [fork, setFork] = useState<Row | null>(null);
-  const base = useMemo(() => readRows(story, scorecard) as Row[] | null, [story, scorecard]);
-  const rows = useMemo(() => (base ? filterRows(sortRows(base, sort.key, sort.dir), { direction }) as Row[] : []), [base, sort, direction]);
+  // The ranking reads the scoreboard too, so the rows wait for it (or for it to fail) instead of changing places under the reader.
+  const base = useMemo(() => (scorecard ? readRows(story, scorecard) as Row[] | null : null), [story, scorecard]);
+  const rows = useMemo(() => (base ? filterRows(base, { direction }) as Row[] : []), [base, direction]);
+  const groups = useMemo(() => rankGroups(rows, sort.key, sort.dir) as Group[], [rows, sort]);
   const commonBookFrom = useMemo(() => {
     const froms = rows.map((r) => r.book?.under).filter((u): u is string => !!u && /^from /.test(u));
     return froms.length > 0 && froms.every((u) => u === froms[0]) ? froms[0] : null;
@@ -169,9 +181,11 @@ export default function ReadTable({ scorecard, isMobile, titled, intro, onWords 
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center", padding: isMobile ? "10px 12px" : "8px 14px", background: "var(--nx-canvas)" }}>
             {group("Side", DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id))))}
+            {!cards && group("Order", pill(RANK_KEY, RANK_LABEL, sort.key === RANK_KEY, () => setSort({ key: RANK_KEY, dir: "desc" })))}
             {cards && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: UI, fontSize: 12, color: MUTED }}>Sort by
                 <select value={sort.key} onChange={(e) => setSort({ key: e.target.value, dir: "desc" })} style={{ height: 36, padding: "0 8px", borderRadius: 6, border: `1px solid ${C.borderStrong}`, background: C.inset, color: BRIGHT, fontFamily: UI, fontSize: 12.5 }}>
+                  <option value={RANK_KEY}>{RANK_LABEL}</option>
                   {COLUMNS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select>
               </label>
@@ -182,7 +196,12 @@ export default function ReadTable({ scorecard, isMobile, titled, intro, onWords 
               {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip, false, c.key === "book" ? commonBookFrom : null))}<span aria-hidden="true" />
             </div>
           )}
-          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
+          {rows.length > 0 && groups.map((g) => (
+            <div key={g.id} role="rowgroup" aria-label={g.title}>
+              <GroupHead g={g} isMobile={cards} />
+              {g.rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
+            </div>
+          ))}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span><SideWords text={emptyLine("all", direction)} /></span>{pill("reset", "Show all", false, () => setDirection("all"))}
