@@ -104,3 +104,14 @@ test("on the page: the table leads, money is the only green or red", () => {
   assert.doesNotMatch(src, /C\.pos|C\.neg|C\.up|C\.down/);
   assert.equal((src.match(/toneInk\(/g) || []).length, 4, "expectancy, net, net after slippage and drawdown");
 });
+
+// borst 2027-01-01: a card is name, three numbers and Copy. The three lines under them live in the opened row.
+test("the collapsed card prints no trades, vs random or slippage line; the opened row says each once", () => {
+  const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const table = src("../pages/proof/ReadTable.tsx");
+  assert.doesNotMatch(table, /r\.randomLine|text=\{r\.footer\}|After slippage \{book\}/);
+  assert.match(table, /running=\{isMobile \? r\.footer : undefined\}/, "only a card: the wide table has Trades and Vs random as columns");
+  assert.match(src("../components/OpenBoardDetail.tsx"), /\[r\.perTrade, r\.since, running\]/);
+  const quiet = readRows({ board: { rows: [row("new_one")] } }, { pipeline: { reads: [{ axis: "new_one", numbers: { bets: { days: 0, pct: null } } }] } });
+  assert.deepEqual(quiet[0].notes, ["Vs random: no signals yet"], "the card no longer says it, so the opened row does");
+});

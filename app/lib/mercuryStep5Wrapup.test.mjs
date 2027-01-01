@@ -25,8 +25,8 @@ const NOW = {
   MIN_SLICE_USD: /MIN_SLICE_USD/g, mono: /nx-font-mono/g, setError: /setError\(/g, setBusy: /setBusy\(/g, disabled: /disabled=/g, minHeight: /minHeight/g,
 };
 
-test("Orderly announcements: hidden by route class on Lab, /proof, /arena, /analyze and /feed only", () => {
-  const rule = css.match(/html:is\(\.nx-lab-route, \.nx-proof-route, \.nx-arena-route, \.nx-analyze-route, \.nx-feed-route\) div\.oui-fixed:has\([^)]*\) \{[^}]*\}/)?.[0] ?? "";
+test("Orderly announcements: hidden by route class on Lab, /proof, /arena, /analyze, /feed and Trade only", () => {
+  const rule = css.match(/html:is\(\.nx-lab-route, \.nx-proof-route, \.nx-arena-route, \.nx-analyze-route, \.nx-feed-route, \.nx-perp-route\) div\.oui-fixed:has\([^)]*\) \{[^}]*\}/)?.[0] ?? "";
   assert.ok(rule, "the scoped rule exists");
   assert.match(rule, /\.oui-notification-previous-btn, \.oui-notification-next-btn, \.oui-notification-close-all-btn, \.oui-notification-expand-btn/);
   assert.match(rule, /visibility: hidden !important;/);
@@ -34,20 +34,20 @@ test("Orderly announcements: hidden by route class on Lab, /proof, /arena, /anal
   assert.doesNotMatch(rule, /display: none/, "visibility, so the banner probe measures 0 instead of keeping a ghost gap");
   // Every selector in the stylesheet that touches the card's controls: the tap-target floors (unchanged) and this one scoped rule.
   const hides = css.split("\n").filter((l) => /visibility: hidden !important/.test(l) || /oui-notification/.test(l) && /html/.test(l));
-  assert.equal(count(css, /html:is\(\.nx-lab-route, \.nx-proof-route, \.nx-arena-route, \.nx-analyze-route, \.nx-feed-route\)/g), 1, "one scoped rule, no unscoped announcement rule");
-  assert.doesNotMatch(css, /^\s*div\.oui-fixed:has\(/m, "never an unscoped :has rule that would reach /perp, /spot or /portfolio");
+  assert.equal(count(css, /html:is\(\.nx-lab-route, \.nx-proof-route, \.nx-arena-route, \.nx-analyze-route, \.nx-feed-route, \.nx-perp-route\)/g), 1, "one scoped rule, no unscoped announcement rule");
+  assert.doesNotMatch(css, /^\s*div\.oui-fixed:has\(/m, "never an unscoped :has rule that would reach /spot or /portfolio");
   assert.ok(hides.length >= 0);
 });
 
 test("the rule sits above the obsidian block so labAboveFold's white-alpha pin stays green", () => {
-  const at = css.indexOf("html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-feed-route)");
+  const at = css.indexOf("html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-feed-route, .nx-perp-route)");
   assert.ok(at > 0);
   assert.ok(at < css.indexOf(".nx-obsidian {"), "above the obsidian block");
   assert.ok(at < css.indexOf(".nx-sheen {"), "above .nx-sheen");
   assert.equal(count(css.slice(css.indexOf(".nx-sheen {")), /nx-proof-route/g), 0, "nothing new after .nx-sheen");
 });
 
-test("route classes: Lab, /proof, /arena, /analyze and /feed set theirs, nothing else does", () => {
+test("route classes: Lab, /proof, /arena, /analyze, /feed and Trade set theirs, nothing else does", () => {
   assert.match(lab, /classList\.add\("nx-lab-route"\)/);
   // The standalone route layout owns the class (the Lab embeds ProofPage directly and never mounts it, and proof/index.tsx stays untouched).
   assert.match(proofLayout, /useEffect\(\(\) => \{\s*document\.documentElement\.classList\.add\("nx-proof-route"\);\s*return \(\) => document\.documentElement\.classList\.remove\("nx-proof-route"\);\s*\}, \[\]\);/);
@@ -57,8 +57,9 @@ test("route classes: Lab, /proof, /arena, /analyze and /feed set theirs, nothing
   walk(join(here, ".."));
   const setters = files.filter((f) => /classList\.add\("nx-(lab|proof|arena|analyze|feed)-route"\)/.test(readFileSync(f, "utf8"))).map((f) => f.split("/app/")[1]).sort();
   assert.deepEqual(setters, ["pages/analyze/Layout.tsx", "pages/arena/Layout.tsx", "pages/feed/Layout.tsx", "pages/lab/index.tsx", "pages/proof/Layout.tsx"]);
-  for (const dir of ["perp", "swap", "portfolio"]) {
-    for (const f of files.filter((p) => p.includes(`/pages/${dir}/`))) assert.doesNotMatch(readFileSync(f, "utf8"), /nx-(lab|proof|arena|analyze|feed)-route/, f);
+  assert.match(read("../pages/perp/Layout.tsx"), /useRouteClass\("nx-perp-route"\);/, "Trade: the card sat over the order form");
+  for (const dir of ["swap", "portfolio"]) {
+    for (const f of files.filter((p) => p.includes(`/pages/${dir}/`))) assert.doesNotMatch(readFileSync(f, "utf8"), /nx-(lab|proof|arena|analyze|feed|perp)-route/, f);
   }
 });
 
