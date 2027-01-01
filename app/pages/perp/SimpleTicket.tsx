@@ -63,7 +63,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; clock?: { rate: string; periodH: number | null; left: string | null } | null; handoff?: StagedHandoff | null; initialSide?: Side | null; onClearHandoff?: () => void; onLines: OnLines;
 }) {
   const wide = useWide();
-  const [side, setSide] = useState<Side>(() => handoff?.side ?? initialSide ?? "LONG");
+  // a link that names no side opens with neither picked: on Long it would have been picked for them (borst 2027-01-01)
+  const [side, setSide] = useState<Side | null>(() => (handoff ? handoff.side : initialSide ?? "LONG"));
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
   const [pct, setPct] = useState<number | null>(null);
@@ -88,7 +89,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
     setSeenHandoff(k);
     if (!handoff) return;
     setArmed(null);
-    if (handoff.side) setSide(handoff.side);
+    setSide(handoff.side);
     setExits(true);
     setTp("");
     setSl("");
@@ -146,7 +147,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const { clearLine } = orders;
   const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
   const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && type !== next) setPrice(inputPrice(mark, t.tick)); });
-  const mid = midPrice({ best: useBestPrices(symbol, type === "LIMIT")(), side, mark, tick: t.tick, now });
+  const mid = midPrice({ best: useBestPrices(symbol, type === "LIMIT")(), side: side ?? "LONG", mark, tick: t.tick, now });
   // With Pro's order confirmation off, one tap already sends: the toggle says so.
   const confirmOff = !needsConfirm(confirmRaw), fast = oneTap || confirmOff;
   const go = async (button: HTMLElement) => {
@@ -164,10 +165,10 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
 
   const quiet = { margin: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog } as const;
   const legLine = (v: { text: string; tone: string } | null) => v && <span aria-label="Profit or loss there, after fees" style={{ fontFamily: MONO, fontSize: 12.5, whiteSpace: "nowrap", color: TONE[v.tone] }}>{v.text}</span>;
-  const chips = (name: string, sign: string, list: readonly number[], on: number | null, set: (p: number) => void, above: boolean, priced: boolean) => (
+  const chips = (name: string, sign: string, list: readonly number[], on: number | null, set: (p: number) => void, above: boolean | null, priced: boolean) => (
     <div role="group" aria-label={`${name} shortcuts`} className="nx-ticket-chips">
       {list.map((p) => (
-        <button key={p} type="button" className="nx-hit" aria-pressed={p === on} aria-label={`${name} ${p}% ${above ? "above" : "below"} your entry price`} onClick={() => edit(() => set(p))}
+        <button key={p} type="button" className="nx-hit" aria-pressed={p === on} aria-label={`${name} ${p}% ${above == null ? "from" : above ? "above" : "below"} your entry price`} onClick={() => edit(() => set(p))}
           style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: p === on ? C.text.bright : C.text.fog }}>{sign}{p}%</button>
       ))}
       {priced && <span style={{ ...quiet, marginLeft: "auto" }}>after fees</span>}
@@ -258,9 +259,9 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       {exits && (
         <div className="nx-ticket-exits">
           <Field label="Take profit" value={t.tpShown ?? tpText} onChange={(v) => edit(() => { setTpPct(null); setTp(cleanNumber(v, priceDp)); })} right={legLine(t.tp)} />
-          {chips("Take profit", "+", TP_PCTS, tpPct, setTpPct, side === "LONG", !!t.tp)}
+          {chips("Take profit", "+", TP_PCTS, tpPct, setTpPct, side && side === "LONG", !!t.tp)}
           <Field label="Stop loss" value={t.slShown ?? slText} onChange={(v) => edit(() => { setSlPct(null); setSl(cleanNumber(v, priceDp)); })} right={legLine(t.sl)} />
-          {chips("Stop loss", "−", SL_PCTS, slPct, setSlPct, side === "SHORT", !!t.sl)}
+          {chips("Stop loss", "−", SL_PCTS, slPct, setSlPct, side && side === "SHORT", !!t.sl)}
         </div>
       )}
 

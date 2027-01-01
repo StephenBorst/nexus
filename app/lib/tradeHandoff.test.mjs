@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_HANDOFF_TP_PCT,
   DEFAULT_HANDOFF_SL_PCT,
-  boardHandoffSide,
   boardTradeHref,
   flowTradeHref,
   parseTradeHandoff,
@@ -13,37 +12,21 @@ import {
 
 const LISTED = ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_NATGAS_USDC_mythos"];
 
-test("boardTradeHref: neutral on Every market / Watchlist / High OI/Vol, directional only when implied", () => {
-  const allHref = boardTradeHref({ symbol: "PERP_BTC_USDC", chip: "all", row: { fundingPast: "LONGS", smart: { side: "SHORT" } } });
-  const all = parseTradeHandoff(allHref.split("?")[1]);
-  assert.equal(all.label, "Boards · Every market");
-  assert.equal(all.side, null, "Every market stays strictly neutral");
-  assert.equal(all.tpPct, DEFAULT_HANDOFF_TP_PCT);
-  assert.equal(all.slPct, DEFAULT_HANDOFF_SL_PCT);
+test("boardTradeHref: no filter picks a side, whatever the row says; each only names where the ticket came from", () => {
+  const LABEL = { all: "Every market", watch: "Watchlist", smart: "Smart wallets", fee: "Stretched funding", divergent: "Divergent", oiVol: "High OI/Vol", nope: "Every market" };
+  for (const [chip, label] of Object.entries(LABEL)) for (const fundingPast of ["LONGS", "SHORTS", null]) for (const side of ["LONG", "SHORT"]) {
+    const href = boardTradeHref({ symbol: "PERP_BTC_USDC", chip, row: { fundingPast, smart: { side } } });
+    assert.doesNotMatch(href, /side=/, chip);
+    const h = parseTradeHandoff(href.split("?")[1]);
+    assert.deepEqual([h.label, h.side, h.tpPct, h.slPct], [`Boards · ${label}`, null, DEFAULT_HANDOFF_TP_PCT, DEFAULT_HANDOFF_SL_PCT]);
+  }
+});
 
-  assert.equal(boardHandoffSide("watch", { fundingPast: "SHORTS", smart: { side: "LONG" } }), null);
-  assert.equal(boardHandoffSide("oiVol", { fundingPast: "SHORTS", smart: { side: "LONG" } }), null);
-
-  const feeHref = boardTradeHref({ symbol: "PERP_ETH_USDC", chip: "fee", row: { fundingPast: "LONGS" } });
-  const fee = parseTradeHandoff(feeHref.split("?")[1]);
-  assert.equal(fee.label, "Boards · Stretched funding");
-  assert.equal(fee.side, "SHORT", "fades stretched longs paying funding");
-
-  const feeShort = parseTradeHandoff(boardTradeHref({ symbol: "PERP_SOL_USDC", chip: "fee", row: { fundingPast: "SHORTS" } }).split("?")[1]);
-  assert.equal(feeShort.side, "LONG", "fades stretched shorts paying funding");
-
-  const feeNeutral = parseTradeHandoff(boardTradeHref({ symbol: "PERP_SOL_USDC", chip: "fee", row: { fundingPast: null } }).split("?")[1]);
-  assert.equal(feeNeutral.side, null);
-
-  const smartHref = boardTradeHref({ symbol: "PERP_BTC_USDC", chip: "smart", row: { smart: { side: "LONG" } } });
-  const smart = parseTradeHandoff(smartHref.split("?")[1]);
-  assert.equal(smart.label, "Boards · Smart wallets");
-  assert.equal(smart.side, "LONG");
-
-  const divHref = boardTradeHref({ symbol: "PERP_BTC_USDC", chip: "divergent", row: { smart: { side: "SHORT" } } });
-  const div = parseTradeHandoff(divHref.split("?")[1]);
-  assert.equal(div.label, "Boards · Divergent");
-  assert.equal(div.side, "SHORT");
+test("the ticket: a link that names no side opens with neither picked; only a plain visit starts on Long", async () => {
+  const { readFileSync } = await import("node:fs");
+  const tsx = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
+  assert.match(tsx, /useState<Side \| null>\(\(\) => \(handoff \? handoff\.side : initialSide \?\? "LONG"\)\)/);
+  assert.match(tsx, /\n    setSide\(handoff\.side\);/, "a second link without a side clears the first one's");
 });
 
 test("flowTradeHref: Traps, Stretched funding, Strategies, Watchlist, Quadrants, and venue symbol resolution", () => {
