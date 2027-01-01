@@ -10,6 +10,7 @@ import { HOUSE_PAPER_IDS, readPaperConfig } from "../../app/lib/housePaper.mjs";
 import { NexusLock, leaseDecision } from "../nexus-lab-api/lock.mjs";
 import { HEALTH_BEATS, readHealth } from "../nexus-lab-api/routes-health.mjs";
 import { BEATS } from "../nexus-ledger-anchor/monitor.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 async function loadWorker() {
   const copy = fileURLToPath(new URL(`./.index.passes-test-${pid}.mjs`, import.meta.url));
@@ -41,9 +42,8 @@ function world(users, { lock = true, get = () => {} } = {}) {
     get: async (k) => { if (readLine(k)) log.push(k.slice(11)); const r = get(k); if (r !== undefined) return r; return kv.get(k) ?? null; },
     put: async (k, v) => void kv.set(k, v), delete: async (k) => void kv.delete(k) } };
   w.run = async (...crons) => {
-    const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+    const real = { fetch: globalThis.fetch, timers: noWaits({ onWait: (ms) => waits.push(ms) }), log: console.log, err: console.error, warn: console.warn };
     mock.timers.enable({ apis: ["Date"], now: w.now });
-    globalThis.setTimeout = (f, ms, ...a) => { waits.push(ms); return real.st(f, 0, ...a); };
     console.log = console.error = console.warn = () => {};
     globalThis.fetch = async (u) => {
       const { pathname, searchParams: q } = new URL(String(u)), ok = (data) => new Response(JSON.stringify({ success: true, data }));
@@ -56,7 +56,7 @@ function world(users, { lock = true, get = () => {} } = {}) {
       return new Response(JSON.stringify({ success: false, message: "refused" }), { status: 400 });
     };
     try { for (const cron of crons) await worker.scheduled({ cron }, w.env, { waitUntil() {} }); }
-    finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
+    finally { mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
   };
   return w;
 }

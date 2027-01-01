@@ -22,7 +22,9 @@ node_modules/
 .pnp.*
 .vercel
 
-.claude/
+# Claude Code: the shared rules are tracked, everything else in the folder is local
+.claude/*
+!.claude/rules/
 
 # Wrangler / Cloudflare Workers local state
 .wrangler/

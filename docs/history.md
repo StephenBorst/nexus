@@ -4,9 +4,9 @@ This is CLAUDE.md exactly as it stood on 2026-10-26, before it was slimmed to th
 changed. It keeps the dated record: how each rule came about, live reads and their numbers, tx hashes, cache versions,
 retired designs (Fabric, the Oct-15 prep, Rep Score…) and the bugs behind the guards.
 
-- **CLAUDE.md = the rules in force.** If this file and CLAUDE.md disagree, CLAUDE.md wins.
+- **CLAUDE.md + `.claude/rules/` = the rules in force** (split by area on 2027-01-01). If this file and they disagree, they win.
 - Search here before re-deriving something ("why is X like this?", "what did the Sept 25 read say?").
-- New history goes at the end of this file under a dated heading, not into CLAUDE.md.
+- New history goes at the end of this file under a dated heading, not into CLAUDE.md or the rules files.
 
 ---
 
@@ -3174,3 +3174,240 @@ has no such step until the Bankr skill moves.
   From 1024px the ticket is now never shorter than the chart card (candles clamp + 78px of timeframe row, stats
   and padding), with its facts/button cluster anchored to the bottom, so the two cards line up. A tall ticket
   (TP/SL open) still extends below without stretching the chart.
+
+## Trimmed from CLAUDE.md, 2027-01-01: the retired stage, badge and verdict system
+
+Moved here word for word when CLAUDE.md was split into `.claude/rules/`. The code these describe is gone (borst 2026-12-23, `docs/research/open-testing-2026-12-23.md`):
+the stages, promotion locks, failing labels, badge bar, 30-trade judge and verdicts, the daily stage watcher, the timeline, the old /proof layout and the trade setup bar.
+Nothing here is in force.
+
+- **What a read still needs** (borst 2026-11-28, pipeline item #2; rules `app/lib/readChecklist.mjs`, tested), shown
+  inside the read block below. No new source: the next stage's served `gates` (/intel/axis-backtest, numbers
+  now vs bar, the checklist's own number-only titles) → the later stages' bars from `PIPELINE_RULES` ("checked at that
+  stage") → the CLEARED stretch (30 closed paper trades from the judgment's count or /signals/paper-counts; after-fees
+  average > 0 from `/signals/paper-judge/:axis`; ≥ `BADGE_BAR.beatPct`% of 300 random entries under it) + the failing
+  label / a promotion lock. CLEARED (`isCleared`) is the only passed state; rows are ✓ ○ … ? in ink; a row that can't be
+  measured says "needs N more closed trades". No comparative words (test-pinned) but ONE: the random check's title IS
+  its bar in plain words ("beat 95% of random trades", "longs: beat 50% of random longs", "beat 90% of 300 random runs
+  across the 30 paper trades"), its line the number now ("now 37%"); borst 2026-12-04, "same gate, just readable". The
+  phrase is always bound to its number; the tests strip exactly "beat|did better than N% of" before the ban. The Shelf fetches a judgment only at
+  30+ trades or Tradeable / Paper.
+- **The read block** (borst 2026-11-28, "the congruency block"; rules `app/lib/readBlock.mjs`, UI + hook
+  `app/components/ReadBlock.tsx`, tested `readBlock.test.mjs`): ONE component, ONE hook (`useReadBlock`) for a registered
+  read's live stage + what it still needs + your run vs its own run. Compact on each Shelf card (head, next 2 open rows,
+  "Show all", your run as counts + line; the card's chip = the block's stage word), full on `/proof/paper/:axis` (the page
+  hands in its own count + judgment) and on the Agent tab (`showNone`: a strategy that isn't a registered read says "Not a
+  registered read: no stage, no bars."). Stage = the SERVED pipeline row, never the watcher's snapshot; group =
+  `boardGroupOf` (signalCard.mjs, the rule `boardGroups` sorts by), so CLEARED / lock / failing match the board. Your-run
+  half hidden with no wallet. Output is plain data (`readBlock` → `blockView`). The old `ExecutionGapCard.tsx` and
+  `ReadChecklist.tsx` are deleted (test-pinned). **The one-liner** (`blockLine`, 2026-11-29): the block in one plain
+  sentence at its top, both sizes, a pure function of its rows: stage (+ "failing the 100-event check" / "locked after
+  falling back a stage" from their own rows) → "Next: <first unmet row's title> (<its line>)" → "N requirements left
+  before CLEARED"; CLEARED reads back its recorded numbers. No comparative words (test-pinned).
+  **Congruency** (borst 2026-11-29, `app/lib/congruency.test.mjs`): ONE set of stage names (`STAGE_NAME`, `stageWordOf`,
+  `hasFailingLabel` in readPipeline.mjs; no other copy, test-pinned) for /proof's board line + lead chips, the Shelf, the
+  block, the graveyard and the timeline. "Failing" = the served 100-event label ONLY: a Registered read past 30 events
+  without it says "N events · Still testing. Hasn't passed its first bar. Needs …" (pipeline-if-then.md "What we say",
+  Nov 29 note). The Shelf lists reads in /proof's order (`boardReadOrder`, signalCard.mjs, with the board's paper verdicts
+  + locks). The test runs one board + 300 seeded boards through every surface; any disagreement on stage, group,
+  failing or order fails it.
+- **Paper verdict receipt** (borst 2026-12-11, FAIL day #2; rules `app/lib/verdictCard.mjs`, route
+  `workers/nexus-lab-api/routes-verdictshare.mjs`, buttons `app/components/VerdictShare.tsx`, tested): `GET /og/verdict/:read(.png)`
+  + `GET /share/verdict/:read` (→ `/proof/paper/:read`) draw a RECORDED verdict from `pjudge:{read}` only (strict read:
+  absent = "not judged yet", failed = UNREAD, claims nothing; registered reads only, else 404): the board's name, the
+  verdict, the average after fees + funding with its parts (move · fees · funding, each signed as it hits the net), target
+  / stop / time counts, parity + fill checks, judged / rules-signed dates. Ink only; a PASS states its random check as a
+  number and never says CLEARED. The X post (`verdictShareText`) always fits 280 with the link. On the paper run's
+  verdict block + the autopsy page, a tap only. The verify script (step 6, `checkVerdict`) re-derives the verdict from
+  the judged prices + fees, ties each judged row to the run's own, takes funding as recorded (said).
+- **30-trade paper judgment** (borst 2026-11-13, `docs/research/paper-judgment-level-reclaim.md`, signed; text above
+  Results sha256-pinned): `app/lib/paperJudge.mjs` (`PAPER_JUDGMENTS`, `judgePaperRun`) judges the FIRST 30 closed trades
+  from the record start: per trade net bps = move − 2.5 bps taker each side (frozen) − funding paid; mean (unrounded) > 0
+  = PASS, ≤ 0 = FAIL. Prices from the tape: OFF = the worse of the paper price and the bar's nearest traded edge;
+  NO_DATA/NO_TRADES = paper price, counted; PENDING waits. Parity (`paperParity`) over record start → 30th ENTRY + 10 min,
+  read once settled: DRIFT/UNVERIFIABLE = HELD. A paper reset after signing = RESET (final). lab-api `paperJudge.mjs`
+  hourly at :47 records PASS/FAIL/RESET ONCE in LAB_STORE `pjudge:{axis}` (the 30 trades as judged), never rewritten;
+  `GET /signals/paper-judge/:axis`; the paper run page's verdict block. Licenses nothing automatic. **oi_div_reversal_4h** has the same rules
+  (`paper-judgment-oi-div-reversal-4h.md`, drafted 2026-11-13 at 0 trades, a word-for-word copy, test-checked) with
+  signed by borst 2026-11-13 (recorded under its Results; `signature: "signed"`). A new page starts `"pending"`: no PASS/FAIL
+  is final until it is signed. Events for parity come
+  from `parityEvents.mjs` (one copy with `GET /agent/:a/parity`).
+- **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
+  two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
+  `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on
+  their longs while their shorts trailed random shorts (13% / 24%). No served stage moved.
+- **Daily pipeline watcher** (prompt `docs/routines/pipeline-watch.md`, `tools/pipeline/watch.mjs`,
+  `app/lib/pipelineWatch.mjs`): compares served stages with `docs/research/pipeline-stages.json`; a change opens a PR on
+  `pipeline-watch/<date>`. It also watches `stressStudy` and `trendGate` (one helper, `diffStudy`): a read's verdict turning FINAL is the change
+  (`STRESS_TRIGGERS` / `TREND_TRIGGERS`; record a dated line under that page's Results; WORSE's pause PR and
+  AGAINST_WORSE's block PR stay borst's), a recorded final verdict is terminal.
+  **The watcher merges its own `Pipeline watch:` PR** (borst's go, 2026-11-02) only when checks are green, it is mergeable, the change is display/record only, no parity DRIFT and nothing arms live money; any other session leaves watcher PRs alone. A scheduled task stores its own copy of the
+  prompt: after editing the doc, update the task (`update_trigger`).
+  **Backwards moves** (borst 2026-11-15, pipeline-if-then.md, rules `app/lib/promotionLock.mjs`): a served stage below the
+  recorded one = the watcher records a promotion lock in the snapshot (`locks`) + the generated `app/lib/promotionLocks.mjs`
+  (never edit by hand; a test diffs it). Paper keeps running; plan signing + the digest's after-PASS steps refuse while
+  locked. Clears after 2 clean DAILY watcher reads at the lost stage or higher, ≥ 7 days apart, + ≥ 15 new oos events since
+  the demotion; a failing read resets, a second demotion restarts. Each lock change is its own record-only watcher PR.
+  level_reclaim + oi_div_reversal_4h locked 2026-11-15 (PAPER → REGISTERED, halves disagree).
+- **/proof layout:** verdict (the headline is a claim COMPUTED from the served stage, `proofHeadline` in proofCopy.mjs, since
+  2026-11-05: "No bot has cleared for real money yet." until a read is CLEARED (since 2026-11-17; before: served TRADEABLE/PAPER with
+  positive exit net), then the read, trades and date; unread/stale board = no claim, never "proven"; `PROOF_BAR_LINE` whole) → status strip → lead cards → every read vs random
+  (chart) → paper wallets → the board → folds (words, the market, the week) → calls + callers → agents/arena/desks/carry →
+  ledger. **Reads half, visual-first** (borst 2026-11-21, rules `app/lib/proofLayout.mjs`): the strip (Cleared · Leads ·
+  Still testing, sticky on desktop only) and the lead cards take the board's own groups (`useBoardGroups`, SignalBoard.tsx;
+  nothing else calls `boardGroups`). A card never prints mean R without the random entry's beside it (pooled + per side,
+  dot vs ring). Bars are tracks (dot = now, tick = bar) drawn from the served `pipeline.reads[].gates` (the `next` bars as
+  data, `axisbt:v31`), never filling progress bars. Paper = a count of 30 only where a run exists, else "No paper run yet".
+  **Plain words** (borst 2026-11-21, "way too complicated for a normie"; rules in proofLayout.mjs): a lead card = one
+  word chip + "Beat random trades N% of the time." (`randomWord` / `beatSentence`, the backtest's own baselineVerdict
+  cutoffs 95 / 80 / 5, < 5 trades = too few; chips bone / ink / amber, never green-red) → four tiles (new trades · beat
+  random · its average · random average, the last two always side by side) → "To move up" = a checklist, one plain
+  sentence per served gate with its number now (`gateLine`; holdout = "fresh coins") → paper count → sides on a tap.
+  "Every read vs random trades" (`SideChart`) = one card per read, each side a word chip + trades + %, best first
+  (`vsRandomCards`), 6 then "Show all"; no ruler, no tracks (test-pinned).
+  One read table: the overview's left; each read's new-data sides open under its board row; Still testing is on a tap.
+  **The board** (borst 2026-11-17, pipeline-if-then.md § "Board layout and the CLEARED badge"; `boardGroups` +
+  `isCleared` in signalCard.mjs): "Every read, best first" = **Cleared** (served TRADEABLE/PAPER + no promotion lock +
+  a RECORDED 30-trade paper PASS, read from `/signals/paper-judge/:axis`; empty = "Nothing has cleared yet.") → **Leads**
+  (LEAD/EDGE/TRADEABLE/PAPER, not cleared) → **Still testing** (REGISTERED) → folds "Looked good on old data", "Worse
+  than random" → **Archived** last (a failing read sits last in its own group; the board prints `NO_RETIRE_LINE` and
+  `BADGE_RECHECK_LINE`). Inside the first three: furthest stage, then `numbers.beatsRandomPct` (NEW data, main
+  coins; shown on the row as "beat N% of random"), then events; never in-sample. The badge word is CLEARED, never
+  "proven"; only a CLEARED read may be marketed or promoted. A user's tweak is a new read, CLEARED only via its own signed
+  registration. **The headline claims only a CLEARED read** (2026-11-17): `proofHeadline(sc, now, { judgments, locks })`
+  runs `isCleared`; /proof's header + board read the verdicts via `usePaperJudgments` (sharedJson), the pulse reads
+  LAB_STORE `pjudge:{axis}` + `PROMOTION_LOCKS` (`buildPulse(..., { locks })` for tests). Every place that shows the
+  pulse's `signals` (landing, share card, boot snapshot, header) already gates on `headline.cleared`.
+  Plain-words copy in `app/lib/proofCopy.mjs`; method in `HowWeGrade.tsx`.
+  **Honesty pass (borst 2026-11-28, pinned by `app/lib/proofHonesty.test.mjs`):** every bar /proof states comes from ONE
+  source: the served gates / `pipeline.rules` (else `PIPELINE_RULES`), `PAPER_MIN_TRADES` and `BADGE_BAR`
+  (`paperGateLine`, HowWeGrade's ladder now ends at Cleared + the side rule). "beat N%" = a share of random runs, never "of the time". Board tracks = a dot + ticks at `RANDOM_CUTOFFS`, ink. No
+  composite score on caller / agent / desk rows (callerScore / agentScore are orderings): `ORDER_LINES` says the order.
+  The carry sleeve is paper, ungraded, claims nothing (no "edge", no "proven"). The tide (what a random long / short earned) sits
+  in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21.
+  Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
+- **Clear-day fire drill** (borst 2026-11-30, `workers/nexus-lab-api/clearDay.test.mjs`): a made-up CLEARED board (btc_lead_lag
+  given a recorded PASS that beat random, beside another PAPER read) runs through every surface's real code: /proof
+  headline + status + table, Lab bar, pulse, share text + card, /proof boot snapshot, paid feed gate, house caller dry run,
+  bell / Wire / Telegram push rows, owner alert. Clear = every one flips and names ONLY the cleared read by its public
+  name; FAIL, PASS that didn't beat random, PASS with an unread check, a locked PASS, a PASS on a failing read and no
+  verdict flip none. Rules it found: the pulse's `signals` lists every TRADEABLE/PAPER read, so every reader takes
+  `clearedSignals(pulse)` (signalProgress.mjs: only `headline.axes`; landing index.html does the same); the headline
+  says "A read cleared the bar: <name>." and counts "graded-exit trades" (the table's Trades column counts events); the
+  bell / Wire add a `read-cleared-<axis>` row for 7 days (`CLEARED_NEWS_MS`) and prefix the read's rows "CLEARED · ";
+  `pushPick` sends the NEWEST read row (the 7-day row used to block every later push); the owner's PASS alert says
+  CLEARED only when `isCleared` would (`passNext`: no lock, not failing, stage TRADEABLE/PAPER, beat random).
+- **Numbers name their measure and their data** (borst 2026-11-29, rules `app/lib/numberLabels.mjs`, tested): a read's
+  card used to headline "77% hit rate" and print "61% win" on its exit line, both on ALL history (mostly before
+  registration), with the new-data numbers in grey fine print; both got quoted as live. Now every percentage's visible
+  label says what it measures + which data ("hit rate · forward move, 12h · all history, n150", "win rate · graded exit,
+  fees in · new data since Nov 17, n14"). The detail card leads with "New data · since <reg day>" (the served `oos.r`
+  win rate / mean R / vs random + `exitGraded.oos`), then "Old data · all history" (the takeaway, hit rate, horizons,
+  sides). The graded exit line puts all history and new data side by side at the same size. Summary rows stay new data
+  only ("beat N% of random runs · new data"); no all-history hit rate in a row (test-pinned). The scoreboard serves no
+  new-data forward-move hit rate; computing one would be a data change, not this. Display only.
+- **/proof's first view = the read table** (borst 2026-11-29, rules `app/lib/readTable.mjs`, UI `app/pages/proof/ReadTable.tsx`,
+  tested `readTable.test.mjs` + `congruency.test.mjs`): right under the headline, one row per registered read: Read ·
+  Win rate (primary) · Trades · Avg R · Status. ONE set of numbers, the read's record SINCE REGISTRATION (`oos.r`
+  hitRate / `numbers.events` / `numbers.meanR`), the set its stage is computed on; the history it was picked on is never
+  a column (inside the row's detail only, "not counted"). < 5 trades = "—". The note states the payoff once (win 1.5R,
+  loss 1R, ~40% break-even). Status = the shared stage word + secondary "locked after falling back · beat N% of random";
+  the random entry's R rides on Avg R's tooltip. Order = `boardReadOrder` (failing last), headers re-sort, never ranked by
+  win rate by default. (Off the page since 2026-12-22, "Market story".) The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
+  ProofStatus. **Recorded FAILs counted** (borst 2026-12-12): `statusCounts(groups, judgments)` takes a read whose recorded
+  verdict is FAIL out of its group into `failed`, and the line adds " · 1 judged FAIL" only when there is one, so the
+  numbers sum to every registered read (0 · 6 · 20 · 1 = 27). Counting only: the row stays where the board puts it;
+  /proof and the Lab pass the same verdicts (`pipelineStatus`), and the call without verdicts is unchanged. **Two samples, named apart** (borst 2026-12-04: +63.36R / 198 signals beside "11 of 30" read as one
+  number): the record carries its sample on the row (`recordSample`: "198 signals since Nov 8") and the paper run its own
+  line (`paperCountLine`: "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop", counts only, no R total
+  before 30). The same label on the Shelf link and the Wire / bell READ rows
+  (`readStageLine`: "… · paper run (separate, judged at 30): 10 of 30 · record since Nov 8: 198 signals, …").
+  Tap a row = the compact read block, each side on its own, the picked-on line, paper + timeline links. The
+  lead cards, vs-random chart, paper wallets and the full board sit in the "Behind the table" fold; words, the timeline,
+  the graveyard and the verify script are links under the table.
+- **The timeline** (borst 2026-11-29, `/proof/timeline`, rules `app/lib/pipelineTimeline.mjs`, page `Timeline.tsx`,
+  tested): every dated change to every registered read, newest first, `?read=<axis>` for one (each paper page links its
+  own). Stored = the GENERATED `app/lib/pipelineHistory.mjs` (`PIPELINE_HISTORY`, never edit by hand): backfilled once
+  from the git history of `pipeline-stages.json` (`tools/pipeline/timeline.mjs --backfill`, needs a full clone) and
+  appended by `watch.mjs --write` with every snapshot it writes (`timelineEvents(old, new)`: stage moves, first
+  sightings, locks / clean passes / unlocks, failing on / off, the graded-exit status, final study verdicts; dated by the
+  board build the watcher read, or the lock / label's own date). Merged on the page with what code already dates:
+  registrations, own paper wallets (`PAPER_WALLET_RECORDS`), own judgment pages signed, the signed rule pages
+  (`RULE_EVENTS`). The history replays to the snapshot's stages and holds today's locks + failing labels (test-pinned);
+  no request, no grade, no comparative words.
+  **Finding your way** (borst 2026-11-29): `?kind=` filters (`TIMELINE_FILTERS`: Everything · Stage moves · Locks ·
+  Failing · Signed pages; each kind in one at most), a month jump (`groupRows`, anchors `m-YYYY-MM`, shown when the view
+  spans 2+ months), and a receipt on EVERY row (`receiptsFor`): watcher-recorded rows + own paper wallets link GitHub's
+  date-filtered commits on their record file over `RECEIPT_DAYS` 2 UTC days from the event's day (exact ISO since/until);
+  signed judgment / rule pages link that page, the day before → the day after (`PAGE_RECEIPT_DAYS` 3); registrations link
+  "Committed by <day>", the page's commits up to the end of the day counting began; then the page + its history. A test
+  checks each commit window holds a real commit (full clone only; CI clones shallow and skips it); measured on the full
+  history, every one of the 82 links lands on a commit. Read-only, no new source.
+  **Verify the rules were applied to the published numbers** (borst 2026-11-29, `public/verify/pipeline.mjs`, served at
+  `/verify/pipeline.mjs`, offered on the timeline page; tests `app/lib/verifyPipeline.test.mjs`): no deps, public reads
+  only (`/intel/axis-backtest` + raw GitHub: the freeze page, `pipelineHistory.mjs`, `promotionLocks.mjs`, the two .mjs
+  parsed as JSON, never run). (1) the freeze page's sha256 above Results = the pinned hash, the page states each bar, the
+  board serves the same bars; (2) re-runs its COPY of `pipelineStage` on each read's published oos rows (main + holdout)
+  and compares stage / next / gates / numbers / failing; (3) replays the timeline's locks against the lock rule (a fall
+  since 2026-11-15 opens one, passes at the lost stage ≥ 7 days apart, an unlock after 2 passes + 15 events, open locks =
+  the locks file). It says it does NOT recount the events (our own hourly recordings aren't published). Its copies
+  (bars, lock rule, ranks, names, hash, `stageOf` ≡ `pipelineStage` on 600 seeded rows) are test-pinned: change a rule
+  there = change the script too. The timeline records `lock_reset` and the served `events` on a pass / reset / unlock
+  for this check.
+  **CLEARED on the record** (borst 2026-12-04): the watcher also reads each clearable read's recorded verdict
+  (`/signals/paper-judge/:axis`, `slimJudgment`; `--judgments <file>` offline; run with `NODE_USE_ENV_PROXY=1`) and runs
+  the board's own `isCleared` on the stage, label and the locks it records → snapshot `cleared` {since, judgedAt,
+  randomPct, trades}; a read turning CLEARED or losing it = a record-only `cleared` change (`CLEARED_TRIGGERS`) + a timeline
+  `cleared` / `cleared_off` row (the reason from `notClearedWhy`, signalCard.mjs; filter "Cleared"). An unread verdict keeps
+  the record and is an issue. The verify script's check 4 (`checkCleared`, copy `CLEAR` test-pinned to BADGE_BAR /
+  isCleared) replays each entry against that day's record + the recorded verdict (PASS, BEAT ≥ 90% of ≥ 250, judged first).
+- **Desktop terminal:** superseded by the Lab's three modes above; the old dock design is in docs/history.md.
+- **FAIL-day drill** (borst 2026-12-05, `workers/nexus-lab-api/failDay.test.mjs`, words `app/lib/paperVerdicts.mjs`): the
+  clear-day drill's twin. A recorded verdict (PASS / FAIL / RESET) is SAID everywhere, whatever the read's stage: before,
+  a FAIL on a demoted read (level_reclaim, Registered + locked) or a house run (funding_basis_split) reached only the paper
+  page + graveyard. `GET /signals/paper-verdicts` (paperJudge.mjs `recordedVerdicts`: every `pjudge:*`, slim, `unread`
+  named; 503 if the store won't list) is the ONE source for the Wire, the bell, the watcher, `usePaperJudgments` (one
+  request) and Ask Nexus (`get_paper_run` → `judgment`). Bell / Wire: a `read-judged-<axis>` row for 7 days
+  (`VERDICT_NEWS_MS`), even on a failing read, dated by `judgedAt`; `pushPick(list, last)` sends a verdict recorded since
+  the last push first ("a paper run was judged"). Watcher: snapshot `verdicts` (terminal, a changed record = an issue) +
+  a record-only `verdict` change + timeline kind `judged` (filter "Verdicts", key still `cleared`). /proof table:
+  `statusNote` leads "paper run judged FAIL". Owner digest: house-run verdicts too (`house: true`, verdict only); a FAIL's
+  one step = the post-mortem `docs/research/postmortem-<read>.md`, done once listed in `app/lib/postmortems.mjs`; a
+  verdict with every step done leaves "Needs you". Past its target a run reads "34 trades (the first 30 judged)"
+  (`ofTarget`, paperRun.mjs), never "34 of 30". A FAIL ends nothing: stage, record and paper run carry on.
+  **The four FAILs read together** (2026-12-18, `docs/research/fails-cross-read-2026-12-18.md`, beside the post-mortems of
+  funding_basis_split, level_reclaim, oi_div_reversal_4h, confluence_follow): one falling market (0 UP days), longs lost
+  in all four, the wide stop worse on all four, plumbing and costs clean. Synthesis only: nothing graded, nothing changed.
+- **Read pipeline** (`docs/research/read-pipeline.md`, `app/lib/readPipeline.mjs`): REGISTERED → LEAD → EDGE → TRADEABLE →
+  PAPER. **Nothing retires** (borst 2026-11-20, pipeline-if-then.md "Reads no longer retire"): the 100-event check
+  (`failEvents`) is a `failing` label on the served row, set each build, never final; a failing read can't pass LEAD
+  and never wears CLEARED. Archive = by hand only (`ARCHIVED_READS`, empty). **Stage bars FROZEN** (borst signed in session 2026-11-28,
+  `docs/research/pipeline-bars-freeze.md`, text above Results sha256-pinned by `app/lib/pipelineBarsFreeze.test.mjs`, which
+  also pins `PIPELINE_RULES`, `PAPER_MIN_TRADES`, `BADGE_BAR` runs / beatPct / minUsable / feeBps and `LOCK_RULE`): a
+  changed bar = a new dated page signed on its own + the test pointed at it, never an edit.
+  **Badge bar v2** (`docs/research/badge-bar-v2.md`, SIGNED by borst in session
+  2026-11-20 at 90%, pinned above Results by `app/lib/badgeBar.test.mjs`; BUILT 2026-11-20): a recorded paper
+  PASS earns CLEARED only if its 30 trades beat ≥ 90% of 300 matched random entries (same coin, side, window, graded
+  exit, fees; stored once at judgment); live-plan signing needs CLEARED under it. Rules `app/lib/badgeBar.mjs` (`BADGE_BAR`
+  numbers pinned to the page by `badgeBarRules.test.mjs`, `randomVerdict`, `beatsRandom`, `badgeLine`); replays
+  `workers/nexus-lab-api/badgeReplays.mjs` (`randomEntryCheck`: mulberry32 20261120, entry hour uniform over record start →
+  30th exit, the backtest's own `exitLevelsAt`/`openPosition`/`stepExit` on `candle:hist`, 2.5 bps each side, no funding on
+  either side; judged side = `exactPriceNetBps` = move − fees; ≤ 10 redraws, < 250 usable = UNREAD; ~130 ms). The hourly
+  judge stores it as `randomCheck` inside `pjudge:{axis}` with a PASS only, once. The judge's KV reads are strict (2026-12-17, #719): an unreadable `pjudge` / `pfundwait` skips that read for the hour (never re-judged over); an unreadable candle tape HOLDS the PASS (never stored UNREAD), noted in LAB_STORE `pbadgewait:{axis}` (house runs only) and listed + alerted once by the owner digest after two held runs (`badgeHoldItems`). `isCleared` (signalCard.mjs) requires
+  it; `planSignRefusal` refuses `not_cleared`; the digest lists no live steps; the paper page + board row print
+  `badgeLine` ("Didn't beat random entries on the same coins and side (N% of 300)").
+- (from "New-wallet setup, cold-phone audit fixes", 2026-12-19) (3) `AccountSetupBar.tsx` tops the
+  Trade page (rules `app/lib/accountSetupBar.mjs`): a connected wallet that can't trade gets its state in words + ONE
+  step from Orderly's status: Create account (NotSignedIn) → Enable trading (SignedIn / DisabledTrading) → Deposit
+  (EnableTrading AND USDC holding READ as 0; unread never counts). Opens Orderly's dialogs by registered id.
+
+Headings of the old file, for the code comments that cite them: What this is · Open testing · Money map + revenue · Hosted AI · Stack · Deployment · Cloudflare Workers · Agent · Backtest + replay · Signal engine — the scoreboard · Calls · Signatures + auth · Locks · Leaderboard integrity · Engagement surfaces · Phone alerts + Android · Spot, swap, cross-chain · x402 patterns · Orderly data limits · Wallet X-Ray · Token + tokenomics · Farcaster mini app — PARKED · Perp page · Session & CI Polling · Testing + checks · Build + mobile load · Conventions · Brand + voice · Funnel instrumentation · Monitoring, backups, crash counts, support links · Settled — don't re-raise · /proof strategies are open for Assisted and Live.
+
+## 2027-01-01 · CLAUDE.md split into rules files, and a faster test run
+
+- CLAUDE.md had grown to 3,407 lines (177,766 tokens, read at the start of every session). It is 145 lines now; the rest moved word for
+  word into 35 files under `.claude/rules/`, each loading only when a file it covers is opened. What described deleted code is the section above.
+- Removed: `docs/SKILL.md` (an older copy of `nexus-trading-labs/SKILL.md`), `docs/skill-agent-additions.md` (applied), `docs/x402-nexus-plan.md` (shipped another way).
+- Tests: the waits in the exec harnesses were `setTimeout(f, 0)`, which Node rounds up to 1 ms (36 s of sleep in `liveExecution.test.mjs` alone): now
+  `tools/testkit/noWaits.mjs`. With the retry jitter seeded, old and new send the same 48,436 requests byte for byte. `settlementReliability` and
+  `storageReliability` keep their real waits: the first tests KV's one-write-a-second rule on the real clock.

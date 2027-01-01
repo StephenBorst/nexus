@@ -10,6 +10,7 @@ import { housePaperConfig, HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs"
 import { tradeUsd } from "../../app/lib/marketStory.mjs";
 import { fundingByHour } from "../../app/lib/funding.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 const MIN = 60_000, H = 60 * MIN;
 const WLD = "PERP_WLD_USDC";
@@ -67,7 +68,7 @@ const OPENED = T0 - 12 * H;
 
 /** Tick the worker once a minute from T0; `answer(minute, path)` = [status, body | string] | Error. */
 async function drive({ minutes, answer, paper = true, extra = {}, from = 0, step = MIN }) {
-  const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+  const real = { fetch: globalThis.fetch, timers: noWaits(), log: console.log, err: console.error, warn: console.warn };
   let minute = from;
   const kv = new Map(), orders = [], asked = [];
   const KV = { get: async (k, o) => { const v = kv.get(k) ?? null; return v && (o === "json" || o?.type === "json") ? JSON.parse(v) : v; },
@@ -78,7 +79,6 @@ async function drive({ minutes, answer, paper = true, extra = {}, from = 0, step
     symbol: WLD, direction: "LONG", entry_price: 0.24, current_price: 0.2407, qty: 625, remaining_qty: 625, leverage: 3, paper, opened_at: OPENED,
     slPercent: 4, tpPercent: 6, takeProfits: [{ pct: 6, closePct: 100 }], ...extra } }));
   mock.timers.enable({ apis: ["Date"], now: T0 });
-  globalThis.setTimeout = (f) => real.st(f, 0); // no waiting between a refused read's retries
   console.log = console.error = console.warn = () => {};
   globalThis.fetch = async (u, init) => {
     const { pathname } = new URL(String(u));
@@ -98,7 +98,7 @@ async function drive({ minutes, answer, paper = true, extra = {}, from = 0, step
     }
     return { state: state(), minute, orders, asked };
   } finally {
-    mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; console.log = real.log; console.error = real.err; console.warn = real.warn;
+    mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); console.log = real.log; console.error = real.err; console.warn = real.warn;
   }
 }
 const gone = (_m, p) => (p === "/v1/public/info" ? [200, list()] : [200, GONE]);

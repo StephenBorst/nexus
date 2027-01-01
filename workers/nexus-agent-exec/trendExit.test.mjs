@@ -15,6 +15,7 @@ import { legsOf } from "../../app/lib/paperTape.mjs";
 import { agentExitMap } from "../../app/lib/agentExitMap.mjs";
 import { skipLogView } from "../../app/lib/skipLog.mjs";
 import { restoreReason } from "../../app/lib/tradeReason.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 async function loadWorker() {
   const copy = fileURLToPath(new URL(`./.index.trend-test-${pid}.mjs`, import.meta.url));
@@ -57,14 +58,13 @@ function world({ config = readPaperConfig(READ), addr = HOUSE, direction = "LONG
   /** One pass of the worker, `day` days and `min` minutes after the start, at a price this many % from the entry. */
   w.at = async (day, min, pct = 0) => {
     const sig = JSON.parse(kv.get(`agent:signal:${addr}`)); if (sig.symbol) kv.set(`agent:signal:${addr}`, JSON.stringify({ ...sig, timestamp: T0 + day * D + (min - (min % 5)) * MIN })); // the brain writes it again every 5 minutes
-    const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+    const real = { fetch: globalThis.fetch, timers: noWaits(), log: console.log, err: console.error, warn: console.warn };
     mock.timers.enable({ apis: ["Date"], now: T0 + day * D + min * MIN });
-    globalThis.setTimeout = (f, ms, ...a) => real.st(f, 0, ...a);
     console.log = console.error = console.warn = () => {};
     globalThis.fetch = async (u) => new Response(JSON.stringify(answer(new URL(String(u)))));
     w.mark = MARK * (1 + pct / 100);
     try { await worker.scheduled({ cron: "*/2 * * * *" }, env, { waitUntil() {} }); }
-    finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
+    finally { mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
   };
   return w;
 }

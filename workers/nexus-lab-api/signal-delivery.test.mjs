@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { snapshotTrendRegimes, computeSignalRows } from "./signal-delivery.mjs";
 import { buildSignals } from "../../app/lib/signals.mjs";
 import { fakeTvHistory } from "../../app/lib/__fixtures__/fakeTvHistory.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
+noWaits(); // the real pauses between retries and calls: this file used to sleep through them
 
 function fakeKV(seed = {}) {
   const m = new Map(Object.entries(seed));

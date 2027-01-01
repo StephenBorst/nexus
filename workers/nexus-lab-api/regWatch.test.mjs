@@ -6,6 +6,8 @@ import {
   makeLogsRpc, logsRpcUrls, ownRpcNote, envLogsRpc, scanForward, PUBLIC_LOGS_RPCS, CHUNK, MAX_CHUNKS, RETRY_WAITS_MS,
 } from "./regWatch.mjs";
 import { THESIS_REGISTRY } from "../../app/lib/registryEvent.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
+noWaits(); // the real pauses between retries and calls: this file used to sleep through them
 
 const W = "0x3b2c00000000000000000000000000000000bfe4";
 const word = (hexs) => "0x" + hexs.replace(/^0x/, "").padStart(64, "0");
