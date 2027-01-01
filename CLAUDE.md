@@ -30,6 +30,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
+- **/proof's order** (borst 2027-01-01, `rankGroups` in `readTable.mjs`, tested; wins over older lines here about this table's order): **Ranked** = 30+ closed trades, most net first, any that beat random under half the time
+  below the rest; **Too early to rank** = under 30, most trades first. A column sort orders inside each group and never mixes them. The rows wait for the scoreboard, so they never change places. No Live badge in this table: every record in it is paper.
 - **Vs random counts separate bets** (borst 2026-12-26, `app/lib/separateBets.mjs`, tested): signals that fired together stay together. A strategy's whole set of
   signals is moved to every other time in the days it traded, same coins and sides; the number = the share of those tries it beat. One UTC day = one separate bet, however many
   coins; the count prints beside every percentage, and under `MIN_SEPARATE_BETS` 30 there is no percentage at all ("Too few"). Main-card new-data line only: `numbers.bets` {days, pct}.

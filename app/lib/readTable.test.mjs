@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine, heroStats, footerLine } from "./readTable.mjs";
+import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine, heroStats, footerLine, rankGroups, RANK_MIN_TRADES, RANK_KEY } from "./readTable.mjs";
 
 const row = (axis, over = {}) => ({ axis, name: axis, direction: "BOTH", unread: false, rate: "60% won · needed 42%", closed: 40, status: "running", live: false, all: { usd: "+$120", tone: "pos" }, drawdown: { usd: "−$80", tone: "neg" }, days: "33d", sort: { all: 120, dd: -80, win: 18, closed: 40, days: 33 }, ...over });
 const STORY = { board: { rows: [
@@ -103,4 +103,51 @@ test("on the page: the table leads, money is the only green or red", () => {
   const src = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /C\.pos|C\.neg|C\.up|C\.down/);
   assert.equal((src.match(/toneInk\(/g) || []).length, 4, "expectancy, net, net after slippage and drawdown");
+});
+
+const rk = (axis, closed, usd, random, over = {}) => ({ axis, name: axis, direction: "BOTH", closed, unread: false, stopped: false, sort: { all: usd, random, closed, exp: usd / 100 / (closed || 1) }, ...over });
+const RANKED = [
+  rk("lucky3", 3, 48000, null), rk("rich_weak", 36, 1173, 5), rk("close28", 28, 1432, 65), rk("loses_beats", 46, -1233, 94), rk("small_beats", 41, 152, 64),
+  rk("unknown", 33, 9000, null), rk("toss", 30, 10, 50), rk("just_under", 30, 11, 49.9), rk("halted", 90, 99999, 99, { stopped: true }), rk("none", 0, null, null), rk("lost", null, null, null, { unread: true }),
+];
+const shape = (gs) => Object.fromEntries(gs.map((g) => [g.id, g.rows.map((r) => r.axis)]));
+
+test("the ranking: 30 closed trades to be ranked, a record under a coin toss goes under the rest, a three-trade winner never leads", async () => {
+  const { PAPER_MIN_TRADES } = await import("./readPipeline.mjs");
+  assert.equal(RANK_MIN_TRADES, PAPER_MIN_TRADES, "one number for a big enough sample");
+  const g = rankGroups(RANKED);
+  assert.deepEqual(g.map((x) => x.title), ["Ranked", "Too early to rank", "Couldn’t read"]);
+  assert.deepEqual(shape(g), {
+    ranked: ["small_beats", "toss", "loses_beats", "unknown", "rich_weak", "just_under", "halted"],
+    early: ["close28", "lucky3", "none"], // closest to 30 first, whatever they made
+    unread: ["lost"],
+  });
+  assert.equal(g.reduce((n, x) => n + x.rows.length, 0), RANKED.length, "every strategy is on the page once, losers too");
+});
+
+test("sorting by a column orders inside each group and never lifts a thin record over a ranked one", () => {
+  for (const key of ["name", ...COLUMNS.map((c) => c.key)]) for (const dir of ["asc", "desc"]) {
+    const s = shape(rankGroups(RANKED, key, dir));
+    assert.deepEqual([...s.early].sort(), ["close28", "lucky3", "none"], key);
+    assert.equal(s.ranked.at(-1), "halted", "a stopped one stays last");
+  }
+  assert.deepEqual(shape(rankGroups(RANKED, "all", "desc")).ranked.slice(0, 2), ["unknown", "rich_weak"], "a column sort is that column alone");
+  assert.doesNotMatch(rankGroups(RANKED, "all", "desc")[0].line, /Most net first/, "and the ranking's rule isn't claimed for it");
+});
+
+test("groups with nothing in them: no thin record = no second heading; nobody at 30 = the first one says so; no scoreboard = by net", () => {
+  assert.deepEqual(rankGroups([RANKED[1]]).map((g) => [g.id, g.empty]), [["ranked", null]]);
+  const thin = rankGroups([RANKED[0]]);
+  assert.deepEqual(thin.map((g) => g.id), ["ranked", "early"]);
+  assert.match(thin[0].empty, /^None here has 30 closed trades yet\.$/);
+  const blind = RANKED.map((r) => ({ ...r, sort: { ...r.sort, random: null } }));
+  assert.deepEqual(shape(rankGroups(blind)).ranked.slice(0, 2), ["unknown", "rich_weak"]);
+});
+
+test("the page opens on the ranking, waits for both reads, and never prints Live on a paper record", () => {
+  const src = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  assert.equal(RANK_KEY, "rank");
+  assert.match(src, /\{ key: RANK_KEY, dir: "desc" \}\);/);
+  assert.match(src, /scorecard \? readRows\(story, scorecard\)/, "rows never change places when the second read lands");
+  assert.doesNotMatch(src, /r\.live|"Live"|>Live</);
 });
