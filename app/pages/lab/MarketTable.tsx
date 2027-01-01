@@ -166,6 +166,8 @@ export function MarketTable() {
           <span className="nx-mkt-under" style={{ ...sub, gap: 5 }}>
             <span>{priceCell(r.price)}</span>
             {change}
+            {/* under 1080px there is no Paper trades column, and it is the default sort: the count says why a coin is on top */}
+            {!!r.reads?.length && <span className="nx-mkt-count nx-mkt-paper" title="Open paper trades">{readsCell(r)} paper</span>}
           </span>
         </span>
         <span className="nx-mkt-wide" style={num}>{priceCell(r.price)}</span>

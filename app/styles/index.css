@@ -748,6 +748,7 @@ body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
 .nx-mkt-tag { flex-shrink: 0; height: 15px; line-height: 13px; padding: 0 5px; box-sizing: border-box; border: 1px solid var(--nx-border); border-radius: 9999px; font-family: var(--nx-font-ui); font-size: 9.5px; color: var(--nx-fog); white-space: nowrap; }
 .nx-mkt-tag-strong { color: var(--nx-bright); border-color: var(--nx-border-strong); font-weight: 600; }
 .nx-mkt-count { display: inline-block; min-width: 20px; height: 18px; line-height: 16px; padding: 0 6px; box-sizing: border-box; text-align: center; border: 1px solid var(--nx-border-strong); border-radius: 9999px; color: var(--nx-bright); font-weight: 600; font-size: 11.5px; }
+.nx-mkt-paper { flex-shrink: 0; min-width: 0; height: 14px; line-height: 12px; padding: 0 4px; font-size: 9.5px; }
 @media (min-width: 768px) {
   .nx-mkt-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 14px; gap: 12px; padding-inline: 14px; }
   .nx-mkt-line { padding-inline: 14px; }
@@ -803,6 +804,13 @@ body:has(.oui-dialog-content[data-state="open"]) [data-ask-launcher] {
 .nx-mkt-tab[aria-pressed="true"] { color: var(--nx-bright); background: var(--nx-raised); border-color: var(--nx-border-strong); }
 .nx-mkt-tab:focus-visible { outline: 2px solid var(--nx-bright); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .nx-mkt-tab { transition: none; } }
+/* Small phones: the columns tighten so price, 24h and "12 paper" fit one line at 360px. */
+@media (max-width: 400px) {
+  .nx-mkt-row { grid-template-columns: minmax(0, 1fr) 90px 66px; gap: 6px; }
+  .nx-mkt-card .nx-mkt-row, .nx-mkt-card .nx-mkt-line { padding-inline: 8px; }
+  .nx-mkt-under { column-gap: 3px !important; font-size: 10px !important; }
+  .nx-mkt-paper { padding: 0 3px; font-size: 9px; }
+}
 
 /* SortPill (app/components/ui): the pill draws the choice, an invisible native <select> over it opens the device's own picker. */
 .nx-sort-pill { display: inline-flex; align-items: center; flex-shrink: 0; height: 32px; border: 1px solid var(--nx-border); border-radius: 9999px; box-sizing: border-box; }
