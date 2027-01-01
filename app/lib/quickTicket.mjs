@@ -41,7 +41,15 @@ export function wantsSimple(search) {
   const p = params(search);
   return p.get("view") === "simple" || p.has("src") || sideParam(p) != null;
 }
-/** Where a Lab "Trade" button goes. */
+/** The side the ticket opens on: the one a link names; none when a Trade link names none; Long only on a plain visit (borst 2027-01-01). @returns {"LONG" | "SHORT" | null} */
+export function openingSide(search) {
+  return sideParam(search) ?? (wantsSimple(search) ? null : "LONG");
+}
+/**
+ * Where a "Trade" button goes. No side = the ticket opens with neither picked.
+ * @param {string} symbol
+ * @param {"LONG" | "SHORT" | null} [side]
+ */
 export function simpleHref(symbol, side = null) {
   const s = side === "LONG" || side === "SHORT" ? `&side=${side.toLowerCase()}` : "";
   return `/perp/${symbol}?view=simple${s}`;
