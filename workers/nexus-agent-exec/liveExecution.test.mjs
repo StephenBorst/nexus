@@ -17,6 +17,7 @@ import { breakevenPct, tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 import { agentStory } from "../../app/lib/agentStory.mjs";
 import { skipLogView } from "../../app/lib/skipLog.mjs";
 import { troubleSeverity } from "../../app/lib/liveCheckView.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 // index.js is an ES module without a package "type", which Node won't import by that name: run a byte-for-byte copy.
 async function loadWorker() {
@@ -179,9 +180,8 @@ function world({ rule, config = {}, signal = {}, state = {}, lock = true, kvRule
 }
 
 async function run(w, fn) {
-  const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+  const real = { fetch: globalThis.fetch, timers: noWaits({ onWait: (ms) => (w.waits ??= []).push(ms) }), log: console.log, err: console.error, warn: console.warn };
   mock.timers.enable({ apis: ["Date"], now: T0 + w.minute * MIN });
-  globalThis.setTimeout = (f, ms, ...a) => { (w.waits ??= []).push(ms); return real.st(f, 0, ...a); };
   console.log = console.error = console.warn = () => {};
   globalThis.fetch = async (u, init = {}) => {
     const url = new URL(String(u));
@@ -192,7 +192,7 @@ async function run(w, fn) {
     return new Response(typeof a[1] === "string" ? a[1] : JSON.stringify(a[1]), { status: a[0], headers: a[2] ?? {} });
   };
   try { return await fn(); }
-  finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; console.log = real.log; console.error = real.err; console.warn = real.warn; }
+  finally { mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); console.log = real.log; console.error = real.err; console.warn = real.warn; }
 }
 const once = (w) => worker.scheduled({ cron: w.cron ?? "* * * * *" }, w.env, { waitUntil() {} });
 const tick = (w, n = 1) => run(w, async () => { for (let i = 0; i < n; i++) { mock.timers.setTime(T0 + w.minute * MIN); await once(w); w.minute++; } });

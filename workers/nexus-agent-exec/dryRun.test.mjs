@@ -20,6 +20,7 @@ import { coinCheck } from "../nexus-lab-api/liveCheck.mjs";
 import { compactBook } from "../../app/lib/orderBook.mjs";
 import { tapKey, tradeIdOf } from "../../app/lib/tradeTaps.mjs";
 import { defaultPicks, forkAgentConfig, styleExit } from "../../app/lib/forkConfig.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 async function loadWorker() { // index.js has no package "type": run a byte-for-byte copy, as liveExecution.test.mjs does
   const copy = fileURLToPath(new URL(`./.index.dry-test-${pid}.mjs`, import.meta.url));
@@ -94,9 +95,8 @@ function world({ rule = () => undefined, config = {}, signal = {}, state = {}, k
 }
 
 async function run(w, fn) {
-  const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+  const real = { fetch: globalThis.fetch, timers: noWaits(), log: console.log, err: console.error, warn: console.warn };
   mock.timers.enable({ apis: ["Date"], now: T0 + w.minute * MIN });
-  globalThis.setTimeout = (f, ms, ...a) => real.st(f, 0, ...a);
   console.log = console.error = console.warn = () => {};
   globalThis.fetch = async (u, init = {}) => {
     const url = new URL(String(u));
@@ -109,7 +109,7 @@ async function run(w, fn) {
     return new Response(JSON.stringify(a[1]), { status: a[0] });
   };
   try { return await fn(); }
-  finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; console.log = real.log; console.error = real.err; console.warn = real.warn; }
+  finally { mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); console.log = real.log; console.error = real.err; console.warn = real.warn; }
 }
 /** One minute at a time, on the paper pass (where a dry run lives) unless `cron` says otherwise. */
 const tick = (w, n = 1, cron = null) => run(w, async () => {

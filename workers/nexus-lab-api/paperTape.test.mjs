@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runPaperTape, handlePaperTape, walletsForRun, pruneChecks, proofPaperWallets, PTAPE_KEY, TAPE_SETTLE_MS, TAPE_GIVE_UP_MS } from "./paperTape.mjs";
 import { entryKey, exitKey, exitKeyOf } from "../../app/lib/paperTape.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
+noWaits(); // the real pauses between retries and calls: this file used to sleep through them
 
 const M = 60;
 const W = "0x" + "ab".repeat(20);

@@ -5,6 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { orderlyJson, fetchCandles, fetchFundingAt } from "./backtest.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
+noWaits(); // the real pauses between retries and calls: this file used to sleep through them
 
 const HTML = "<!doctype html><html><title>Just a moment...</title></html>";
 // Same contract as a real Response: .json() throws on a body that isn't JSON (an HTML page).

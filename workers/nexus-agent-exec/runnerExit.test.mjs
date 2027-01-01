@@ -11,6 +11,7 @@ import { legsOf } from "../../app/lib/paperTape.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
 import { tradeUsd } from "../../app/lib/marketStory.mjs";
 import { paperExcursion } from "../../app/lib/excursion.mjs";
+import { noWaits } from "../../tools/testkit/noWaits.mjs";
 
 async function loadWorker() {
   const copy = fileURLToPath(new URL(`./.index.runner-test-${pid}.mjs`, import.meta.url));
@@ -44,9 +45,8 @@ function world(config = readPaperConfig(READ), addr = HOUSE, direction = "LONG")
   };
   /** One minute at each price (in R from the entry, in the trade's favour), in order. */
   w.at = async (...rs) => {
-    const real = { fetch: globalThis.fetch, st: globalThis.setTimeout, log: console.log, err: console.error, warn: console.warn };
+    const real = { fetch: globalThis.fetch, timers: noWaits(), log: console.log, err: console.error, warn: console.warn };
     mock.timers.enable({ apis: ["Date"], now: T0 + w.minute * MIN });
-    globalThis.setTimeout = (f, ms, ...a) => real.st(f, 0, ...a);
     console.log = console.error = console.warn = () => {};
     globalThis.fetch = async (u) => new Response(JSON.stringify(answer(new URL(String(u)))));
     try {
@@ -56,7 +56,7 @@ function world(config = readPaperConfig(READ), addr = HOUSE, direction = "LONG")
         await worker.scheduled({ cron: "*/2 * * * *" }, env, { waitUntil() {} });
         w.minute++;
       }
-    } finally { mock.timers.reset(); globalThis.fetch = real.fetch; globalThis.setTimeout = real.st; Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
+    } finally { mock.timers.reset(); globalThis.fetch = real.fetch; real.timers(); Object.assign(console, { log: real.log, error: real.err, warn: real.warn }); }
   };
   return w;
 }
