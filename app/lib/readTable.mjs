@@ -95,36 +95,6 @@ export function sortRows(rows, key = "all", dir = "desc") {
   return base.sort((a, b) => Number(!!a.stopped) - Number(!!b.stopped));
 }
 
-/** Closed trades a strategy needs before it is ranked at all: PAPER_MIN_TRADES (readPipeline.mjs, kept out of this page's first load; test-pinned). */
-export const RANK_MIN_TRADES = 30;
-/** The order the table opens on; every other key is a column. */
-export const RANK_KEY = "rank";
-export const RANK_LABEL = "Ranking";
-/** Against random: better than a coin toss, not known, or worse than one. */
-const vsToss = (r) => { const p = num(r.sort?.random); return p == null ? 1 : p < 50 ? 2 : 0; };
-
-/**
- * The table in groups (borst 2027-01-01), so a three-trade winner never tops the page. 30+ closed trades = ranked; fewer = "Too early
- * to rank", whatever its numbers; a record that didn't load is in neither. The ranking: most net first, but a record that beat random
- * tries less than half the time goes under the rest, however much it made. Too early = most trades first. A column sort orders
- * inside each group and never mixes them. No score is made up: every number used is on the row.
- * @param {any[]} rows from readRows / filterRows
- * @returns {{ id: string, title: string, line: string, empty: string | null, rows: any[] }[]}
- */
-export function rankGroups(rows, key = RANK_KEY, dir = "desc") {
-  const ranking = key === RANK_KEY, known = (r) => !r.unread && num(r.closed) != null;
-  const ready = rows.filter((r) => known(r) && r.closed >= RANK_MIN_TRADES), early = rows.filter((r) => known(r) && r.closed < RANK_MIN_TRADES), lost = rows.filter((r) => !known(r));
-  const order = (list, own) => sortRows(list, ranking ? own : key, ranking ? "desc" : dir);
-  const top = order(ready, "all");
-  if (ranking) top.sort((a, b) => Number(!!a.stopped) - Number(!!b.stopped) || vsToss(a) - vsToss(b));
-  return [
-    { id: "ranked", title: "Ranked", line: `${RANK_MIN_TRADES} or more closed trades.${ranking ? " Most net first; any that beat random less than half the time come last." : ""}`,
-      empty: top.length ? null : `None here has ${RANK_MIN_TRADES} closed trades yet.`, rows: top },
-    { id: "early", title: "Too early to rank", line: `Under ${RANK_MIN_TRADES} closed trades. A short lucky run can still carry these numbers.`, empty: null, rows: order(early, "closed") },
-    { id: "unread", title: "Couldn’t read", line: "These records didn’t load just now, so they aren’t placed.", empty: null, rows: order(lost, "all") },
-  ].filter((g) => g.rows.length || g.empty);
-}
-
 export const DIRECTION_FILTERS = Object.freeze([
   Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "LONG", label: "Long" }),
   Object.freeze({ id: "SHORT", label: "Short" }), Object.freeze({ id: "BOTH", label: "Both" }),
