@@ -1,4 +1,5 @@
-// The house caller for a read switched live (readHouseCaller.mjs): posts nothing until then, from its own wallet only.
+// The house caller for a read switched live (readHouseCaller.mjs): posts nothing until then, from its own wallet only. No read
+// is wired (borst 2027-01-01); the rules are tested on a made-up wiring (WIRED).
 // Run: node --test workers/nexus-lab-api/readHouseCaller.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,15 +18,26 @@ function kv(init = {}) {
     async list({ prefix }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; } };
 }
 const BOARD = { asOf: "2026-12-30T04:53:00Z", pipeline: { reads: [{ axis: "btc_lead_lag", live: true, numbers: {} }] } };
+const WIRED = { reads: { btc_lead_lag: "BTC impulse, lagging alt follows" }, sold: ["btc_lead_lag"] };
 const LIVE = { live: (axis) => axis === "btc_lead_lag" };
 const envWith = ({ address = WALLET, board = BOARD } = {}) => ({
   HOUSE_READ_CALLER_ADDRESS: address, LAB_STORE: kv(board ? { [KEY]: board } : {}), NEXUS_AGENT: kv({}),
 });
-const deps = (o = {}) => ({ scorecardKey: KEY, now: () => NOW, lock: (_e, _k, fn) => fn(),
+const deps = (o = {}) => ({ scorecardKey: KEY, ...WIRED, now: () => NOW, lock: (_e, _k, fn) => fn(),
   read: async () => [{ symbol: "ETH", side: "LONG", event_at: new Date(EV).toISOString(), reason: "x" }],
   readMark: async () => ({ px: 2500, at: NOW, src: "orderly-mark" }), readAtr: async () => 0.02, ...o });
 
-test("today (not switched live): nothing read, nothing posted, dry run included", async () => {
+test("today: no read is wired, so a run does nothing and the status route lists none, live switch or not", async () => {
+  const env = envWith();
+  const { reads: _r, sold: _s, ...bare } = deps(LIVE);
+  assert.deepEqual(await generateReadHouseCalls(env, "btc_lead_lag", bare), { skipped: "not_a_house_read" });
+  assert.deepEqual(await runReadHouseCallers(env, { scorecardKey: KEY }), {});
+  const b = await (await handleReadHouse(["signals", "read-house"], new Request("https://og.test/signals/read-house"), env, { scorecardKey: KEY, ...LIVE })).json();
+  assert.deepEqual([b.enabled, b.reads], [false, {}]);
+  assert.deepEqual([...env.LAB_STORE.m.keys()], [KEY], "nothing written");
+});
+
+test("wired, not switched live: nothing read, nothing posted, dry run included", async () => {
   let ran = 0;
   for (const dryRun of [false, true]) {
     const env = envWith();
@@ -63,13 +75,13 @@ test("live, dry run: previews the call, writes nothing; the cron logs only what 
   assert.equal(r.dryRun, true); assert.equal(r.candidates.length, 1);
   assert.ok(!env.LAB_STORE.m.has(`lab:${WALLET}`));
   const off = envWith();
-  const out = await runReadHouseCallers(off, { scorecardKey: KEY });
-  assert.equal(out.btc_lead_lag.skipped, "not_live");
+  const out = await runReadHouseCallers(off, { scorecardKey: KEY, reads: WIRED.reads });
+  assert.equal(out.btc_lead_lag.skipped, "not_sold", "wired alone isn't enough: it must be on the sold list too");
   assert.ok(!off.LAB_STORE.m.has("house:lastrun:read-btc_lead_lag"));
 });
 
 test("status route: says off and why, never the read's signals", async () => {
-  const res = await handleReadHouse(["signals", "read-house"], new Request("https://og.test/signals/read-house"), envWith(), { scorecardKey: KEY });
+  const res = await handleReadHouse(["signals", "read-house"], new Request("https://og.test/signals/read-house"), envWith(), { scorecardKey: KEY, ...WIRED });
   const b = await res.json();
   assert.equal(b.wallet, WALLET); assert.equal(b.enabled, false);
   assert.equal(b.reads.btc_lead_lag.live, false); assert.match(b.reads.btc_lead_lag.line, /not switched live/);

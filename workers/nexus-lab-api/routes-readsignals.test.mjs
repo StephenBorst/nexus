@@ -1,4 +1,5 @@
-// GET /signals/read/:axis (routes-readsignals.mjs): no signals at all until the registry says the read is live, re-checked
+// GET /signals/read/:axis (routes-readsignals.mjs): nothing is on the sold list (borst 2027-01-01), so every read is 404. The
+// gate for a listed one is tested on a made-up list: no signals at all until the registry says the read is live, re-checked
 // each request. Run: node --test workers/nexus-lab-api/routes-readsignals.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,9 +14,16 @@ function kv(init = {}) {
 const BOARD = { asOf: "2026-12-30T04:53:00Z", pipeline: { reads: [{ axis: "btc_lead_lag", live: true, numbers: { events: 150, meanR: 0.45, beatsRandomPct: 96.8 } }] } };
 const LIVE = { live: (axis) => axis === "btc_lead_lag" };
 const req = () => new Request("https://og.test/signals/read/btc_lead_lag");
-const call = (env, o = {}) => handleReadSignals(["signals", "read", "btc_lead_lag"], req(), env, { scorecardKey: KEY, now: () => T, ...o });
+const call = (env, o = {}) => handleReadSignals(["signals", "read", "btc_lead_lag"], req(), env, { scorecardKey: KEY, now: () => T, sold: ["btc_lead_lag"], ...o });
 
-test("today (nothing switched live): 403 not_live, no signals, the read is never run, whatever the board or old verdicts say", async () => {
+test("today: btc_lead_lag is off the list: 404 not_sold, no signals, live switch and a cached copy or not", async () => {
+  const env = { LAB_STORE: kv({ [KEY]: BOARD, [SOLD_CACHE_KEY("btc_lead_lag")]: { at: new Date(T).toISOString(), signals: [{ symbol: "ETH", side: "LONG" }] } }), NEXUS_AGENT: kv({}) };
+  const res = await call(env, { ...LIVE, sold: undefined, read: async () => { throw new Error("must not run"); } });
+  const b = await res.json();
+  assert.deepEqual([res.status, b.error, "signals" in b], [404, "not_sold", false]);
+});
+
+test("listed, not switched live: 403 not_live, no signals, the read is never run, whatever the board or old verdicts say", async () => {
   let ran = 0;
   const env = { LAB_STORE: kv({ [KEY]: BOARD, "pjudge:btc_lead_lag": { verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 99 } } }), NEXUS_AGENT: kv({}) };
   const res = await call(env, { read: async () => { ran++; return []; } });

@@ -1,7 +1,8 @@
 // ── The house caller for a registered read the owner switched live (borst 2026-11-27) ───────────────────────────────────
-// A read's calls post from its own house wallet, so its record is its own. Wired for btc_lead_lag and OFF until the
-// registry says `live: true` for it (readPipeline.mjs `isLive`, set by hand): every run asks the same gate the paid feed
-// asks (soldRead.mjs `soldReadGate`). Not live = posts nothing, previews nothing.
+// A read's calls post from its own house wallet, so its record is its own. NO read is wired since 2027-01-01 (borst:
+// btc_lead_lag came off, it was losing on paper after costs). A read added here still posts nothing until the registry
+// says `live: true` for it (readPipeline.mjs `isLive`, set by hand): every run asks the same gate the paid feed asks
+// (soldRead.mjs `soldReadGate`). Not live = posts nothing, previews nothing.
 //
 // Its wallet is its own (worker var HOUSE_READ_CALLER_ADDRESS, 0x65eC…C0C8). The old house caller (HOUSE_CALLER_ADDRESS)
 // and house-1's sealed poster (0x76A2…B17B, nexus-house-signal) are untouched. Calls are written server-side through the
@@ -13,7 +14,8 @@
 import { gradedExitLevels } from "./gradedExit.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 
-export const READ_HOUSE_READS = Object.freeze({ btc_lead_lag: "BTC impulse, lagging alt follows" });
+/** read → the words on its calls. Empty = the house caller has nothing to post. */
+export const READ_HOUSE_READS = Object.freeze({});
 export const READ_HOUSE_COOLDOWN_MS = 24 * 3600 * 1000;
 export const READ_HOUSE_MAX_AGE_MS = 3600 * 1000;
 export const READ_HOUSE_MAX_PER_RUN = 3;
@@ -42,8 +44,8 @@ export function readHouseDue({ axis, rows = [], existing = [], now, max = READ_H
 }
 
 /** The call for one event. Null when the mark or the ATR is unusable (retried next run inside the hour). */
-export function readHouseCall({ axis, coin, side, eventT, markPx, atrFrac, now }) {
-  const label = READ_HOUSE_READS[axis];
+export function readHouseCall({ axis, coin, side, eventT, markPx, atrFrac, now, reads = READ_HOUSE_READS }) {
+  const label = Object.hasOwn(reads, axis) ? reads[axis] : null;
   const lv = gradedExitLevels(atrFrac);
   if (!label || !lv || !(markPx > 0) || !Number.isFinite(markPx)) return null;
   const long = side === "LONG";

@@ -1,5 +1,5 @@
-// The paid feed's handler (bankr-x402/nexus-signals.ts): btc_lead_lag only on a live 200 from lab-api, else today's
-// funding-fade feed with its live grade. Node strips the handler's types on import. Run: node --test app/lib/x402SignalsHandler.test.mjs
+// The paid feed's handler (bankr-x402/nexus-signals.ts): funding-fade with its live grade. No read is on its list (borst
+// 2027-01-01); the gate for a listed one is tested on a made-up list: only a live 200 from lab-api serves it. Node strips the handler's types on import. Run: node --test app/lib/x402SignalsHandler.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,9 +18,23 @@ const stub = (sold) => async (url) => {
   return FUND[path]();
 };
 const SOLD = { ok: true, cleared: true, axis: "btc_lead_lag", grade: { axis: "btc_lead_lag", cleared: true, live: true }, generated_at: "2026-12-30T05:10:00Z", signals: [{ symbol: "ETH", side: "LONG" }] };
-const body = async (sold) => (await handler(new Request("https://x402.test/"), stub(sold))).json();
+const LISTED = ["btc_lead_lag"];
+const body = async (sold, reads = LISTED) => (await handler(new Request("https://x402.test/"), stub(sold), reads)).json();
 
-test("today: lab-api says not_live, so the feed is funding-fade with its NOISE grade, as before", async () => {
+test("today: nothing is on the list, so lab-api is never even asked for a read, whatever it would answer", async () => {
+  let asked = 0;
+  const res = await handler(new Request("https://x402.test/"), stub(() => { asked++; return J(SOLD); }));
+  const b = await res.json();
+  assert.equal(asked, 0);
+  assert.equal(b.read, "funding_fade"); assert.equal(b.grade.axis, "funding_fade");
+});
+
+test("the copy deployed at Bankr before the change still asks for btc_lead_lag: lab-api's 404 not_sold serves funding-fade", async () => {
+  const b = await body(() => J({ ok: false, live: false, error: "not_sold" }, 404));
+  assert.equal(b.read, "funding_fade"); assert.equal(b.grade.verdict, "NOISE");
+});
+
+test("a listed read, lab-api says not_live, so the feed is funding-fade with its NOISE grade, as before", async () => {
   const b = await body(() => J({ ok: false, live: false, error: "not_live" }, 403));
   assert.equal(b.read, "funding_fade");
   assert.equal(b.grade.axis, "funding_fade"); assert.equal(b.grade.verdict, "NOISE");
@@ -36,7 +50,7 @@ test("anything short of a 200 marked cleared serves funding-fade: an error, a 50
   }
 });
 
-test("live: the feed is btc_lead_lag, carrying its live grade", async () => {
+test("a listed read switched live: the feed carries it with its live grade", async () => {
   const b = await body(() => J(SOLD));
   assert.equal(b.read, "btc_lead_lag");
   assert.equal(b.grade.cleared, true); assert.equal(b.grade.axis, "btc_lead_lag");
@@ -46,13 +60,13 @@ test("live: the feed is btc_lead_lag, carrying its live grade", async () => {
 
 test("the handler's read list matches soldRead.mjs, and the listing names no read before it is live", () => {
   const src = readFileSync(new URL("../../bankr-x402/nexus-signals.ts", import.meta.url), "utf8");
-  assert.match(src, new RegExp(`const SOLD_READS = \\[${SOLD_READS.map((r) => `"${r}"`).join(", ")}\\]`));
+  assert.match(src, new RegExp(`const SOLD_READS: string\\[\\] = \\[${SOLD_READS.map((r) => `"${r}"`).join(", ")}\\]`));
   const cfg = JSON.parse(readFileSync(new URL("../../bankr-x402/bankr.x402.json", import.meta.url), "utf8"));
   const d = cfg.services["nexus-signals"].description;
   assert.match(d, /switched it live/); assert.match(d, /names its read/); assert.match(d, /live record/); assert.match(d, /A record, not a claimed edge\./);
   // the grade moves, so the listing never states one (it went stale once: NOISE while the board served PROMISING)
   for (const g of ["PREDICTIVE", "PROMISING", "NOISE", "ACCRUING", "INSUFFICIENT"]) assert.ok(!d.includes(g), `the listing asserts no grade (${g})`);
-  for (const r of SOLD_READS) assert.ok(!d.includes(r), `the listing doesn't market ${r} before it is live`);
+  for (const r of ["btc_lead_lag", ...SOLD_READS]) assert.ok(!d.includes(r), `the listing doesn't market ${r} before it is live`);
   assert.ok(!("nexus-signals-basis" in cfg.services), "the basis swap stays staged");
 });
 

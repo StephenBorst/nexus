@@ -1,5 +1,5 @@
 // ── GET /signals/read/:axis — a registered read's live signals for the paid x402 feed, ONLY once switched live ─────────
-// Rules: app/lib/soldRead.mjs. Every request asks the gate again: the registry's hand-set `live` switch, then the stored
+// Rules: app/lib/soldRead.mjs. NOTHING is on the sold list since 2027-01-01: every read answers 404 `not_sold`. For a listed one, every request asks the gate again: the registry's hand-set `live` switch, then the stored
 // scoreboard (or its last-good copy) for the record. Not live = 403 `not_live` with no signals at all (the read is never
 // given away through this route either); board unread = 503. Live = per main coin the brain's own live read
 // (registeredReadLive.mjs, the scoreboard's generator on the series the brain records, BTC as context), with the record
@@ -43,14 +43,14 @@ export async function liveRead(env, axis, now) {
   return soldRows(byCoin, blind);
 }
 
-export async function handleReadSignals(parts, request, env, { scorecardKey, now = Date.now, live = isLive, read = liveRead } = {}) {
+export async function handleReadSignals(parts, request, env, { scorecardKey, now = Date.now, live = isLive, sold, read = liveRead } = {}) {
   if (!(parts[0] === "signals" && parts[1] === "read" && parts.length === 3)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
   const axis = String(parts[2] || "").slice(0, 64);
   if (!env.LAB_STORE || !env.NEXUS_AGENT) return reply({ error: "store_unbound" }, 503);
 
   const scoreboard = await storedScoreboard(env, scorecardKey);
-  const gate = soldReadGate({ axis, scoreboard, live });
+  const gate = soldReadGate({ axis, scoreboard, live, sold });
   if (!gate.ok) return reply({ ok: false, live: false, axis, error: gate.error, line: gate.line }, gate.status);
 
   const t = now();

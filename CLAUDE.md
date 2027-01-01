@@ -118,7 +118,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **x402 data (Bankr-hosted, priced in $NEXUS on Base):** `nexus-signals` (50k/req, `/signals`; the read's grade is live, read from `/intel/axis-backtest` on every call
   and carried as `grade` in every response; the listing and README state no grade as current (it moves; a static
   "NOISE" tripped Bankr's check 2026-11-27, test-pinned) and say "not a proven edge";
-  swap only to a read that clears; the CLEARED gate is built in, borst 2026-11-27: the handler serves btc_lead_lag only on a cleared 200 from `GET /signals/read/:axis` (`routes-readsignals.mjs`, rules `app/lib/soldRead.mjs`, 403 `not_cleared` with no signals until then), else funding-fade with its live grade), `nexus-callers` (10k, `/theses/leaderboard`), `nexus-agents-live` (10k,
+  **no strategy is on the sold list** (borst 2027-01-01: btc_lead_lag was losing on paper after costs and came off): `SOLD_READS` is empty in `app/lib/soldRead.mjs` + the handler, so `GET /signals/read/:axis` answers 404 `not_sold` and the feed is funding-fade with its live grade. Putting one on = its own PR in both, and it still sells nothing until `live: true`), `nexus-callers` (10k, `/theses/leaderboard`), `nexus-agents-live` (10k,
   `/agents/live`). Handler + config in `bankr-x402/`; changes go live only via `bankr x402 deploy <name>`. Payout = the
   DEPLOYER wallet (Bankr wallet `0xd9f7…b449`, 95% after Bankr's 5%) → sweep it to the Safe (a multisig can't be the
   deployer). Token-demand framing is internal analysis only, never public copy.
@@ -1583,8 +1583,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `HOUSE_SIGNALS_ADMIN` still posts by hand regardless. Keep `HOUSE_CALLER_ADDRESS` set (the dedupe reads it). On again
   only for a read that clears.
   **CLEARED-read house caller** (borst 2026-11-27, `workers/nexus-lab-api/readHouseCaller.mjs`, rules `app/lib/readHouseCall.mjs`):
-  btc_lead_lag from its OWN wallet `HOUSE_READ_CALLER_ADDRESS` (0x65eC…C0C8, wrangler.toml; key held by borst, never used
-  here: calls are sealed server-side). OFF until the read is CLEARED: every run (minutes 8/23/38/58) re-reads the paid
+  **no read is wired since 2027-01-01** (`READ_HOUSE_READS` is empty; btc_lead_lag came off with the sold list). Built for a read posting from its OWN wallet `HOUSE_READ_CALLER_ADDRESS` (0x65eC…C0C8, wrangler.toml; key held by borst, never used
+  here: calls are sealed server-side). A wired read stays OFF until it is switched live: every run (minutes 8/23/38/58) re-reads the paid
   feed's gate (`soldReadGate`); refused = nothing read or posted. Graded contract (1.2× H4 ATR, 1.5R, 168h), one call per
   event, 24h per coin + side, ids `houseread-…` (callDedupe proof). Left out of pulse + weekly counts. Status `GET
   /signals/read-house` (never signals). house-1 (`0x76A2…B17B`) and HOUSE_CALLER_ADDRESS untouched.

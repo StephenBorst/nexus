@@ -35,15 +35,17 @@ moves, so the handler reads it live on every call and attaches it to the respons
 basis reads after the Oct-15 re-validation. **Redeploy to make it live:** `bankr x402 deploy nexus-signals`
 (Bankr hosts the handler; pushing to GitHub does not update it).
 
-## Live gate (built 2026-11-27, on the hand-set switch since 2026-12-23; no read is live)
-`nexus-signals.ts` first asks lab-api `GET /signals/read/btc_lead_lag` (`workers/nexus-lab-api/routes-readsignals.mjs`,
+## Live gate (built 2026-11-27, on the hand-set switch since 2026-12-23; no read is on the sold list since 2027-01-01)
+`SOLD_READS` is empty: btc_lead_lag was losing on paper after costs, so it came off, and the feed is funding-fade with its live
+record. The copy deployed at Bankr may still ask for btc_lead_lag; lab-api answers 404 `not_sold`, so it serves funding-fade too
+and needs no redeploy to be safe. For a read on the list, `nexus-signals.ts` first asks lab-api `GET /signals/read/<read>` (`workers/nexus-lab-api/routes-readsignals.mjs`,
 rules `app/lib/soldRead.mjs`). That route answers 403 `not_live` (no signals) unless the registry says `live: true` for the
 read (`app/lib/readPipeline.mjs`, set by hand in a reviewed PR; false for every read, test-pinned). The handler serves
-btc_lead_lag only on a 200 marked `cleared: true` (the field name the deployed handler checks; it means live) with its
+the read only on a 200 marked `cleared: true` (the field name the deployed handler checks; it means live) with its
 record; anything else serves the funding-fade feed with its live record. The gate is re-read on every call.
 
 Deploy: after the PR merges, `bankr x402 deploy nexus-signals` from the deployer wallet (a separate step). Check: pay
-one call and see `read: "funding_fade"` with its live record from the scoreboard (btc_lead_lag isn't live). The basis swap below stays
+one call and see `read: "funding_fade"` with its live record from the scoreboard (nothing is on the sold list). The basis swap below stays
 staged; don't run it.
 
 ## Oct-15 basis swap (STAGED — do not run before the verdict)

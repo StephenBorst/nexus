@@ -6,17 +6,20 @@
 import { isLive } from "./readPipeline.mjs";
 import { LEVEL_RECLAIM_MAIN_SYMBOLS } from "./levelReclaim.mjs";
 
-/** The reads the paid feed may carry once switched live. A new one is its own PR. */
-export const SOLD_READS = Object.freeze(["btc_lead_lag"]);
+/**
+ * The reads the paid feed may carry once switched live. EMPTY since 2027-01-01 (borst): btc_lead_lag was losing on paper after
+ * costs, so it came off the list. Adding one is its own PR, here and in bankr-x402/nexus-signals.ts.
+ */
+export const SOLD_READS = Object.freeze([]);
 /** The coins it sells: the main card only (the holdout is graded on its own line, never sold). */
 export const SOLD_COINS = Object.freeze(LEVEL_RECLAIM_MAIN_SYMBOLS.map((s) => s.replace(/^PERP_/, "").replace(/_USDC$/, "")));
 
 /**
- * May the paid feed carry this read right now? `live` = the registry's switch (tests hand in their own).
+ * May the paid feed carry this read right now? `live` = the registry's switch, `sold` = the list above (tests hand in their own).
  * @returns {{ ok: true, reg } | { ok: false, status, error, line }}
  */
-export function soldReadGate({ axis, scoreboard, live = isLive }) {
-  if (!SOLD_READS.includes(axis)) return { ok: false, status: 404, error: "not_sold", line: "This read isn't sold." };
+export function soldReadGate({ axis, scoreboard, live = isLive, sold = SOLD_READS }) {
+  if (!sold.includes(axis)) return { ok: false, status: 404, error: "not_sold", line: "This read isn't sold." };
   if (live(axis) !== true) return { ok: false, status: 403, error: "not_live", line: `${axis} is not switched live, so its signals aren't sold or posted.` };
   const reg = Array.isArray(scoreboard?.pipeline?.reads) ? scoreboard.pipeline.reads.find((r) => r?.axis === axis) : null;
   if (!reg) return { ok: false, status: 503, error: "board_unread", line: "The scoreboard couldn't be read, so nothing is sold." };
