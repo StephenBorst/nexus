@@ -64,6 +64,8 @@ export const LOCK_KEYS = {
   okxOi: () => "okxoi:run",
   // The OKX taker-flow recorder (okxTaker.mjs): one writer at a time over its series and state.
   okxTaker: () => "okxtaker:run",
+  // The OKX liquidation recorder (okxLiq.mjs): one writer at a time over its series and state.
+  okxLiq: () => "okxliq:run",
   // The global positioning recorder (globalPositioning.mjs): one writer at a time over its series and state.
   globalPositioning: () => "gpos:run",
   // The Orderly wallet-concentration recorder (orderlyCrowd.mjs): one writer at a time over its series and state.
