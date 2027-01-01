@@ -16,3 +16,13 @@ export const R_CONTRACT_WIDE = Object.freeze({ atrMult: 2.0, rMultiple: 1.5, max
 // The house stop (1.2× H4 ATR-14), a 0.75R target and a 24h time stop. Break-even is 57% wins before costs, against 40% on
 // the house contract. PAPER ONLY, never lifted to live. Which reads trade it: readExit.mjs. A changed number = a new name.
 export const R_CONTRACT_SNAP = Object.freeze({ atrMult: 1.2, rMultiple: 0.75, maxHoldH: 24 });
+// ── The RUNNER exit: half off at 2R, the rest to 5R (docs/research/quiet-runner.md, 2027-01-01) ─────────────────────────
+// The house stop (1.2× H4 ATR-14) and the house 168h time stop. At +2R half closes and the stop moves to break-even; the rest
+// closes at +5R. A full winner pays 3.5R (½ × 2 + ½ × 5), a half winner 1R, a loser −1R, so no one win rate breaks even.
+// `rMultiple` = where the LAST of it closes, as on every contract; `halfAtR` / `beAtR` only exist here. PAPER ONLY (and Dry
+// run). Which reads trade it: readExit.mjs. A changed number = a new name.
+export const R_CONTRACT_RUNNER = Object.freeze({ atrMult: 1.2, rMultiple: 5, maxHoldH: 168, halfAtR: 2, beAtR: 2 });
+/** What a trade that reaches every target pays, in R. */
+export const fullWinR = (c) => (c.halfAtR > 0 ? (c.halfAtR + c.rMultiple) / 2 : c.rMultiple);
+/** What the smallest win pays: all of it on one target, or half of it with the rest stopped at the entry. */
+export const leastWinR = (c) => (c.halfAtR > 0 ? c.halfAtR / 2 : c.rMultiple);

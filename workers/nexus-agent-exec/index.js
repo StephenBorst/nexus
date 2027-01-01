@@ -46,6 +46,7 @@ import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from ".
 // Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip). Fills that go bad pause new live trades.
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
 import { slipBreach, slipPauseOf, slipAlert, slipWhy, opensLive } from "../../app/lib/slippagePause.mjs";
+import { legOf, oneTrade } from "../../app/lib/tradeLegs.mjs";
 import { usesForkExit, forkExitRefusal, forkContractOf, forkPlanAt, forkStamp, exitConfigOf } from "../../app/lib/forkExit.mjs";
 import { TAP_KINDS, HALF_REASON, tapKey, tapAsked, tapFailedText, breakevenNow, breakevenPct, breakevenProblem, halfOf, ladderBase } from "../../app/lib/tradeTaps.mjs";
 import { marketFees } from "../../app/lib/marketFees.mjs";
@@ -1844,6 +1845,8 @@ async function enterPosition(address, state, config, signal, env, cache) {
     // A fork's own trade: whose fork, which version of it, and its exits in % of this entry (app/lib/forkExit.mjs).
     ...(directive ? {} : forkStamp(config, brainSignalKey(signal))),
     ...(forkPlan ? { exit_plan: forkPlan.exit_plan } : {}),
+    // A frozen contract that closes in two parts (the runner exit): on paper its closes are booked as ONE trade (tradeLegs.mjs).
+    ...(forkPlan && usesGradedExit(config) && !live ? { one_row: true } : {}),
     // Back-link to the source directive so the one-shot close can retire it.
     ...(directive ? { directive_id: directive.id } : {}),
     // Multi-TP + trailing exit state (evaluateExit). remaining_qty shrinks as
@@ -2851,6 +2854,9 @@ async function partialClose(address, state, config, env, action, cache, openQty 
     await tapDone(address, pos, env, "half", action.tap, { price: slicePrice });
   } else pos.tp_hits = [...(pos.tp_hits || []), action.level];
 
+  // One trade, one row: this close waits on the position and is booked with the last one.
+  const held = paper && !pos.dry && pos.one_row === true;
+  if (held) pos.legs = [...(pos.legs || []), legOf({ px: slicePrice, qty: slice, at: Date.now(), reason, pct: half ? null : pos.takeProfits?.[action.level]?.pct })];
   const sliceTrade = {
     symbol: pos.symbol, direction: pos.direction, entry_price: pos.entry_price,
     exit_price: slicePrice, qty: slice, leverage: pos.leverage ?? null, pnl: pnlUsdc, pnl_percent: pnlPct,
@@ -2859,6 +2865,7 @@ async function partialClose(address, state, config, env, action, cache, openQty 
   };
   if (pos.dry) { // never on a record: not the paper one, not the live one
     logDryRun(state, { kind: "trim", by: reason, symbol: pos.symbol, direction: pos.direction, n: { pnl: pnlUsdc, exit: slicePrice, ...costOf(bps, slice * price) } });
+  } else if (held) { // nothing on the record yet
   } else if (paper) {
     // tp_level is added on the PAPER row only — the live insert keeps its exact
     // existing column set (an unmigrated column would drop the row to the fallback).
@@ -3149,7 +3156,10 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // exchange (anyone can verify the order existed + its fill). Optional columns.
   // If this position scaled out (tp_hits), tag the final row with the same
   // parent_id so the slices + runner read as one position in the ledger.
-  const slices = slicesOf(pos), laddered = slices > 0;
+  const slices = slicesOf(pos), whole = paper && pos.one_row === true && pos.legs?.length > 0, laddered = slices > 0 && !whole;
+  // A paper trade that closed in parts under one frozen contract: every close together, as the one trade it is.
+  if (whole) Object.assign(trade, oneTrade([...pos.legs, legOf({ px: exitPrice, qty: closeQty, at: trade.closed_at, reason, pct: reason === "TP" ? pos.takeProfits?.at(-1)?.pct : null })],
+    pnlUsdc + (Number(pos.partial_pnl) || 0), { entry: entryForPnl, direction: pos.direction }));
   const auditable = {
     ...trade, entry_order_id: pos.order_id ?? null, close_order_id: closeOrderId,
     ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
@@ -3204,10 +3214,10 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   console.log(`[exec] ${address.slice(0, 10)} ${paper ? "PAPER " : ""}CLOSE ${pos.direction} ${pos.symbol} reason=${reason} pnl=$${pnlUsdc.toFixed(4)}`);
 
   const tkClose = pos.symbol.replace("PERP_", "").replace("_USDC", "");
-  const sign = pnlUsdc >= 0 ? "+" : "";
+  const shown = whole ? trade.pnl : pnlUsdc, sign = shown >= 0 ? "+" : "";
   await notifyTelegram(address, env,
     `${paper ? "📝 <b>[PAPER]</b> " : (pnlUsdc >= 0 ? "✅ " : "🔴 ")}<b>CLOSE ${pos.direction} ${tkClose}</b> · ${reason}\n` +
-    `P&L ${sign}$${pnlUsdc.toFixed(2)} (${sign}${pnlPct.toFixed(2)}%)`);
+    `P&L ${sign}$${shown.toFixed(2)} (${sign}${(whole ? trade.pnl_percent : pnlPct).toFixed(2)}%)`);
   if (forced && state.auto_pause) {
     await liveAlert(address, env, `⏸ <b>The agent paused itself</b>\n${state.auto_pause.count} positions in 24 hours had to be closed because no stop would rest on Orderly. It opens nothing until you activate it again in the Lab.`);
   }

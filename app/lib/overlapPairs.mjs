@@ -91,4 +91,14 @@ export const OVERLAP_PAIRS = Object.freeze([
   // of its events is both of theirs too, so the three are one bet.
   ["level_reclaim", "quiet_reclaim"],
   ["level_reclaim_tight", "quiet_reclaim"],
+  // quiet_runner_* (2027-01-01, quiet-runner.md) are quiet_reclaim's own signals, one coin each, on another exit: one bet.
+  ["level_reclaim", "quiet_runner_btc"],
+  ["level_reclaim_tight", "quiet_runner_btc"],
+  ["quiet_reclaim", "quiet_runner_btc"],
+  ["level_reclaim", "quiet_runner_eth"],
+  ["level_reclaim_tight", "quiet_runner_eth"],
+  ["quiet_reclaim", "quiet_runner_eth"],
+  ["level_reclaim", "quiet_runner_sol"],
+  ["level_reclaim_tight", "quiet_runner_sol"],
+  ["quiet_reclaim", "quiet_runner_sol"],
 ]);

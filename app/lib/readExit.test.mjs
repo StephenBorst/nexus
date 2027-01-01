@@ -24,9 +24,9 @@ test("the numbers: the house stop, a 0.75R target, 24 hours; the house contract 
   assert.deepEqual([breakEvenPctOf(R_CONTRACT), breakEvenPctOf(R_CONTRACT_SNAP)], [40, 57]);
 });
 
-test("one read has its own exit; every other read, preset and odd name is on the house contract", () => {
-  assert.deepEqual({ ...READ_EXITS }, { oi_flush_snap: "R_CONTRACT_SNAP" });
-  for (const r of REGISTERED_READS) assert.equal(hasOwnExit(r.axis), r.axis === "oi_flush_snap", r.axis);
+test("four reads have an exit of their own; every other read, preset and odd name is on the house contract", () => {
+  assert.deepEqual({ ...READ_EXITS }, { oi_flush_snap: "R_CONTRACT_SNAP", quiet_runner_btc: "R_CONTRACT_RUNNER", quiet_runner_eth: "R_CONTRACT_RUNNER", quiet_runner_sol: "R_CONTRACT_RUNNER" });
+  for (const r of REGISTERED_READS) assert.equal(hasOwnExit(r.axis), r.axis === "oi_flush_snap" || r.axis.startsWith("quiet_runner_"), r.axis);
   for (const x of [undefined, null, "", "toString", "__proto__", "basis_x_cvd", "coin_flip"]) {
     assert.equal(exitKeyOfRead(x), GRADED_EXIT);
     assert.equal(contractOfRead(x), R_CONTRACT);
@@ -72,7 +72,7 @@ test("the screens say its payoff: break-even, table row, paper run, agent words"
   assert.deepEqual(rows.find((r) => r.axis === "range_z_fade").notes, []);
   assert.deepEqual(paperRun("oi_flush_snap", null).contract, R_CONTRACT_SNAP);
   assert.equal("contract" in paperRun("range_z_fade", null), false);
-  assert.equal(formatAgentBlueprint(SNAP).lines[1], "Exit: snap contract, stop 1.2× H4 ATR-14, target 0.75R, 24h hold. Paper & Dry run only.");
-  assert.match(strategyLabel(SNAP), /snap exit \(paper only\)$/);
+  assert.equal(formatAgentBlueprint(SNAP).lines[1], "Exit: snap contract, stop 1.2× H4 ATR-14, target 0.75R, 24h hold.");
+  assert.match(strategyLabel(SNAP), /snap exit$/);
   assert.ok(backtestGateSupport(SNAP).applied.includes("snap exit (H4 ATR stop, 0.75R, 24h)"));
 });

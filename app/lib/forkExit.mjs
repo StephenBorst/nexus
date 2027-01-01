@@ -8,7 +8,7 @@
 // exec turns them into % ONCE, at entry, from the coin's ATR that hour, and stamps them on the position (`exit_plan`): the
 // trade is then managed by the engine every agent uses (logic.mjs evaluateExit). A later edit never moves an open trade.
 // PAPER ONLY (forkExitRefusal; lab-api and exec both ask). House runs carry none of these fields, so nothing here touches them.
-import { usesGradedExit } from "./gradedExit.mjs";
+import { usesGradedExit, gradedContractOf } from "./gradedExit.mjs";
 
 export const FORK_EXIT_LIMITS = Object.freeze({
   stopAtr: Object.freeze([0.5, 4]), targetR: Object.freeze([0.5, 10]), halfAtR: Object.freeze([0.25, 10]),
@@ -85,9 +85,14 @@ export function forkContractOf(config) {
   return e ? { atrMult: e.stopAtr, rMultiple: e.targetR, maxHoldH: Number(config.maxHoldHours) } : null;
 }
 
-/** At entry: the ladder and the per-trade plan, in % of price, from the stop % the ruler gave. null = no fork exits. */
+/** A frozen contract's exit, written the way a fork's is. */
+export const exitOfContract = (c) => ({ stopAtr: c.atrMult, targetR: c.rMultiple, halfAtR: c.halfAtR || 0, beAtR: c.beAtR || 0, trailR: 0 });
+
+/** At entry: the ladder and the per-trade plan, in % of price, from the stop % the ruler gave. null = no fork exits, and no
+ *  contract that closes in two parts (the runner exit, rContract.mjs): every other trade has one stop and one target. */
 export function forkPlanAt(config, levels) {
-  const e = usesForkExit(config) ? cleanForkExit(config.forkExit) : null;
+  const own = gradedContractOf(config);
+  const e = usesForkExit(config) ? cleanForkExit(config.forkExit) : own?.halfAtR > 0 ? exitOfContract(own) : null;
   const sl = Number(levels?.slPercent);
   if (!e || !(sl > 0)) return null;
   const pct = (r) => Math.round(sl * r * 1000) / 1000;

@@ -80,6 +80,9 @@ line here, in the PR that starts it. No signature.
 | xs_regime_momo | `0x07eac316776a99978a82b83fbbcb7a29557ce9e8` | 2026-12-22T00:00:00Z |
 | oi_flush_snap | `0x84a9e2d2c40d746128b5de5959e010a197519795` | 2026-12-22T00:00:00Z |
 | quiet_reclaim | `0x3c38abe9cc80fd85da0a62e291139e442ec57bb2` | 2026-12-22T00:00:00Z |
+| quiet_runner_btc | `0x64783200d9017df382e4c04747985bc986a7fa50` | 2026-12-22T00:00:00Z |
+| quiet_runner_eth | `0xc67390f2d8bee78378ec0b52b2971337a6c0675d` | 2026-12-22T00:00:00Z |
+| quiet_runner_sol | `0xcfda9af60c2ad81939820e62b9ab6c9b5ca1c35d` | 2026-12-22T00:00:00Z |
 
 Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
@@ -96,6 +99,9 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
   liquidation_flush_absorb.
 - quiet_reclaim is level_reclaim_tight on BTC, ETH and SOL only (`quiet-reclaim.md`). It sits in the bounce family and is paired
   with level_reclaim and level_reclaim_tight: the three are one bet, never two.
+- quiet_runner_btc, quiet_runner_eth and quiet_runner_sol are quiet_reclaim's own signals, one coin each, on an exit of their own
+  (`quiet-runner.md`): half off at 2R, the stop to break-even, the rest to 5R. A trade that closes in two parts is one trade in
+  every count. All three are paired with quiet_reclaim and its parents: one bet, never two.
 
 ## The two yardstick bots
 

@@ -15,6 +15,7 @@ import { deriveSignal } from "../nexus-agent-brain/logic.mjs";
 import { computePnl, evaluateExit, breakevenArmed, normTakeProfits, volScaledLevels, dailyCapBlocked, shouldResetDaily } from "../nexus-agent-exec/logic.mjs";
 import { percentileRank } from "./logic.mjs";
 import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
+import { forkPlanAt, exitConfigOf } from "../../app/lib/forkExit.mjs";
 import { tradeNotional } from "../../app/lib/riskSizing.mjs";
 import { basisFadeFromHistory, basisDeviationFromHistory } from "../../app/lib/basisFade.mjs";
 import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/lib/basisStack.mjs";
@@ -159,13 +160,15 @@ export function basisAtForConfig(config, flow) {
 // Vol-scaled stops (opt-in) override the single tp/sl per-position; an explicit
 // takeProfits ladder still takes over TP — exactly matching the live exec, which
 // vol-scales the SL + single-TP fallback but passes config.takeProfits through.
+// A contract that closes in two parts (the runner exit) brings its ladder and break-even with it, as exec stamps them at entry.
 export function openPosition(config, direction, price, t, lvl = null) {
+  const plan = lvl ? forkPlanAt(config, lvl) : null;
   return {
-    direction, entry: price, entryT: t, remaining: 1, realized: 0,
+    direction, entry: price, entryT: t, remaining: 1, realized: 0, ...(plan ? { exit_plan: plan.exit_plan } : {}),
     state: {
       tpPercent: lvl ? lvl.tpPercent : config.tpPercent,
       slPercent: lvl ? lvl.slPercent : config.slPercent,
-      takeProfits: config.takeProfits, tp_hits: [], peak_pnl_pct: 0,
+      takeProfits: plan ? plan.takeProfits : config.takeProfits, tp_hits: [], peak_pnl_pct: 0,
     },
   };
 }
@@ -201,7 +204,8 @@ const pxAtPct = (pos, pct) => (pos.direction === "LONG" ? pos.entry * (1 + pct /
 // market within a minute of the mark crossing it. A bar that OPENS past the level fills at the
 // open (a gap). TIMEOUT closes at the first price of its bar, the open. Before this, the fill was
 // the probe price itself: a stop filled at the hour's worst price and a target at its best.
-export function stepExit(pos, c, holdMs, config) {
+export function stepExit(pos, c, holdMs, settings) {
+  const config = exitConfigOf(pos, settings);
   const adv = pos.direction === "LONG" ? c.l : c.h;
   const fav = pos.direction === "LONG" ? c.h : c.l;
   const path = Number.isFinite(c.o) && c.o > 0 ? [c.o, adv, fav, c.c] : [adv, fav, c.c];

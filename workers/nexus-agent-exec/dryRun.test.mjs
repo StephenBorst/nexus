@@ -209,7 +209,8 @@ const PAPER_ONLY = [
   ["Basis fade", { ...CONFIG, signalMode: "BASIS_FADE" }], ["Level reclaim", { ...CONFIG, signalMode: "LEVEL_RECLAIM" }], ["OI reversal", { ...CONFIG, signalMode: "OI_DIV_4H" }],
   ["$10 a trade", { ...CONFIG, ...R_SIZED, riskPerTradeUsd: 10 }],
 ];
-const asRun = (config, mode) => ({ signalMode: undefined, tpPercent: undefined, slPercent: undefined, ...config, mode });
+// The world here quotes ETH alone, so a strategy with one other coin of its own (quiet_runner_btc / _sol) is asked on ETH.
+const asRun = (config, mode) => ({ signalMode: undefined, tpPercent: undefined, slPercent: undefined, ...config, ...(config.symbols?.includes(ETH) ? {} : { symbols: [ETH] }), mode });
 
 test("every strategy is open in a dry run: it opens on its own exit, closes on it, and sends nothing", async () => {
   assert.ok(REGISTERED_READS.length >= 35 && PAPER_ONLY.length > 100);
@@ -225,7 +226,7 @@ test("every strategy is open in a dry run: it opens on its own exit, closes on i
   }
 });
 
-const stillPaper = (c) => !(c.signalMode === "BASIS_FADE" || (c.signalMode === "REGISTERED_READ" && c.exitContract !== "R_CONTRACT_WIDE"));
+const stillPaper = (c) => !(c.signalMode === "BASIS_FADE" || (c.signalMode === "REGISTERED_READ" && !["R_CONTRACT_WIDE", "R_CONTRACT_RUNNER"].includes(c.exitContract)));
 
 test("the strategies still paper-only, live: exec opens none of them and sends no order, key or no key", async () => {
   for (const mode of ["AUTONOMOUS", "ASSISTED"]) for (const [name, config] of PAPER_ONLY.filter(([, c]) => stillPaper(c))) {

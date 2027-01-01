@@ -98,7 +98,8 @@ export async function verifyRun(read, { api = "https://og.nexustradinglabs.com",
   const fills = Array.isArray(tape?.fills) ? tape.fills : [];
   if (!tape?.ok) bad("the fill checks couldn't be read");
   // The trade each exit belongs to: its side sets which way a stop or target sits.
-  const sideAt = new Map((run.trades || []).map((t) => [`${t.coin}:${Date.parse(t.closedAt)}`, t.side]));
+  // (A trade that closed in two parts names the minute of each.)
+  const sideAt = new Map((run.trades || []).flatMap((t) => [t.closedAt, ...(t.parts || []).map((p) => p.at)].map((at) => [`${t.coin}:${Date.parse(at)}`, t.side])));
   const coinOf = (sym) => String(sym).replace(/^PERP_/, "").replace(/_USDC$/, "");
   // same = re-judged on Orderly's own bars and agrees; stored = Orderly no longer serves the minute, so only the bar
   // the check kept is re-judged (the arithmetic, not the source); unreached = Orderly didn't answer from here.

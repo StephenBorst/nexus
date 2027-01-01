@@ -33,6 +33,8 @@
 // on agent state: exec writes the trades, something else checks them). Paper exits stay market-order exits
 // at the mark, as live executes: this checks that the price was real, not that a wick could have filled it.
 
+import { rowLegs } from "./tradeLegs.mjs";
+
 export const TAPE_TOL_BPS = 10;
 const MIN = 60;
 
@@ -44,6 +46,9 @@ export const entryKey = (symbol, openedMs) => `e:${symbol}:${openedMs}`;
 export const exitKey = (rowId) => `x:${rowId}`;
 /** A row's exit key: its id (exec stamps `paper_<ms>`), else its market + close time, so no row is skipped. */
 export const exitKeyOf = (row) => exitKey(row?.id || `${row?.symbol}:${ms(row?.closed_at)}`);
+
+/** The key of one close of a trade that closed in parts: the last one is the row's own exit, the earlier ones numbered. */
+export const partKeyOf = (row, i, n) => (i === n - 1 ? exitKeyOf(row) : `${exitKeyOf(row)}:${i + 1}`);
 
 /**
  * The level a stop or target exit fired at, from the row's own stop/target %, or null (no fixed level, or the
@@ -89,7 +94,15 @@ export function legsOf(row) {
       ? { key: entryKey(row.symbol, opened), kind: "entry", symbol: row.symbol, t: opened, px: entry, averaged: true }
       : { key: entryKey(row.symbol, opened), kind: "entry", symbol: row.symbol, t: opened, px: entry });
   }
-  if (closed != null && exit > 0) {
+  const parts = rowLegs(row);
+  if (parts) {
+    // Closed in parts: each close at its own price and minute, never at their average (a price nothing closed at).
+    const long = row.direction !== "SHORT";
+    parts.forEach((l, i) => {
+      const level = l.pct && entry > 0 ? { side: "TARGET", long, px: entry * (1 + (long ? l.pct : -l.pct) / 100) } : null;
+      out.push({ key: partKeyOf(row, i, parts.length), kind: "exit", symbol: row.symbol, t: l.at, px: l.px, ...(level ? { level } : {}) });
+    });
+  } else if (closed != null && exit > 0) {
     const level = exitLevel(row);
     out.push({ key: exitKeyOf(row), kind: "exit", symbol: row.symbol, t: closed, px: exit, ...(level ? { level } : {}) });
   }

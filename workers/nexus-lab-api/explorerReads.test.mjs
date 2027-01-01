@@ -27,7 +27,7 @@ test("an explorer is on the scoreboard only once registered, and every registrat
   const registered = new Set(REGISTERED_READS.map((r) => r.axis));
   for (const n of Object.keys(EXPLORER_GENS)) assert.ok(!graded.has(n) || registered.has(n), `${n} is graded but not registered`);
   for (const n of registered) assert.ok(graded.has(n), `${n} is registered but not on the scoreboard`);
-  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2", "relative_reversal", "basis_relative_fade", "oi_coil_break_okx", "range_z_fade", "xs_regime_momo", "oi_flush_snap", "quiet_reclaim").sort());
+  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2", "relative_reversal", "basis_relative_fade", "oi_coil_break_okx", "range_z_fade", "xs_regime_momo", "oi_flush_snap", "quiet_reclaim", "quiet_runner_btc", "quiet_runner_eth", "quiet_runner_sol").sort());
   assert.ok(!("vol_breakout" in EXPLORER_GENS), "dropped for v1");
 });
 
@@ -193,6 +193,8 @@ test("no lookahead: for every read, the future never changes past events", () =>
     if (name === "basis_relative_fade") continue;
     // xs_regime_momo ranks the main card's coins, likewise: its own no-lookahead test is xsRegimeMomo.test.mjs.
     if (name === "xs_regime_momo") continue;
+    // quiet_runner_btc / _sol fire on their own coin only, and this tape is ETH: quietRunner.test.mjs cuts theirs.
+    if (name === "quiet_runner_btc" || name === "quiet_runner_sol") continue;
     const all = gen(full, null, ctx);
     assert.ok(all.length > 0, `${name}: the tape must make it fire`);
     for (const cutH of [900, 1200, 1500]) {

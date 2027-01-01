@@ -14,13 +14,15 @@
 //     (readExit.mjs: TP = +1.5R on the house contract, +0.75R on oi_flush_snap's snap exit; SL = −1R).
 //     Labelled, never passed off as a fill.
 //   - null: neither (e.g. a 168h time exit on a row without its stop). Shown as unread, never as 0.
-// This contract has no breakeven stop: a trade that touches neither level closes at its 168h time stop.
+// The house contract has no breakeven stop: a trade that touches neither level closes at its 168h time stop. The runner exit does:
+// its trades close in two parts (`parts`, tradeLegs.mjs), and one trade is one row, its R the two parts together.
 
 import { registrationFor } from "./readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 import { contractOfRead, hasOwnExit } from "./readExit.mjs";
-import { entryKey, exitKeyOf, walletLegs, tapeSummary, tapeLine } from "./paperTape.mjs";
+import { rowLegs } from "./tradeLegs.mjs";
+import { entryKey, exitKeyOf, partKeyOf, walletLegs, tapeSummary, tapeLine } from "./paperTape.mjs";
 import { BRAND } from "./brand.mjs";
 import { paperExcursion } from "./excursion.mjs";
 
@@ -41,6 +43,23 @@ export function tradeR(row, contract = R_CONTRACT) {
   if (row?.reason === "SL") return { movePct: movePct == null ? null : r2(movePct), r: -1, rBasis: "contract" };
   return { movePct: movePct == null ? null : r2(movePct), r: null, rBasis: null };
 }
+
+/** How a trade that closed in parts ended: "Half at 2R, the rest at break-even". null = an ordinary trade. */
+const REST = Object.freeze({ TP: "the target", BE: "break-even", TIMEOUT: "the time stop" });
+function partsOf(row, tape) {
+  const legs = rowLegs(row), sl = Number(row?.sl_percent);
+  if (!legs) return null;
+  const level = (l) => (l.pct && sl > 0 ? `${Math.round(l.pct / sl * 100) / 100}R` : null), end = legs.at(-1);
+  return {
+    ended: `Half at ${level(legs[0]) ?? "its first target"}, the rest at ${level(end) ?? REST[end.reason] ?? "the market"}`,
+    parts: legs.map((l, i) => {
+      const check = tape?.checks?.[partKeyOf(row, i, legs.length)];
+      return { px: l.px, at: new Date(l.at).toISOString(), ...(tape ? { tape: check?.verdict || "PENDING", ...(check?.source ? { source: check.source } : {}) } : {}) };
+    }),
+  };
+}
+/** The trades that ended no other way, in words. On the runner exit that is half off, then stopped at break-even. */
+export const otherWords = (run) => (run?.contract?.halfAtR > 0 ? `${run.tally.other} took half at ${run.contract.halfAtR}R, then break-even` : `${run?.tally?.other} other`);
 
 /**
  * @param {string} axis a registered read
@@ -95,7 +114,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
       openedAt: opened != null ? new Date(opened).toISOString() : null, closedAt: new Date(closed).toISOString(),
       holdH: opened != null ? r2((closed - opened) / 3600000) : null,
       entry: Number(t.entry_price) || null, exit: Number(t.exit_price) || null,
-      reason: t.reason || null, outcome, ...tradeR(t, contractOfRead(axis)),
+      reason: t.reason || null, outcome, ...tradeR(t, contractOfRead(axis)), ...partsOf(t, tape),
       // The stop / target distances exec stamped on the row (record only): with entry and exit, anyone re-derives R.
       ...(Number(t.sl_percent) > 0 ? { slPct: Number(t.sl_percent) } : {}), ...(Number(t.tp_percent) > 0 ? { tpPct: Number(t.tp_percent) } : {}),
       ...(candles ? (() => { const x = paperExcursion(t, candles[coinOf(t.symbol)]); return x ? { maeR: x.maeR, mfeR: x.mfeR } : {}; })() : {}),
@@ -144,7 +163,7 @@ export function paperRunLine(run) {
   if (!run) return null;
   if (run.unread) return `${run.axis} on paper: record unread right now.`;
   const t = run.tally;
-  const parts = [`${t.win} TP`, `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [`${t.other} other`] : [])];
+  const parts = [`${t.win} TP`, `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [otherWords(run)] : [])];
   return `${run.axis} on paper: ${tradesText(run.count)}. ${parts.join(" · ")}.`;
 }
 
@@ -161,14 +180,14 @@ export function paperRunSnapshotHtml(run) {
   const cell = (v, color = B.bright, align = "left") => `<td style="padding:8px 10px 8px 0;color:${color};text-align:${align}">${escH(v)}</td>`;
   const rows = [
     ...(run.open ? [`<tr>${cell(run.open.n, B.fog)}${cell(run.open.coin)}${cell(run.open.side)}${cell("Open", B.fog)}${cell("—", B.fog, "right")}</tr>`] : []),
-    ...[...run.trades].reverse().map((t) => `<tr>${cell(t.n, B.fog)}${cell(t.coin)}${cell(t.side)}${cell(EXIT_WORDS[t.reason] || t.reason || "—")}${cell(fmtRs(t.r) + (t.rBasis === "contract" ? " *" : ""), B.bright, "right")}</tr>`),
+    ...[...run.trades].reverse().map((t) => `<tr>${cell(t.n, B.fog)}${cell(t.coin)}${cell(t.side)}${cell(t.ended || EXIT_WORDS[t.reason] || t.reason || "—")}${cell(fmtRs(t.r) + (t.rBasis === "contract" ? " *" : ""), B.bright, "right")}</tr>`),
   ].join("");
   const th = (h, align = "left") => `<th style="padding:6px 10px 6px 0;font-weight:500;color:${B.fog};text-align:${align};border-bottom:1px solid ${B.border}">${h}</th>`;
   return `<div class="nx-paper-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`
     + `<div style="font:500 10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:${B.fog};margin-bottom:12px">The proof · On paper</div>`
     + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(tradesText(run.count))}.</span></h1>`
-    + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(run.tally.win)} hit the target · ${escH(run.tally.loss)} hit the stop · ${escH(run.tally.time)} closed at the time stop${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
+    + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(run.tally.win)} hit the target · ${escH(run.tally.loss)} hit the stop · ${escH(run.tally.time)} closed at the time stop${run.contract?.halfAtR > 0 && run.tally.other ? ` · ${escH(otherWords(run))}` : ""}${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
     + (rows ? `<div style="overflow-x:auto"><table style="width:100%;min-width:320px;border-collapse:collapse;font:12.5px ui-monospace,Menlo,monospace"><thead><tr>${th("#")}${th("Market")}${th("Side")}${th("Exit")}${th("R", "right")}</tr></thead><tbody>${rows}</tbody></table></div>` : "")
     + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">Each trade in R, before fees and funding. Loading the full page…</p>`
     + `</main></div>`;

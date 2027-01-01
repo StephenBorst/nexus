@@ -30,6 +30,9 @@ export const AXIS_BLURB = {
   session_fade: "The same bigger-than-usual NY open move (13–15 UTC). Bets against it.",
   level_reclaim_tight: "The prior-day sweep and reclaim, taken only when the coin is calmer than usual.",
   quiet_reclaim: "Price breaks yesterday’s high or low, then closes back inside while the coin is calm. Fades the break.",
+  quiet_runner_btc: "Quiet reclaim on BTC only. Half off at 2R with the stop to break-even, the rest runs to 5R.",
+  quiet_runner_eth: "Quiet reclaim on ETH only. Half off at 2R with the stop to break-even, the rest runs to 5R.",
+  quiet_runner_sol: "Quiet reclaim on SOL only. Half off at 2R with the stop to break-even, the rest runs to 5R.",
   spot_absorb: "Perps push price one way while spot trades the other and open interest is flat. Goes with spot.",
   confluence_follow: "Funding and OI agree on a fade. Goes the other way, with the crowd.",
 };

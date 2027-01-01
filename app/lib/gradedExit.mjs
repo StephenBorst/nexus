@@ -17,7 +17,7 @@
 // the one graded (a scale-out ladder, a trailing stop, breakeven, DCA, vol-scaled stops, a hold
 // other than 168h) is refused, not merged: the leftover-`takeProfits` incident (Sept 25) is exactly
 // a config trading something other than its grade.
-import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
+import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER } from "./rContract.mjs";
 import { h4Atr14Frac } from "./atr.mjs";
 
 export const GRADED_EXIT = "R_CONTRACT";
@@ -26,7 +26,10 @@ export const GRADED_EXIT = "R_CONTRACT";
 export const GRADED_EXIT_WIDE = "R_CONTRACT_WIDE";
 // The snap exit (batch15-oi-flush-snap-prereg.md): the same stop, a 0.75R target, 24 hours. Paper only, no live lift.
 export const GRADED_EXIT_SNAP = "R_CONTRACT_SNAP";
-export const GRADED_CONTRACTS = Object.freeze({ [GRADED_EXIT]: R_CONTRACT, [GRADED_EXIT_WIDE]: R_CONTRACT_WIDE, [GRADED_EXIT_SNAP]: R_CONTRACT_SNAP });
+// The runner exit (quiet-runner.md): half off at 2R, the stop to break-even, the rest to 5R. Its ladder is part of the contract
+// (forkExit.mjs forkPlanAt builds it at entry), never a setting on the config. Paper and Dry run only, no live lift.
+export const GRADED_EXIT_RUNNER = "R_CONTRACT_RUNNER";
+export const GRADED_CONTRACTS = Object.freeze({ [GRADED_EXIT]: R_CONTRACT, [GRADED_EXIT_WIDE]: R_CONTRACT_WIDE, [GRADED_EXIT_SNAP]: R_CONTRACT_SNAP, [GRADED_EXIT_RUNNER]: R_CONTRACT_RUNNER });
 // Hours of 1H candles read to build the H4 ATR-14 (15 four-hour bars need ≥60h; the grader's
 // atrPctH4At reads the same 80).
 export const GRADED_EXIT_LOOKBACK_H = 80;
@@ -49,6 +52,9 @@ export const usesGradedExit = (config) => gradedContractOf(config) !== null;
 export const usesSnapExit = (config) => config?.exitContract === GRADED_EXIT_SNAP;
 /** The wide stop only (the paper test). */
 export const usesWideExit = (config) => config?.exitContract === GRADED_EXIT_WIDE;
+
+/** The runner exit only. */
+export const usesRunnerExit = (config) => config?.exitContract === GRADED_EXIT_RUNNER;
 
 /** Stop/target % for an H4 ATR-14 fraction, or null (no ATR / not sane). `contract` defaults to the house contract. */
 export function gradedExitLevels(atrFrac, contract = R_CONTRACT) {
@@ -75,6 +81,8 @@ export function gradedExitRefusal(config, paper, { liveLift = false } = {}) {
   if (!contract) return null;
   // The wide stop is a paper test (exit-wide-stop-prereg.md): no lift of any kind takes it live.
   if (!paper && usesWideExit(config)) return "the wide stop is a paper test: it never trades live";
+  // The runner exit is new: its live path (half, then a break-even stop) is a PR of its own, after paper.
+  if (!paper && usesRunnerExit(config)) return "the runner exit is on paper only for now: it never trades live";
   // A registered read picked on /proof trades its own graded exit live (borst 2026-12-29); the shape checks below still hold.
   const open = config.signalMode === "REGISTERED_READ";
   if (!paper && !open && usesSnapExit(config)) return "the snap exit is paper-only: it never trades live";

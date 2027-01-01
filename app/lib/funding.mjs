@@ -153,3 +153,15 @@ export function heldFundingBps(fmap, h0, holdH, side) {
   }
   return sum * 10_000;
 }
+
+/** The same for a trade closed in parts: each part pays until it closes. `parts` = [[share of the size, hours held], …], shares
+ *  adding up to 1. null unless every part is covered. One part = heldFundingBps itself. */
+export function heldFundingByPart(fmap, h0, parts, side) {
+  let sum = 0;
+  for (const [share, holdH] of parts) {
+    const bps = heldFundingBps(fmap, h0, holdH, side);
+    if (bps == null) return null;
+    sum += share * bps;
+  }
+  return sum;
+}

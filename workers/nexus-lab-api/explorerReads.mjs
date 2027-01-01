@@ -304,6 +304,13 @@ export function quietReclaimEvents(cs, pmap, ctx) {
   return READ_COINS.quiet_reclaim.includes(String(cs?.coin).toUpperCase()) ? levelReclaimTightEvents(cs, pmap, ctx) : [];
 }
 
+// ── quiet_runner_btc / _eth / _sol — 2027-01-01 (docs/research/quiet-runner.md): quiet_reclaim's own events, one coin each. Only
+// the exit is new (readExit.mjs). The body calls the parent, so the rule can't drift from it.
+const quietRunner = (read) => (cs, pmap, ctx) => (READ_COINS[read].includes(String(cs?.coin).toUpperCase()) ? quietReclaimEvents(cs, pmap, ctx) : []);
+export const quietRunnerBtcEvents = quietRunner("quiet_runner_btc");
+export const quietRunnerEthEvents = quietRunner("quiet_runner_eth");
+export const quietRunnerSolEvents = quietRunner("quiet_runner_sol");
+
 // ── 10 · spot_absorb — registered 2026-11-06, counts from 2026-11-20T00:00Z ─────────────────────────
 // docs/research/spot-absorb-prereg.md (from spot-perp-cvd-draft.md). A move led by the PERP book while the
 // SPOT book trades the other way, with open interest flat: spot is absorbing it, so follow spot.
@@ -1186,5 +1193,9 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "oi_flush_snap", label: "Forced selling (or buying) is over and price turns back · quick exit", gen: oiFlushSnapEvents }),
   // docs/research/quiet-reclaim.md: level_reclaim_tight on BTC, ETH and SOL only, paper only
   Object.freeze({ name: "quiet_reclaim", label: "Quiet reclaim (BTC, ETH and SOL)", gen: quietReclaimEvents }),
+  // docs/research/quiet-runner.md: the same signals on the runner exit (readExit.mjs), one strategy per coin, paper only
+  Object.freeze({ name: "quiet_runner_btc", label: "Quiet runner BTC (half off at 2R, the rest to 5R)", gen: quietRunnerBtcEvents }),
+  Object.freeze({ name: "quiet_runner_eth", label: "Quiet runner ETH (half off at 2R, the rest to 5R)", gen: quietRunnerEthEvents }),
+  Object.freeze({ name: "quiet_runner_sol", label: "Quiet runner SOL (half off at 2R, the rest to 5R)", gen: quietRunnerSolEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

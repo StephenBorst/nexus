@@ -154,10 +154,10 @@ export interface AgentConfig {
   maxSignalAgeSec?: number; // opt-in: skip a house signal older than this (fast edges revert — enter fresh or not at all). 0/unset = 10min hard cap only
   volScaledStops?: boolean; // opt-in: TP/SL scaled to each symbol's ATR instead of a flat %
   // "R_CONTRACT" = the scoreboard's graded exit: stop 1.2× H4 ATR-14, target 1.5× the stop, 168h hold.
-  // PAPER ONLY — exec and lab-api refuse it on any other mode (app/lib/gradedExit.mjs).
+  // Live only on a registered read; else paper and dry run (app/lib/gradedExit.mjs gradedExitRefusal).
   // "R_CONTRACT_WIDE" = the same exit with the stop at 2.0× H4 ATR-14, a paper test (docs/research/exit-wide-stop-prereg.md).
-  // "R_CONTRACT_SNAP" = the same stop, a 0.75R target, 24h: the exit of reads named in app/lib/readExit.mjs. Paper only.
-  exitContract?: "R_CONTRACT" | "R_CONTRACT_WIDE" | "R_CONTRACT_SNAP";
+  // "R_CONTRACT_SNAP" = the same stop, a 0.75R target, 24h: the exit of reads named in app/lib/readExit.mjs.
+  exitContract?: "R_CONTRACT" | "R_CONTRACT_WIDE" | "R_CONTRACT_SNAP" | "R_CONTRACT_RUNNER";
   // A fork of a strategy on /proof (app/lib/forkExit.mjs), PAPER only: whose it is, when this version started (the server sets
   // `at`), and its own exits in R when it changed them. Unset on every other agent.
   fork?: { of: string; at: number };

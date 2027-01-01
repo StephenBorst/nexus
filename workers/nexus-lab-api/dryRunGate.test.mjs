@@ -68,7 +68,7 @@ const PAPER_ONLY = [
   { ...CFG, signalMode: "BASIS_FADE" }, { ...CFG, signalMode: "OI_DIV_4H" }, { ...CFG, exitContract: "R_CONTRACT", maxHoldHours: 168, riskPerTradeUsd: 10 },
 ];
 
-const stillPaper = (c) => !(c.signalMode === "BASIS_FADE" || (c.signalMode === "REGISTERED_READ" && c.exitContract !== "R_CONTRACT_WIDE"));
+const stillPaper = (c) => !(c.signalMode === "BASIS_FADE" || (c.signalMode === "REGISTERED_READ" && !["R_CONTRACT_WIDE", "R_CONTRACT_RUNNER"].includes(c.exitContract)));
 
 test("every strategy and every fork can be stored as a dry run, wherever Paper can; live only for /proof ones", async () => {
   assert.ok(PAPER_ONLY.length > 100);

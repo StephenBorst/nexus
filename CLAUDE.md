@@ -1189,6 +1189,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   fires on nothing else and its paper config watches only those. One bet with both parents (`OVERLAP_PAIRS`, bounce family). House run
   `0x3c38…7bb2`. Its checks (100 trades, −25R) are in that page for borst by hand: never a badge, a line on a screen or a job.
   On screens it is a strategy, Running or Stopped, with its raw record. The paper agent holds ONE position across the three coins.
+- **quiet_runner_btc / _eth / _sol** (borst 2027-01-01; rules + the honest 2017 to 2026 history `docs/research/quiet-runner.md`, pinned above Results by `workers/nexus-lab-api/quietRunner.test.mjs`; counts from
+  2027-01-03T00:00Z): `quiet_reclaim`'s own signals, both sides, no filter, one coin and one paper run each, on the **runner exit** (`R_CONTRACT_RUNNER`: the house stop and 168h; half off at 2R, the stop then to
+  break-even, the rest at 5R). `quiet_reclaim` itself is untouched. One bet with it and its parents (`OVERLAP_PAIRS`). **Paper and Dry run only** (`gradedExitRefusal`); live = its own PR.
+  - exec builds the ladder with `forkPlanAt` and books **one trade as one row**: `exit_price` = the average, `legs` = each real close (`app/lib/tradeLegs.mjs`, tested on the deployed exec in `runnerExit.test.mjs`).
+    Anything that prices, checks or funds a paper row reads the parts through `rowLegs`, never the average. People's own scale-outs still write one row a part.
+  - Its scoreboard R is −1, 0, +1 (half, then break-even or out of time) or +3.5 (`walkRunner`, axisbt.mjs); a half winner whose rest is open is pending. Never compare its win rate with a house-contract read's.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),

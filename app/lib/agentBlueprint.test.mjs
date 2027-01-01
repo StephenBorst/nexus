@@ -6,6 +6,10 @@ import {
 } from "./agentBlueprint.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
 import { riskSizingRefusal } from "./riskSizing.mjs";
+import { readFileSync } from "node:fs";
+import { REGISTERED_READS } from "./readPipeline.mjs";
+import { readPaperConfig } from "./housePaper.mjs";
+import { paperAndDryOnly } from "./liveArming.mjs";
 
 // A stand-in for the form's starting config: other numbers, a ladder-free flat exit, the graded exit off.
 const DEFAULT_CONFIG_FOR_TEST = { mode: "PAPER", signalMode: "BASIS_FADE", symbols: ["PERP_ETH_USDC"], leverage: 4, capitalPerTrade: 70, slPercent: 1.5,
@@ -55,6 +59,15 @@ test("graded blueprint reads the contract numbers from the frozen objects", () =
   assert.equal(h.lines[2], "Size: risks up to $10 a trade, 3× leverage, margin ceiling $300, up to 4 trades a day, daily stop $30.");
   const w = formatAgentBlueprint({ ...flat, ...AGENT_PRESETS["wide-stop"].set });
   assert.equal(w.lines[1], "Exit: wide contract, stop 2× H4 ATR-14, target 1.5R, 168h hold. Paper & Dry run only.");
+});
+
+test("'Paper & Dry run only' is said exactly where live is refused, on every strategy and every exit", () => {
+  const note = (c) => /Paper & Dry run only\.$/.test(formatAgentBlueprint(c).lines[1]);
+  for (const { axis } of REGISTERED_READS) { const c = readPaperConfig(axis); assert.equal(note(c), paperAndDryOnly(c), axis); }
+  assert.equal(note(readPaperConfig("quiet_reclaim")), false, "open for Assisted and Live since 2026-12-29");
+  for (const c of [{ ...readPaperConfig("quiet_reclaim"), exitContract: "R_CONTRACT_WIDE" }, readPaperConfig("quiet_runner_btc"), { ...flat, exitContract: "R_CONTRACT", maxHoldHours: 168 }]) assert.equal(note(c), true, JSON.stringify(c.exitContract));
+  const src = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /never trades live|never runs live|HOUSE EXIT — PAPER/);
 });
 
 test("no markets, one market, many markets, other signal names", () => {

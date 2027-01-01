@@ -34,7 +34,7 @@ test("registered: paper only, running, not live, its own three coins, one bet wi
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
   assert.equal(HOUSE_PAPER_WIDE_IDS[AXIS], undefined, "the wide-stop study is closed to new strategies");
   assert.equal(familyOf(AXIS), "bounce");
-  assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => p.find((x) => x !== AXIS)).sort(), ["level_reclaim", "level_reclaim_tight"]);
+  assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => p.find((x) => x !== AXIS)).sort(), ["level_reclaim", "level_reclaim_tight", "quiet_runner_btc", "quiet_runner_eth", "quiet_runner_sol"]);
 });
 
 test("its paper config is level_reclaim_tight's, coins aside, open to Assisted and Live", () => {
@@ -82,7 +82,7 @@ test("the page is fixed above Results and states what the code runs", () => {
 });
 
 test("on screen: the coins, Running, and nothing about the page's own checks", () => {
-  assert.deepEqual(READ_COINS, { quiet_reclaim: ["BTC", "ETH", "SOL"] });
+  assert.deepEqual(READ_COINS[AXIS], ["BTC", "ETH", "SOL"]);
   assert.deepEqual([coinsOfRead("level_reclaim_tight"), coinsOfRead("toString"), coinsOfRead(null)], [null, null, null]);
   assert.deepEqual([coinWords(AXIS), coinWords("level_reclaim")], ["BTC, ETH and SOL", "the 11 main-card coins"]);
   assert.equal(ownCoinsLine("level_reclaim_tight"), null);

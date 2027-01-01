@@ -70,7 +70,7 @@ const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefine
 // The go-live box + its trading-key step load on demand (auth v2 PR 4b-3), never on /lab's first load.
 const LiveArmingConfirm = lazy(() => import("./LiveArmingConfirm"));
 const ForkCard = lazy(() => import("@/components/ForkCard"));
-import { needsLiveConfirm, firstOrderLine } from "@/lib/liveArming.mjs";
+import { needsLiveConfirm, firstOrderLine, paperAndDryOnly } from "@/lib/liveArming.mjs";
 import { BOX_CLOSED_LINE, createWalletScope, goLiveBody, goLiveSnapshot, snapshotRefusal, walletKey } from "@/lib/agentWalletScope.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { coinLabel } from "@/lib/ticker.mjs";
@@ -960,7 +960,7 @@ function AgentPanel() {
   const nSymbols = (config.symbols || []).length;
   const universeSummary = `${modeLabel(config.mode)} · ${signalModeLabel(config.signalMode, config.read)} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
   const showAdvanced = advancedPick ?? !!config.dcaEnabled;
-  const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
+  const exitSummary = `${config.forkExit ? "Your fork’s own exits" : config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : config.exitContract === "R_CONTRACT_RUNNER" ? "Runner contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
   // Saved on the server and not touched here: the URL and secret are never sent back (types.ts callbackSet).
@@ -1512,7 +1512,7 @@ function AgentPanel() {
                 { v: "OI_ONLY", label: "OI divergence", hint: "Open-interest divergence only" },
                 { v: "MOMENTUM", label: "Momentum", hint: "Trade with the move (trend-follow)" },
                 { v: "MEAN_REVERSION", label: "Mean reversion", hint: "Fade the move (buy dip / sell rip)" },
-                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. Experimental. Paper & Dry run only." },
+                { v: "BASIS_FADE", label: "Basis fade", hint: "Fade an extreme spot-perp basis. Experimental." },
               ] as const).map(({ v, label, hint }) => {
                 const sel = (config.signalMode ?? "FUNDING_ONLY") === v;
                 const locked = isProStrategy(v) && !isPro;
@@ -1538,9 +1538,9 @@ function AgentPanel() {
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. Test on paper first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. Test on paper first.",
                 LEVEL_RECLAIM: `The registered ${shortName("level_reclaim")} read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper & Dry run only. Pick another mode above to leave it.`,
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). Paper & Dry run only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
+                REGISTERED_READ: `A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). ${paperAndDryOnly(config) ? "Paper & Dry run only for now." : "Runs on Paper, Dry run, Assisted and Live."} Its record is on the Proof tab. Pick another mode above to leave it.`,
                 OI_DIV_4H: `The registered ${shortName("oi_div_reversal_4h")} read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). Paper & Dry run only. Pick another mode above to leave it.`,
-                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Paper & Dry run only.",
+                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read, not a strategy. Entries, exits and fees are untested. Experimental. Test on paper first.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]} />
             </div>
           </div>
@@ -1634,10 +1634,10 @@ function AgentPanel() {
 
           {/* The scoreboard's graded exit (R contract), traded on PAPER. Turning it on sets the whole
               contract at once (168h hold, no ladder/trail/breakeven/DCA/vol-scaled) and moves a live mode to PAPER:
-              exec and lab-api refuse it live (app/lib/gradedExit.mjs). */}
+              live, exec and lab-api take it only on a registered read (app/lib/gradedExit.mjs). */}
           <AgentToggleCard
-            label="HOUSE EXIT — PAPER & DRY RUN ONLY"
-            description={<>The exit the scoreboard measures every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on moves a live mode to Paper and replaces your TP / SL / hold.</>}
+            label="HOUSE EXIT"
+            description={<>The exit the scoreboard measures every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, so it runs live only on a strategy from the Proof tab. Turning it on moves a live mode to Paper and replaces your TP / SL / hold.</>}
             on={!!config.exitContract}
             onToggle={() => setConfig(config.exitContract
               ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined, maxDailyLossR: undefined }
@@ -1647,7 +1647,10 @@ function AgentPanel() {
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the wide stop: 2.0× the 4-hour ATR, same 1.5R target and 7-day hold. Paper and Dry run only, never live.</div>
           ) : null}
           {config.exitContract === "R_CONTRACT_SNAP" ? (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even. Paper and Dry run only, never live.</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even.</div>
+          ) : null}
+          {config.exitContract === "R_CONTRACT_RUNNER" ? (
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the runner exit: the same stop, half off at 2R with the stop then at break-even, the rest at 5R or after 7 days. Paper and Dry run only for now.</div>
           ) : null}
           {(() => {
             const why = gradedExitRefusal(config, placesNoOrders(config.mode));
@@ -1668,7 +1671,7 @@ function AgentPanel() {
                 <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
               <div style={{ ...agentHelperStyle, marginTop: 6 }}>
-                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. Capital per trade caps the margin.
+                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : config.exitContract === "R_CONTRACT_RUNNER" ? "1 to 3.5" : "1.5"}× that. Capital per trade caps the margin.
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, placesNoOrders(config.mode));

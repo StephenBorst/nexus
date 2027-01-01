@@ -454,6 +454,41 @@ const CODED_READS = Object.freeze([
     status: "running",
     live: false,
   }),
+  // borst 2027-01-01 (quiet-runner.md): quiet_reclaim's signals on the runner exit (half off at 2R, the stop to break-even, the
+  // rest to 5R), one strategy per coin so each has its own record. Paper and Dry run only. quiet_reclaim itself is unchanged.
+  Object.freeze({
+    axis: "quiet_runner_btc",
+    side: "BOTH",
+    registeredAt: "2027-01-03T00:00:00Z",
+    doc: "docs/research/quiet-runner.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
+  Object.freeze({
+    axis: "quiet_runner_eth",
+    side: "BOTH",
+    registeredAt: "2027-01-03T00:00:00Z",
+    doc: "docs/research/quiet-runner.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
+  Object.freeze({
+    axis: "quiet_runner_sol",
+    side: "BOTH",
+    registeredAt: "2027-01-03T00:00:00Z",
+    doc: "docs/research/quiet-runner.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher
