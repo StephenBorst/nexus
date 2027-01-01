@@ -72,7 +72,7 @@ test("the screens say its payoff: break-even, table row, paper run, agent words"
   assert.deepEqual(rows.find((r) => r.axis === "range_z_fade").notes, []);
   assert.deepEqual(paperRun("oi_flush_snap", null).contract, R_CONTRACT_SNAP);
   assert.equal("contract" in paperRun("range_z_fade", null), false);
-  assert.equal(formatAgentBlueprint(SNAP).lines[1], "Exit: snap contract, stop 1.2× H4 ATR-14, target 0.75R, 24h hold. Paper & Dry run only.");
-  assert.match(strategyLabel(SNAP), /snap exit \(paper only\)$/);
+  assert.equal(formatAgentBlueprint(SNAP).lines[1], "Exit: snap contract, stop 1.2× H4 ATR-14, target 0.75R, 24h hold.");
+  assert.match(strategyLabel(SNAP), /snap exit$/);
   assert.ok(backtestGateSupport(SNAP).applied.includes("snap exit (H4 ATR stop, 0.75R, 24h)"));
 });

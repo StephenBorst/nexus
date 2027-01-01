@@ -10,6 +10,7 @@ import { usesForkExit, exitWords } from "./forkExit.mjs";
 import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP, R_CONTRACT_RUNNER } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
+import { paperAndDryOnly } from "./liveArming.mjs";
 import { isDryRunMode, modeLabel, placesNoOrders } from "./dryRun.mjs";
 import { signalModeLabel } from "./strategyNames.mjs";
 
@@ -66,11 +67,12 @@ export function stressTest(config, streak = STRESS_STREAK) {
 /** Line 2: the exit, as the agent will trade it. */
 function exitLine(config) {
   const key = gradedKey(config);
+  const paper = paperAndDryOnly(config) ? " Paper & Dry run only." : ""; // asked of the live gates themselves, never typed here
   if (key) {
     const c = CONTRACTS[key];
-    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, ${c.halfAtR > 0 ? `half off at ${plain(c.halfAtR)}R and the stop to break-even, the rest at ${plain(c.rMultiple)}R` : `target ${plain(c.rMultiple)}R`}, ${c.maxHoldH}h hold. Paper & Dry run only.`;
+    return `Exit: ${CONTRACT_NAMES[key].toLowerCase()} contract, stop ${plain(c.atrMult)}× H4 ATR-14, ${c.halfAtR > 0 ? `half off at ${plain(c.halfAtR)}R and the stop to break-even, the rest at ${plain(c.rMultiple)}R` : `target ${plain(c.rMultiple)}R`}, ${c.maxHoldH}h hold.${paper}`;
   }
-  if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)} Paper & Dry run only.`;
+  if (usesForkExit(config)) return `Exit: your fork’s own. ${exitWords(config.forkExit, config.maxHoldHours)}${paper}`;
   const sl = num(config.slPercent), tp = num(config.tpPercent), hold = num(config.maxHoldHours);
   const parts = [];
   parts.push(config.volScaledStops ? "stop and target scaled to each coin’s ATR" : `stop ${sl > 0 ? `${plain(sl)}%` : "—"}, target ${tp > 0 ? `${plain(tp)}%` : "—"}${sl > 0 && tp > 0 ? ` (${plain(tp / sl)}R)` : ""}`);

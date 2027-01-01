@@ -20,7 +20,7 @@ export function strategyLabel(config = {}) {
   // The graded exit (app/lib/gradedExit.mjs) is a different trade on the same entries — say so.
   const entry = entryLabel(config || {});
   if (config?.exitContract === "R_CONTRACT_WIDE") return `${entry} · wide stop (paper test)`;
-  if (config?.exitContract === "R_CONTRACT_SNAP") return `${entry} · snap exit (paper only)`;
+  if (config?.exitContract === "R_CONTRACT_SNAP") return `${entry} · snap exit${config.signalMode === "REGISTERED_READ" ? "" : " (paper only)"}`;
   if (config?.exitContract === "R_CONTRACT_RUNNER") return `${entry} · runner exit (paper only)`;
   return config?.exitContract === "R_CONTRACT" ? `${entry} · house exit` : entry;
 }
