@@ -62,6 +62,8 @@ export const LOCK_KEYS = {
   runLedger: () => "pledger:run",
   // The OKX open-interest recorder (okxOi.mjs): one writer at a time over its series and state.
   okxOi: () => "okxoi:run",
+  // The OKX taker-flow recorder (okxTaker.mjs): one writer at a time over its series and state.
+  okxTaker: () => "okxtaker:run",
   // The global positioning recorder (globalPositioning.mjs): one writer at a time over its series and state.
   globalPositioning: () => "gpos:run",
   // The Orderly wallet-concentration recorder (orderlyCrowd.mjs): one writer at a time over its series and state.
