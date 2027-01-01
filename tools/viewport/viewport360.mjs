@@ -10,6 +10,7 @@
 // Playwright is not a repo dependency (no lockfile churn): it resolves through NODE_PATH, the pre-installed global
 // copy in cloud sessions, `npm i -g playwright` + `npx playwright install chromium` in CI (.github/workflows/viewport-360.yml).
 // Offline by design: every request that isn't the local build is aborted (see viewportRules.mjs).
+import { MAKER_RULE } from "../../app/lib/smartMakers.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -882,7 +883,7 @@ async function checkSmartFold(route) {
   const traders = Array.from({ length: 8 }, (_, i) => ({ address: "0x1337" + String(i).padStart(36, "0"), source: "hl", pnl: 125000 - i * 1000, pnlLabel: "30d realized", roi: 0.4,
     positions: coins.map((coin) => ({ coin, sym: "PERP_" + coin + "_USDC", side: "LONG", szUsd: 50000, entry: 100, uPnl: 10, tradeable: true })) }));
   const tracked = Object.fromEntries(traders.map((t) => [t.address, { scored: true, tier: { tier: "POSITIVE" }, operatorScore: 55, gradedWindows: 8, winWindows: 5, netRealized: 1000, netWatched: 500, daysTracked: 9 }]));
-  await ctx.route(/\/smart\/board/, (r) => r.fulfill(json({ traders })));
+  await ctx.route(/\/smart\/board/, (r) => r.fulfill(json({ traders, makerRule: MAKER_RULE })));
   await ctx.route(/\/smart\/events/, (r) => r.fulfill(json({ events: [] })));
   await ctx.route(/\/smart\/xray\/tracked/, (r) => r.fulfill(json({ tracked })));
   const problems = [];

@@ -555,7 +555,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#a1a1aa", flexShrink: 0 }} title="Scored consensus">
             Consensus
           </span>
-          {scoredConsensus.length === 0 && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: C.text.fog }}>{NO_CONSENSUS_LINE}</span>}
+          {scoredConsensus.length === 0 && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: C.text.fog }}>{counted ? NO_CONSENSUS_LINE : "unread right now"}</span>}
           {scoredConsensus.map((item) => (
             <button
               key={item.coin}

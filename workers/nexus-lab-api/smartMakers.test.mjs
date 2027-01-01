@@ -105,6 +105,13 @@ test("the switch to the filtered list alerts nobody; a real flip after it still 
   assert.deepEqual(marketTransitions("ETH", unread.seen, snap(1, 5, MAKER_RULE)).events.map((e) => e.kind), ["CONSENSUS_FLIPPED"]);
 });
 
+test("the Smart tab with market makers unread: both agreement lines say so, neither says nobody agrees", () => {
+  const src = readFileSync(new URL("../../app/pages/lab/SmartMoneyView.tsx", import.meta.url), "utf8");
+  assert.match(src, /counted \? NO_CONSENSUS_LINE : "unread right now"/);
+  assert.match(src, /board && !counted && <div[^\n]*MAKERS_UNREAD_LINE/);
+  for (const fn of ["consensusFromBoard", "scoredWalletConsensus"]) assert.match(src, new RegExp(`${fn}\\(counted`), fn);
+});
+
 test("who reads what: strategies, graders and agents never touch the filtered list; no screen reads the unfiltered one", () => {
   const root = new URL("../../", import.meta.url);
   const files = ["app", "workers"].flatMap((d) => readdirSync(new URL(d, root), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !/node_modules|\.test\.mjs$/.test(f));
