@@ -291,7 +291,8 @@ test("publishing records the market price the server read, once; no save can add
     // The client tries to bring its own price: ignored.
     await lab(env, "PUT", `/lab/${A}`, { theses: [draft({ isPublic: true, publishMark: { px: 1, at: now() } })], notes: {}, labAuth: await evmAuth(alice) });
     assert.deepEqual(asked, ["PERP_BTC_USDC"], "one read, for the call's market");
-    assert.deepEqual(stored(env, `lab:${A}`).theses[0].publishMark, { px: 100.2, at: now(), src: "orderly-mark" });
+    assert.deepEqual(stored(env, `lab:${A}`).theses[0].publishMark, { px: 100.2, at: now(), src: "orderly-mark", stated: 100 }, "with the price that was typed: the call fills at the worse of the two");
+    assert.equal(stored(env, `lab:${A}`).theses[0].entryPrice, 100.2);
     assert.equal(stored(env, `callreg:${A}`).calls.c1.publishMark.px, 100.2, "kept on the registry entry");
     // Later saves: a moved mark, a dropped mark; neither sticks, and no new read happens.
     const kept = stored(env, `lab:${A}`).theses[0];

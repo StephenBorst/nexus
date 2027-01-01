@@ -4,6 +4,7 @@
 // required to post (calcThesis returned null without it), while the page said "you don't need capital to build
 // a record here". Pure, tested.
 
+import { targetPassed, TARGET_PASSED } from "./entryAtMark.mjs";
 import { callInvalidReason, callRR, SPLIT_EXIT, SPLIT_BE_EXIT } from "./callMath.mjs";
 import { CONTRACT_LINE } from "./bracketTicket.mjs";
 
@@ -63,15 +64,18 @@ export function callFromForm(form = {}, now = Date.now()) {
 
 /**
  * Can this be posted as a call? `{ ok, reason, rr }`; `reason` is the plain line the Post button shows when
- * it can't (null when it can). `listed` false = the coin isn't an Orderly market, so it can't be graded.
+ * it can't (null when it can). `listed` false = the coin isn't an Orderly market, so it can't be graded. `mark` = the live
+ * mark, when there is one: the server refuses a call at the market whose target has already traded (callLock.mjs).
+ * @param {object} form
+ * @param {{ dirArmed?: boolean, listed?: boolean, mark?: number | null }} [o]
  */
-export function callReady(form = {}, { dirArmed = true, listed = true } = {}) {
+export function callReady(form = {}, { dirArmed = true, listed = true, mark = null } = {}) {
   const t = callFromForm(form);
   const rr = callRR(t);
   if (!String(form.symbol ?? "").trim()) return { ok: false, reason: "Pick a coin.", rr };
   if (!listed) return { ok: false, reason: "Pick a listed market so it can be settled.", rr };
   if (!dirArmed) return { ok: false, reason: "Pick a side.", rr };
-  const bad = callInvalidReason(t);
+  const bad = callInvalidReason(t) || (targetPassed(t, { px: mark }) ? TARGET_PASSED : null);
   if (bad) return { ok: false, reason: `Can’t be settled: ${bad}.`, rr };
   return { ok: true, reason: null, rr };
 }

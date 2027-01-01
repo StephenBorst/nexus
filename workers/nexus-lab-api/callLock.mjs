@@ -22,7 +22,8 @@
 import { appendUpdate, MAX_UPDATES } from "../../app/lib/lifecycle.mjs";
 import { registryEvents } from "../../app/lib/registryEvent.mjs";
 import { splitPlan } from "./logic.mjs";
-import { callInvalidReason } from "../../app/lib/callMath.mjs";
+import { callInvalidReason, callRR } from "../../app/lib/callMath.mjs";
+import { postFill, targetPassed, TARGET_PASSED } from "../../app/lib/entryAtMark.mjs";
 import { isLens } from "./publishLens.mjs";
 
 export const REGISTRY_KEY = (address) => `callreg:${address}`;
@@ -35,7 +36,8 @@ export const SERVER_FIELDS = [
   "planScore", "planFlags", "regimeTrend", "regimeVol", "regimeAlign",
   "copyCount", "publishedAt", "publishLegacy",
   "duplicateOf",   // callDedupe.mjs: this record's copy of a call another wallet can be proven to have made
-  "publishMark",   // publishMark.mjs: the market price the server read when the call was first published
+  "publishMark",   // publishMark.mjs: the market price the server read when the call was first published (+ `last`, and `stated` when the fill moved off the typed entry)
+  "markUnread",    // no market price could be read at the first publish: the entry waits for price to trade it (logic.mjs entryFill)
   "publishLens",   // publishLens.mjs: what the smart-money and funding lenses showed at the first publish
   "fillState", "filledAt", // grading.mjs applyFillStamp: has the entry traded yet (WORKING / OPEN)
   "tp1HitAt",      // grading.mjs applyFillStamp: a declared split's TP1 half closed, runner still open
@@ -135,6 +137,7 @@ function publishedView(entry, stored, incoming, now) {
   };
   if (entry.legacy) view.publishLegacy = true; else delete view.publishLegacy;
   if (isMark(entry.publishMark)) view.publishMark = { ...entry.publishMark }; else delete view.publishMark;
+  if (entry.markUnread) view.markUnread = true; else delete view.markUnread;
   if (isLens(entry.publishLens)) view.publishLens = { ...entry.publishLens }; else delete view.publishLens;
   const updates = mergeUpdates(stored?.updates, incoming ? incoming.updates : undefined, now);
   if (updates.length) view.updates = updates;
@@ -184,6 +187,9 @@ export function sealTheses({ prev, incoming, registry, now, ownedElsewhere = new
         out.push({ ...stripServer(t), isPublic: false });
         continue;
       }
+      const asked = isObj(publishMarks) && Object.hasOwn(publishMarks, id);
+      const offered = asked ? publishMarks[id] : null;
+      const pm = isMark(offered) && Math.abs(Number(offered.at) - now) <= MARK_MAX_AGE_MS ? offered : null;
       const why = ownedElsewhere.has(id) ? "another wallet already published this call"
         : reg.order.length >= MAX_PUBLISHED ? `this wallet has ${MAX_PUBLISHED} published calls, the most one wallet can hold`
         // A call the grader can never grade would be frozen that way forever, so it isn't published:
@@ -194,6 +200,7 @@ export function sealTheses({ prev, incoming, registry, now, ownedElsewhere = new
         // validated as of the server's publish time (the time stop is read from calls published from
         // TIME_STOP_FROM_MS, and createdAt becomes `now` below): an old client createdAt can't skip it
         : callInvalidReason({ ...t, createdAt: now }) ? `the levels can't be settled: ${callInvalidReason({ ...t, createdAt: now })}`
+        : targetPassed(t, pm) ? TARGET_PASSED
         : null;
       if (why) {
         refused.push({ id, reason: why });
@@ -205,10 +212,19 @@ export function sealTheses({ prev, incoming, registry, now, ownedElsewhere = new
       frozen.clientCreatedAt = t.createdAt;
       frozen.createdAt = now;
       reg.calls[id] = { frozen, publishedAt: now };
-      const pm = isObj(publishMarks) ? publishMarks[id] : null;
-      if (isMark(pm) && Math.abs(Number(pm.at) - now) <= MARK_MAX_AGE_MS) {
-        reg.calls[id].publishMark = { px: Number(pm.px), at: Number(pm.at), ...(typeof pm.src === "string" ? { src: pm.src } : {}) };
-      }
+      if (pm) {
+        reg.calls[id].publishMark = { px: Number(pm.px), at: Number(pm.at), ...(typeof pm.src === "string" ? { src: pm.src } : {}), ...(Number(pm.last) > 0 ? { last: Number(pm.last) } : {}) };
+        // A call at the market is filled at the worse of its entry and the market (entryAtMark.mjs postFill). The frozen entry IS
+        // that fill, so the grade, the R:R, every alert and every card read one number; what was typed is kept beside the mark.
+        const fill = postFill(t, pm), stated = Number(t.entryPrice);
+        if (fill != null && fill !== stated) {
+          const was = callRR(t);
+          frozen.entryPrice = fill;
+          // The R:R the caller wrote moves by the same factor, so the fill itself never reads as an overstated R (RR_MISMATCH).
+          if (typeof t.riskReward === "number" && was > 0) frozen.riskReward = Math.round((t.riskReward * callRR(frozen) / was) * 100) / 100;
+          reg.calls[id].publishMark.stated = stated;
+        }
+      } else if (asked) reg.calls[id].markUnread = true;
       const pl = isObj(publishLenses) ? publishLenses[id] : null;
       if (isLens(pl) && Math.abs(Number(pl.at) - now) <= MARK_MAX_AGE_MS) {
         reg.calls[id].publishLens = {

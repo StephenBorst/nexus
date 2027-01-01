@@ -100,7 +100,7 @@ export async function handleSealed(parts, request, env, {
       const wallet = read.wallet.toLowerCase();
       const data = (await readLabRecord(env.LAB_STORE, wallet)) || { theses: [], notes: {} };
       const existing = data.theses || [];
-      const prep = await prepareSeal(env, wallet, existing, [call], at, { readMark, add: true });
+      const prep = await prepareSeal(env, wallet, existing, [call], at, { readMark: async () => ({ px: mark.px, at: mark.at, src: mark.src }), add: true });
       if (prep.error) return json({ error: prep.error }, request, 400);
       const refused = prep.sealed.refused?.find((r) => r.id === call.id);
       if (refused) return json({ error: "publish_refused", reason: refused.reason }, request, 422);

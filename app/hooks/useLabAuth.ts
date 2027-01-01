@@ -159,5 +159,9 @@ export async function appendToLab(
     body: JSON.stringify({ theses: [thesis, ...existing.theses], notes: existing.notes ?? {}, ...extra, labAuth: auth }),
   }).catch(() => null);
   if (res?.status === 401) { clearLabAuth(addr); return { ok: false, error: "Signature expired. Try again." }; }
-  return res?.ok ? { ok: true } : { ok: false, error: "Save failed. Check your connection." };
+  if (!res?.ok) return { ok: false, error: "Save failed. Check your connection." };
+  // Saved, but the server may not have published it (callLock.mjs says why): never "posted" then.
+  const out = (await res.json().catch(() => null)) as { refused?: { id?: string; reason?: string }[] } | null;
+  const no = Array.isArray(out?.refused) ? out.refused.find((r) => r?.id === thesis.id) : null;
+  return no ? { ok: false, error: `Not posted: ${no.reason || "the server refused it"}. It was saved as private.` } : { ok: true };
 }

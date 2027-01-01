@@ -62,7 +62,7 @@ export function entryFill(t, cd) {
   const entry = Number(t?.entryPrice);
   const traded = (k) => cd.l[k] <= entry && entry <= cd.h[k];
   const mark = Number(t?.publishMark?.px);
-  const atPost = mark > 0 ? atMark(entry, mark) : ref < n && traded(ref);
+  const atPost = mark > 0 ? atMark(entry, mark) : !t?.markUnread && ref < n && traded(ref);
   if (atPost) return { filled: true, atPost: true, fillSec: startSec, fillIdx: -1, next: i };
   // A declared fill window (callMath fillWindowPlan, 2026-11-16): the order is only good until
   // post + N hours, and a BREAKOUT entry (the market at the post between the stop and the entry) is
@@ -108,6 +108,8 @@ export function entryFill(t, cd) {
  *   hour's range: an hourly range left up to an hour of hindsight (post at 14:50, entry at 14:05's
  *   low, graded as filled). Any other entry is a resting order exactly as above. Calls without a
  *   mark (everything published before, or a failed read) keep the hour-range rule.
+ *   Since 2027-01-01 the publish settles the fill (callLock.mjs): the stored entry of a call at the market is the worse of
+ *   the typed entry and the market, and a publish whose market couldn't be read (`markUnread`) is a resting order.
  *
  * - A DECLARED SPLIT EXIT (2026-10-12). A call published with `exitPlan: "SPLIT_50"` closes half at
  *   TP1 and half at TP2, both halves on the ORIGINAL stop (no move to breakeven: that is a different
