@@ -792,8 +792,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Whole-strategy loads reset the experimental filters** (`EXPERIMENTAL_FILTERS_OFF` in `app/utils/agentPrefill.ts`,
   incl. `basisConfirm` and `exitContract`): presets, sweep rows, scoreboard Load, Proof Deploy, trader COPY, saved/copied
   strategies (`deployToAgent(..., { replaceFilters: true })`, applied by the receiver). Partial hand-offs keep filters.
-- **Defaults:** new agents start PAPER on the Basis × CVD Stack preset (`DEFAULT_CONFIG` spreads
-  `presetById("basis-cvd-stack")` in `app/pages/lab/types.ts`).
+- **Defaults** (borst 2027-01-01, `app/lib/defaultAgent.mjs`, tested): a new agent starts on **Quiet reclaim on paper**, its public run's exact config. Saved agents load
+  whole and never change. `PLAIN_CONFIG` (types.ts) = the old default, unchanged: it fills what a style, preset, sweep row, saved / copied strategy or hand-off leaves out.
+  Anything that picks another strategy goes through `stepOff` first, or it inherits a 168h house exit, three coins and a $1,000 day. The Basis × CVD preset wears
+  "WEAK DATA FEED": `cvd:hist` is the last 100 trades once an hour.
 - **Open Observatory** (borst 2026-12-22, `docs/research/open-observatory.md`, pinned to the code by
   `app/lib/openObservatory.test.mjs`): paper is wide open. Every read runs, nothing is stopped for losing, and starting a bot
   needs no signed registration, judgment page, promotion or overlap test (overlap = a family label). Still required of each
