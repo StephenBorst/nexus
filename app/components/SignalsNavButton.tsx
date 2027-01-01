@@ -8,11 +8,17 @@
 // calls graded/filled, agent trades, follows…), which no screen read before. Private: POST /notifications/:w with the
 // Lab signature. It loads by itself only while that signature is already held (no prompt from a bell); otherwise one
 // tap signs. Opening the tab marks the rows read (PUT …/read). Rules: app/lib/inbox.mjs (tested).
-import { useCallback, useEffect, useRef, useState } from "react";
+//
+// NOTICES (2027-01-01): Orderly's delistings, listings and maintenance, which Trade no longer floats over the order
+// form. Same rows as the card (the scaffold's own list), seen per device. Rules: app/lib/notices.mjs (tested).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useNavigate } from "react-router-dom";
-import { useAccount } from "@orderly.network/hooks";
+import { useAccount, useConfig } from "@orderly.network/hooks";
+import { useScaffoldContext } from "@orderly.network/ui-scaffold";
+import { noticeRows, unseenNotices } from "@/lib/notices.mjs";
+import NoticeList from "@/components/NoticeList";
 import { countUnseen } from "@/lib/signals.mjs";
 import { C, SIGNAL } from "@/config/theme";
 import PushAlertsPanel from "@/components/PushAlertsPanel";
@@ -27,12 +33,17 @@ type InboxRow = ReturnType<typeof inboxRows>[number];
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const SEEN_KEY = "nexus_signals_seen";
+const NOTICES_KEY = "nexus_notices_seen"; // its own key: the signals list prunes by age, a standing notice must not relight
+const TAB_NAMES = { yours: "Yours", signals: "Signals", notices: "Notices" } as const;
+type Tab = keyof typeof TAB_NAMES;
 const PRUNE_MS = 14 * 86400 * 1000;
 
 interface Signal { id: string; kind: string; priority: number; ts: number; tab: string; title: string; detail: string; graded?: string; path?: string; }
 
 const loadSeen = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}"); } catch { return {}; } };
 const saveSeen = (m: Record<string, number>) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch { /* private mode */ } };
+const loadNoticesSeen = (): string[] => { try { const v = JSON.parse(localStorage.getItem(NOTICES_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const saveNoticesSeen = (v: string[]) => { try { localStorage.setItem(NOTICES_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 
 const KIND_LABEL: Record<string, string> = {
   READ: "Paper read",
@@ -75,14 +86,20 @@ export default function SignalsNavButton() {
   const labWallet = useLabWallet();
   const labWalletRef = useRef(labWallet);
   labWalletRef.current = labWallet;
-  const [tab, setTab] = useState<"yours" | "signals">("signals");
+  const [tab, setTab] = useState<Tab>("signals");
+  const announcements = useScaffoldContext()?.announcementState;
+  const notices = useMemo(() => noticeRows(announcements?.tips), [announcements?.tips]);
+  const [seenNotices, setSeenNotices] = useState(loadNoticesSeen);
+  const newNotices = unseenNotices(notices, seenNotices);
+  const apiBaseUrl = useConfig("apiBaseUrl");
+  const brokerId = useConfig("brokerId");
   const [yoursExpanded, setYoursExpanded] = useState(false);
   const [mine, setMine] = useState<InboxRow[] | null>(null); // null = not read yet (needs the Lab signature)
   const [mineNote, setMineNote] = useState("");
   const [copied, setCopied] = useState("");
   const phone = useIsMobile(); // a dot on phones, the count badge from 768px up
   // What was new when the panel opened: opening marks rows seen at once, and on a phone the tab is the only place the number shows.
-  const [fresh, setFresh] = useState({ yours: 0, signals: 0 });
+  const [fresh, setFresh] = useState({ yours: 0, signals: 0, notices: 0 });
 
   // Your notifications: only while the wallet's Lab signature is already held (never a prompt from the bell itself).
   const readMine = useCallback(async (explicit = false) => {
@@ -141,21 +158,28 @@ export default function SignalsNavButton() {
     setUnseen(0);
   }, [list]);
 
+  const markNoticesSeen = useCallback(() => {
+    const next = [...new Set([...notices.map((n) => n.key), ...loadNoticesSeen()])].slice(0, 50);
+    saveNoticesSeen(next);
+    setSeenNotices(next);
+  }, [notices]);
+  const markSeen = (t: Tab) => { if (t === "signals") markAllSeen(); else if (t === "notices") markNoticesSeen(); else markMineRead(); };
+
   const toggle = () => setOpen((o) => {
     const n = !o;
     if (n) {
       setYoursExpanded(false);
-      // Open on Yours when something of yours is unread; the signals list is marked seen only when it's the tab shown.
-      const t = unreadMine > 0 ? "yours" : "signals";
+      // Open on Yours when something of yours is unread, else on a new notice; a list is marked seen only when it's shown.
+      const t: Tab = unreadMine > 0 ? "yours" : newNotices > 0 ? "notices" : "signals";
       setTab(t);
-      setFresh({ yours: unreadMine, signals: unseen });
-      if (t === "signals") markAllSeen(); else markMineRead();
+      setFresh({ yours: unreadMine, signals: unseen, notices: newNotices });
+      markSeen(t);
     }
     return n;
   });
-  const pickTab = (t: "yours" | "signals") => { setTab(t); if (t === "signals") markAllSeen(); else markMineRead(); };
-  const badge = unseen + unreadMine;
-  const tone = bellTone({ yours: unreadMine, signals: unseen });
+  const pickTab = (t: Tab) => { setTab(t); markSeen(t); };
+  const badge = unseen + unreadMine + newNotices;
+  const tone = bellTone({ yours: unreadMine, signals: unseen + newNotices });
 
   // Reset the Yours expansion whenever the panel closes so reopening always shows the latest 10.
   useEffect(() => {
@@ -214,12 +238,12 @@ export default function SignalsNavButton() {
           <div ref={panelRef} data-nx-bell-panel="true" role="dialog" aria-label="Alerts and signals" className="nx-fade-in" style={{ position: "fixed" }}>
             <div className="nx-bell-head">
               <div role="tablist" aria-label="Alert categories" className="nx-seg nx-bell-seg">
-                {(["yours", "signals"] as const).map((t) => {
+                {(Object.keys(TAB_NAMES) as Tab[]).map((t) => {
                   const on = tab === t;
-                  const n = Math.max(t === "yours" ? unreadMine : unseen, phone ? fresh[t] : 0);
+                  const n = Math.max(t === "yours" ? unreadMine : t === "notices" ? newNotices : unseen, phone ? fresh[t] : 0);
                   return (
                     <button key={t} type="button" role="tab" aria-selected={on} className="nx-seg-item" onClick={() => pickTab(t)}>
-                      <span>{t === "yours" ? "Yours" : "Signals"}</span>
+                      <span>{TAB_NAMES[t]}</span>
                       {n > 0 && <span className="nx-bell-count">{n > 99 ? "99+" : n}</span>}
                     </button>
                   );
@@ -233,7 +257,9 @@ export default function SignalsNavButton() {
               </button>
             </div>
             <div className="nx-bell-scroll">
-              {tab === "yours" ? (
+              {tab === "notices" ? (
+                <NoticeList rows={notices} status={announcements?.status} apiBaseUrl={apiBaseUrl} brokerId={brokerId} />
+              ) : tab === "yours" ? (
                 !walletAddress ? (
                   <div className="nx-bell-empty">
                     Connect a wallet to see your alerts: price alerts you set, your calls when they fill or settle, your agent’s trades.

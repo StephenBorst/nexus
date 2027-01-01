@@ -75,9 +75,6 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><SideWords text={r.footer} /></div>
-            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}><SideWords text={r.randomLine} /></div>
-            {!!r.book?.n && <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums" }}>After slippage {book}{bookUnder ? <> · {bookUnder}</> : null} · {r.book.n} newer trades</div>}
             <ForkButton r={r} full onFork={onFork} />
           </>
         ) : (
@@ -90,7 +87,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
           </>
         )}
       </div>
-      {open && <Suspense fallback={<div style={{ padding: "0 14px 14px", fontFamily: UI, fontSize: 13, color: MUTED }}>Reading…</div>}><Detail r={r} isMobile={isMobile} notes={r.notes} /></Suspense>}
+      {open && <Suspense fallback={<div style={{ padding: "0 14px 14px", fontFamily: UI, fontSize: 13, color: MUTED }}>Reading…</div>}><Detail r={r} isMobile={isMobile} notes={r.notes} running={isMobile ? r.footer : undefined} /></Suspense>}
     </div>
   );
 }

@@ -17,14 +17,15 @@ const MUTED = FOG;
 const btn: React.CSSProperties = { display: "inline-flex", alignItems: "center", boxSizing: "border-box", minHeight: 36, padding: "0 14px", fontFamily: UI, fontSize: 13, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6 };
 const link: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 32, color: FOG };
 
-export default function OpenBoardDetail({ r, isMobile, notes = [] }: { r: BoardRow; isMobile: boolean; notes?: string[] }) {
+// `running` = "27 trades · running 42 days", for /proof's card, which no longer prints it (its table has the columns).
+export default function OpenBoardDetail({ r, isMobile, notes = [], running }: { r: BoardRow; isMobile: boolean; notes?: string[]; running?: string }) {
   const regime = useRegime();
   const yard = (YARDSTICK_IDS as Record<string, string>)[r.axis];
   const side = r.openSide === "LONG" || r.openSide === "SHORT" ? r.openSide : null;
   // A side is only suggested: both screens ask for it, and read every live number again (callLink.mjs).
   const call = !yard && r.openCoin && side ? callHref({ market: r.openCoin, side, chosen: false, source: "proof", facts: regimeFacts(regime) }) : null;
   const bracket = !yard && r.openCoin && side ? bracketHref({ market: r.openCoin, source: "proof", read: r.axis }) : null;
-  const facts = [r.what, ...r.sides, r.book?.line, [r.perTrade, r.since].filter(Boolean).join(" · "), r.leftOut, ...notes].filter(Boolean);
+  const facts = [r.what, ...r.sides, r.book?.line, [r.perTrade, r.since, running].filter(Boolean).join(" · "), r.leftOut, ...notes].filter(Boolean);
   return (
     <div style={{ display: "grid", gap: 10, padding: isMobile ? "2px 12px 14px" : "2px 14px 16px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>
       <div>{facts.map((f) => <div key={f}><SideWords text={f} /></div>)}</div>

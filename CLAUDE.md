@@ -27,7 +27,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
   `readTable.mjs`; the page works nothing out).
 - **/proof's cards** (borst 2026-12-24, `heroStats` in `readTable.mjs`, tested): win rate (over the rate it needed) · expectancy in R (over the
-  realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
+  realized R:R, average win ÷ average loss) · net (over drawdown), then Copy, nothing else (borst 2027-01-01): trades · running, vs random and after slippage are in the opened
+  row. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
 - **Vs random counts separate bets** (borst 2026-12-26, `app/lib/separateBets.mjs`, tested): signals that fired together stay together. A strategy's whole set of
@@ -3276,8 +3277,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label. The network badge is a
   32px circle, 44px to tap (`.nx-nav-chain`). The dock's Menu tab is the only way into the drawer (no header hamburger). The ◆ orb is hidden
   on a tablet's Trade page as on a phone's. Trade's "← Markets" row is off under 768px in CSS.
-- **Orderly's announcements card** (borst 2026-12-31, tested `dockedNotice.test.mjs`): on every page that shows it but Trade (`useDockedNotice`: Portfolio, Spot, Markets, Rewards, Points, Messages, Leaderboard, Vaults, Intel, Ops) it is one slim row in the page under
-  the header, folded once by its own arrow, covering nothing; Trade keeps Orderly's floating card; the Lab and the proof pages still hide it. Portfolio's skin = `portfolio.css`, loaded and scoped by its
+- **Orderly's announcements card** (borst 2026-12-31, tested `dockedNotice.test.mjs`): **Trade draws none** (borst 2027-01-01, `nx-perp-route`): it covered the order form. The same rows are the bell's **Notices** tab
+  (`app/lib/notices.mjs` + `NoticeList.tsx`, tested `notices.test.mjs`; the scaffold's own list, newest 5, seen per device). On every page that shows the card (`useDockedNotice`: Portfolio, Spot, Markets, Rewards, Points, Messages, Leaderboard, Vaults, Intel, Ops) it is one slim row in the page under
+  the header, folded once by its own arrow, covering nothing; the Lab and the proof pages still hide it. Portfolio's skin = `portfolio.css`, loaded and scoped by its
   layout (`html.nx-ptf`), pop-ups included; its digits are Plex Mono by `unicode-range`. An SDK bump that renames a class fails the test.
 - **The secondary pages on the ladder** (borst 2026-12-31, tested `secondaryPages.test.mjs`): X-Ray, Arena, Spot, Messages, Leaderboard and Vaults take their surfaces from the "secondary pages" block at the end of `app/styles/index.css` (never a sheet several lazy pages import: that is an empty chunk the bundle budget can't read), scoped to
   a class their own layout sets (`useRouteClass`), never a rule that can match Trade, the Lab or Feed. Small labels there and on /proof are fog `#a1a1aa`. Vaults' words are ours in all 17 languages

@@ -79,7 +79,7 @@ export function readRows(story, sc) {
       notes: [
         ownCoinsLine(r.axis),
         ownExitLine(r.axis),
-        vs.line,
+        vs.line ?? (vs.under ? vs.short : null), // a card doesn't print it, so the detail says "no signals yet" too
         sc?.trendGate ? trendCheckLine(sc.trendGate, r.axis) : null,
       ].filter(Boolean),
     };

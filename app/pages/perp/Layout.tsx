@@ -2,10 +2,13 @@ import { Outlet } from "react-router-dom";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useOrderlyConfig } from "@/utils/config";
 import { useNav } from "@/hooks/useNav";
+import { useRouteClass } from "@/hooks/useRouteClass";
 
 export default function PerpLayout() {
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
+  // Orderly's floating announcements card is off on Trade (index.css): its rows are in the bell's Notices tab.
+  useRouteClass("nx-perp-route");
 
   return (
     <Scaffold
