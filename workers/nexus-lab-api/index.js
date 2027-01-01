@@ -159,6 +159,7 @@ import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { runOkxTaker, handleOkxTaker, TAKER_RUN_MINUTE } from "./okxTaker.mjs";
+import { runOkxLiq, handleOkxLiq, LIQ_RUN_MINUTES } from "./okxLiq.mjs";
 import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
 import { readCounted, storeMakers } from "./smartMakers.mjs";
@@ -1067,6 +1068,16 @@ const worker = {
             console[r.ok ? "log" : "error"](`[okx-taker] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "okxtaker");
           } catch (e) { console.error("[okx-taker] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly: every forced close OKX publishes, into okxliq:* (okxLiq.mjs). Recording only: liq:hist, which a strategy trades on, is untouched.
+      if (LIQ_RUN_MINUTES.includes(minute)) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runOkxLiq(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }) });
+            if (!r.skipped) console[r.ok ? "log" : "error"](`[okx-liq] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "okxliq");
+          } catch (e) { console.error("[okx-liq] run failed:", String(e?.message || e)); }
         })());
       }
       // Hourly: what Hyperliquid and OKX hold, into gpos:* (globalPositioning.mjs). Recording only: no strategy reads it.
@@ -2955,6 +2966,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const takerRes = await handleOkxTaker(parts, request, env);
       if (takerRes) return takerRes;
+    }
+
+    // ── GET /intel/okx-liq[/:coin] — OKX's forced closes by the hour, read-only (okxLiq.mjs). Recording only.
+    {
+      const liqRes = await handleOkxLiq(parts, request, env);
+      if (liqRes) return liqRes;
     }
 
     // ── GET /intel/global-positioning[/:coin] — Hyperliquid + OKX positioning, read-only (globalPositioning.mjs).

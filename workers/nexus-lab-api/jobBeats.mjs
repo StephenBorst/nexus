@@ -35,6 +35,9 @@ export const JOBS = Object.freeze([
   { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
   // The OKX taker-flow recorder (okxTaker.mjs): the same rule. OKX keeps 30 days of spot and 60 of perp to refill from.
   { id: "okxtaker", label: "OKX taker flow", maxMin: 24 * 60 },
+  // The OKX liquidation recorder (okxLiq.mjs). OKX keeps 24 hours and dropped the endpoint from its docs, so this one alerts while there is still time.
+  { id: "okxliq", label: "OKX liquidation recorder", maxMin: 6 * 60, alert: true,
+    why: "OKX keeps only its last 24 hours, so hours start to be lost for good about 22 hours after the last good run. Nothing trades on it. What failed: /intel/okx-liq." },
   // Global positioning (globalPositioning.mjs): stamped when the hour is recorded. Hyperliquid serves no past open interest,
   // so a missed hour is gone, but nothing trades on it: a line in the daily digest, no alert.
   { id: "gpos", label: "Hyperliquid positioning", maxMin: 180 },

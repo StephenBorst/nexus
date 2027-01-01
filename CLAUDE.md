@@ -1273,6 +1273,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   earlier:** OKX's spot answers moved for 11 minutes after an hour closed (up to 45% on a side), so an hour is taken 25 minutes after it closes; a side at 0 is an unfinished answer, never stored. `GET /intel/okx-taker[/:coin]?days=`. A future read uses `readOkxTaker`.
   **Why:** `cvd:hist` / `spotcvd:hist` are the last 100 trades once an hour and agree with this series' direction 51 to 52% of the time. They stay as they are: the
   strategies on them keep their records, and moving one to this series is a new strategy.
+- **OKX liquidations, whole (`okxliq:*`, `workers/nexus-lab-api/okxLiq.mjs`, borst 2027-01-01):** RECORDING ONLY (test-pinned: no strategy, bot, grader, archive job or screen names it; a strategy on it is a
+  new registration). Forced closes on the 19 coins' USDT perps by the hour: coins, dollars and orders, longs and shorts apart, `okxliq:{COIN}:{2027Q1}`, never trimmed, no backfill. `t` = the hour's open, known at t + 1h; `late` as okxOi.mjs.
+  lab-api at :31; :36 and :42 only finish what is owed.
+  - **OKX's page of 100 is not the newest 100:** it shows only one or two orders per hidden bucket, so one trader's cascade mostly vanishes. Plain paging saw 60% of the dollars in BTC's busiest hour. The recorder asks again from just under
+    each order, about one call an order. Never turn it back into pages.
+  - Capped: 600 calls and 90 s a run, 10 calls a second, 3 refusals in a row stop it. An hour too big for one run is stored only once whole; its running total waits in `okxliq:state:v1`.
+  - OKX keeps 24 hours and dropped this endpoint from its docs in 2023: job `okxliq` alerts after 6h. If it goes, `liq:hist` goes too. `GET /intel/okx-liq[/:coin]?days=`. A future read uses `readOkxLiq`.
+  - `liq:hist` (newest 100 once an hour, `liquidation_flush_absorb` trades on it) stays exactly as it is.
 - **Global positioning (`gpos:*`, `workers/nexus-lab-api/globalPositioning.mjs`, borst 2026-12-24):** RECORDING ONLY (test-pinned: no
   read, bot, grader or archive names it; a strategy on it is a new registration). Hyperliquid's open interest (coins), mark, hourly
   funding, premium and 24h volume for the 19 recorded coins from ONE call (`metaAndAssetCtxs`), `gpos:hl:{COIN}:{2026Q4}`, never
