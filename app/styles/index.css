@@ -497,6 +497,8 @@ html.nx-proof-route .nx-sheen-panel { background-image: none; }
 .nx-ask:focus-visible { outline: 2px solid rgba(237,237,240,0.65); outline-offset: 2px; }
 .nx-ask-float { width: auto; min-width: 76px; flex-shrink: 0; cursor: grab; touch-action: none; user-select: none; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 6px 18px rgba(0,0,0,0.55); }
 html .nx-ask-float::after { min-height: 44px; }
+/* In Orderly's 29px footer on desktop Pro Trade (launcherRules "foot"): no tap halo, it would reach up into the order form. */
+html .nx-ask-foot { height: 22px; padding: 0 10px; font-size: 11px; box-shadow: none; }
 .nx-ask-new { animation: nxAskPulse 2s infinite; }
 body:has([data-nx-bell-panel="true"]) [data-ask-launcher],
 body:has([role="dialog"][aria-modal="true"]) [data-ask-launcher],

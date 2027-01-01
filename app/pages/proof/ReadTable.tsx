@@ -9,7 +9,7 @@ import { pressKey } from "@/utils/a11y";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useStory, toneInk, type BoardRow } from "@/components/MarketStory";
 import { canRunOnPaper } from "@/utils/agentPrefill";
-import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, readRows, sortRows, filterRows, emptyLine } from "@/lib/readTable.mjs";
+import { COLUMNS, TABLE_TITLE, TABLE_NOTE, DIRECTION_FILTERS, readRows, sortRows, filterRows, emptyLine, cardSortLine } from "@/lib/readTable.mjs";
 import type { Scorecard } from "./scorecardTypes";
 import { SideWords } from "@/components/SideWords";
 
@@ -47,7 +47,7 @@ function ForkButton({ r, full, onFork }: { r: Row; full?: boolean; onFork: (r: R
   );
 }
 
-function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void; onFork: (r: Row) => void; commonBookFrom: string | null }) {
+function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom, sortLine }: { r: Row; sortLine: string | null; isMobile: boolean; open: boolean; onToggle: () => void; onFork: (r: Row) => void; commonBookFrom: string | null }) {
   const h = r.hero, big = isMobile ? 18 : 14;
   const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
   const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
@@ -75,6 +75,7 @@ function TableRow({ r, isMobile, open, onToggle, onFork, commonBookFrom }: { r: 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
+            {sortLine && <span className="nx-proof-sortline" style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{sortLine}</span>}
             <ForkButton r={r} full onFork={onFork} />
           </>
         ) : (
@@ -179,7 +180,7 @@ export default function ReadTable({ scorecard, isMobile, titled, intro, onWords 
               {head("name", "Strategy", undefined, true)}{COLUMNS.filter((c) => c.key !== "days" /* under Trades */).map((c) => head(c.key, c.label, c.tip, false, c.key === "book" ? commonBookFrom : null))}<span aria-hidden="true" />
             </div>
           )}
-          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} />)}
+          {rows.map((r) => <TableRow key={r.axis} r={r} isMobile={cards} open={open === r.axis} onToggle={() => setOpen(open === r.axis ? null : r.axis)} onFork={setFork} commonBookFrom={commonBookFrom} sortLine={cardSortLine(r, sort.key)} />)}
           {rows.length === 0 && (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: 14, borderTop: "1px solid var(--nx-hairline, rgba(255, 255, 255, 0.06))", fontFamily: UI, fontSize: 13, color: MUTED }}>
               <span><SideWords text={emptyLine("all", direction)} /></span>{pill("reset", "Show all", false, () => setDirection("all"))}

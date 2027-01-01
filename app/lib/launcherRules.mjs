@@ -1,6 +1,8 @@
 // Where the ◆ copilot launcher lives (pure; tests: launcherRules.test.mjs).
 //
 // Desktop and tablets: the floating orb (on a tablet it sits above the dock).
+// Desktop Pro Trade (borst 2027-01-01): "foot" = docked in Orderly's footer bar. Its order column runs to the bottom of the screen,
+// so the corner orb sat on the form's Fees row.
 // Phone (borst 2026-12-06 phone sweep, revised 2026-12-07): never a floating circle.
 //   - Trade (/perp, /perp/:symbol; tablets too, they get the same stacked page) and an open Spot token (/token/:query) hold an order book, so the
 //     launcher is hidden outright and can never touch a quantity column.
@@ -12,10 +14,11 @@
 
 /**
  * `phonePage` = Orderly draws its phone Trade page (useScreen, up to 1023.98px): a tablet has the same stacked order form.
- * @param {{ pathname?: string, isMobile: boolean, phonePage?: boolean }} args
- * @returns {"orb" | "tab" | "hidden"}
+ * `pro` = this device's Trade page is Pro (tradeMode.mjs).
+ * @param {{ pathname?: string, isMobile: boolean, phonePage?: boolean, pro?: boolean }} args
+ * @returns {"orb" | "tab" | "hidden" | "foot"}
  */
-export function launcherPlacement({ pathname, isMobile, phonePage = isMobile }) {
+export function launcherPlacement({ pathname, isMobile, phonePage = isMobile, pro = false }) {
   const p = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
   // The Lab (2026-12-15): no floating launcher; the Lab header carries "Ask ◆" beside ⌘K. The copilot stays mounted
   // there (its panel and the `nexus:assistant-ask` listener are what every "Ask Nexus about this" button reaches).
@@ -36,7 +39,7 @@ export function launcherPlacement({ pathname, isMobile, phonePage = isMobile }) 
   // /proof (2026-12-26): it sat on the bottom-right Net P&L figure on strategy cards.
   // /portfolio (2026-12-26): it covered the monthly P&L calendar on phones/tablets.
   if ((isMobile || phonePage) && (p === "/feed" || p === "/markets" || p === "/vaults" || p === "/proof" || p === "/portfolio")) return "hidden";
-  if (!isMobile) return "orb";
+  if (!isMobile) return pro && (p === "/perp" || p.startsWith("/perp/")) ? "foot" : "orb";
   if (p.startsWith("/token/")) return "hidden";
   return "tab";
 }

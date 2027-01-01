@@ -28,7 +28,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `readTable.mjs`; the page works nothing out).
 - **/proof's cards** (borst 2026-12-24, `heroStats` in `readTable.mjs`, tested): win rate (over the rate it needed) · expectancy in R (over the
   realized R:R, average win ÷ average loss) · net (over drawdown), then Copy, nothing else (borst 2027-01-01): trades · running, vs random and after slippage are in the opened
-  row. All after fees + funding, from the
+  row. One exception (`cardSortLine`): a reader who sorts the cards by Trades or Vs random sees that one stat as a quiet line. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
 - **Vs random counts separate bets** (borst 2026-12-26, `app/lib/separateBets.mjs`, tested): signals that fired together stay together. A strategy's whole set of
@@ -3318,7 +3318,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 ## Brand + voice (read `docs/brand.md` and `marketing/VOICE.md` before any brand-facing work)
 - Tokens in `app/config/theme.ts` (`C`), mirrored by the landing `:root`; share cards read `app/lib/brand.mjs`.
 - **Ask Nexus has one trigger** (borst 2026-12-26): the "Ask ◆" pill, `AskNexusButton.tsx` / `.nx-ask` (Lab header, /markets, Feed, and the
-  floating launcher). Where it shows is still `launcherRules.mjs`. Inline "Ask Nexus about X →" links are prompts, not the trigger.
+  floating launcher). Where it shows is still `launcherRules.mjs`. On desktop Pro Trade it docks in Orderly's footer bar
+  (`"foot"`, borst 2027-01-01): the order column runs to the bottom of the screen, so the corner button sat on the Fees row. Inline "Ask Nexus about X →" links are prompts, not the trigger.
 - **Connect Wallet drawer** (2026-12-26, `connectDrawer.test.mjs`): wallets first, then a hairline, then email / Google / X, and "Connecting moves no funds." under the
   title until a wallet is connected. Its pictures are ours (`public/connect/`), never Orderly's server. All three live in the wallet-connector yarn patch; an SDK bump
   must re-make them. Orderly has no logo for coinbase / magic / exodus / frame / rabby (no connector of ours asks).

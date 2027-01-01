@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine, heroStats, footerLine } from "./readTable.mjs";
+import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine, heroStats, footerLine, cardSortLine } from "./readTable.mjs";
 
 const row = (axis, over = {}) => ({ axis, name: axis, direction: "BOTH", unread: false, rate: "60% won · needed 42%", closed: 40, status: "running", live: false, all: { usd: "+$120", tone: "pos" }, drawdown: { usd: "−$80", tone: "neg" }, days: "33d", sort: { all: 120, dd: -80, win: 18, closed: 40, days: 33 }, ...over });
 const STORY = { board: { rows: [
@@ -114,4 +114,18 @@ test("the collapsed card prints no trades, vs random or slippage line; the opene
   assert.match(src("../components/OpenBoardDetail.tsx"), /\[r\.perTrade, r\.since, running\]/);
   const quiet = readRows({ board: { rows: [row("new_one")] } }, { pipeline: { reads: [{ axis: "new_one", numbers: { bets: { days: 0, pct: null } } }] } });
   assert.deepEqual(quiet[0].notes, ["Vs random: no signals yet"], "the card no longer says it, so the opened row does");
+});
+
+// borst 2027-01-01: a phone card shows the number it is sorted by, only for Trades and Vs random.
+test("a card's sort line: Trades or Vs random when picked, nothing under Net or any other sort", () => {
+  const r = { closed: 22, randomLine: "Vs random 82% · 45 separate bets" };
+  assert.equal(cardSortLine(r, "closed"), "22 trades");
+  assert.equal(cardSortLine({ ...r, closed: 1 }, "closed"), "1 trade");
+  assert.equal(cardSortLine({ ...r, closed: null }, "closed"), "— trades", "unread is a dash, never 0");
+  assert.equal(cardSortLine(r, "random"), r.randomLine, "the served line, with its count of separate bets");
+  for (const key of ["all", "winPct", "exp", "book", "dd", "days", "name"]) assert.equal(cardSortLine(r, key), null, key);
+  const table = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
+  assert.match(table, /useState<\{ key: string; dir: "asc" \| "desc" \}>\(\{ key: "all", dir: "desc" \}\)/, "it opens on Net, so no line");
+  assert.match(table, /sortLine=\{cardSortLine\(r, sort\.key\)\}/);
+  assert.equal(table.match(/\{sortLine && </g)?.length, 1, "once, in the card only");
 });

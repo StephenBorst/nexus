@@ -56,7 +56,15 @@ export function heroStats(r) {
 
 /** The card's last line: how many trades, for how long. An unread part is a dash. */
 export const footerLine = (closed, days) =>
-  `${closed == null ? "— trades" : `${closed} ${closed === 1 ? "trade" : "trades"}`} · running ${days ?? "—"}`;
+  `${tradesText(closed)} · running ${days ?? "—"}`;
+const tradesText = (closed) => (closed == null ? "— trades" : `${closed} ${closed === 1 ? "trade" : "trades"}`);
+
+/**
+ * A card's one extra line (borst 2027-01-01): the number it is sorted by, when a reader picked Trades or Vs random.
+ * Any other sort = no line, so under the default (Net) a card is its name, three numbers and Copy.
+ * @param {{ closed?: number | null, randomLine?: string }} r a row from readRows @param {string} key the sort key
+ */
+export const cardSortLine = (r, key) => (key === "closed" ? tradesText(r.closed) : key === "random" ? (r.randomLine ?? null) : null);
 
 /**
  * The table's rows: the story's board rows with the scoreboard's one number beside them.

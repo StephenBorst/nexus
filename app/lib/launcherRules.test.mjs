@@ -121,3 +121,26 @@ test("/portfolio has no floating launcher on a phone or a tablet: it covered the
     assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", `${pathname} desktop keeps it`);
   }
 });
+
+// borst 2027-01-01: the corner orb sat on the Pro order form's Fees row.
+test("desktop Pro Trade docks the button in the footer; Simple, other pages and phones are unchanged", () => {
+  for (const pathname of ["/perp", "/perp/PERP_ETH_USDC"]) {
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: false, pro: true }), "foot", pathname);
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: false, pro: false }), "orb", pathname);
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true, pro: true }), "hidden", "a tablet's stacked page");
+    assert.equal(launcherPlacement({ pathname, isMobile: true, pro: true }), "hidden");
+  }
+  for (const pathname of ["/", "/feed", "/perpetual", "/intel"]) assert.equal(launcherPlacement({ pathname, isMobile: false, pro: true }), "orb", pathname);
+  assert.equal(launcherPlacement({ pathname: "/lab", isMobile: false, pro: true }), "hidden");
+});
+
+test("the docked button: no tap halo over the form, no teaser card, and a dragged spot still wins", async () => {
+  const { readFileSync } = await import("node:fs");
+  const na = readFileSync(new URL("../components/NexusAssistant.tsx", import.meta.url), "utf8");
+  assert.match(na, /pro: useTradeMode\(\) === "pro"/);
+  assert.match(na, /asFoot = placement === "foot" && !anchor/);
+  assert.match(na, /asFoot \? " nx-ask-foot" : " nx-hit"/);
+  assert.match(na, /isMobile: isMobile \|\| placement === "foot"/, "the teaser is taller than the footer");
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(css, /html \.nx-ask-foot \{ height: 22px;/);
+});

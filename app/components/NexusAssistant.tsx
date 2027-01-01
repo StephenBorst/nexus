@@ -25,6 +25,7 @@ import { useTypingFocus } from "@/hooks/useTypingFocus";
 import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { useScrollDownHide } from "@/hooks/useScrollDownHide";
 import { launcherPlacement } from "@/lib/launcherRules.mjs";
+import { useTradeMode } from "@/hooks/useTradeMode";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import {
@@ -214,7 +215,7 @@ export default function NexusAssistant() {
   // downward scroll (it sat on Proof rows, Arena's Quickstart code, X-Ray content and Feed's Autocopy button). Any upward scroll,
   // or the top of the page, brings it straight back. The scroll rule is per scroll container (useScrollDownHide.ts), because the
   // first scroll-hide (2026-12-06) jittered on Orderly's nested scrollers. Desktop's orb never hides.
-  const placement = launcherPlacement({ pathname: location.pathname, isMobile, phonePage });
+  const placement = launcherPlacement({ pathname: location.pathname, isMobile, phonePage, pro: useTradeMode() === "pro" });
   // A phone in "Desktop site" mode reports a desktop innerWidth, so useIsMobile()
   // is false and we'd render the fixed-height desktop panel — which overflows the
   // small visible viewport and hides the input. screen.width is the PHYSICAL device
@@ -339,7 +340,7 @@ export default function NexusAssistant() {
   // at most TEASER_MS, then never again, opened or not.
   const [teased] = useState(() => { try { return window.localStorage.getItem(TEASER_KEY) === "1"; } catch { return false; } });
   const [teaseOver, setTeaseOver] = useState(false);
-  const showTeaser = teaserAllowed({ seen, teased, teaseOver, dragged: !!anchor, isMobile,
+  const showTeaser = teaserAllowed({ seen, teased, teaseOver, dragged: !!anchor, isMobile: isMobile || placement === "foot",
     screenW: typeof window !== "undefined" ? window.screen?.width : undefined, screenH: typeof window !== "undefined" ? window.screen?.height : undefined });
   useEffect(() => {
     if (!showTeaser) return;
@@ -701,12 +702,13 @@ export default function NexusAssistant() {
   }
 
   // ── Floating launcher ──
-  // placement (launcherRules.mjs): "orb" = desktop, in the corner; "tab" = phone, inset from the edge; both are the Ask pill,
-  // draggable. "hidden" = the pages that carry their own Ask pill or must stay clear.
+  // placement (launcherRules.mjs): "orb" = desktop, in the corner; "foot" = desktop Pro Trade, docked in the footer bar; "tab" = phone,
+  // inset from the edge. All are the Ask pill, draggable. "hidden" = the pages that carry their own Ask pill or must stay clear.
   if (!open) {
     if (review) return reviewSheet;
     if (placement === "hidden") return null;
     const asTab = placement === "tab";
+    const asFoot = placement === "foot" && !anchor; // a spot the reader dragged it to wins
     return (
       <div
         ref={launcherRef}
@@ -719,8 +721,8 @@ export default function NexusAssistant() {
           // bottom also clears Orderly's announcements banner while it's visible.
           // The desktop / tablet orb also steps above Orderly's card while it's open (it sat on "Close all"), a dragged one too;
           // display only, so it drops back when the card closes.
-          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px)" }),
-          ...(!anchor && !asTab && bannerReach ? { bottom: `max(calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px), ${bannerReach}px)` } : {}),
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : asFoot ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 4px)" } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px)" }),
+          ...(!anchor && !asTab && !asFoot && bannerReach ? { bottom: `max(calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px), ${bannerReach}px)` } : {}),
           ...(anchor && !asTab && bannerReach ? { top: `max(0px, min(${anchor.y}px, calc(100dvh - ${bannerReach + LAUNCHER_H}px)))` } : {}),
           // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
@@ -753,7 +755,7 @@ export default function NexusAssistant() {
         {/* One button for both placements: the same Ask pill as the Lab header and /markets (.nx-ask), floating and draggable. */}
         <button
           type="button"
-          className={`nx-ask nx-ask-float nx-hit${!asTab && !seen ? " nx-ask-new" : ""}`}
+          className={`nx-ask nx-ask-float${asFoot ? " nx-ask-foot" : " nx-hit"}${!asTab && !seen ? " nx-ask-new" : ""}`}
           onPointerDown={onLauncherDown}
           onPointerMove={onLauncherMove}
           onPointerUp={onLauncherUp}
