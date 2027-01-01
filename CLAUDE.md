@@ -55,7 +55,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **One row, every width** (`MarketTable.tsx`, layout in CSS `.nx-mkt-*`, the Snapshot board's look, borst 2027-01-01): title + "updated" line, one toolbar, then ONE hairline card with no fill at every width
     (`.nx-page` rails from 1024px); uppercase mono column names; one full-width hairline a row and **no cell draws its own** (a divider stepped), every row the same height, the whole row one button.
     Coin (icon + ticker + ONE quiet pill: Divergent, else "4 news"; under it price, 24h) | Fee per 8h (a 4h / 1h tag; 12%+ a year = a faint tint of the PAYING side's colour behind the number, the
-    sentence on hover; **nothing added to the row**; OI/Vol · 24h vol under every fee on a phone) | Top wallets S · L over a 2px split bar (no lean dot). 768px+ adds OI/Vol + 24h vol; 1080px+ a row is one line
+    sentence on hover; **nothing added to the row**; OI/Vol · 24h vol under every fee on a phone) | Top wallets S · L over a 2px split bar (no lean dot). Under 1080px, where Paper trades (the default sort) has no column, a non-zero count rides line 2 as "3 paper". 768px+ adds OI/Vol + 24h vol; 1080px+ a row is one line
     and adds Price, 24h %, Paper trades (a count badge) + Open bets. Never a button, a star or a grey strip in a row.
   - **Filters** (`marketFilters.mjs`, tested; compact pills `.nx-mkt-tab` on one row with the sort, a zero count muted): All · Watchlist · Smart wallets (2× rule) · High fee (12%/yr) · Divergent · High OI/Vol, live counts; an unread
     source = "—" and a line, never 0. `SortPill` + the column names sort.

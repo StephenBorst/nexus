@@ -108,3 +108,11 @@ test("the last chip is kept too: read before the first draw, a link wins over it
   assert.match(ui, /setHold\(false\); keep\(CHIP_KEY, id\)/, "a tap lets go of the space");
   assert.match(ui, /useLayoutEffect\(\(\) => \{ const on = rail/, "the chip that is on is in view from the first paint");
 });
+
+test("under 1080px the Paper trades count rides line 2, so the default order is explained; none open = nothing", () => {
+  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(ui, /className="nx-mkt-under"[\s\S]{0,600}\{!!r\.reads\?\.length && <span className="nx-mkt-count nx-mkt-paper"[^>]*>\{readsCell\(r\)\} paper<\/span>\}/);
+  assert.match(css, /\.nx-mkt-paper \{[^}]*flex-shrink: 0;[^}]*height: 14px;/, "no taller than line 2, so no row grows");
+  assert.match(css, /\.nx-mkt-under \{ display: none; \}/, "from 1080px the column says it instead");
+});
