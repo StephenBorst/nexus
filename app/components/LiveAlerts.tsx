@@ -1,5 +1,5 @@
 // 🔔 Live Alerts — "X just opened LONG BTC" when a tracked trader/agent opens a
-// position. Polls the public LIVE NOW feed (/agents/live), diffs against what
+// position. Watches the public LIVE NOW feed (/agents/live, every 30 s through the page's one feed), diffs against what
 // we've already seen, and surfaces genuinely-new opens as in-app toasts +
 // (opt-in) OS notifications. Reuses existing data — no new backend, no push infra.
 // Mounted globally so alerts fire wherever you are in the app.
@@ -15,9 +15,11 @@
 // the Feed where they belong). A new call is the primary alpha event, so following someone
 // now pings you the moment they call, not just when they take a position.
 import { X as LxX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFeed } from "@/hooks/useLabFeed";
 import { FEED_FIRST_URL } from "@/lib/feedFirst.mjs";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { LIVE_EVERY_MS, LIVE_URL, liveOk } from "@/lib/feedSources.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { bareTicker } from "@/utils/utils";
 import { C, SURFACE, sideColor } from "@/config/theme";
@@ -51,7 +53,9 @@ export default function LiveAlerts() {
   const [showEnable, setShowEnable] = useState(false);
   const seen = useRef<Set<string> | null>(null); // null until first load (don't alert the existing backlog)
   const seenTheses = useRef<Set<string> | null>(null); // same prime-then-diff for followed callers' calls
-  const tick = useRef(0); // position poll runs every 20s; the /feed (calls) poll rides every 3rd (~60s)
+  const tick = useRef(0); // the calls check wakes every 20s and reads /feed on every 3rd (~60s)
+  // One read of /agents/live for the page: whoever else watches LIVE_URL shares it. Nothing is fetched in a hidden tab.
+  const live = useFeed<{ positions?: LivePos[] }>(LIVE_URL, { everyMs: LIVE_EVERY_MS, valid: liveOk }).data;
   // Who this wallet follows (lowercased). A ref so the position poll reads it without
   // re-subscribing; refreshed on connect + every 90s so follows made this session count.
   const followRef = useRef<Set<string>>(new Set());
@@ -64,51 +68,51 @@ export default function LiveAlerts() {
       .then((d: { following?: string[] }) => { if (alive) followRef.current = new Set((d.following ?? []).map((w) => w.toLowerCase())); })
       .catch(() => { /* fail-soft — no follow graph = pulse mode */ });
     load();
-    const id = setInterval(load, 90000);
-    return () => { alive = false; clearInterval(id); };
+    const stop = pollWhileVisible(load, 90000);
+    return () => { alive = false; stop(); };
   }, [walletAddress]);
+
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // Shared surface for both event kinds: prepend the toast, auto-dismiss, optional OS notif.
+  const emit = useCallback((t: Toast, verb: string) => {
+    setToasts((cur) => [t, ...cur].slice(0, 4));
+    setTimeout(() => { if (mounted.current) setToasts((cur) => cur.filter((x) => x.id !== t.id)); }, t.followed ? 12000 : 9000);
+    if (notif && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        new Notification(`${t.followed ? "★ " : ""}${t.who} ${verb} ${t.direction} ${tk(t.symbol)}`,
+          { body: t.followed ? "A caller you follow — tap to view" : "Tap to view on Nexus", icon: "/icon-1024.png" });
+      } catch { /* ignore */ }
+    }
+  }, [notif]);
+
+  // ── position OPENS (everyone in pulse mode; followed get starred + prioritized) ──
+  // A failed read leaves `live` as it was, so it can't prime an empty list and then alert the whole backlog.
+  useEffect(() => {
+    if (!live?.positions) return;
+    const keys = live.positions.map(keyOf);
+    if (seen.current === null) { seen.current = new Set(keys); return; } // prime, no alerts
+    const fresh = live.positions.filter((p) => !seen.current!.has(keyOf(p)));
+    for (const k of keys) seen.current.add(k);
+    if (!fresh.length) return;
+    if (!window.localStorage.getItem(NOTIF_KEY)) setShowEnable(true); // nudge once there's activity
+    // Callers you follow lead and are never crowded out of the 3-per-tick budget.
+    const tagged = fresh
+      .map((p) => ({ p, followed: followRef.current.has(p.wallet.toLowerCase()) }))
+      .sort((a, b) => Number(b.followed) - Number(a.followed));
+    for (const { p, followed } of tagged.slice(0, 3)) {
+      const who = p.agent ? "Nexus Agent" : (p.displayName || shortAddr(p.wallet));
+      emit({ id: `${keyOf(p)}-${Date.now()}`, who, symbol: p.symbol, direction: p.direction, followed, kind: "open", href: perpHref(p.symbol) }, "opened");
+    }
+  }, [live, emit]);
 
   useEffect(() => {
     let alive = true;
-    // Shared surface for both event kinds: prepend the toast, auto-dismiss, optional OS notif.
-    const emit = (t: Toast, verb: string) => {
-      setToasts((cur) => [t, ...cur].slice(0, 4));
-      setTimeout(() => { if (alive) setToasts((cur) => cur.filter((x) => x.id !== t.id)); }, t.followed ? 12000 : 9000);
-      if (notif && typeof Notification !== "undefined" && Notification.permission === "granted") {
-        try {
-          new Notification(`${t.followed ? "★ " : ""}${t.who} ${verb} ${t.direction} ${tk(t.symbol)}`,
-            { body: t.followed ? "A caller you follow — tap to view" : "Tap to view on Nexus", icon: "/icon-1024.png" });
-        } catch { /* ignore */ }
-      }
-    };
     const poll = async () => {
       const follows = followRef.current;
-      // ── position OPENS (everyone in pulse mode; followed get starred + prioritized) ──
-      try {
-        const d = await sharedJson(`${API_BASE}/agents/live`);
-        const positions: LivePos[] = Array.isArray(d?.positions) ? d.positions : [];
-        if (!alive) return;
-        const keys = positions.map(keyOf);
-        if (seen.current === null) { seen.current = new Set(keys); } // prime, no alerts
-        else {
-          const fresh = positions.filter((p) => !seen.current!.has(keyOf(p)));
-          for (const k of keys) seen.current.add(k);
-          if (fresh.length) {
-            if (!window.localStorage.getItem(NOTIF_KEY)) setShowEnable(true); // nudge once there's activity
-            // Callers you follow lead and are never crowded out of the 3-per-tick budget.
-            const tagged = fresh
-              .map((p) => ({ p, followed: follows.has(p.wallet.toLowerCase()) }))
-              .sort((a, b) => Number(b.followed) - Number(a.followed));
-            for (const { p, followed } of tagged.slice(0, 3)) {
-              const who = p.agent ? "Nexus Agent" : (p.displayName || shortAddr(p.wallet));
-              emit({ id: `${keyOf(p)}-${Date.now()}`, who, symbol: p.symbol, direction: p.direction, followed, kind: "open", href: perpHref(p.symbol) }, "opened");
-            }
-          }
-        }
-      } catch { /* fail-soft */ }
       // ── NEW CALLS from callers you follow (followed-only; skip the fetch if you follow no one) ──
       // Prime immediately when you have follows, then ride every 3rd tick (~60s) so /feed isn't
-      // polled as hard as live positions — a call reaching you in ≤60s is plenty.
+      // read more often than it changes — a call reaching you in ≤60s is plenty.
       tick.current += 1;
       if (!alive || follows.size === 0) return;
       if (seenTheses.current !== null && tick.current % 3 !== 0) return;
@@ -130,9 +134,9 @@ export default function LiveAlerts() {
       } catch { /* fail-soft */ }
     };
     poll();
-    const id = setInterval(poll, 20000);
-    return () => { alive = false; clearInterval(id); };
-  }, [notif]);
+    const stop = pollWhileVisible(poll, 20000);
+    return () => { alive = false; stop(); };
+  }, [emit]);
 
   async function enableNotif() {
     setShowEnable(false);

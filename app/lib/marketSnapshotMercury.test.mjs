@@ -83,7 +83,9 @@ test("top markets table: 24h % and 24h volume from the rows already fetched, wid
   assert.match(page, /\["24H VOL", true\]/);
   assert.match(page, /\["OI ÷ 24H VOL", false\]/);
   assert.match(page, /change24h: open24 > 0 && close24 > 0/);
-  assert.equal((page.match(/api-evm\.orderly\.org\/v1\/public\/futures/g) || []).length, 1, "no new fetch");
+  // 2027-01-02: that one read is the app's shared copy of the price list (useLivePrices.ts), never the page's own 59 KB fetch.
+  assert.equal((page.match(/api-evm\.orderly\.org\/v1\/public\/futures/g) || []).length, 0, "no fetch of its own");
+  assert.equal((page.match(/readLiveRows\(/g) || []).length, 1, "one shared read, no new one");
   const row = page.slice(page.indexOf("TOP MARKETS BY OPEN INTEREST"), page.indexOf("{/* ── 5 · More:"));
   assert.match(row, /fontVariantNumeric: "tabular-nums"/);
   assert.match(row, /fmtOI\(asset\.volume\)/);

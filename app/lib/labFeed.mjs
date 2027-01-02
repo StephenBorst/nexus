@@ -70,11 +70,12 @@ export function createLabFeed({
   /** The conditional protocol for a URL: the first watcher that names one (one protocol per URL). */
   const protoOf = (url) => (watchers.get(url) || []).find((w) => w.request && w.merge) || null;
 
-  /** A live reply built over two intervals ago: ask again shortly (CHASE_MS), then leave it to the timer. */
+  /** A live reply built over two intervals ago (or over `chase` ms, when a watcher gives a number): ask again shortly (CHASE_MS), then leave it to the timer. */
   function chase(url, builtAt) {
-    const wanted = (watchers.get(url) || []).some((w) => w.chase);
+    const wanted = (watchers.get(url) || []).filter((w) => w.chase);
     const c = chases.get(url) || { n: 0, waiting: false };
-    if (!wanted || !Number.isFinite(builtAt) || now() - builtAt <= 2 * intervalOf(url)) { c.n = 0; return; }
+    const oldAfter = Math.min(...wanted.map((w) => (typeof w.chase === "number" ? w.chase : 2 * intervalOf(url))));
+    if (!wanted.length || !Number.isFinite(builtAt) || now() - builtAt <= oldAfter) { c.n = 0; return; }
     if (c.waiting || c.n >= CHASE_MS.length) return;
     const ms = CHASE_MS[c.n];
     c.n += 1; c.waiting = true;
@@ -140,7 +141,7 @@ export function createLabFeed({
      * @param {string} url
      * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null,
      *           stamp?: ((b: any) => number)|null, request?: ((held: any) => string)|null,
-     *           merge?: ((held: any, status: number, body: any) => any)|null, chase?: boolean }} [o]
+     *           merge?: ((held: any, status: number, body: any) => any)|null, chase?: boolean|number }} [o]
      * @returns {() => void} unwatch
      */
     watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase: wantsChase = false } = {}) {

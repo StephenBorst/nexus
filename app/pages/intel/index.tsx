@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { simpleHref } from "@/lib/quickTicket.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
+import { readLiveRows } from "@/hooks/useLivePrices";
 import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
@@ -97,13 +99,11 @@ async function fetchMovers(): Promise<{ gainers: Mover[]; losers: Mover[] }> {
 }
 
 async function fetchOrderlyFutures(): Promise<HLAsset[]> {
-  // Orderly Network public futures API (our own venue)
-  const r = await fetch("https://api-evm.orderly.org/v1/public/futures");
-  const d = await r.json();
-  if (!d.success || !d.data?.rows) return [];
+  // Orderly Network public futures (our own venue), from the one shared read: no second copy while the Lab's tape polls it.
+  const rows = Object.values(await readLiveRows());
   // 24h_amount is USD notional; 24h_volume is BASE units (OI in USD ÷ base volume made every
   // market look concentrated once).
-  return (d.data.rows as Record<string, string | undefined>[])
+  return (rows as unknown as Record<string, string | undefined>[])
     .map((row) => {
       const sym     = row.symbol as string;
       const markPx  = parseFloat(row.mark_price  || row.index_price || "0");
@@ -278,8 +278,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   useEffect(() => {
-    const iv = setInterval(fetchAll, REFRESH_INTERVAL * 1000);
-    return () => clearInterval(iv);
+    return pollWhileVisible(fetchAll, REFRESH_INTERVAL * 1000);
   }, [fetchAll]);
 
   useEffect(() => {

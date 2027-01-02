@@ -18,6 +18,8 @@
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
+import { useLiveRows } from "@/hooks/useLivePrices";
 import { CoinLink } from "@/components/CoinLink";
 import { SideWords } from "@/components/SideWords";
 import { fundingWords, otherReadsLine, sideRecordLine, trendWords } from "@/lib/boardWords.mjs";
@@ -38,7 +40,6 @@ import { bareTicker } from "@/utils/utils";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
-const FUTURES = "https://api-evm.orderly.org/v1/public/futures";
 const CROWDED = 0.0004;   // |funding|/8h at/above which the crowd is extended (fade band)
 // The board's /signals call gates the whole table's spinner, so a hung connection (no
 // response, no reset — seen on a cold guest-context load while curl to the same URL
@@ -206,7 +207,17 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   const [signalsFails, setSignalsFails] = useState(0);       // consecutive failed attempts since the last success
   const [signalsSlow, setSignalsSlow] = useState(false);     // first load is taking longer than SIGNALS_SLOW_MS
   const retrySignalsRef = useRef<() => void>(() => {});
-  const [tape, setTape] = useState<Record<string, { price: number; change: number }>>({});
+  // Prices come from the Lab's one live feed (the tape above already polls it), not a second copy of the same 59 KB.
+  const liveRows = useLiveRows();
+  const tape = useMemo(() => {
+    const map: Record<string, { price: number; change: number }> = {};
+    for (const m of Object.values(liveRows)) {
+      const price = Number(m.mark_price ?? m.index_price ?? 0);
+      const open = Number(m["24h_open"] ?? 0);
+      map[tk(m.symbol)] = { price, change: open ? ((price - open) / open) * 100 : 0 };
+    }
+    return map;
+  }, [liveRows]);
   const [consensus, setConsensus] = useState<Consensus | null>(null);
   const [smart, setSmart] = useState<Record<string, Dir>>({});       // smart-money lean per coin
   const [catalyst, setCatalyst] = useState<Record<string, Dir>>({}); // catalyst lean per coin
@@ -292,22 +303,11 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       }).catch(() => { /* smart lens dim */ });
       fetch(`${AGENT_API}/intel/catalysts-board`).then((r) => r.json()).then((j) => { if (alive) setCatalyst(catalystLeans(j?.catalysts ?? [])); }).catch(() => { /* catalyst lens dim */ });
       fetch(`${AGENT_API}/intel/forecasts`).then((r) => r.json()).then((j) => { if (alive) setForecast(forecastLeans(j?.markets ?? [])); }).catch(() => { /* forecast lens dim */ });
-      fetch(FUTURES).then((r) => r.json()).then((j) => {
-        if (!alive) return;
-        const rows = j?.data?.rows ?? [];
-        const map: Record<string, { price: number; change: number }> = {};
-        for (const m of rows) {
-          const price = Number(m.mark_price ?? m.index_price ?? 0);
-          const open = Number(m["24h_open"] ?? 0);
-          map[tk(m.symbol)] = { price, change: open ? ((price - open) / open) * 100 : 0 };
-        }
-        setTape(map);
-      }).catch(() => { /* price column just shows — */ });
     };
     retrySignalsRef.current = () => { fails = 0; setSignalsFails(0); setSignalsFailed(false); loadSignals(); };
     load();
-    const iv = setInterval(load, 30000);
-    return () => { alive = false; clearTimeout(retry); clearTimeout(slowTimer); clearInterval(iv); };
+    const stop = pollWhileVisible(load, 30000);
+    return () => { alive = false; clearTimeout(retry); clearTimeout(slowTimer); stop(); };
   }, []);
 
   const rows: Row[] = useMemo(() => {

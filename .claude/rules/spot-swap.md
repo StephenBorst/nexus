@@ -10,6 +10,9 @@ paths:
 
 # Spot: swaps, Flash, cross-chain, Solana
 
+- **Reads for the pair are keyed on chain + address, never the `pair` object** (borst 2027-01-02, `spotEffects.test.mjs`): the 25 s price refresh makes a new object, and `[pair]` re-read the chart, route and
+  liquidation map each time. The chart, funding read and liquidation levels re-read on their own minute; a failed swap quote is tried again every 25 s (no quote = no in-app Buy). The whole feed (557 KB) is
+  read only for the Public calls tab and a 4H / 1D chart's call marks; 5m and 1H marks come from the newest 20 calls.
 - **Orderly SDK has no spot.** In-app spot = routers + the user's signature.
 - **EVM swap = spanDEX** (`spotQuote.mjs`, `@spandex/core` 0.11.1 pinned): Nordstern always + 0x via `SafeZeroX` when
   `ZEROX_API_KEY` is set (key in a header). Fee `SPOT_FEE_BPS=10` → borst.eth, `feeApplied` only when the provider

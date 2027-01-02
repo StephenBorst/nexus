@@ -33,8 +33,8 @@ export type FeedOpts<T> = {
   everyMs?: number; copyKey?: string | null; valid?: ((b: T) => boolean) | null; stamp?: ((b: T) => number) | null;
   /** Spine S3: a conditional source (/lab/snapshot). Both module-level, so the watch stays put. */
   request?: ((held: T | null) => string) | null; merge?: ((held: T | null, status: number, body: unknown) => T | null) | null;
-  /** The server answers with an old copy while it rebuilds: ask again in seconds, not a whole interval later. */
-  chase?: boolean;
+  /** The server answers with an old copy while it rebuilds: ask again in seconds, not a whole interval later. A number = how old (ms) is too old; true = two intervals. */
+  chase?: boolean | number;
 };
 export type FeedAge = { state: "reading" | "unread" | "copy" | "live" | "retrying" | "stale"; text: string };
 
