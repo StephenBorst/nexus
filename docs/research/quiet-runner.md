@@ -102,3 +102,9 @@ Fingerprints on the seeded BTC, ETH and SOL tapes of set 3 (`app/lib/readFingerp
 **Correction, 2027-01-01 (asked for by borst):** where the tables and text above said "to October 2026" they now say "to Dec 30,
 2026". The tests always ran to that day; only the label was wrong, and no number changed. December 2026's funding was not in the archive yet,
 so trades in that month count fees and slippage but no funding.
+
+**Correction, 2027-01-02 (asked for by borst):** the history above sized each stop with a 4h ATR that included the candle of the
+entry hour, which had not finished yet. Measured again on finished candles only, 2022 to Dec 31, 2026 averages **+0.19R** a trade
+(639 trades), not +0.22R (636), and 2026 made **+7R**, not +22R. That candle explains most of 2026's gap, not all of it: with it put
+back, the new run makes +19R for the year. The tables above stay as they were published. The rule, the exit and the paper record
+don't change. The running agent never looked ahead: it only sees candles up to the moment it trades.
