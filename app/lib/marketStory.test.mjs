@@ -99,13 +99,9 @@ test("an unread bot is said, never read as no trades; BTC unread says so", () =>
 
 test("no claim words, no advice, anywhere the story prints", () => {
   const s = JSON.stringify([build({ level_reclaim: { rows: times(9, () => row("LONG", true, 1)) } }), FAMILIES.map((f) => [f.name, f.what])]);
-  const ui = ["../components/MarketStory.tsx", "../components/OpenBoard.tsx", "../components/OpenBoardDetail.tsx", "../components/Agreements.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
+  const ui = ["../components/MarketStory.tsx", "../components/OpenBoard.tsx", "../components/OpenBoardDetail.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
   for (const t of [s, ui]) assert.doesNotMatch(t, /\bproven\b|\bedge\b(?!")|validated|guarantee|\bbuy\b|\bsell\b|should/i);
   assert.doesNotMatch(ui, /Math\.|toFixed|toLocaleString|marketStory\.mjs"|engineFamilies\.mjs"/, "the screens format nothing and don't ship the rules");
-});
-
-test("fixed heights: the skeleton is as tall as what replaces it", () => {
-  assert.match(readFileSync(new URL("../components/Agreements.tsx", import.meta.url), "utf8"), /height: AGREE_H/, "the agreement strip holds its height");
 });
 
 test("the dollar figures are named as what they are: a total across all strategies, $100 risked per trade", () => {

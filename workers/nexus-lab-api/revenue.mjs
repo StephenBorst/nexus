@@ -119,7 +119,7 @@ async function readHolding(asset, address, fetchImpl, rpc) {
 /** intents.near balances for the fee account: { [tokenId]: BigInt } or null when NEAR failed. */
 export async function readNearIntents(fetchImpl, account = NEAR_INTENTS.account, tokens = NEAR_INTENTS.tokens) {
   const args = JSON.stringify({ account_id: account, token_ids: tokens.map((t) => t.id) });
-  const argsB64 = typeof btoa === "function" ? btoa(args) : Buffer.from(args).toString("base64");
+  const argsB64 = btoa(args);
   const result = await rpcCall(NEAR_RPC, {
     jsonrpc: "2.0", id: 1, method: "query",
     params: { request_type: "call_function", finality: "final", account_id: "intents.near", method_name: "mt_batch_balance_of", args_base64: argsB64 },

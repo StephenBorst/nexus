@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       # Dependency-free: fails if a PR adds a colour that isn't in app/config/theme.ts
       # (or grows a baselined legacy colour). Fix = use a theme token, or name a new
-      # SIGNAL colour in theme.ts with its one job.
+      # SIGNAL colour in theme.ts with its one job. Reads the pages the workers render too.
       - run: node tools/check-palette.mjs
 
   ui:
@@ -76,6 +76,9 @@ jobs:
       # Lint ratchet: legacy style/a11y debt is baselined per rule (tools/lint-baseline.json);
       # a PR fails only if it ADDS errors, or brings back no-undef / rules-of-hooks (pinned at 0).
       - run: node tools/check-lint.mjs
+      # Names nothing defines, in the workers (workers/.eslintrc.worker.json): a shipped file is judged as a Worker,
+      # where Node's `process` / `Buffer` don't exist; a test file as Node. No baseline: 0 errors.
+      - run: yarn check:workers
 
   # Per-route cold-load JS budget (tools/perf/bundleBudget.mjs): builds the app and fails if the JS a cold load of
   # /lab, /proof, /intel or /perp must download before drawing grows past tools/perf/bundleBudget.json by more than

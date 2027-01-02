@@ -46,7 +46,6 @@ test("sides wear their colour on the Feed's cards, strips, filters and copy dial
   assert.match(visible(page("LiveNow.tsx")), /<SideWords text=\{long \? "↑ LONG" : "↓ SHORT"\} \/>/);
   assert.doesNotMatch(visible(page("LiveNow.tsx")), /const green/, "its bone const isn't called green any more");
   assert.match(visible(page("Resolved.tsx")), /<SideWords text=\{e\.direction/);
-  assert.match(visible(page("ArenaStrip.tsx")), /<SideWords text=\{a\.currentPosition\.direction\} \/>/);
   assert.match(visible(page("XHandle.tsx")), /<SideWords text=\{c\.direction/);
   assert.match(visible(page("index.tsx")), /<SideWords text=\{d === "ALL" \? "Both sides"/, "the filter's Long / Short, picked or not");
   assert.doesNotMatch(visible(page("index.tsx")), /thesis\.direction === "LONG" \? "#3ecf8e"/);
@@ -59,7 +58,7 @@ test("trader profile: no board score, sides through the token, leverage not in m
   for (const f of [src, visible(page("index.tsx"))]) assert.doesNotMatch(f, /calc\.leverage > 10 \? "#fbbf24" : "#3ecf8e"/, "low leverage isn't money green");
 });
 
-test("words: no 'conviction', 'Trending', 'rep', false on-chain timestamp, or 'graded' for the Arena's P&L", () => {
+test("words: no 'conviction', 'Trending', 'rep', or false on-chain timestamp", () => {
   for (const f of pages) {
     const src = visible(page(f));
     assert.doesNotMatch(src, /\bconviction\b/i, f);
@@ -68,6 +67,5 @@ test("words: no 'conviction', 'Trending', 'rep', false on-chain timestamp, or 'g
     assert.doesNotMatch(src, /Build your rep\b/, f);
     assert.doesNotMatch(src, /Timestamped on-chain/, `${f}: a feed publish is stamped by our server, not on-chain`);
   }
-  assert.doesNotMatch(visible(page("ArenaStrip.tsx")), /graded by the venue|no graded trades/);
   assert.match(visible(page("index.tsx")), /"Most copied"/);
 });

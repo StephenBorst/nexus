@@ -80,10 +80,9 @@ test("sorting and filters: biggest first, nothing-to-rank last either way, ties 
 test("the board's words: no stage, no verdict, no slogan, no per-$100 label; the page works out no money", () => {
   const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(\/\/|\{\/\*).*$/gm, "");
   const words = JSON.stringify([mk({ level_reclaim: { rows: [1, 2, 3, 4, 5].map((d) => row("LONG", true, d)) } }).board, V.BOARD_TITLE, V.BOARD_NOTE, V.BOARD_COLUMNS, V.YARDSTICK_NOTE]);
-  for (const t of [words, src("../components/OpenBoard.tsx"), src("../components/Agreements.tsx")]) {
+  for (const t of [words, src("../components/OpenBoard.tsx")]) {
     assert.doesNotMatch(t, /\b(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED)\b|[Ss]till testing|\bproven\b|\bedge\b(?!")|prove it|per \$100|regimes?\b/, t.match(/.{30}(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED|proven|edge|regime).{20}/)?.[0]);
   }
-  for (const f of ["OpenBoard", "OpenBoardDetail", "Agreements"]) assert.doesNotMatch(src(`../components/${f}.tsx`), /toFixed|Math\.|toLocale|openBoard\.mjs/);
+  for (const f of ["OpenBoard", "OpenBoardDetail"]) assert.doesNotMatch(src(`../components/${f}.tsx`), /toFixed|Math\.|toLocale|openBoard\.mjs/);
   assert.match(src("../components/OpenBoardDetail.tsx"), /<ReadBlock /, "running, live or paper only: one tap away");
-  assert.match(src("../components/Agreements.tsx"), /to=\{simpleHref\(`PERP_\$\{a\.coin\}_USDC`\)\}/);
 });

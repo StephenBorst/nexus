@@ -20,7 +20,7 @@
 
 import { useEffect, useState } from "react";
 
-export const NEXUS_TOKEN_ADDRESS =
+const NEXUS_TOKEN_ADDRESS =
   "0x3D958634ab725B627919EF8F2Ed59227309fDba3" as const;
 
 export type NexusTier = "NONE" | "OPERATOR" | "ARCHITECT" | "ORACLE";
@@ -46,7 +46,7 @@ export const TIER_META: Record<
   NONE:      { label: "",          glyph: "",  color: "#33333a" },
 };
 
-export function tierForBalance(balance: number): NexusTier {
+function tierForBalance(balance: number): NexusTier {
   for (const { tier, min } of TIER_THRESHOLDS) {
     if (balance >= min) return tier;
   }
@@ -67,13 +67,6 @@ const ERC20_ABI = [
     stateMutability: "view",
     inputs: [],
     outputs: [{ name: "", type: "uint8" }],
-  },
-  {
-    name: "totalSupply",
-    type: "function",
-    stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "uint256" }],
   },
 ] as const;
 
@@ -107,94 +100,7 @@ function loadViem(): Promise<Viem> {
 // Module-level cache so repeated profile views don't re-hit the RPC.
 const cache = new Map<string, { balance: number; tier: NexusTier }>();
 
-// Standard burn sink. $NEXUS sent here is provably out of circulation.
-export const BURN_ADDRESS =
-  "0x000000000000000000000000000000000000dEaD" as const;
-
-let cachedDecimals: number | null = null;
-async function getDecimals(): Promise<number> {
-  if (cachedDecimals != null) return cachedDecimals;
-  const { client: publicClient } = await loadViem();
-  const d = await publicClient.readContract({
-    address: NEXUS_TOKEN_ADDRESS,
-    abi: ERC20_ABI,
-    functionName: "decimals",
-  });
-  cachedDecimals = Number(d);
-  return cachedDecimals;
-}
-
-/**
- * Non-hook balance/tier read for any address. Used where hooks can't run
- * (e.g. mapping over a list of feed wallets). Shares the module cache.
- */
-export async function fetchNexusTier(
-  address: string
-): Promise<{ balance: number; tier: NexusTier }> {
-  const key = address.toLowerCase();
-  const cached = cache.get(key);
-  if (cached) return cached;
-  const { client: publicClient, formatUnits } = await loadViem();
-  const [raw, decimals] = await Promise.all([
-    publicClient.readContract({
-      address: NEXUS_TOKEN_ADDRESS,
-      abi: ERC20_ABI,
-      functionName: "balanceOf",
-      args: [address as `0x${string}`],
-    }),
-    getDecimals(),
-  ]);
-  const balance = Number(formatUnits(raw as bigint, decimals));
-  const result = { balance, tier: tierForBalance(balance) };
-  cache.set(key, result);
-  return result;
-}
-
-/** Reads $NEXUS total supply and the amount provably burned (held at dead). */
-/** $NEXUS held by any address (e.g. the treasury Safe) as a % of supply. */
-export async function fetchHeldStats(holder: string): Promise<{
-  held: number;
-  totalSupply: number;
-  pctHeld: number;
-}> {
-  const decimals = await getDecimals();
-  const { client: publicClient, formatUnits } = await loadViem();
-  const [rawHeld, rawSupply] = await Promise.all([
-    publicClient.readContract({ address: NEXUS_TOKEN_ADDRESS, abi: ERC20_ABI, functionName: "balanceOf", args: [holder as `0x${string}`] }),
-    publicClient.readContract({ address: NEXUS_TOKEN_ADDRESS, abi: ERC20_ABI, functionName: "totalSupply" }),
-  ]);
-  const held = Number(formatUnits(rawHeld as bigint, decimals));
-  const totalSupply = Number(formatUnits(rawSupply as bigint, decimals));
-  return { held, totalSupply, pctHeld: totalSupply > 0 ? (held / totalSupply) * 100 : 0 };
-}
-
-export async function fetchBurnStats(): Promise<{
-  burned: number;
-  totalSupply: number;
-  pctBurned: number;
-}> {
-  const decimals = await getDecimals();
-  const { client: publicClient, formatUnits } = await loadViem();
-  const [burnedRaw, supplyRaw] = await Promise.all([
-    publicClient.readContract({
-      address: NEXUS_TOKEN_ADDRESS,
-      abi: ERC20_ABI,
-      functionName: "balanceOf",
-      args: [BURN_ADDRESS],
-    }),
-    publicClient.readContract({
-      address: NEXUS_TOKEN_ADDRESS,
-      abi: ERC20_ABI,
-      functionName: "totalSupply",
-    }),
-  ]);
-  const burned = Number(formatUnits(burnedRaw as bigint, decimals));
-  const totalSupply = Number(formatUnits(supplyRaw as bigint, decimals));
-  const pctBurned = totalSupply > 0 ? (burned / totalSupply) * 100 : 0;
-  return { burned, totalSupply, pctBurned };
-}
-
-export interface NexusTierState {
+interface NexusTierState {
   balance: number | null;
   tier: NexusTier;
   isLoading: boolean;

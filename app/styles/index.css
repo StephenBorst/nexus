@@ -200,7 +200,7 @@ html, body {
 /* ═══ Nexus design system — CSS layer (driven by app/config/theme.ts) ═══════════
    The interaction states inline styles CAN'T express: hover, focus-visible, motion.
    Migrate inline-styled controls to these classes to get premium feel + a11y focus
-   for free. Vars mirror C/RADIUS/MOTION in theme.ts — keep the two in sync. */
+   for free. Vars mirror C/RADIUS in theme.ts — keep the two in sync. */
 :root {
   --nx-canvas: #050608; --nx-surface: #141416; --nx-surface-alt: #0f0f11; --nx-inset: #08080a;
   --nx-border: #232327; --nx-border-strong: #33333a; --nx-border-accent: #5a5a6355;

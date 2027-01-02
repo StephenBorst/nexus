@@ -75,11 +75,10 @@ test("desktop Trade: each hold lives only while its part is missing, and the SDK
   assert.ok(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs").includes('className: "oui-expandMarkets-header oui-flex '));
 });
 
-test("the open board holds its exact loaded height while it reads, and every row and strip has one height", () => {
-  const ui = read("../components/OpenBoard.tsx"), agree = read("../components/Agreements.tsx");
+test("the open board holds its exact loaded height while it reads, and every row has one height", () => {
+  const ui = read("../components/OpenBoard.tsx");
   assert.match(ui, /minHeight: !board && story !== null \? openBoardMinHeight\(isMobile, BOARD_FIRST\) : undefined/, "held while reading, never around a failure line");
   for (const re of [/height: h, boxSizing: "border-box"/, /height: BOARD_HEAD_H\.mobile/, /height: BOARD_HEAD_H\.desktop/, /height: YARD_TITLE_H/, /height: 44/]) assert.match(ui, re);
   assert.equal(openBoardMinHeight(false, 12), 40 + 50 * 14 + 44 + 40);
   assert.equal(openBoardMinHeight(true, 12), 96 + 104 * 14 + 44 + 40);
-  assert.match(agree, /height: AGREE_H/);
 });
