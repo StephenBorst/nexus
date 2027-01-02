@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { copyGateProgress, XRAY_WINDOWS, fmtPf, liqDistancePct, closedWord, closedText } from "@/lib/xrayGrade.mjs";
+import { lowestMargin, marginText, marginTone, MARGIN_NOTE } from "@/lib/xrayMargin.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -407,9 +408,7 @@ const BOOK_COLS = "92px 62px 1fr 1fr 92px 92px";
 export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; address: string }) {
   const isMobile = useIsMobile();
   if (!book.found) return null;
-  // Margin ratio: the worst (highest) across accounts — 100% is liquidation.
-  const margins = book.accounts.map((a) => a.margin_ratio).filter((m) => Number.isFinite(m) && m > 0);
-  const margin = margins.length ? Math.max(...margins) : null;
+  const margin = lowestMargin(book); // collateral ÷ position size: the lowest is the riskiest
   return (
     <div className="nx-obsidian nx-fade-in" style={card}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
@@ -430,7 +429,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
           { l: "WORTH NOW", v: usd(book.totalAccountValue), c: BRIGHT },
           { l: "LAST 24H", v: signed(book.totalPnl24h), c: book.totalPnl24h >= 0 ? POS : NEG },
           { l: "OPEN NOW", v: book.totalUnrealizedPnl ? signed(book.totalUnrealizedPnl) : "—", c: book.totalUnrealizedPnl === 0 ? FAINT : book.totalUnrealizedPnl > 0 ? POS : NEG },
-          { l: "MARGIN RATIO", v: margin == null ? "—" : `${(margin * 100).toFixed(0)}%`, c: margin == null ? FAINT : margin >= 0.9 ? NEG : margin >= 0.6 ? WARN : FOG },
+          { l: "MARGIN RATIO", v: marginText(margin), c: { none: FAINT, danger: NEG, watch: WARN, ok: FOG }[marginTone(margin)] },
         ].map((s) => (
           <div key={s.l}>
             <div style={{ ...label, fontSize: 9, letterSpacing: "0.12em" }}>{s.l}</div>
@@ -496,7 +495,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
         </div>
       )}
       <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginTop: 10, lineHeight: 1.6 }}>
-        Live from Orderly&apos;s public API — values move with the market. Margin ratio is the highest across accounts; 100% is liquidation.
+        Live from Orderly&apos;s public API — values move with the market. {MARGIN_NOTE}
       </div>
     </div>
   );
