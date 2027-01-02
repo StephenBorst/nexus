@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { liqOrders, contractSizes, newestTaken, runOkxLiq, readOkxLiq, handleOkxLiq, liqKey, LIQ_COINS, LIQ_STATE_KEY, LIQ_RUN_MINUTES, MAX_CALLS, DEPTH_H, GAP_MS, BUDGET_MS } from "./okxLiq.mjs";
+import { liqGaps, liqOrders, contractSizes, newestTaken, runOkxLiq, readOkxLiq, handleOkxLiq, liqKey, LIQ_COINS, LIQ_STATE_KEY, LIQ_RUN_MINUTES, MAX_CALLS, DEPTH_H, GAP_MS, BUDGET_MS } from "./okxLiq.mjs";
 import { OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { TAKER_RUN_MINUTE } from "./okxTaker.mjs";
 import { BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
@@ -172,8 +172,11 @@ test("the pace: never two calls closer than the gap, and the run ends by its clo
 test("hours OKX no longer holds are counted as lost, never filled in", async () => {
   const k = kv(), all = tape({}, 3, NOW + 4 * DAY), at = (now) => ({ now, net: okx({ now, tapes: { BTC: all, ETH: all } }) });
   await run(k, at(NOW));
+  const gaps = (now) => liqGaps({ NEXUS_AGENT: k }, now).then((g) => g.BTC);
+  assert.deepEqual(await gaps(NOW + 30 * H), { lost: 30 - DEPTH_H, oldest: NEWEST + 9 * H }, "the owner alerts count them before the recorder is back");
   const r = await run(k, at(NOW + 30 * H));
   assert.equal(r.ok, true);
+  assert.deepEqual(await gaps(NOW + 30 * H), { lost: 30 - DEPTH_H, oldest: null }, "and agree with it once it is");
   const s = (await get(k, "intel/okx-liq", NOW + 30 * H)).body.coins.BTC;
   assert.deepEqual([s.lost, s.owed, s.rows, s.from], [30 - DEPTH_H, 0, 1 + DEPTH_H, NEWEST]);
   await assertTrue(k, "BTC", all, 1 + DEPTH_H);
@@ -277,7 +280,9 @@ test("no strategy, grader, bot, archive job or screen touches it: its only users
   const users = ["workers", "app", "public", "bankr-x402", "functions"].flatMap((d) =>
     readdirSync(new URL(d, root), { recursive: true }).map(String).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !f.includes("node_modules") && !/\.test\.mjs$/.test(f))
       .filter((f) => /okxLiq|okx-liq|okxliq/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))).map((f) => `${d}/${f}`)).sort();
-  assert.deepEqual(users, ["index.js", "jobBeats.mjs", "lock.mjs", "okxLiq.mjs"].map((f) => `workers/nexus-lab-api/${f}`));
+  // The two opsDigest files are the owner alerts: they count missing hours (liqGaps) and never read a value (readOkxLiq).
+  assert.deepEqual(users, ["app/lib/opsDigest.mjs", ...["index.js", "jobBeats.mjs", "lock.mjs", "okxLiq.mjs", "opsDigest.mjs"].map((f) => `workers/nexus-lab-api/${f}`)]);
+  assert.match(readFileSync(new URL("./opsDigest.mjs", import.meta.url), "utf8"), /^import \{ liqGaps \} from "\.\/okxLiq\.mjs";$/m);
   assert.ok(![...ARCHIVE_KEYS, ...Object.values(READ_SERIES).map((keyOf) => keyOf("BTC"))].some((x) => x.startsWith("okxliq")));
   const k = kv();
   await run(k);

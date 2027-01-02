@@ -35,6 +35,9 @@ export const BEATS = Object.freeze([
     bad: (m) => `📄 The paper runs' own schedule last did their pass <b>${m} min</b> ago. Nothing is lost while the live run covers for it ("paper" on /health), but live agents share its time again: redeploy nexus-agent-exec.` },
   { id: "labapi", store: "NEXUS_AGENT", key: "ops:labapi:beat:m1", label: "lab-api jobs", maxMin: 15,
     bad: (m) => `🕒 lab-api scheduler down: the minute call check last finished <b>${m} min</b> ago. Calls aren't being settled and the owner digest is silent.` },
+  // The hourly owner alerts (lab-api opsDigest.mjs). They report every other late job and can't report themselves, so it is checked here.
+  { id: "digest", store: "NEXUS_AGENT", key: "ops:labapi:beat:digest", label: "owner alerts", maxMin: 150,
+    bad: (m) => `📭 Owner alerts stopped: their last full run was <b>${m} min</b> ago (they run every hour). A late job, a dead feed or paper parity drift can go unreported until they run again. Check the lab-api logs for "[digest]".` },
   // Read from the carry engine's own KV. It used to be fetched from its workers.dev address, which Cloudflare refuses
   // between two workers of one account, and a refused fetch was skipped without a word.
   // Two paper books, each its own check: one can stop while the other runs. `since` = when both were due to start, so a book

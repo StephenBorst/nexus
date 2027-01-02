@@ -17,6 +17,7 @@
 // OKX is CF-accessible (unlike Binance). Magnitudes are notional-ish (consistent per symbol).
 
 import { okxJson, okxGetAll, deribitResult } from "./okx.mjs";
+import { mostFresh, stampJob } from "./jobBeats.mjs";
 
 export const OKX_TICKER = "https://www.okx.com/api/v5/market/ticker";
 export const OKX_TRADES = "https://www.okx.com/api/v5/market/trades";
@@ -225,6 +226,7 @@ export function classifySkew(hist, current) {
 //
 // Paced + retried (2026-10-11): coins run one after another with FLOW_COIN_GAP_MS between them; each trades call gets
 // FLOW_TRIES with backoff inside a FLOW_BUDGET_MS pass budget; every miss is logged with its reason.
+// Heartbeat `cvd`: only when most coins have this hour, with real trades in it, in BOTH series. Either one dying is an alarm.
 // NOTE: options skew/DVOL is fetched CLIENT-SIDE (Deribit hard-blocks CF egress — see
 // app/lib/deribit.mjs), so no server-side skew snapshot here.
 export const FLOW_TRIES = 4;
@@ -242,7 +244,7 @@ export async function snapshotFlow(env, coins, {
   const started = clock();
   const get = { tries: FLOW_TRIES, fetchImpl, sleep, random, deadline: started + FLOW_BUDGET_MS, now: clock };
   const stat = { cvd: 0, spotCvd: 0, retries: 0, missed: [] };
-  let n = 0;
+  let n = 0, perpFresh = 0, spotFresh = 0;
   for (let i = 0; i < coins.length; i++) {
     if (i > 0) await sleep(FLOW_COIN_GAP_MS);
     const coin = coins[i];
@@ -258,6 +260,7 @@ export async function snapshotFlow(env, coins, {
         const cvd = aggregateCvd(c.json[0].data || [], clock() - CVD_WINDOW_MS);
         await appendHist(KV, `cvd:hist:${bare}`, { t: now, cvd: cvd.cvd, buy: cvd.buy, sell: cvd.sell }, now);
         stat.cvd++; wrote = true;
+        if (cvd.count) perpFresh++;
       } else {
         stat.missed.push(`${bare} cvd: ${c.reason}, ${c.attempts} tries`);
       }
@@ -273,6 +276,7 @@ export async function snapshotFlow(env, coins, {
         const s = aggregateCvd(sc.json[0].data || [], clock() - CVD_WINDOW_MS);
         await appendHist(KV, `spotcvd:hist:${bare}`, { t: now, cvd: s.cvd, buy: s.buy, sell: s.sell }, now);
         stat.spotCvd++; wrote = true;
+        if (s.count) spotFresh++;
       } else {
         stat.missed.push(`${bare} spot cvd: ${sc.reason}, ${sc.attempts} tries`);
       }
@@ -284,6 +288,7 @@ export async function snapshotFlow(env, coins, {
   const secs = ((clock() - started) / 1000).toFixed(1);
   log.log(`[flow] cvd ${stat.cvd}/${coins.length} · spot cvd ${stat.spotCvd}/${coins.length} · retries ${stat.retries} · ${secs}s`);
   if (stat.missed.length) log.error(`[flow] MISSED ${stat.missed.length}: ${stat.missed.join(" | ")}`);
+  if (mostFresh(perpFresh, coins.length) && mostFresh(spotFresh, coins.length)) await stampJob(env, "cvd", clock());
   return n;
 }
 
