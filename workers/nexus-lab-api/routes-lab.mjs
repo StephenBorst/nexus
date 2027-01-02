@@ -26,6 +26,7 @@ import { notifyFollowersOfCalls } from "./followAlerts.mjs";
 import { REGISTRY_KEY, bootstrapRegistry, isPublished } from "./callLock.mjs";
 import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 1000-key page (2026-11-27)
 import { handleLabStats } from "./labStats.mjs";
+import { stampFeedChanged } from "./feedCache.mjs"; // /feed shows names, pictures and copy counts
 
 // 401 and nothing else happens. `error` tells the client which action to re-sign for.
 const unsigned = (request, error, v) =>
@@ -62,6 +63,7 @@ export async function handleProfile(parts, request, env, { now = Date.now } = {}
         typeof body.displayName === "string" ? body.displayName.trim().slice(0, 40) : null,
     };
     await env.LAB_STORE.put(profileKey, JSON.stringify(profile));
+    await stampFeedChanged(env.LAB_STORE);
     return json({ ok: true }, request);
   }
 
@@ -150,12 +152,13 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
         // Ph28: increment copyCount on the original thesis
         if (body.copiedThesisId && typeof body.copiedThesisId === "string") {
           try {
-            await editLabRecord(env, originalWallet, (theses) => {
+            const counted = await editLabRecord(env, originalWallet, (theses) => {
               const orig = theses.find((t) => t?.id === body.copiedThesisId);
               if (!orig) return 0;
               orig.copyCount = (orig.copyCount || 0) + 1;
               return 1;
             });
+            if (counted) await stampFeedChanged(env.LAB_STORE);
           } catch (e) { console.error("[copy] count not saved", String(e?.message || e)); }
         }
 

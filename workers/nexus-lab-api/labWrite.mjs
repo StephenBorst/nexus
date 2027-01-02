@@ -13,6 +13,7 @@ import { withLock, LOCK_KEYS, LockBusy, LockError } from "./lock.mjs";
 import { marksForPublishes } from "./publishMark.mjs";
 import { readLensBoards, lensesForPublishes } from "./publishLens.mjs";
 import { indexPublishedCalls } from "./minuteIndex.mjs";
+import { publicCalls, stampFeedChanged } from "./feedCache.mjs";
 import { cleanStartedFrom } from "../../app/lib/callLink.mjs";
 import { cleanSourcePost } from "../../app/lib/xCallImport.mjs";
 
@@ -124,10 +125,12 @@ export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, 
   const sealed = seal(prevTheses, registryAtStart);
 
   async function commit(record) {
+    let shown = false;
     await withLabRecord(env, address, async () => {
       const [stored, registryNow] = await Promise.all([readLabRecord(kv, address), readCallRegistry(kv, address)]);
       // A registry only grows: a read that shows fewer calls than the first one is an older copy.
       const registry = (registryNow?.order?.length ?? -1) >= (registryAtStart?.order?.length ?? -1) ? registryNow : registryAtStart;
+      const before = publicCalls(stored?.theses); // read before the seal, which may write on these calls
       Object.assign(sealed, seal(stored ? stored.theses || [] : prevTheses, registry));
       if (sealed.registryChanged) await putAgain(kv, REGISTRY_KEY(address), JSON.stringify(sealed.registry));
       await Promise.all(sealed.newlyPublished.map((t) => kv.put(OWNER_KEY(t.id), address)));
@@ -136,7 +139,9 @@ export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, 
       // claim only stops a THIRD wallet publishing it anew.
       await claimLegacyOwners(kv, sealed.bootstrapped, address);
       await putAgain(kv, LAB_KEY(address), JSON.stringify({ ...((add && stored) || record), theses: sealed.theses }));
+      shown = publicCalls(sealed.theses) !== before;
     });
+    if (shown) await stampFeedChanged(kv); // /feed is read fresh for the next minute, so the poster sees the call at once
     // After the record: the minute grader (minuteGrader.mjs) starts watching the calls this save
     // published. Best-effort: the hourly pass re-indexes anything this misses.
     try { await indexPublishedCalls(kv, address, sealed.newlyPublished); }

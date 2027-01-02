@@ -54,6 +54,14 @@ const DELISTED_KEPT = 50;
 /** The last price we saw for a leg. Its entry price only when it has never been priced since. */
 const lastMark = (l) => (Number(l.markPx) > 0 ? Number(l.markPx) : l.entryPx);
 
+/**
+ * The state a step may write on, without touching the one it was given. Only what a step changes IN PLACE is copied: the record
+ * itself, its legs and the curve's list. Everything older (curve points, finished days, closed legs, past fills) is never changed
+ * once written, so both states share it. It was a deep copy of the whole history every step, 82% of the time a replay took
+ * (2027-01-02). Writing in place on anything else in stepPaper means copying it here first: carryCopy.test.mjs freezes the input.
+ */
+const ownCopy = (prev) => ({ ...prev, book: { ...prev.book, legs: prev.book.legs.map((l) => ({ ...l })) }, equityCurve: [...prev.equityCurve] });
+
 // stepPaper(state, snapshot, nowMs, config) → { state, tick }
 //   snapshot : { funding:{ticker:rate per 8h}, mark:{ticker:price}, delisted?:[ticker] }
 //     delisted = held markets Orderly itself says are gone (index.js heldDelisted), asked only for a leg with no mark
@@ -66,7 +74,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
     rebalanceUtcHour: null,   // set: once a day at that UTC hour. null: `rebalanceHours` after the last one, which drifts
     ...(prev.config || {}), ...config,
   };
-  const s = structuredClone(prev);
+  const s = ownCopy(prev);
   s.config = cfg;
   const funding = snapshot.funding || {};
   const mark = snapshot.mark || {};
@@ -104,7 +112,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
     const pnl = legPricePnl(l.side, l.entryPx, lastMark(l), l.notional);
     s.cumRealizedPrice += pnl;
     s.trades += 1;
-    s.day?.gone.push(legRow(l));
+    if (s.day) s.day = { ...s.day, gone: [...s.day.gone, legRow(l)] }; // the input's day keeps its own list
     closed.push({ symbol: l.symbol, side: l.side, notional: l.notional, entryPx: l.entryPx, exitPx: lastMark(l), pricedAt: l.markTs ?? null, t: nowMs, pnl: round2(pnl) });
     return false;
   });

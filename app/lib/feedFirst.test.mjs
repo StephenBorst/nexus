@@ -44,7 +44,7 @@ const ask = async (store, url, now, bg = []) => {
   return r.json();
 };
 
-test("lab-api serves the first page from its stored copy and rebuilds it behind the visitor; the whole feed is always read fresh", async () => {
+test("lab-api serves the first page from its stored copy and rebuilds it behind the visitor; the whole feed never comes from that copy", async () => {
   const lab = (n) => ({ theses: many.slice(0, n) });
   const store = kv({ [`lab:${A.toLowerCase()}`]: lab(30) });
   assert.equal((await ask(store, FEED_FIRST_URL, 1e6)).total, 30);
@@ -54,7 +54,7 @@ test("lab-api serves the first page from its stored copy and rebuilds it behind 
   store.lists = 0;
   assert.equal((await ask(store, FEED_FIRST_URL, 1e6 + 10_000)).total, 30, "fresh: as stored");
   assert.equal(store.lists, 0, "and nothing is listed for it");
-  assert.equal((await ask(store, FEED_URL, 1e6 + 10_000)).feed.length, 31, "the whole feed never comes from the copy");
+  assert.equal((await ask(store, FEED_URL, 1e6 + 10_000)).feed.length, 31, "the whole feed has its own (feedCache.test.mjs)");
 
   const bg = [];
   assert.equal((await ask(store, FEED_FIRST_URL, 1e6 + 60_000, bg)).total, 30, "old: still answered at once");

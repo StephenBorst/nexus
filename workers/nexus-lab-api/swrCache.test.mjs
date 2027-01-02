@@ -59,6 +59,17 @@ test("nothing stored: the request builds inline (first deploy); no waitUntil = t
   assert.deepEqual([s.served, s.body.x], ["built", 3]);
 });
 
+test("maxStaleMs: under it an old copy is still served first; at it the request builds, and the new copy is stored", async () => {
+  const kv = memKv(), bg = [], ask = () => swrServe({ kv, key: "k", now: NOW, maxStaleMs: 90_000, compose: async () => ({ builtAt: NOW, x: "new" }), waitUntil: (p) => bg.push(p) });
+  kv.m.set("k", JSON.stringify({ builtAt: NOW - 89_999, x: "old" }));
+  assert.deepEqual([(await ask()).served, bg.length], ["stale", 1]);
+  await Promise.all(bg);
+  kv.m.set("k", JSON.stringify({ builtAt: NOW - 90_000, x: "old" }));
+  const r = await ask();
+  assert.deepEqual([r.served, r.body.x, bg.length], ["built", "new", 1]);
+  assert.equal(JSON.parse(kv.m.get("k")).x, "new");
+});
+
 test("the Wire, the bell and the table serve through it, with the request's waitUntil", () => {
   for (const f of ["routes-wire.mjs", "routes-bell.mjs", "routes-table.mjs"]) {
     const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
