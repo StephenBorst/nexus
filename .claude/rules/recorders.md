@@ -39,7 +39,7 @@ paths:
   - **OKX's page of 100 is not the newest 100:** it shows only one or two orders per hidden bucket, so one trader's cascade mostly vanishes. Plain paging saw 60% of the dollars in BTC's busiest hour. The recorder asks again from just under
     each order, about one call an order. Never turn it back into pages.
   - Capped: 600 calls and 90 s a run, 10 calls a second, 3 refusals in a row stop it. An hour too big for one run is stored only once whole; its running total waits in `okxliq:state:v1`.
-  - OKX keeps 24 hours and dropped this endpoint from its docs in 2023: job `okxliq` alerts after 6h. If it goes, `liq:hist` goes too. `GET /intel/okx-liq[/:coin]?days=`. A future read uses `readOkxLiq`.
+  - OKX keeps 24 hours and dropped this endpoint from its docs in 2023: job `okxliq` alerts after 6h, and the owner alerts count its missing hours (`liqGaps`, never a value). If it goes, `liq:hist` goes too. `GET /intel/okx-liq[/:coin]?days=`. A future read uses `readOkxLiq`.
   - `liq:hist` (newest 100 once an hour, `liquidation_flush_absorb` trades on it) stays exactly as it is.
 - **Global positioning (`gpos:*`, `workers/nexus-lab-api/globalPositioning.mjs`, borst 2026-12-24):** RECORDING ONLY (test-pinned: no
   read, bot, grader or archive names it; a strategy on it is a new registration). Hyperliquid's open interest (coins), mark, hourly

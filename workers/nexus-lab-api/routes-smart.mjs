@@ -25,6 +25,7 @@ import { countedWallets, tagMakers, MAKER_MIN_MARKETS, MAKER_RULE } from "../../
 import { readBoard } from "./smartBoardReads.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 import { SWEEP_LAST_KEY, DOWN_STREAK, nextFailing } from "./xraySweepHealth.mjs";
+import { mostFresh, stampJob } from "./jobBeats.mjs";
 
 // ── Smart Money (Phase 1) ─────────────────────────────────────────────────────
 // Curated seed of top Hyperliquid traders (snapshotted from the public HL
@@ -452,6 +453,8 @@ async function updateOrderlyFeed(env, orderly) {
 // (respectSmartMoney). Keyed by bare coin; 1h TTL (fail-safe stale = no gating).
 // EVERY wallet counts here, market makers included: strategies and agents run on these two. Screens read the list without
 // them (smartMakers.mjs).
+// Heartbeat `smart`: only when most of the coins on this board's list (leanByCoin: held by two or more wallets now) have this
+// hour. Any other coin gets no row by design, so it is never counted as missing; an empty list has nothing to miss.
 async function storeConsensus(env, traders, carried = 0) {
   try {
     const out = leanByCoin(traders);
@@ -462,20 +465,24 @@ async function storeConsensus(env, traders, carried = 0) {
     // needs (mirrors oi:hist, which is how OI history was solved). Best-effort; the
     // ≥55-min guard dedupes the ~10-min board rebuilds down to an hourly series.
     const now = Date.now();
+    let fresh = 0;
     for (const coin in out) {
       try {
         const key = `sm:hist:${coin}`;
         const raw = await env.NEXUS_AGENT.get(key);
         const hist = raw ? JSON.parse(raw) : [];
         const last = hist[hist.length - 1];
-        if (last && now - last.t < 55 * 60 * 1000) continue; // keep it hourly
+        if (last && now - last.t < 55 * 60 * 1000) { fresh++; continue; } // keep it hourly
         const row = { t: now, side: out[coin].side, long: out[coin].long, short: out[coin].short };
         if (carried) row.carried = carried; // wallets counted from their last good reading (smartBoardReads.mjs)
         hist.push(row);
         if (hist.length > 2200) hist.splice(0, hist.length - 2200); // ~90d hourly
         await env.NEXUS_AGENT.put(key, JSON.stringify(hist));
+        fresh++;
       } catch { /* per-coin best-effort */ }
     }
+    const held = Object.keys(out).length;
+    if (held ? mostFresh(fresh, held) : traders.length > 0) await stampJob(env, "smart", now);
   } catch { /* non-fatal */ }
 }
 

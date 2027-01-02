@@ -19,7 +19,7 @@ test("each job stamps its own key; a failed stamp never throws", async () => {
 
 test("late jobs by their own limit; never-stamped ones aren't an outage", () => {
   const now = 10_000 * MIN;
-  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN, histarc: now - 60 * MIN, okxoi: now - 60 * MIN, okxtaker: now - 60 * MIN, okxliq: now - 60 * MIN, gpos: now - 60 * MIN, hlfund: now - 60 * MIN, orpos: now - 60 * MIN, pbooks: now - 5 * MIN, basis: now - 60 * MIN, xraysweep: now - 60 * MIN };
+  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN, histarc: now - 60 * MIN, okxoi: now - 60 * MIN, okxtaker: now - 60 * MIN, okxliq: now - 60 * MIN, gpos: now - 60 * MIN, hlfund: now - 60 * MIN, orpos: now - 60 * MIN, pbooks: now - 5 * MIN, basis: now - 60 * MIN, xraysweep: now - 60 * MIN, smart: now - 60 * MIN, liq: now - 60 * MIN, cvd: now - 60 * MIN, digest: now - 60 * MIN };
   assert.deepEqual(staleJobs(beats, now).map((j) => j.id), ["m1", "tape"]);
   beats.ledger = now - 60 * MIN; beats.palerts = now - 5 * MIN; beats.settle = now - 60 * MIN;
   assert.equal(jobsLine(beats, now), "Late: minute call check (last ran 20 min ago), paper tape check (last ran 3h ago). Check the lab-api logs.");
@@ -47,7 +47,7 @@ test("the macro release log: stamped only after a run that read the macro calend
   const job = JOBS.find((j) => j.id === "macrolog");
   assert.equal(job.maxMin, 90);
   assert.ok(job.alert && /lost to the calendar-windows study/.test(job.why));
-  assert.deepEqual(JOBS.filter((j) => j.alert).map((j) => j.id), ["settle", "macrolog", "histarc", "basis", "okxliq", "orpos", "pbooks", "palerts", "xraysweep"], "only call settlement, the price-alert check, the macro log, the history archive, basis coverage, the OKX liquidation recorder, the wallet-concentration recorder, the order books and the wallet sweep raise the hourly alert");
+  assert.deepEqual(JOBS.filter((j) => j.alert).map((j) => j.id), ["settle", "macrolog", "histarc", "basis", "okxliq", "orpos", "pbooks", "palerts", "xraysweep", "smart", "liq", "cvd"], "only the smart-wallet, liquidation and flow feeds, call settlement, the price-alert check, the macro log, the history archive, basis coverage, the OKX liquidation recorder, the wallet-concentration recorder, the order books and the wallet sweep raise the hourly alert");
   const MIN = 60_000, now = 10_000 * MIN;
   assert.equal(alertJobs(null), null);
   const ok = alertJobs({ macrolog: now - 10 * MIN }, now);
@@ -65,7 +65,7 @@ test("the macro release log: stamped only after a run that read the macro calend
   assert.match(went[0].text, /^The macro release log hasn't finished a run in 2h\. Past ~6h, releases it missed are lost to the calendar-windows study for good \(those hours stay unlabelled\)\. Check the lab-api logs\.$/);
   assert.deepEqual(jobAlerts(["macrolog"], late), []);
   assert.deepEqual(jobAlerts(["macrolog"], ok), [{ key: "job:macrolog:OK", text: "The macro release log is running again." }]);
-  assert.deepEqual(digestState({ asOf: 1, watchedJobs: late }).lateJobs, ["macrolog"]);
+  assert.deepEqual(digestState({ asOf: 1, watchedJobs: late }).lateJobs, { macrolog: 1 }, "each late job with the time it was last said");
   assert.equal(digestState({ asOf: 1 }).lateJobs, null, "unread = null: the next run alerts nothing about jobs");
   const dig = readFileSync(new URL("./opsDigest.mjs", import.meta.url), "utf8");
   assert.match(dig, /watchedJobs = alertJobs\(beats, nowMs\)/);
