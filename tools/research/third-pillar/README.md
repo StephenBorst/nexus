@@ -1,2 +1,0 @@
-Offline, read-only. Results: `docs/research/third-pillar-2027-01-02.md`. Needs the edge hunt's scripts and panel first (`tools/research/edge-hunt/` in git history, commit eccf31a): `lst`, `dl`, `panel`.
-Then `cbooks`, `ovol` (Orderly's list, books, volume) → `p1`, `p1b`, `dec27` (coins) → `rfetch`, `ofetch`, `trend`, `wk`, `stray` (stocks, indexes, gold). Paths are the ones of the session that ran them.

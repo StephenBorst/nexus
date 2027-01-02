@@ -1,6 +1,0 @@
-import { writeFileSync } from "node:fs";
-const j=async(u,o)=>{for(let k=0;k<6;k++){const r=await fetch(u,o);const t=await r.text();try{const d=JSON.parse(t);if(d&&(d.t||d.data||Array.isArray(d)))return d;console.error(t.slice(0,120))}catch{console.error(r.status,t.slice(0,120))}await new Promise(z=>setTimeout(z,1500*(k+1)))}throw new Error(u)}; const now=Math.floor(Date.now()/1000);
-const HL={NAS100:"xyz:XYZ100",SPX500:"xyz:SP500",NVDA:"xyz:NVDA",TSLA:"xyz:TSLA",GOOGL:"xyz:GOOGL",XAU:"xyz:GOLD"}; const out={};
-for(const k in HL){const d=await j(`https://api-evm.orderly.org/tv/history?symbol=PERP_${k}_USDC&resolution=60&from=${now-86400*700}&to=${now}`);const tr=await j(`https://api-evm.orderly.org/v1/public/market_trades?symbol=PERP_${k}_USDC&limit=1000`);const h=await j("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:"candleSnapshot",req:{coin:HL[k],interval:"1h",startTime:Date.now()-86400e3*300,endTime:Date.now()}})});
-out[k]={o:d.t.map((t,i)=>[t,d.o[i],d.c[i],d.v[i]]),hl:h.map(c=>[c.t/1e3,+c.o,+c.c,+c.v]),tr:tr.data.rows.map(r=>[r.executed_timestamp,r.side,r.executed_price,r.executed_quantity])};console.log(k,out[k].o.length,out[k].hl.length,out[k].tr.length)}
-writeFileSync("rwa/orderly.json",JSON.stringify(out));
