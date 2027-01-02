@@ -22,6 +22,7 @@ import type { XrayTrack } from "@/components/TrackedRecordCard";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { feedRows, FEED_MIN_USD } from "@/lib/smartFeed.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
 import { countedWallets, MAKER_LINE, MAKERS_UNREAD_LINE } from "@/lib/smartMakers.mjs";
 import { scoredWalletConsensus, consensusText, NO_CONSENSUS_LINE } from "@/lib/smartMoneyConsensus.mjs";
@@ -461,8 +462,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 45000); // near-real-time via poll (Phase 2 = stream)
-    return () => clearInterval(t);
+    return pollWhileVisible(load, 45000); // near-real-time via poll (Phase 2 = stream)
   }, [load]);
 
   // Watchlist alert — toast when a NEW feed event comes from a watched wallet.

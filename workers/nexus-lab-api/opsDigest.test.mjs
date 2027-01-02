@@ -8,6 +8,7 @@ import {
   DIGEST_STATE_KEY, DIGEST_DAY_KEY, DIGEST_HOUR_UTC, DIGEST_RUN_MINUTE,
 } from "../../app/lib/opsDigest.mjs";
 import { runOpsDigest, gatherFacts } from "./opsDigest.mjs";
+import { BEAT_PREFIX } from "./jobBeats.mjs";
 
 const NOW = Date.parse("2026-11-14T16:49:00Z");
 const LR = "0x95e26e980e300c34360933b849457f42c6bd7622";
@@ -161,7 +162,7 @@ test("the runner reads only, sends to the owner's chat, and remembers what it sa
   const again = tg();
   await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3600_000, fetchImpl: again.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(again.sent.length, 0, "an hour later, nothing new: nothing sent");
-  for (const k of e.NEXUS_AGENT.m.keys()) assert.ok(k.startsWith("agent:"), "agent keys are only read");
+  for (const k of e.NEXUS_AGENT.m.keys()) assert.ok(k.startsWith("agent:") || k === `${BEAT_PREFIX}digest`, "agent keys are only read; its own heartbeat is the one thing it writes here");
 });
 
 test("a failed send keeps the old state, so the alert goes out next run (never lost, never doubled)", async () => {

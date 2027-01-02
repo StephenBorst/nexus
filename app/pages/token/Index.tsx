@@ -10,6 +10,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { generatePageTitle } from "@/utils/utils";
 import { readingShell } from "@/lib/pageShell.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
 import { useAccount, useWalletConnector } from "@orderly.network/hooks";
@@ -18,7 +19,7 @@ import { SectionHeader } from "@/pages/lab/components";
 import { TradeDeskFirst } from "@/components/TradeDeskSwitch";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "@/pages/lab/briefing";
 import {
-  searchToken, poolCandles, poolTrades, orderlyPerpSet, nexusSignal, swapQuote, chartOverlays,
+  searchToken, poolCandles, poolTrades, orderlyPerpSet, nexusSignal, swapQuote, chartCallMarks, chartLiqMap,
   fetchTakes, postTake, deleteTake, fetchCallerMerit, fetchMovers, fetchSymbolCallers, fetchPublicFeed,
   tokenLogo, perpMark, openCallCoins,
   fmtUsd, fmtTapeUsd, fmtPrice, fmtAge, shortAddr,
@@ -208,6 +209,9 @@ const TIMEFRAMES: { label: string; tf: string; agg: number }[] = [
   { label: "4H", tf: "hour", agg: 4 },
   { label: "1D", tf: "day", agg: 1 },
 ];
+const LONG_TF = 2; // from 4H up the chart reaches weeks back, past the newest calls: its call marks need the whole feed
+const REREAD_MS = 60_000; // the candles, the funding read and the liquidation levels keep their own slow clock, not the price's
+const QUOTE_RETRY_MS = 25_000;
 // Congruent with the retired Lab Quick Trade chart: grid + right price axis + time axis +
 // volume strip + MA(20/50) + crosshair, dependency-free SVG, measured width (no stretch). Fed by
 // the pool's OHLCV so it works for any spot token, listed or not.
@@ -428,14 +432,23 @@ function MarketDiscovery({ activeSym, onPick, onPost }: { activeSym: string | nu
     const loadMovers = () => fetchMovers()
       .then((d) => { if (alive) { setMovers(d); setMoversDone(true); } })
       .catch(() => { if (alive) setMoversDone(true); });
+    loadMovers();
+    const stop = pollWhileVisible(loadMovers, 60000);
+    return () => { alive = false; stop(); };
+  }, []);
+
+  // The whole public feed is 557 KB and only this tab draws it: read when the tab is opened, and while it stays open.
+  const callsOpen = tab === "calls";
+  useEffect(() => {
+    if (!callsOpen) return;
+    let alive = true;
     const loadCalls = () => Promise.all([fetchPublicFeed(), orderlyPerpSet()])
       .then(([rows, listed]) => { if (alive) { setStrip(callStrip(rows, listed) as { mode: StripMode; chips: StripChip[] }); setStripDone(true); } })
       .catch(() => { if (alive) setStripDone(true); });
-    loadMovers();
     loadCalls();
-    const iv = setInterval(() => { loadMovers(); loadCalls(); }, 60000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
+    const stop = pollWhileVisible(loadCalls, 60000);
+    return () => { alive = false; stop(); };
+  }, [callsOpen]);
 
   const moverRows = tab === "gainers" ? movers?.gainers ?? []
     : tab === "losers" ? movers?.losers ?? []
@@ -825,7 +838,11 @@ export default function TokenTerminal() {
     });
   }, [pair?.baseAddress, pair?.chainId, pair?.baseSymbol, perpOnly, logoSrc, isLanding, userPicked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── chart for the resolved pair (+ on timeframe change) ──
+  // ── everything read FOR the pair is keyed on its chain + address, never on the `pair` object (2027-01-02) ──
+  // The price refresh below puts a new object in `pair` every 25 s. With [pair] as the key, each one re-read the chart, the
+  // swap route, the funding read and the liquidation map, and blanked the chart to "loading" (spotEffects.test.mjs).
+
+  // ── chart for the resolved pair (+ on timeframe change), re-read quietly once a minute ──
   useEffect(() => {
     if (!pair) { setCandles([]); return; }
     let alive = true;
@@ -843,8 +860,10 @@ export default function TokenTerminal() {
       .then((c) => { if (alive) setCandles(c); })
       .catch(() => { if (alive) setCandles([]); })
       .finally(() => { if (alive) setChartLoading(false); });
-    return () => { alive = false; };
-  }, [pair, tf]);
+    // the last candle keeps moving: no spinner, and a failed re-read keeps the chart on screen
+    const stop = pollWhileVisible(() => fetchOnce().then((c) => { if (alive && c.length) setCandles(c); }).catch(() => { /* keep last */ }), REREAD_MS);
+    return () => { alive = false; stop(); };
+  }, [pair?.chainId, pair?.pairAddress, tf]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── live tape (polled) ──
   useEffect(() => {
@@ -854,7 +873,7 @@ export default function TokenTerminal() {
     load();
     const id = setInterval(load, 20000);
     return () => { alive = false; clearInterval(id); };
-  }, [pair]);
+  }, [pair?.chainId, pair?.pairAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── header stats refresh (price moves) ──
   useEffect(() => {
@@ -864,7 +883,7 @@ export default function TokenTerminal() {
       searchToken(activeQuery).then(({ best }) => { if (alive && best) setPair(best); }).catch(() => { /* keep last */ });
     }, 25000);
     return () => { alive = false; clearInterval(id); };
-  }, [activeQuery, pair]);
+  }, [activeQuery, pair?.chainId, pair?.pairAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── the Nexus edge on a listed market ──
   // Only for a symbol we actually list — we don't compute funding/OI on arbitrary memecoins,
@@ -873,18 +892,30 @@ export default function TokenTerminal() {
     const sym = pair?.baseSymbol;
     if (!sym || !perpSet.has(sym)) { setSig(null); return; }
     let alive = true;
-    nexusSignal(sym).then((s) => { if (alive) setSig(s); }).catch(() => { if (alive) setSig(null); });
-    return () => { alive = false; };
-  }, [pair, perpSet]);
+    const load = () => nexusSignal(sym).then((s) => { if (alive) setSig(s); }).catch(() => { if (alive) setSig(null); });
+    load();
+    const stop = pollWhileVisible(load, REREAD_MS);
+    return () => { alive = false; stop(); };
+  }, [pair?.baseSymbol, perpSet]);
 
   // ── chart overlays — graded calls + liq for a listed perp (fail-soft; empty for memecoins) ──
   useEffect(() => {
     const sym = pair?.baseSymbol;
-    if (!sym || !perpSet.has(sym)) { setChartCalls([]); setChartLiq(null); return; }
+    if (!sym || !perpSet.has(sym)) { setChartLiq(null); return; }
     let alive = true;
-    chartOverlays(sym).then((o) => { if (alive) { setChartCalls(o.calls); setChartLiq(o.liq); } }).catch(() => { if (alive) { setChartCalls([]); setChartLiq(null); } });
+    const load = () => chartLiqMap(sym).then((l) => { if (alive) setChartLiq(l); }).catch(() => { if (alive) setChartLiq(null); });
+    load();
+    const stop = pollWhileVisible(load, REREAD_MS);
+    return () => { alive = false; stop(); };
+  }, [pair?.baseSymbol, perpSet]);
+  const longChart = tf >= LONG_TF;
+  useEffect(() => {
+    const sym = pair?.baseSymbol;
+    if (!sym || !perpSet.has(sym)) { setChartCalls([]); return; }
+    let alive = true;
+    chartCallMarks(sym, { whole: longChart }).then((c) => { if (alive) setChartCalls(c); }).catch(() => { if (alive) setChartCalls([]); });
     return () => { alive = false; };
-  }, [pair, perpSet]);
+  }, [pair?.baseSymbol, perpSet, longChart]);
 
   // ── callers positioned on this coin — the ◆ NEXUS "who's on it" strip (listed perps only) ──
   // Same honesty gate as the signal: only a market we list has a caller graph to show. Polls 45s;
@@ -898,7 +929,7 @@ export default function TokenTerminal() {
     load();
     const iv = setInterval(load, 45000);
     return () => { alive = false; clearInterval(iv); };
-  }, [pair, perpSet]);
+  }, [pair?.baseSymbol, perpSet]);
 
   // ── TAKES for this token (fetched by chain+CA; firewalled from the graded boards) ──
   useEffect(() => {
@@ -972,7 +1003,7 @@ export default function TokenTerminal() {
       fetchHoldings(wallet).then((h) => { if (alive) setHoldings(h); }).catch(() => { /* keep current */ });
     }).catch(() => { /* fail-soft */ });
     return () => { alive = false; };
-  }, [pair, wallet, isPerp]);
+  }, [pair?.chainId, pair?.baseAddress, wallet, isPerp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── swap QUOTE (non-perp only; preview, no signing) ──
   // Perp-listed names keep Long/Short on Nexus and are never probed — the venue is our own book.
@@ -988,11 +1019,13 @@ export default function TokenTerminal() {
     // buy/sell gate — is available even on a listed-perp name (the Perp/Spot optionality).
     if (!pair) { setQuote(null); return; }
     let alive = true;
-    const t = setTimeout(() => {
-      swapQuote(pair, probeUsd).then((q) => { if (alive) setQuote(q); }).catch(() => { if (alive) setQuote(null); });
-    }, 450);
-    return () => { alive = false; clearTimeout(t); };
-  }, [pair, probeUsd]);
+    let routed = false;
+    const read = () => { swapQuote(pair, probeUsd).then((q) => { if (alive) { routed = !!q; setQuote(q); } }).catch(() => { if (alive) setQuote(null); }); };
+    const t = setTimeout(read, 450);
+    // No quote = no in-app Buy or Sell, so one timed-out read is tried again. Once a route answers it isn't asked again.
+    const stop = pollWhileVisible(() => { if (!routed) read(); }, QUOTE_RETRY_MS);
+    return () => { alive = false; clearTimeout(t); stop(); };
+  }, [pair?.chainId, pair?.baseAddress, probeUsd]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // spanDEX vs Flash on an EVM USDC buy at the ticket's size (GET /spot/best, routes-spotbest.mjs):
   // each router's own "you receive" estimate. Read-only; debounced like the quote probe.
@@ -1013,7 +1046,7 @@ export default function TokenTerminal() {
         .catch(() => { if (alive) setBest(null); });
     }, 600);
     return () => { alive = false; clearTimeout(t); };
-  }, [pair, amount, side]);
+  }, [pair?.chainId, pair?.baseAddress, amount, side]);
 
   // The fill affordance, resolved once so the button and the honesty line agree:
   //  perp     → Long/Short on our book (unchanged).

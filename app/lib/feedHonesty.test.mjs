@@ -51,6 +51,16 @@ test("sides wear their colour on the Feed's cards, strips, filters and copy dial
   assert.doesNotMatch(visible(page("index.tsx")), /thesis\.direction === "LONG" \? "#3ecf8e"/);
 });
 
+test("Live now: an open position's P&L is green in profit, red in loss, grey unread (docs/brand.md rule 5)", () => {
+  const src = visible(page("LiveNow.tsx"));
+  assert.match(src, /import \{ L as C \} from "@\/config\/theme"/);
+  assert.match(src, /const up = pct != null && pct >= 0;/);
+  assert.match(src, /const pnlColor = pct == null \? "#a1a1aa" : up \? C\.pos : C\.neg;/);
+  assert.match(src, /color: pnlColor/);
+  assert.doesNotMatch(src, /BONE/, "a gain is never bone");
+  assert.match(readFileSync(new URL("../config/theme.ts", import.meta.url), "utf8"), /pos: "#3ecf8e"/);
+});
+
 test("trader profile: no board score, sides through the token, leverage not in money colours", () => {
   const src = visible(readFileSync(new URL("../pages/trader/index.tsx", import.meta.url), "utf8"));
   assert.doesNotMatch(src, /BOARD SCORE/, "agentScore is an ordering blend, not a grade");

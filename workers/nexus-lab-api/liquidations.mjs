@@ -16,6 +16,7 @@
 // flush against that symbol's OWN history (which is all the signal needs). Not exact USD.
 
 import { okxJson } from "./okx.mjs";
+import { mostFresh, stampJob } from "./jobBeats.mjs";
 
 export const OKX_LIQ = "https://www.okx.com/api/v5/public/liquidation-orders";
 
@@ -125,9 +126,11 @@ export async function fetchLiquidations(coin, windowMs = 65 * 60 * 1000) {
 
 // Hourly cron: append one {t, longMag, shortMag, count} point per coin to
 // liq:hist:{coin} (≥55-min guard dedupes to hourly; ~90d cap). Best-effort per coin.
+// Heartbeat `liq`: only when most coins have this hour AND OKX showed them at least one order of the last 24 hours (`levels`).
+// An empty answer is still stored as a 0, as always, but OKX going silent on every coin must not look like a healthy feed.
 export async function snapshotLiquidations(env, coins) {
   const KV = env.NEXUS_AGENT || env.LAB_STORE;
-  let n = 0;
+  let n = 0, fresh = 0;
   for (const coin of coins) {
     try {
       const liq = await fetchLiquidations(coin);
@@ -138,13 +141,15 @@ export async function snapshotLiquidations(env, coins) {
       const hist = raw ? JSON.parse(raw) : [];
       const last = hist[hist.length - 1];
       const now = Date.now();
-      if (last && now - last.t < 55 * 60 * 1000) continue; // keep it hourly
+      if (last && now - last.t < 55 * 60 * 1000) { if (liq.levels.length) fresh++; continue; } // keep it hourly
       hist.push({ t: now, longMag: liq.longMag, shortMag: liq.shortMag, count: liq.count });
       if (hist.length > 2200) hist.splice(0, hist.length - 2200);
       await KV.put(key, JSON.stringify(hist));
       n++;
+      if (liq.levels.length) fresh++;
     } catch { /* per-coin best-effort */ }
   }
+  if (mostFresh(fresh, coins.length)) await stampJob(env, "liq");
   return n;
 }
 

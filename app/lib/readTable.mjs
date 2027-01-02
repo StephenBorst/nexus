@@ -23,7 +23,7 @@ export const COLUMNS = Object.freeze([
   Object.freeze({ key: "book", label: "After slippage", tip: "Net again, with what crossing Orderly’s real order book would have cost on both legs. Only trades opened since the books began being kept. Under it: the same trades as booked." }),
   Object.freeze({ key: "dd", label: "Drawdown", tip: "The deepest its running total fell from its own high." }),
   Object.freeze({ key: "closed", label: "Trades", tip: "Closed paper trades since it started." }),
-  Object.freeze({ key: "random", label: "Vs random", tip: `Share of random tries its signals beat. Each try moves all of them to another time together: same coins, same sides. 50% is a coin toss. Under it: separate bets. A day counts as one, however many coins it signalled. Under ${MIN_SEPARATE_BETS} is too few to say.` }),
+  Object.freeze({ key: "random", label: "Vs random", tip: `Share of random tries its signals beat. Each try moves all of them to another time together: same coins, same sides. 50% is a coin toss. Under it: separate bets. A day counts as one, however many coins it signalled. Under ${MIN_SEPARATE_BETS} is too few to say. Sorted by this, strategies that made money come first.` }),
   Object.freeze({ key: "days", label: "Running" , tip: "How long its paper record has been running." }),
 ]);
 
@@ -94,13 +94,19 @@ export function readRows(story, sc) {
   });
 }
 
-/** Sort by a column, or by name. Stopped runs sort last; rows with no number go last within their group. */
+const inProfit = (r) => !r.unread && (r.sort?.all ?? 0) > 0;
+
+/**
+ * Sort by a column, or by name. Stopped runs sort last; rows with no number go last within their group.
+ * Vs random only (borst 2027-01-02): strategies with a positive net come before the rest, either way round. Its share says the
+ * signals beat chance, not that they made money, so a sure loser used to lead the list. No score or other sort changes.
+ */
 export function sortRows(rows, key = "all", dir = "desc") {
   const s = dir === "asc" ? 1 : -1;
   const base = key !== "name"
     ? sortBoard(rows, key, dir)
     : [...rows].sort((a, b) => s * String(a.name).localeCompare(String(b.name)));
-  return base.sort((a, b) => Number(!!a.stopped) - Number(!!b.stopped));
+  return base.sort((a, b) => Number(!!a.stopped) - Number(!!b.stopped) || (key === "random" ? Number(inProfit(b)) - Number(inProfit(a)) : 0));
 }
 
 export const DIRECTION_FILTERS = Object.freeze([

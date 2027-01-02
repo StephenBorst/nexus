@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { L as C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { newsAge, NEWS_CATEGORIES } from "@/lib/newsWire.mjs";
 import { CoinLink } from "@/components/CoinLink";
 
@@ -31,9 +32,9 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
       .then((j) => { if (!alive) return; if (Array.isArray(j?.items)) { setWire(j as Wire); setFailed(false); } else setFailed(true); })
       .catch(() => { if (alive) setFailed(true); });
     load();
-    const iv = setInterval(() => { load(); setNow(Date.now()); }, REFRESH_MS);
-    const tick = setInterval(() => setNow(Date.now()), 60_000);
-    return () => { alive = false; clearInterval(iv); clearInterval(tick); };
+    const stop = pollWhileVisible(() => { load(); setNow(Date.now()); }, REFRESH_MS);
+    const stopClock = pollWhileVisible(() => setNow(Date.now()), 60_000);
+    return () => { alive = false; stop(); stopClock(); };
   }, [coin]);
 
   // the coins in the news right now, most-named first: a tap filters the list to that coin

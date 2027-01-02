@@ -3,6 +3,7 @@
 // Extracted from index.tsx (god-file split).
 import { Bolt } from "@/components/Bolt";
 import { callPx } from "@/lib/callPx.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
@@ -201,9 +202,9 @@ function AgentPanel() {
     const scope = createWalletScope(walletAddress, getWalletAddress);
     scopeRef.current = scope;
     fetchAgentData();
-    const interval = setInterval(fetchAgentData, 10000);
+    const stopPoll = pollWhileVisible(fetchAgentData, 10000); // a hidden tab asks for nothing; coming back reads at once
     window.addEventListener(AGENT_PREFILL_EVENT, fetchAgentData); // a hand-off made while this tab is open
-    return () => { clearInterval(interval); window.removeEventListener(AGENT_PREFILL_EVENT, fetchAgentData); scope.end(); };
+    return () => { stopPoll(); window.removeEventListener(AGENT_PREFILL_EVENT, fetchAgentData); scope.end(); };
   }, [walletAddress]);
 
   // Consume a directive draft handed over from a thesis (▶ TRADE managed). Read once

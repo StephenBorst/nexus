@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { createPublicClient, http, fallback, formatUnits } from "viem";
 import { arbitrum, base } from "viem/chains";
 import { C } from "@/config/theme";
@@ -133,8 +134,8 @@ export function TreasuryInventory({ compact = false }: { compact?: boolean }) {
       .then((v) => { if (cancelled) return; if (v) setInv(v); else setFailed(true); })
       .catch(() => { if (!cancelled) setFailed(true); });
     load();
-    const id = setInterval(load, 45000); // 45s stream, fail-soft
-    return () => { cancelled = true; clearInterval(id); };
+    const stop = pollWhileVisible(load, 45000); // 45s stream, fail-soft
+    return () => { cancelled = true; stop(); };
   }, []);
 
   if (failed && !inv) return null; // both chains unreadable → render nothing

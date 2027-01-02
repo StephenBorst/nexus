@@ -74,7 +74,7 @@ test("PUT signed by a different wallet: 401, record untouched", async () => {
 
 test("PUT with the owner's signature saves, and the signature is not stored", async () => {
   const env = envWith();
-  const next = { theses: [{ id: "n", symbol: "BTC", direction: "LONG", isPublic: false, createdAt: T0 }], notes: { d: "x" } };
+  const next = { theses: [{ id: "n", symbol: "BTC", direction: "LONG", isPublic: false, createdAt: T0 }], notes: { "2026-9-27": "x" } };
   const res = await lab(env, "PUT", `/lab/${A}`, { ...next, labAuth: await evmAuth(alice) });
   assert.equal(res.status, 200);
   assert.deepEqual(stored(env, `lab:${A}`), next, "exactly the record; no labAuth");
@@ -196,9 +196,9 @@ const solProvider = (sk, shape = "bytes") => ({
 test("wire, EVM: what the browser signs is what the worker verifies", async () => {
   const env = envWith();
   const auth = await signLabAuth(A, { provider: evmProvider(alice), address: alice.address }, { now: T0 });
-  const res = await lab(env, "PUT", `/lab/${A}`, { theses: [], notes: { d: "ok" }, labAuth: auth });
+  const res = await lab(env, "PUT", `/lab/${A}`, { theses: [], notes: { "2026-9-27": "ok" }, labAuth: auth });
   assert.equal(res.status, 200);
-  assert.equal(stored(env, `lab:${A}`).notes.d, "ok");
+  assert.equal(stored(env, `lab:${A}`).notes["2026-9-27"], "ok");
 });
 
 test("wire, EVM: a wallet switched to another account refuses before signing", async () => {
@@ -211,9 +211,9 @@ test("wire, Solana: bytes or {signature} both verify; the record key stays lower
     const env = envWith();
     const auth = await signLabAuth(SOL.toLowerCase(), { provider: solProvider(solSk, shape), address: SOL }, { now: T0 });
     assert.equal(auth.signer, SOL, "signed with the real (mixed-case) key");
-    const res = await lab(env, "PUT", `/lab/${SOL.toLowerCase()}`, { theses: [], notes: { s: shape }, labAuth: auth });
+    const res = await lab(env, "PUT", `/lab/${SOL.toLowerCase()}`, { theses: [], notes: { "2026-9-27": shape }, labAuth: auth });
     assert.equal(res.status, 200, shape);
-    assert.equal(stored(env, `lab:${SOL.toLowerCase()}`).notes.s, shape);
+    assert.equal(stored(env, `lab:${SOL.toLowerCase()}`).notes["2026-9-27"], shape);
   }
   // The connector reports no address, but the Lab knows the mixed-case one → still signs.
   const auth = await signLabAuth(SOL.toLowerCase(), { provider: solProvider(solSk) }, { fallbackSigner: SOL, now: T0 });

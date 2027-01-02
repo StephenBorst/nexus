@@ -87,6 +87,21 @@ test("sorting: by any column or by name, stopped runs last, nothing-to-rank last
   assert.deepEqual(countByStatus(rows), { all: 4, running: 3, stopped: 1, live: 0 });
 });
 
+test("sorted by Vs random, strategies in profit come first; every other sort and every score is as it was", () => {
+  const r = (axis, all, pct, over = {}) => ({ axis, name: axis, unread: false, stopped: false, sort: { all, random: pct }, ...over });
+  const rows = [
+    r("sure_loser", -900, 99), r("small_winner", 50, 60), r("big_winner", 400, 80), r("loser", -20, 70), r("flat", 0, 90),
+    r("winner_few", 10, null), r("loser_few", -5, null), r("unread", null, null, { unread: true }), r("stopped_winner", 999, 97, { stopped: true }),
+  ];
+  const ids = (key, dir) => sortRows(rows, key, dir).map((x) => x.axis), before = structuredClone(rows);
+  assert.deepEqual(ids("random", "desc"), ["big_winner", "small_winner", "winner_few", "sure_loser", "flat", "loser", "loser_few", "unread", "stopped_winner"]);
+  assert.deepEqual(ids("random", "asc"), ["small_winner", "big_winner", "winner_few", "loser", "flat", "sure_loser", "loser_few", "unread", "stopped_winner"], "lowest first, still in profit first");
+  assert.deepEqual(ids("all", "desc"), ["big_winner", "small_winner", "winner_few", "flat", "loser_few", "loser", "sure_loser", "unread", "stopped_winner"], "Net: biggest first, as before");
+  assert.deepEqual(ids("all", "asc"), ["sure_loser", "loser", "loser_few", "flat", "winner_few", "small_winner", "big_winner", "unread", "stopped_winner"]);
+  assert.deepEqual(sortRows(rows).map((x) => x.axis), ids("all", "desc"), "and Net is still the default");
+  assert.deepEqual(rows, before, "sorting writes nothing on a row");
+});
+
 test("the words: no stage, bar, verdict or claim; an empty filter says so", () => {
   assert.equal(emptyLine("live"), "None is live. Every strategy trades on paper.");
   assert.equal(emptyLine("stopped"), "None is stopped.");

@@ -158,8 +158,8 @@ async function save(kv, s, now) {
     await kv.put(liqKey(s.coin, id), JSON.stringify(rows));
     s.chunks[id] = rows.length;
   }
-  const due = (newestTaken(now) - s.start) / H + 1, held = Object.values(s.chunks).reduce((a, n) => a + n, 0), still = owed(s, now).length;
-  return { start: s.start, to: all.at(-1)?.t ?? null, chunks: s.chunks, owed: still, lost: Math.max(0, due - held - still), late: all.filter((r) => r.late).length,
+  const due = (newestTaken(now) - s.start) / H + 1, held = Object.values(s.chunks).reduce((a, n) => a + n, 0), owing = owed(s, now), still = owing.length;
+  return { start: s.start, to: all.at(-1)?.t ?? null, upTo: newestTaken(now), owing, chunks: s.chunks, owed: still, lost: Math.max(0, due - held - still), late: all.filter((r) => r.late).length,
     quiet: s.quiet, half: s.half, error: s.error };
 }
 
@@ -211,6 +211,27 @@ export async function runOkxLiq(env, { now = Date.now(), lock, coins = LIQ_COINS
     return { ok: behind.length === 0 && quiet.length < coins.length, calls, added, behind, quiet, stopped: refused >= STOP_AFTER_REFUSED,
       unfinished: coins.flatMap((c) => Object.keys(state.coins[c]?.half || {}).map((t) => `${c}:${new Date(Number(t)).toISOString().slice(0, 13)}`)) };
   });
+}
+
+/**
+ * What the owner alerts need (app/lib/opsDigest.mjs liqStep): { COIN: { lost, oldest } } as of NOW, not as of the coin's last good
+ * run, so a coin the recorder can't even open is still counted. lost = hours gone for good, a running total; oldest = the open of
+ * the oldest hour still missing that OKX can still serve, or null (also for a coin with no order all day: its next order fills
+ * those hours as real zeros, nothing is failing). Counts hours only, never a value. Throws when the state is unread.
+ */
+export async function liqGaps(env, now = Date.now()) {
+  const top = newestTaken(now), out = {};
+  for (const [coin, x] of Object.entries((await readState(kvOf(env))).coins)) {
+    if (!(x?.start > 0)) continue; // never ran: nothing to have lost
+    // A line from before `owing` was kept names its missing hours only when there were none.
+    const known = Array.isArray(x.owing), upTo = known ? x.upTo : x.owed === 0 ? x.to : null;
+    if (upTo == null) { out[coin] = { lost: x.lost ?? 0, oldest: null }; continue; }
+    const missing = known ? [...x.owing] : [];
+    for (let t = upTo + H; t <= top; t += H) missing.push(t);
+    const open = missing.filter((t) => t > top - DEPTH_H * H);
+    out[coin] = { lost: (x.lost ?? 0) + missing.length - open.length, oldest: open.length && !(x.quiet && !x.error) ? Math.min(...open) : null };
+  }
+  return out;
 }
 
 /** One coin over [from, to], for a future read. Throws on a chunk that is unreadable or shorter than what was stored. */

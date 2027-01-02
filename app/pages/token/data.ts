@@ -13,6 +13,8 @@
 
 import { pairsForAddress, isRealMarket as isRealMarketRule, safeLogoUrl } from "@/lib/spotDiscovery.mjs";
 import { sendSigned, type LabWallet } from "@/hooks/useLabAuth";
+import { readLiveRows } from "@/hooks/useLivePrices";
+import { FEED_FIRST_URL, FEED_URL, feedRows } from "@/lib/feedFirst.mjs";
 import { PRICE_TAKER } from "@/lib/jupBuild.mjs";
 
 const DS_BASE = "https://api.dexscreener.com/latest/dex";
@@ -347,7 +349,6 @@ export async function orderlyPerpSet(): Promise<Set<string>> {
 // perp-only, have no spot token to land on, and were leaking ugly compound tickers into the rail.
 // Those perps stay tradeable on the book; they just don't belong in a spot rail. Cached ~60s, fail-soft.
 export interface Mover { sym: string; changePct: number; price: number; volUsd: number }
-const ORDERLY_FUTURES = "https://api-evm.orderly.org/v1/public/futures";
 // A real spot-mappable perp: PERP_<BASE>_USDC with nothing after (no _MYTHOS/equity market suffix).
 const SPOT_MAPPABLE_PERP = /^PERP_[A-Z0-9]+_USDC$/i;
 let _movers: { gainers: Mover[]; losers: Mover[]; active: Mover[] } | null = null;
@@ -355,9 +356,10 @@ let _moversAt = 0;
 export async function fetchMovers(): Promise<{ gainers: Mover[]; losers: Mover[]; active: Mover[] }> {
   const empty = { gainers: [], losers: [], active: [] };
   if (_movers && Date.now() - _moversAt < 60 * 1000) return _movers;
-  const j = (await getJson(ORDERLY_FUTURES)) as { data?: { rows?: Record<string, unknown>[] } } | null;
-  const rows = j?.data?.rows;
-  if (!Array.isArray(rows)) return _movers || empty;
+  // The shared price rows, read once a minute here: the list holds still, and no 5 s poll starts for it.
+  const live = await readLiveRows().catch(() => null);
+  if (!live) return _movers || empty;
+  const rows = Object.values(live) as unknown as Record<string, unknown>[];
   const all: Mover[] = [];
   for (const r of rows) {
     const rawSym = String(r.symbol || "");
@@ -399,7 +401,7 @@ export interface NexusSignal {
 export interface CallMark { t: number; entry: number; dir: "LONG" | "SHORT"; pfp: string | null; name: string | null; wallet: string }
 export interface LiqMap { below: { price: number; mag: number }[]; above: { price: number; mag: number }[]; currentPrice: number }
 const bareSym = (s: string) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
-// The public /feed rows, read once and shared by the chart marks and the Spot home calls strip.
+// The public /feed rows, whole (557 KB): only for the Public calls tab and the chart's long timeframes, when they are opened.
 // Cached ~60s; one request in flight at a time. null = unreadable (callers show nothing for it).
 let _feed: { at: number; rows: Record<string, unknown>[] } | null = null;
 let _feedReq: Promise<Record<string, unknown>[] | null> | null = null;
@@ -407,23 +409,31 @@ export async function fetchPublicFeed(): Promise<Record<string, unknown>[] | nul
   if (_feed && Date.now() - _feed.at < 60 * 1000) return _feed.rows;
   if (_feedReq) return _feedReq;
   _feedReq = (async () => {
-    const feed = await getJson(`${AGENT_API}/feed`).catch(() => null);
-    const list = Array.isArray(feed) ? feed : (feed as { feed?: unknown[]; items?: unknown[] } | null)?.feed ?? (feed as { items?: unknown[] } | null)?.items;
-    if (!Array.isArray(list)) return _feed?.rows ?? null;
+    const list = feedRows(await getJson(FEED_URL));
+    if (!list) return _feed?.rows ?? null;
     _feed = { at: Date.now(), rows: list as Record<string, unknown>[] };
     return _feed.rows;
   })().finally(() => { _feedReq = null; });
   return _feedReq;
 }
 
-export async function chartOverlays(coin: string): Promise<{ calls: CallMark[]; liq: LiqMap | null }> {
+// The newest public calls (28 KB, feedFirst.mjs): about the last four days, which is what the 5m and 1H charts can show.
+// A whole feed already read on this page is used instead.
+let _recent: { at: number; rows: Record<string, unknown>[] } | null = null;
+async function fetchRecentCalls(): Promise<Record<string, unknown>[] | null> {
+  if (_feed && Date.now() - _feed.at < 60 * 1000) return _feed.rows;
+  if (_recent && Date.now() - _recent.at < 60 * 1000) return _recent.rows;
+  const list = feedRows(await getJson(FEED_FIRST_URL));
+  if (!list) return _recent?.rows ?? null;
+  _recent = { at: Date.now(), rows: list as Record<string, unknown>[] };
+  return _recent.rows;
+}
+
+/** Public calls on a coin, for the chart. `whole` = look past the newest calls (a 4H or 1D chart reaches weeks back). */
+export async function chartCallMarks(coin: string, { whole = false }: { whole?: boolean } = {}): Promise<CallMark[]> {
   const sym = bareSym(coin);
-  const [feedRows, lm] = await Promise.all([
-    fetchPublicFeed().catch(() => null),
-    getJson(`${AGENT_API}/intel/liqmap/${sym}`).catch(() => null),
-  ]);
-  const rows = feedRows ?? [];
-  const calls: CallMark[] = rows
+  const rows = (await (whole ? fetchPublicFeed() : fetchRecentCalls()).catch(() => null)) ?? [];
+  return rows
     .map((t) => ({
       wallet: String(t.wallet || ""), pfp: (t.pfp as string) ?? null, name: (t.displayName as string) ?? null,
       dir: (t.direction === "SHORT" ? "SHORT" : "LONG") as "LONG" | "SHORT",
@@ -434,11 +444,14 @@ export async function chartOverlays(coin: string): Promise<{ calls: CallMark[]; 
     .filter((c) => c.coin === sym && c.entry > 0 && c.t > 0)
     .slice(0, 16)
     .map((c) => ({ wallet: c.wallet, pfp: c.pfp, name: c.name, dir: c.dir, entry: c.entry, t: c.t }));
-  const d = lm as { available?: boolean; below?: { price: number; mag: number }[]; above?: { price: number; mag: number }[]; currentPrice?: number } | null;
-  const liq: LiqMap | null = d?.available && Number(d.currentPrice) > 0
+}
+
+/** Estimated liquidation levels on a coin, for the chart. null = none to draw. */
+export async function chartLiqMap(coin: string): Promise<LiqMap | null> {
+  const d = (await getJson(`${AGENT_API}/intel/liqmap/${bareSym(coin)}`)) as { available?: boolean; below?: { price: number; mag: number }[]; above?: { price: number; mag: number }[]; currentPrice?: number } | null;
+  return d?.available && Number(d.currentPrice) > 0
     ? { below: d.below || [], above: d.above || [], currentPrice: Number(d.currentPrice) }
     : null;
-  return { calls, liq };
 }
 
 // ── verified callers positioned on THIS coin — the Spot "who's on it" strip. Reads the
@@ -648,7 +661,7 @@ export async function tokenLogo(chainId: string, address: string): Promise<strin
 export async function perpMark(coin: string): Promise<number | null> {
   const sym = bareSym(coin);
   if (!/^[A-Z0-9]{1,16}$/.test(sym)) return null;
-  const j = (await getJson(`${ORDERLY_FUTURES}/PERP_${sym}_USDC`, 4000)) as { data?: { mark_price?: unknown } } | null;
+  const j = (await getJson(`https://api-evm.orderly.org/v1/public/futures/PERP_${sym}_USDC`, 4000)) as { data?: { mark_price?: unknown } } | null;
   return num(j?.data?.mark_price);
 }
 
