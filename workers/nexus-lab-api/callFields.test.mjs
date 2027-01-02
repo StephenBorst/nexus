@@ -8,6 +8,7 @@ import { registerHooks } from "node:module";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleLab, handleProfile } from "./routes-lab.mjs";
 import { handleFeed, FEED_FIRST_KEY } from "./routes-feed.mjs";
+import { FEED_CHANGED_KEY, FEED_FULL_KEY } from "./feedCache.mjs";
 import { CALL_FIELDS, cleanCall, cleanNotes, cleanLabRecord } from "./callFields.mjs";
 import { prepareSeal } from "./labWrite.mjs";
 import { SERVER_FIELDS, sealTheses } from "./callLock.mjs";
@@ -125,6 +126,30 @@ test("/feed (whole and first page) never shows a stored key, and still shows the
   assert.equal(rows.find((t) => t.resolution).message, "BTC LONG hit target");
   assert.notEqual(FEED_FIRST_KEY, "feed:first:v1");
   clean(env.LAB_STORE.m.get(FEED_FIRST_KEY), "the stored first page");
+});
+
+test("the whole feed's stored copy (feedCache.mjs) holds no stored key, and neither does what a visitor gets from it", async () => {
+  const env = legacy(), ask = async () => (await handleFeed(["feed"], req("GET", "/feed"), env, { now })).text();
+  const built = await ask(), copy = env.LAB_STORE.m.get(FEED_FULL_KEY);
+  assert.equal(JSON.parse(copy).feed.length, 3, "the copy was stored: a call, a bot's trade, a result");
+  clean(copy, "the stored whole feed");
+  env.LAB_STORE.m.delete(`lab:${A}`); // so the next answer can only be the copy
+  const served = await ask();
+  assert.equal(served, built);
+  clean(served, "the whole feed, from its copy");
+});
+
+test("a save that only drops a stray field is stored clean and is no public change; a new call is one", async () => {
+  const env = legacy();
+  const save = async (incoming) => { const stored = JSON.parse(env.LAB_STORE.m.get(`lab:${A}`)).theses; const p = await prepareSeal(env, A, stored, incoming, now(), { add: true }); await p.commit({ theses: [], notes: {} }); };
+  await save([]); // the wallet's first registry: its publish stamps are a public change of their own
+  const rec = JSON.parse(env.LAB_STORE.m.get(`lab:${A}`));
+  env.LAB_STORE.m.set(`lab:${A}`, JSON.stringify({ ...rec, theses: rec.theses.map((t) => ({ ...t, ...SECRETS })) })); env.LAB_STORE.m.delete(FEED_CHANGED_KEY);
+  await save([]);
+  clean(env.LAB_STORE.m.get(`lab:${A}`), "the stored record");
+  assert.ok(!env.LAB_STORE.m.has(FEED_CHANGED_KEY), "the feed never showed those fields");
+  await save([call({ id: "c2" })]);
+  assert.ok(env.LAB_STORE.m.has(FEED_CHANGED_KEY));
 });
 
 test("GET /lab/:address never shows a stored key; nor does the owner's own read, or the profile", async () => {

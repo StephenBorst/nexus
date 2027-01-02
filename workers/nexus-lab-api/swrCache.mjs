@@ -9,7 +9,8 @@
 //     rebuild only costs time, it writes the same kind of payload);
 //   - only when nothing is stored (first deploy, a new key, an hour of silence) does a request build inline.
 // Copies live `ttlS` (an hour): every payload carries its own `builtAt`, and the screens print that age, so an older
-// copy is shown as older, never as "now". Pure apart from the injected KV; tested in swrCache.test.mjs.
+// copy is shown as older, never as "now". A payload whose age isn't shown sets `maxStaleMs` (feedCache.mjs): a copy that old
+// counts as none. Pure apart from the injected KV; tested in swrCache.test.mjs.
 
 export const SWR_FRESH_MS = 60_000;
 export const SWR_TTL_S = 3600;
@@ -18,16 +19,16 @@ export const SWR_MARK_TTL_S = 60; // KV's minimum expiry
 const markKey = (key) => `${key}:refreshing`;
 
 /**
- * @param {{ kv: any, key: string, compose: () => Promise<any>, now?: number, freshMs?: number, ttlS?: number,
+ * @param {{ kv: any, key: string, compose: () => Promise<any>, now?: number, freshMs?: number, ttlS?: number, maxStaleMs?: number,
  *           keep?: (out: any) => boolean, waitUntil?: ((p: Promise<any>) => void) | null }} o
  * @returns {Promise<{ body: any, served: "fresh" | "stale" | "built" }>}
  */
-export async function swrServe({ kv, key, compose, now = Date.now(), freshMs = SWR_FRESH_MS, ttlS = SWR_TTL_S, keep = () => true, waitUntil = null }) {
+export async function swrServe({ kv, key, compose, now = Date.now(), freshMs = SWR_FRESH_MS, ttlS = SWR_TTL_S, maxStaleMs = Infinity, keep = () => true, waitUntil = null }) {
   let hit = null;
   try { hit = JSON.parse((await kv.get(key)) || "null"); } catch { hit = null; }
   const store = async (out) => { if (keep(out)) { try { await kv.put(key, JSON.stringify(out), { expirationTtl: Math.max(60, ttlS) }); } catch { /* best-effort */ } } return out; };
   if (hit && Number.isFinite(hit.builtAt) && now - hit.builtAt < freshMs) return { body: hit, served: "fresh" };
-  if (hit && waitUntil) {
+  if (hit && waitUntil && now - hit.builtAt < maxStaleMs) {
     let busy = false;
     try { busy = !!(await kv.get(markKey(key))); } catch { busy = false; }
     if (!busy) {

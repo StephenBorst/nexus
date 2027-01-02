@@ -113,5 +113,5 @@ test("the page makes no extra store read for the mark: one get per wallet record
   const store = kv(LAB());
   await feedOf(store);
   const perCard = store.reads.filter((k) => k !== XHANDLES_KEY && !k.startsWith("lab:") && !k.startsWith("profile:") && !k.startsWith("agent:feed:"));
-  assert.equal(perCard.length <= 1, true, "only the resolution-events key besides those: " + perCard.join());
+  assert.deepEqual(perCard.sort(), ["feed:changed:v1", "feed:full:v1", "resolved:feed"], "the stored copy, its change stamp and the resolution events, once each; nothing per card");
 });

@@ -20,6 +20,7 @@ import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
 import { firstPage } from "../../app/lib/feedFirst.mjs";
 import { swrServe } from "./swrCache.mjs";
+import { wholeFeed } from "./feedCache.mjs";
 import { XHANDLES_KEY, isVerifiedAuthor, verifiedWalletSet } from "../../app/lib/xHandle.mjs";
 
 // A Worker holds 6 connections open at once. Read one at a time, a cold /feed took 6 to 7s (2026-12-29).
@@ -29,8 +30,12 @@ const eachKey = (keys, fn) => mapLimit(keys, FEED_READS, fn, { gapMs: 0 });
 export const FEED_FIRST_KEY = "feed:first:v2"; // v2 (2027-01-02): a v1 copy was built before rows were cut to the allowed fields
 const FEED_FIRST_FRESH_MS = 30_000;
 
-/** Every public call (people, agents) and every resolution, newest first. */
-async function publicFeed(env) {
+/**
+ * Every public call (people, agents) and every resolution, newest first. A best-effort part that couldn't be READ is pushed on
+ * `missed`, so the answer isn't stored for everyone (feedCache.mjs). A record that reads but is broken is only skipped: it
+ * would be broken next time too.
+ */
+async function publicFeed(env, missed = []) {
   // List all LAB_STORE keys, collect public theses across all wallets
   const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
   const feedItems = [];
@@ -38,8 +43,9 @@ async function publicFeed(env) {
   // `sourceVerified`, and so is a native call (no sourcePost) by a wallet that holds any verified handle.
   // Worked out here on every read, never stored; an unreadable store = no mark on anything.
   // ONE read of the bindings per page: the wallet set is built from it once, the cards only look it up.
-  let xHandles = null;
-  try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
+  let xHandles = null, xRaw = null;
+  try { xRaw = await env.LAB_STORE.get(XHANDLES_KEY); } catch { missed.push(XHANDLES_KEY); }
+  try { xHandles = JSON.parse(xRaw || "null")?.handles || null; } catch { xHandles = null; }
   const verifiedWallets = verifiedWalletSet(xHandles);
 
   // Results come back in key order, so the page is the same as when they were read one by one.
@@ -81,11 +87,13 @@ async function publicFeed(env) {
   // leak into /theses/leaderboard or /theses/ledger (those read lab: only).
   try {
     const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
-    const agentListed = await AGENT_KV.list({ prefix: "agent:feed:" });
-    const agentItems = await eachKey(agentListed.keys, async (key) => {
+    // Every page of keys: one list() call stops at 1000, and agent 1001's trades were silently left out (2027-01-02).
+    const agentItems = await eachKey(await listAllKeys(AGENT_KV, "agent:feed:"), async (key) => {
       // one unreadable agent record drops that agent's calls only
+      let raw;
+      try { raw = await AGENT_KV.get(key.name); }
+      catch (e) { missed.push(key.name); console.error("[feed] agent record unread:", key.name, e); return []; }
       try {
-        const raw = await AGENT_KV.get(key.name);
         if (!raw) return [];
         const address = key.name.replace("agent:feed:", "");
         return JSON.parse(raw)
@@ -98,6 +106,7 @@ async function publicFeed(env) {
     });
     for (const items of agentItems) feedItems.push(...items);
   } catch (e) {
+    missed.push("agent:feed:");
     console.error("[feed] agent merge failed:", e);
   }
 
@@ -105,8 +114,10 @@ async function publicFeed(env) {
   // interesting thing that happens here, and it used to be invisible: the cron
   // stamped the grade silently and the feed showed nothing. These are outcomes of
   // calls already public, so they expose nothing new. Best-effort.
+  let rraw = null;
+  try { rraw = await env.LAB_STORE.get(RESOLVED_FEED_KEY); }
+  catch (e) { missed.push(RESOLVED_FEED_KEY); console.error("[feed] resolutions unread:", e); }
   try {
-    const rraw = await env.LAB_STORE.get(RESOLVED_FEED_KEY);
     for (const ev of (rraw ? JSON.parse(rraw) : [])) feedItems.push({ ...cleanResolution(ev), resolution: true });
   } catch (e) {
     console.error("[feed] resolution merge failed:", e);
@@ -124,13 +135,14 @@ export async function handleFeed(parts, request, env, { now = Date.now, waitUnti
       return json({ error: "method not allowed" }, request, 405);
     }
     // ?page=first = the newest calls with their callers' records (feedFirst.mjs), from a stored copy that is rebuilt behind
-    // the visitor. The whole feed is always read fresh, so a call just posted is never missing from it.
+    // the visitor. The whole feed comes from a copy at most a minute old, and is read fresh for a minute after any public change
+    // (feedCache.mjs), so a call just posted is never missing for whoever posted it.
     if (new URL(request.url).searchParams.get("page") === "first") {
       const { body } = await swrServe({ kv: env.LAB_STORE, key: FEED_FIRST_KEY, now: now(), freshMs: FEED_FIRST_FRESH_MS, waitUntil,
         keep: (o) => o.feed.length > 0, compose: async () => firstPage(await publicFeed(env), now()) });
       return json(body, request);
     }
-    return json({ feed: await publicFeed(env) }, request);
+    return json({ feed: await wholeFeed({ kv: env.LAB_STORE, build: (missed) => publicFeed(env, missed), now, waitUntil }) }, request);
   }
 
   // ── /feed/holders ──────────────────────────────────────
@@ -368,7 +380,7 @@ export async function handleFeed(parts, request, env, { now = Date.now, waitUnti
     const CACHE_KEY = "cache:takes:hot";
     try { const c = await env.LAB_STORE.get(CACHE_KEY); if (c) return json(JSON.parse(c), request); } catch { /* recompute */ }
 
-    const listed = await env.LAB_STORE.list({ prefix: "takes:" });
+    const listed = { keys: await listAllKeys(env.LAB_STORE, "takes:") }; // past KV's 1000 keys a page, like lab: and agent:feed:
     const all = [];
     for (const key of listed.keys) {
       const rest = key.name.slice("takes:".length);

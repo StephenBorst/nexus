@@ -25,5 +25,7 @@ paths:
   (a held coin is replaced only when another's funding is ≥ 2 bps per 8h better). Same coins, cost, snapshot, first tick and clock (01:00 UTC; "24h since the last" drifted). Each
   fails alone and has its own ops alert; an unreadable state stops a book, never restarts it. Permanent daily rows: `GET /carry/days?book=`; every fill records Orderly's real bid / ask,
   24h volume and open interest (`carryQuotes.mjs`, public socket, null when unread). Judged after 60 days on funding − costs; price P&L is noise at this size. /proof still shows `current` only.
+  **`stepPaper` shares old history with the state it was given** (2027-01-02, `ownCopy` in `carryPaper.mjs`; a deep copy was 82% of a replay). Writing in place on anything new = copy it there first;
+  `carryCopy.test.mjs` freezes the input and pins every state of a 50-day replay. New pins only with a new `EPOCH`.
   **A paper fill costs 1.5 bps** (borst 2026-12-24, `PAPER_COST_BPS` = `CARRY_MAKER_BPS`: 0 maker fee + 1.5 assumed slippage; it used to earn 0.1). Change it
   only with a record reset. Never quote RV-v4's backtest return anywhere: it reads every rate as 8h and hasn't been re-run.

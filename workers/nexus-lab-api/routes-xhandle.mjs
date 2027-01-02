@@ -19,6 +19,7 @@ import { json, originAllowed, recoverEthAddress } from "./shared.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
+import { stampFeedChanged } from "./feedCache.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { FX_API, shapeXPost } from "./routes-xpost.mjs";
 import { parseXUrl } from "../../app/lib/xCallImport.mjs";
@@ -199,6 +200,7 @@ export async function handleXHandle(parts, request, env, {
       const doc = await readBindings(env);
       const next = bindHandle(doc, { handleKey: h.key, display: proof.handle, wallet, via: proof.via, proofUrl: proof.url || null, userId: proof.userId || null, now: t });
       await env.LAB_STORE.put(XHANDLES_KEY, JSON.stringify(next));
+      await stampFeedChanged(env.LAB_STORE); // the verified marks on /feed
       return next.handles[h.key];
     });
     return json({ ok: true, binding }, request);

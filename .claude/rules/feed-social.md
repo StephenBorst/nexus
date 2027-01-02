@@ -94,8 +94,12 @@ paths:
 - **Feed's top** (borst 2026-12-25): no hero, rule sentence or watch-only banner. Row 1 = Feed | Ranks · sort pill · Import; row 2 = search · Filters. On a
   phone or tablet the floating ◆ is off on `/feed` itself (it sat on the cards) and a ◆ sits in the controls (`launcherRules.mjs`); pages under /feed keep it.
 - **The Feed draws its newest 20 at once** (borst 2026-12-31, `app/lib/feedFirst.mjs`, tested): `GET /feed?page=first` = those 20, each caller's WHOLE record, the total; served from a stored
-  copy rebuilt behind the visitor (30 s). This device keeps the last one (`nx_feed_first_v1`). `/feed` itself is always read fresh and loads behind it. Only the plain newest-first list may be drawn from
+  copy rebuilt behind the visitor (30 s). This device keeps the last one (`nx_feed_first_v1`). `/feed` itself loads behind it, from its own copy (next line). Only the plain newest-first list may be drawn from
   the first page: a search, filter, sort or Ranks waits for the whole feed. A failed read is said, with Retry. Like / comment counts are asked for the calls on screen only (the server answers 200 at most).
+- **The whole `/feed` is kept for a minute** (2027-01-02, `workers/nexus-lab-api/feedCache.mjs`, tested): < 30 s served, < 60 s served + rebuilt behind, older = built while they wait (the page reads it once
+  per visit, so an older copy would never be corrected). **A call just posted is never missing for its poster**: a save that changes what the public sees calls `stampFeedChanged` AFTER the save, and for 60 s
+  every read is fresh and nothing is stored. A new write that changes a card (call, name, picture, verified mark, copy count) must stamp too. Grades, agent trades and resolutions don't: ≤ 60 s behind.
+  A build with an unread part is never stored. Don't add `/feed` to `PUBLIC_JSON_CACHE_MAP`: a browser would keep it and the poster's stamp couldn't reach it.
 - **Feed honesty pass** (borst 2026-11-28, pinned by `app/lib/feedHonesty.test.mjs`): Contested = who holds each side +
   each side's own graded record (no weighted split bar, no "% split", no "◆ LONGS have the record here · edge");
   Contrarians = average R against the crowd's lean + the gap vs their with-crowd calls (no "edge"); trader cards show
