@@ -8,6 +8,7 @@
 
 import { Fragment, useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { FEED_FIRST_COPY, FEED_FIRST_URL, FEED_PAGE, FEED_URL, feedRows, firstOk, firstPage } from "@/lib/feedFirst.mjs";
+import { FIRST_MAX_AGE_MS, needsWholeFeed } from "@/lib/feedWhole.mjs";
 import { writeLastCopy } from "@/lib/lastCopy.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { labFeed, useFeed } from "@/hooks/useLabFeed";
@@ -1505,13 +1506,10 @@ type DirFilter = "ALL" | "LONG" | "SHORT";
 
 type CallerRecord = { graded: number; wins: number; netR: number };
 type FirstPage = { v: 1; builtAt: number; feed: FeedThesis[]; records: Record<string, CallerRecord>; total: number };
-const FIRST = { everyMs: 5 * 60_000, copyKey: FEED_FIRST_COPY, valid: firstOk };
-const WHOLE = { ttlMs: 5_000 }; // only the read started below is shared: a call you just posted is there when you come back
-// Both reads start with this file, not after the page has mounted (feedFirst.mjs has the why).
-if (typeof window !== "undefined") {
-  setTimeout(labFeed().watch(FEED_FIRST_URL, FIRST), 15_000);
-  void sharedJson(FEED_URL, WHOLE);
-}
+const FIRST = { everyMs: 5 * 60_000, copyKey: FEED_FIRST_COPY, valid: firstOk, chase: FIRST_MAX_AGE_MS };
+const WHOLE = { ttlMs: 5_000 }; // a double ask is one read, and a call you just posted is there when you come back
+// The first page's read starts with this file, not after the page has mounted (feedFirst.mjs has the why). The whole feed waits until it is needed (feedWhole.mjs).
+if (typeof window !== "undefined") setTimeout(labFeed().watch(FEED_FIRST_URL, FIRST), 15_000);
 // Numeric fields made safe, so an agent row with no entry or R:R can't crash a card's .toFixed() (as on the trader + call pages).
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const cleanCall = (t: FeedThesis): FeedThesis => ({
@@ -1647,9 +1645,12 @@ export default function FeedPage() {
     if (!r?.ok) setFollowing(prev);
   }
 
-  // The whole feed: the search, the filters, Ranks and everything past the first page. Until it lands the newest calls stand in (`early`).
+  // The whole feed: the search, the filters, Ranks and everything past the first page. Asked for only once one of them is
+  // used (`asked`, then kept for the visit). Until it lands the newest calls stand in (`early`) and `loading` stays true.
+  const [asked, setAsked] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!asked) return;
     let live = true;
     setLoading(true);
     setError(false);
@@ -1663,13 +1664,16 @@ export default function FeedPage() {
       writeLastCopy(FEED_FIRST_COPY, firstPage(all), { valid: firstOk });
     });
     return () => { live = false; };
-  }, [attempt]);
+  }, [asked, attempt]);
   const whole = !loading && !error;
   const firstRead = useFeed<FirstPage>(whole ? null : FEED_FIRST_URL, FIRST);
   const firstCalls = useMemo(() => (firstRead.data ? firstRead.data.feed.map(cleanCall) : null), [firstRead.data]);
   // Only the plain newest-first list can be drawn from the first page. A search or a filter over 20 calls would say "no results" when there are some.
   const plain = view === "feed" && filter === "ALL" && dirFilter === "ALL" && !search && sortMode === "latest";
   const early = whole || !plain ? null : firstCalls;
+  const needsWhole = needsWholeFeed({ plain, first: firstRead.entry });
+  if (needsWhole && !asked) setAsked(true); // in render, not an effect: kept for the visit from the first moment it is needed
+  const firstTotal = firstRead.data?.total ?? 0;
   const calls = early ?? feed;
 
   // Live prices for all active feed theses
@@ -1725,7 +1729,10 @@ export default function FeedPage() {
     const iv = setInterval(load, 30000);
     return () => { dead = true; clearInterval(iv); };
   }, [shownIds, walletAddress]);
-  const showMore = early ? (
+  const moreLabel = (left: number) => `Show ${Math.min(FEED_PAGE, left)} more · ${left} left`;
+  const showMore = early && !asked ? firstTotal > early.length && (
+    <Button full onClick={() => { setAsked(true); setShown((n) => n + FEED_PAGE); }} style={{ marginTop: 4 }}>{moreLabel(firstTotal - early.length)}</Button>
+  ) : early ? (
     <div role="status" style={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, fontFamily: "var(--nx-font-mono)", fontSize: 12, color: C.text.fog }}>
       {error ? <>
         Couldn’t load the rest. These were read {agoShort(firstRead.data?.builtAt, Date.now())} ago.
@@ -1734,7 +1741,7 @@ export default function FeedPage() {
     </div>
   ) : hiddenCalls > 0 && (
     <Button full onClick={() => setShown((n) => n + FEED_PAGE)} style={{ marginTop: 4 }}>
-      Show {Math.min(FEED_PAGE, hiddenCalls)} more · {hiddenCalls} left
+      {moreLabel(hiddenCalls)}
     </Button>
   );
 
@@ -1822,7 +1829,7 @@ export default function FeedPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           {view !== "ranks" && !isMobile && (
             <span style={{ marginRight: 6, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-              {loading ? "loading…" : error ? "not loaded" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
+              {early && !asked ? `${firstTotal} call${firstTotal !== 1 ? "s" : ""}` : loading ? "loading…" : error ? "not loaded" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
               {onChainCount !== null && onChainCount > 0 ? ` · ⛓ ${onChainCount} onchain` : ""}
             </span>
           )}

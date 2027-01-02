@@ -16,6 +16,8 @@ import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { json } from "./shared.mjs";
 
 export const READ_HOUSE_RUN_MINUTES = Object.freeze([8, 23, 38, 58]); // clear of :41 tape, :49 digest, :53 scoreboard
+/** Does the cron start a run this minute? Never while no read is wired; wiring one brings the runs back by itself. */
+export const readHouseRunDue = (minute, reads = READ_HOUSE_READS) => Object.keys(reads).length > 0 && READ_HOUSE_RUN_MINUTES.includes(minute);
 const runKey = (axis) => `house:lastrun:read-${axis}`;
 
 export function readHouseAddress(env) {

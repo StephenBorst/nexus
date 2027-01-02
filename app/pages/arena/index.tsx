@@ -12,6 +12,7 @@ import { SectionHeader } from "@/pages/lab/components";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { agentAuthed } from "@/pages/lab/agentKeys";
 import { agentRequest } from "@/lib/agentRequest.mjs";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { CONNECT_LINE } from "@/lib/agentSig.mjs";
 import { bareTicker } from "@/utils/utils";
@@ -364,8 +365,7 @@ export default function ArenaPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    return pollWhileVisible(load, 30000);
   }, [load]);
 
   // Enforce the shared comparator client-side too, so cached/pre-deploy API responses still rank

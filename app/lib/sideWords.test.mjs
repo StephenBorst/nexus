@@ -58,7 +58,7 @@ test("every surface that names a side wears it (don't grey these again)", () => 
   }
   for (const f of ["components/HoldersRoom", "components/CoinCrowd", "components/MarketDrawer", "components/InspectorSections", "components/CoinPaperRuns", "components/BracketTicket",
     "components/OpenBoard", "components/OpenBoardDetail", "components/MarketStory", "components/ReadBlock", "components/SignalsNavButton", "components/XImportDialog", "components/LiveAlerts",
-    "components/TimeStopReminder", "components/AwaitingFill", "pages/feed/index", "pages/feed/Contested", "pages/feed/LiveNow", "pages/feed/Resolved", "pages/feed/TakesStrip", "pages/feed/ArenaStrip",
+    "components/TimeStopReminder", "components/AwaitingFill", "pages/feed/index", "pages/feed/Contested", "pages/feed/LiveNow", "pages/feed/Resolved", "pages/feed/TakesStrip",
     "pages/feed/XHandle", "pages/trader/index", "pages/trader/ProfileSynthesis", "pages/thesis/index", "pages/proof/index", "pages/proof/PaperRun", "pages/proof/ReadTable", "pages/proof/EngineOverview",
     "pages/proof/WeeklyScorecard", "pages/proof/Autopsy", "pages/proof/ShadowLane", "pages/proof/Studies", "pages/arena/index", "pages/analyze/index", "pages/intel/index", "pages/intel/IntelVisuals"]) {
     assert.match(code(`../${f}.tsx`), /sideColor\(|<SideWords /, f);

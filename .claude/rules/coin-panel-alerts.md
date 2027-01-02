@@ -7,7 +7,7 @@ paths:
   - "app/pages/perp/ProView.tsx"
   - "app/lib/watchStore.ts"
   - "app/pages/lab/WatchlistPanel.tsx"
-  - "app/lib/{callPulse,coinCrowd,inbox,marketDrawerEvent,marketStrip,oiVenues,priceAlerts,marketAlerts,marketCallDraft,marketRead,recordShare,sharedJson,signalProgress,signals,unusualMove,watchlist}.*"
+  - "app/lib/{callPulse,coinCrowd,inbox,marketDrawerEvent,marketStrip,oiVenues,priceAlerts,marketAlerts,callHandoff,marketRead,recordShare,sharedJson,signalProgress,signals,unusualMove,watchlist}.*"
   - "workers/nexus-lab-api/{alertBars,routes-oivenues,signal-delivery}.*"
 ---
 
@@ -66,8 +66,8 @@ Named below but no longer in the code (history only): `NotificationBell.tsx`.
   `push:marketseen:v1`); unread bars = no alert. Message says how rare in words + "A move, not a signal." **Speed:** `sharedJson` (`app/lib/sharedJson.mjs`) shares one
   request per URL for 30 s; the FADE line reads `GET /intel/fade-grade` (not the 200 KB scoreboard). Lens reads to
   grade exactly: `docs/research/lens-reads-prereg.md` (A `smart_consensus_2x` signed 2026-11-14, counts from 2026-11-15; B unsigned).
-  **Drawer → call** (`app/lib/marketCallDraft.mjs`): "Post a call" asks Long / Short IN the drawer (it never picks one),
-  hands off via `nexus_thesis_draft` with `sideChosen` (the WATCH gate keeps the trader's pick) + `build` (the Thesis
+  **Drawer → call** (`app/lib/callHandoff.ts`): "Post a call" asks Long / Short IN the drawer (it never picks one),
+  hands off by a call link (`callLink.mjs`), which opens a draft with `sideChosen` (the WATCH gate keeps the trader's pick) + `build` (the Thesis
   Engine builds at the 1.2× ATR stop on arrival, `pendingDraft`), levels of the last coin cleared, no machine note.
   **Watching** (`app/lib/watchlist.mjs`, store `watchStore.ts` key `nx_watchlist_v1`, panel `WatchlistPanel.tsx` above
   the briefing on Lab home): ☆ Watch in the drawer (this device, no wallet/push, ≤10); one request `GET /intel/markets?coins=`

@@ -20,6 +20,7 @@ import { json, normalizeAddress, appendNotification, checkLabAuth } from "./shar
 import { normalizeSymbol } from "./logic.mjs";
 import { publicLabView } from "../../app/lib/labAuth.mjs";
 import { prepareSeal, claimLegacyOwners, readLabRecord, readCallRegistry, withLabRecord, editLabRecord, labRefusal } from "./labWrite.mjs";
+import { cleanCall, cleanLabRecord, cleanProfile } from "./callFields.mjs";
 import { putAgain } from "./strictRead.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { notifyFollowersOfCalls } from "./followAlerts.mjs";
@@ -44,7 +45,7 @@ export async function handleProfile(parts, request, env, { now = Date.now } = {}
   if (request.method === "GET") {
     const raw = await env.LAB_STORE.get(profileKey);
     if (!raw) return json({ pfp: null, displayName: null }, request);
-    return json(JSON.parse(raw), request);
+    return json(cleanProfile(JSON.parse(raw)), request);
   }
 
   if (request.method === "PUT") {
@@ -85,7 +86,7 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
     if (!raw) {
       return json({ theses: [], notes: {} }, request);
     }
-    return json(publicLabView(JSON.parse(raw)), request);
+    return json(publicLabView(cleanLabRecord(JSON.parse(raw))), request);
   }
 
   // ── POST /lab/:address/read — the full record, owner only ─
@@ -94,7 +95,7 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
     const auth = checkLabAuth(address, body?.labAuth, now());
     if (!auth.ok) return unsigned(request, "sign_to_read", auth);
     const raw = await env.LAB_STORE.get(kvKey);
-    return json(raw ? JSON.parse(raw) : { theses: [], notes: {} }, request);
+    return json(cleanLabRecord(raw ? JSON.parse(raw) : null), request);
   }
 
   // ── POST /lab/:address/stats — the header's closed-trade numbers, owner only (labStats.mjs) ─
@@ -134,8 +135,9 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
 
     // The save itself, before anyone is told (2026-12-27): the copy count, the alerts and the autocopy stamp used to go out first, so
     // a save that then failed left followers' agents copying a call nobody had.
-    // Strip copy metadata + the signature before persisting (a stored signature is a replayable one)
-    const { labAuth: _la, copiedFromWallet: _cfw, copiedThesisSymbol: _cts, copiedThesisDirection: _ctd, copiedThesisId: _cti, ...dataToSave } = body;
+    // Only the calls (sealed) and the journal are ever stored: commit writes nothing else the body carried, so not the signature
+    // (a stored one is replayable), the copy details or a key someone sent along.
+    const dataToSave = { notes: body.notes };
     try { await commit(dataToSave); }
     catch (e) { const no = labRefusal(e); if (!no) throw e; console.error("[lab] save refused", address, String(e?.message || e)); return json(no.body, request, no.status); }
 
@@ -254,15 +256,15 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
         // stored (its public calls, frozen as they are), so its first delete can't remove one either.
         let reg = await readCallRegistry(env.LAB_STORE, address);
         if (!reg) {
-          reg = bootstrapRegistry(data.theses);
+          reg = bootstrapRegistry((data.theses || []).map(cleanCall));
           await putAgain(env.LAB_STORE, REGISTRY_KEY(address), JSON.stringify(reg));
           await claimLegacyOwners(env.LAB_STORE, reg.order, address);
         }
         if (reg.calls[thesisId]) {
           return json({ error: "published_permanent", hint: "A published call is permanent. It can't be deleted or hidden." }, request, 409);
         }
-        data.theses = (data.theses || []).filter((t) => t?.id !== thesisId);
-        await putAgain(env.LAB_STORE, kvKey, JSON.stringify(data));
+        const kept = cleanLabRecord({ ...data, theses: (data.theses || []).filter((t) => t?.id !== thesisId) });
+        await putAgain(env.LAB_STORE, kvKey, JSON.stringify(kept));
         return json({ ok: true }, request);
       });
     } catch (e) { const no = labRefusal(e); if (!no) throw e; return json(no.body, request, no.status); }

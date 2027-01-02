@@ -15,6 +15,7 @@ import { json, recoverEthAddress, holdersRoomMessage, appendNotification } from 
 import { isHoldersCall, HOLDERS_SIG_TTL_MS } from "../../app/lib/holdersRoom.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
+import { cleanCall, cleanAgentRow, cleanResolution } from "./callFields.mjs"; // what a row may show: never the stored object as it is
 import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
 import { firstPage } from "../../app/lib/feedFirst.mjs";
@@ -26,7 +27,7 @@ import { XHANDLES_KEY, isVerifiedAuthor, verifiedWalletSet } from "../../app/lib
 const FEED_READS = 6;
 const eachKey = (keys, fn) => mapLimit(keys, FEED_READS, fn, { gapMs: 0 });
 
-export const FEED_FIRST_KEY = "feed:first:v1";
+export const FEED_FIRST_KEY = "feed:first:v2"; // v2 (2027-01-02): a v1 copy was built before rows were cut to the allowed fields
 const FEED_FIRST_FRESH_MS = 30_000;
 
 /**
@@ -62,7 +63,8 @@ async function publicFeed(env, missed = []) {
     const profileRaw = await env.LAB_STORE.get(`profile:${address}`);
     const profile = profileRaw ? JSON.parse(profileRaw) : {};
 
-    return publicTheses.map(({ sourceVerified: _sv, ...thesis }) => {
+    return publicTheses.map((stored) => {
+      const thesis = cleanCall(stored);
       const item = {
         ...thesis,
         wallet: address,
@@ -96,7 +98,7 @@ async function publicFeed(env, missed = []) {
         const address = key.name.replace("agent:feed:", "");
         return JSON.parse(raw)
           .filter((t) => t.isPublic !== false)
-          .map((t) => ({ ...t, wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" }));
+          .map((t) => ({ ...cleanAgentRow(t), wallet: address, agent: true, pfp: null, displayName: "Nexus Agent" }));
       } catch (e) {
         console.error("[feed] agent record unread:", key.name, e);
         return [];
@@ -116,7 +118,7 @@ async function publicFeed(env, missed = []) {
   try { rraw = await env.LAB_STORE.get(RESOLVED_FEED_KEY); }
   catch (e) { missed.push(RESOLVED_FEED_KEY); console.error("[feed] resolutions unread:", e); }
   try {
-    for (const ev of (rraw ? JSON.parse(rraw) : [])) feedItems.push({ ...ev, resolution: true });
+    for (const ev of (rraw ? JSON.parse(rraw) : [])) feedItems.push({ ...cleanResolution(ev), resolution: true });
   } catch (e) {
     console.error("[feed] resolution merge failed:", e);
   }
@@ -204,7 +206,7 @@ export async function handleFeed(parts, request, env, { now = Date.now, waitUnti
       let profile = {};
       try { profile = profileRaw ? JSON.parse(profileRaw) : {}; } catch { profile = {}; }
       for (const thesis of holderTheses) {
-        feedItems.push({ ...thesis, wallet: address, pfp: profile.pfp || null, displayName: profile.displayName || null });
+        feedItems.push({ ...cleanCall(thesis), wallet: address, pfp: profile.pfp || null, displayName: profile.displayName || null });
       }
     }
     feedItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));

@@ -67,7 +67,7 @@ Named below but no longer in the code (history only): `CatalystBoard.tsx`, `Even
   column; the rest sort underneath. A watched market under the OI floor still pins from `others` (marked "thin"); one
   Orderly doesn't list is named, never invented. No new data. The footer names the sources + the build's age.
   **Table → call** (2026-11-21): "Call" on each row asks Long / Short right under it (the table never picks a side), then
-  `handOffCall` (`app/lib/callHandoff.ts`, the ONE hand-off the drawer uses too) writes the `marketCallDraft` (source
+  `handOffCall` (`app/lib/callHandoff.ts`, the ONE hand-off the drawer uses too) writes the call link (source
   `market-table`) and opens the Thesis Engine, which builds levels from live price; the trader posts.
   **Activity dots** (2026-11-21, `yourMarks` / `openCallCoins`): on WATCHED rows only, ● = the connected wallet's open
   public call on that coin (`GET /theses/status/:wallet`, the Spot chips' source), ○ = its open Orderly position (SDK

@@ -154,7 +154,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false, 
   }, [coin]);
 
   // Lens → call: the trader picks the side here (the drawer never does), the Thesis Engine builds the levels
-  // from live price and Post is the next tap (marketCallDraft.mjs). The events cover a Thesis tab already open.
+  // from live price and Post is the next tap (callHandoff.ts). The events cover a Thesis tab already open.
   // What the trader saw at the tap rides as facts ("Started from" only; the Thesis Engine re-reads every live number).
   const regimeNow = useRegime();
   const draftCall = (side: "LONG" | "SHORT") => {

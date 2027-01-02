@@ -33,13 +33,13 @@ const STORE = () => kv({
   [`lab:${W2}`]: { theses: [call("b", { createdAt: T - 5e5 })] },
   [`profile:${W}`]: { pfp: "p.png", displayName: "Ann" },
   [`agent:feed:${AG}`]: [call("g", { createdAt: T - 7e5 })],
-  [RESOLVED_FEED_KEY]: [{ id: "r", createdAt: T - 6e5 }],
+  [RESOLVED_FEED_KEY]: [{ kind: "RESOLUTION", thesisId: "r", createdAt: T - 6e5 }], // a result names its call, it has no id of its own
 });
 async function ask(store, now, { bg = [], url = "https://og.nexustradinglabs.com/feed", origin } = {}) {
   const r = await handleFeed(["feed"], new Request(url, origin ? { headers: { Origin: origin } } : {}), { LAB_STORE: store }, { now: () => now, waitUntil: (p) => bg.push(p) });
   return { status: r.status, headers: Object.fromEntries(r.headers), text: await r.text() };
 }
-const ids = (r) => JSON.parse(r.text).feed.map((t) => t.id);
+const ids = (r) => JSON.parse(r.text).feed.map((t) => t.id ?? t.thesisId);
 const copies = (store) => store.puts.filter(([k]) => k === FEED_FULL_KEY);
 const quiet = async (fn) => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
 const at = async (now, fn) => { const real = Date.now; Date.now = () => now; try { return await fn(); } finally { Date.now = real; } };
@@ -66,7 +66,7 @@ test("the reply's shape is what it was: { feed } alone, the same rows, no privat
     assert.deepEqual(Object.keys(body), ["feed"]);
     assert.deepEqual(body.feed[3], { ...call("a"), wallet: W, pfp: "p.png", displayName: "Ann" });
     assert.deepEqual(body.feed[2], { ...call("g", { createdAt: T - 7e5 }), wallet: AG, agent: true, pfp: null, displayName: "Nexus Agent" });
-    assert.deepEqual(body.feed[1], { id: "r", createdAt: T - 6e5, resolution: true });
+    assert.deepEqual(body.feed[1], { kind: "RESOLUTION", thesisId: "r", createdAt: T - 6e5, resolution: true });
     assert.equal(r.status, 200); assert.equal(r.headers["cache-control"], undefined, "no browser or proxy is told to keep it");
   }
   // the copy carries no caller's origin: two sites on one copy each get their own CORS answer

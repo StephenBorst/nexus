@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BOOKS, START_KEY } from "../nexus-carry-engine/carryBooks.mjs";
+import { BEAT_PREFIX, JOBS } from "../nexus-lab-api/jobBeats.mjs";
 import { APP_URL, BEATS, CARRY_START_KEY, HOUR, MIN, MONITOR_BEAT_KEY, healthyText, report, runChecks } from "./monitor.mjs";
 
 const T = Date.UTC(2026, 11, 24, 4, 20);
 const kv = (o = {}) => { const m = new Map(Object.entries(o)); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } }; };
 const down = { get: async () => { throw new Error("KV down"); }, put: async () => { throw new Error("KV down"); }, delete: async () => {} };
-const beats = (over = {}) => ({ "ops:brain:heartbeat": String(T - 3 * MIN), "ops:exec:heartbeat": String(T - MIN), "ops:exec:paper:heartbeat": String(T - MIN), "ops:exec:paper:own:heartbeat": String(T - MIN), "ops:labapi:beat:m1": String(T - 4 * MIN), ...over });
+const beats = (over = {}) => ({ "ops:brain:heartbeat": String(T - 3 * MIN), "ops:exec:heartbeat": String(T - MIN), "ops:exec:paper:heartbeat": String(T - MIN), "ops:exec:paper:own:heartbeat": String(T - MIN), "ops:labapi:beat:m1": String(T - 4 * MIN), "ops:labapi:beat:digest": String(T - 31 * MIN), ...over });
 const carry = (over = {}) => kv({ "carry:state": JSON.stringify({ lastTickTs: T - 20 * MIN }), "carry:state:low-turnover": JSON.stringify({ lastTickTs: T - 20 * MIN }), ...over });
 const web = (over = {}) => async (url) => { const r = over[url] ?? (url === APP_URL ? [200, '<div id="root"></div>'] : [200, '{"checks":[]}']); if (r instanceof Error) throw r; return new Response(r[1], { status: r[0] }); };
 const run = (env, o = {}) => runChecks(env, { now: T, fetchImpl: web(), wait: async () => {}, ...o });
@@ -15,7 +16,7 @@ const state = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.state]))
 const box = (ok = true) => { const out = []; return { out, send: async (t) => { if (ok) out.push(t); return ok; } }; };
 
 test("all well: every check is ok, and the live carry executor is off until it really runs", async () => {
-  assert.deepEqual(state(await run({ NEXUS_AGENT: kv(beats()), CARRY: carry() })), { brain: "ok", exec: "ok", paper: "ok", paper_schedule: "ok", labapi: "ok", carry: "ok", carry_low: "ok", carry_live: "off", api: "ok", app: "ok" });
+  assert.deepEqual(state(await run({ NEXUS_AGENT: kv(beats()), CARRY: carry() })), { brain: "ok", exec: "ok", paper: "ok", paper_schedule: "ok", labapi: "ok", digest: "ok", carry: "ok", carry_low: "ok", carry_live: "off", api: "ok", app: "ok" });
 });
 
 test("a late heartbeat is an alert; a missing or unreadable one is unread, never healthy", async () => {
@@ -25,6 +26,21 @@ test("a late heartbeat is an alert; a missing or unreadable one is unread, never
   assert.deepEqual(["brain", "exec", "labapi", "carry"].map((id) => state(blind)[id]), ["unread", "unread", "unread", "unread"]);
   const s = healthyText(blind);
   assert.match(s, /not everything could be read/); assert.doesNotMatch(s, /every check passed/);
+});
+
+test("the owner alerts dying: nobody else can say it, so the monitor does, after 150 minutes, and says when they are back", async () => {
+  const at = async (ago) => { const c = await run({ NEXUS_AGENT: kv(beats({ "ops:labapi:beat:digest": ago == null ? "" : String(T - ago * MIN) })), CARRY: carry() }); return c.find((x) => x.id === "digest"); };
+  assert.equal((await at(120)).state, "ok", "one missed hourly run is forgiven");
+  assert.equal((await at(150)).state, "ok");
+  const dead = await at(151);
+  assert.equal(dead.state, "bad");
+  assert.match(dead.msg, /Owner alerts stopped: their last full run was <b>151 min<\/b> ago/);
+  assert.equal((await at(null)).state, "unread", "never stamped (the first hour after this ships) is not an outage");
+  const env = { NEXUS_AGENT: kv({ "ops:alert:heartbeat": String(T) }) }, b = box();
+  await report(env, [dead], { now: T, send: b.send }); await report(env, [await at(1)], { now: T + 20 * MIN, send: b.send });
+  assert.deepEqual([b.out.length, /owner alerts is back to normal/.test(b.out[1])], [2, true]);
+  const job = JOBS.find((j) => j.id === "digest"), beat = BEATS.find((x) => x.id === "digest");
+  assert.deepEqual([beat.key, beat.maxMin, job.alert], [`${BEAT_PREFIX}digest`, job.maxMin, undefined], "same stamp, same limit; the job never claims it can alert about itself");
 });
 
 test("each carry book is its own alert: stopped, broken, or never started", async () => {

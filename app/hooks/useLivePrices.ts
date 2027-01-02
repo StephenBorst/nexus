@@ -4,6 +4,9 @@
  * Polls Orderly's public futures endpoint every 5 seconds and returns
  * a map of symbol → markPrice for the requested symbols.
  *
+ * The poll runs only while a screen is reading it AND the tab shows (2027-01-02): each reply is ~59 KB, and the loop used
+ * to run for the life of the page, on every route and in a hidden tab (~40 MB an hour).
+ *
  * Usage:
  *   const prices = useLivePrices(["PERP_BTC_USDC", "PERP_ETH_USDC", "SOL"]);
  *   prices["PERP_BTC_USDC"] // → 67500.5 | null
@@ -11,11 +14,13 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { pollWhileVisible } from "../lib/visiblePoll.mjs";
 
 const ORDERLY_FUTURES_URL = "https://api-evm.orderly.org/v1/public/futures";
 // The same reply through our own Cloudflare proxy (the tape's old source): tried only when Orderly's own answer fails.
 const PROXY_FUTURES_URL = "https://orderly-proxy.stephenpatrick24.workers.dev";
 const POLL_INTERVAL = 5000; // 5 seconds
+const READ_TIMEOUT_MS = 8000; // a hung read is dropped: every later tick shares the read in flight, so it would stop the prices
 
 export type PriceMap = Record<string, number | null>;
 
@@ -24,9 +29,12 @@ export type PriceMap = Record<string, number | null>;
 export type FuturesRow = {
   symbol: string;
   mark_price: number;
+  index_price?: number | string;
   "24h_open"?: number | string;
   "24h_close"?: number | string;
   "24h_amount"?: number | string;
+  "24h_volume"?: number | string;
+  last_funding_rate?: number | string | null;
   est_funding_rate?: number | string | null;
   next_funding_time?: number | null;
   open_interest?: number | string | null;
@@ -66,16 +74,17 @@ let lastFetch = 0;
 let fetchPromise: Promise<PriceMap> | null = null;
 const listeners = new Set<(prices: PriceMap) => void>();
 
-async function fetchAllPrices(): Promise<PriceMap> {
+/** The shared read. `maxAgeMs` = how old a copy may be before it is read again (0 = read now, the poll's own ticks). */
+async function fetchAllPrices(maxAgeMs = POLL_INTERVAL): Promise<PriceMap> {
   const now = Date.now();
   // Return cache if fresh
-  if (now - lastFetch < POLL_INTERVAL && Object.keys(cachedPrices).length > 0) {
+  if (now - lastFetch < maxAgeMs && Object.keys(cachedPrices).length > 0) {
     return cachedPrices;
   }
   // Deduplicate concurrent fetches
   if (fetchPromise) return fetchPromise;
 
-  const read = (url: string) => fetch(url).then((r) => r.json()).then((data: FuturesResponse) => {
+  const read = (url: string) => fetch(url, { signal: AbortSignal.timeout?.(READ_TIMEOUT_MS) }).then((r) => r.json()).then((data: FuturesResponse) => {
     const rows = data?.data?.rows ?? [];
     if (!rows.length) throw new Error("no rows");
     return rows;
@@ -105,17 +114,31 @@ async function fetchAllPrices(): Promise<PriceMap> {
   return fetchPromise;
 }
 
-// Start the global poll loop once
-let pollStarted = false;
-function startPollLoop() {
-  if (pollStarted) return;
-  pollStarted = true;
-  const tick = () => {
-    fetchAllPrices().finally(() => {
-      setTimeout(tick, POLL_INTERVAL);
-    });
+// One poll for the page: started by the first reader, stopped by the last one to leave, paused in a hidden tab.
+let stopPoll: (() => void) | null = null;
+function subscribe<T>(readers: Set<T>, fn: T): () => void {
+  readers.add(fn);
+  stopPoll ??= pollWhileVisible(() => { void fetchAllPrices(0); }, POLL_INTERVAL);
+  return () => {
+    readers.delete(fn);
+    if (listeners.size || rowListeners.size) return;
+    stopPoll?.();
+    stopPoll = null;
   };
-  tick();
+}
+export const subscribePrices = (fn: (prices: PriceMap) => void) => subscribe(listeners, fn);
+export const subscribeRows = (fn: (rows: Record<string, FuturesRow>) => void) => subscribe(rowListeners, fn);
+
+/**
+ * The same rows, read ONCE, for a page that needs them on load or on its own slow timer. useLiveRows there would start the
+ * 5 s poll (~59 KB a tick) for a number that is read once a minute or once a visit. Costs nothing while another screen polls.
+ * Rejects when nothing that fresh could be read, so a caller keeps what it has instead of drawing an empty board.
+ */
+export async function readLiveRows(maxAgeMs = POLL_INTERVAL): Promise<Record<string, FuturesRow>> {
+  const askedAt = Date.now();
+  await fetchAllPrices(maxAgeMs);
+  if (!lastFetch || lastFetch < askedAt - maxAgeMs) throw new Error("Orderly prices unread");
+  return cachedRows;
 }
 
 export function useLivePrices(symbols: string[]): PriceMap {
@@ -131,9 +154,10 @@ export function useLivePrices(symbols: string[]): PriceMap {
   const symbolsRef = useRef(symbols);
   symbolsRef.current = symbols;
 
+  // A screen with no symbols (no open calls on it) reads nothing, so it doesn't keep the poll alive.
+  const any = symbols.length > 0;
   useEffect(() => {
-    startPollLoop();
-
+    if (!any) return;
     const handleUpdate = (allPrices: PriceMap) => {
       const next: PriceMap = {};
       symbolsRef.current.forEach((s) => {
@@ -142,27 +166,24 @@ export function useLivePrices(symbols: string[]): PriceMap {
       setPrices(next);
     };
 
-    listeners.add(handleUpdate);
+    const leave = subscribePrices(handleUpdate);
 
     // Trigger fetch immediately if cache is stale
     fetchAllPrices().then(handleUpdate);
 
-    return () => {
-      listeners.delete(handleUpdate);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    return leave;
+  }, [any]);
 
   return prices;
 }
 
-/** Every market's latest row (mark price, 24h open/close/amount), shared with useLivePrices: one request every 5 s. */
+/** Every market's latest row (mark price, 24h open/close/amount), shared with useLivePrices: one request every 5 s while any screen reads it. */
 export function useLiveRows(): Record<string, FuturesRow> {
   const [rows, setRows] = useState<Record<string, FuturesRow>>(() => cachedRows);
   useEffect(() => {
-    startPollLoop();
-    rowListeners.add(setRows);
+    const leave = subscribeRows(setRows);
     fetchAllPrices().then(() => setRows(cachedRows));
-    return () => { rowListeners.delete(setRows); };
+    return leave;
   }, []);
   return rows;
 }

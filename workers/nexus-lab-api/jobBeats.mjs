@@ -56,7 +56,21 @@ export const JOBS = Object.freeze([
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,
     why: "It counts a run only when it read most of the tracked wallets. Each day it misses is a hole in every Tracked Record: P&L made across a hole is never counted." },
+  // Three hourly feeds strategies trade on, unwatched until 2027-01. Each stamps itself, and only when most of its coins got their
+  // hour (mostFresh): one coin missing one hour is normal and stays quiet. None can be refilled later.
+  { id: "smart", label: "smart-wallet feed", maxMin: 180, alert: true,
+    why: "It counts an hour only when the tracked wallets were all read and most coins they hold were recorded. Missed hours can't be recorded later, and strategies that follow smart wallets get no signals from them." },
+  { id: "liq", label: "liquidation feed", maxMin: 180, alert: true,
+    why: "It counts an hour only when most of its coins were recorded with real orders from OKX. Missed hours can't be recorded later, and strategies that trade liquidations get no signals from them." },
+  { id: "cvd", label: "buy/sell flow feed", maxMin: 180, alert: true,
+    why: "It counts an hour only when most coins were recorded on both the perp and the spot side. Missed hours can't be recorded later, and strategies that use buy/sell flow get no signals from them." },
+  // The owner alerts themselves (opsDigest.mjs). No `alert`: a dead job can't report its own death. The ops monitor
+  // (nexus-ledger-anchor monitor.mjs) watches this stamp; here it is only a line in the daily digest.
+  { id: "digest", label: "owner alerts", maxMin: 150 },
 ]);
+
+/** Did most of a feed's coins get their hour? None to record = no: that proves nothing. */
+export const mostFresh = (fresh, total) => total > 0 && fresh / total > 0.5;
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
 

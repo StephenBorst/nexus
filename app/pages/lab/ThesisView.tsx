@@ -1099,7 +1099,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         // A drafted direction is a SUGGESTION, not the trader's pick — let the WATCH
         // gate re-evaluate it against the base rate (the [form.symbol] effect re-arms;
         // this covers a re-draft of the same symbol, where that effect wouldn't fire).
-        // Except a side the trader tapped themselves (the market drawer, marketCallDraft.mjs): that is their
+        // Except a side the trader tapped themselves (the market drawer, callHandoff.ts): that is their
         // pick, and the levels build from live price on arrival so Post is the next tap.
         if (d.sideChosen) {
           pendingDraft.current = { sym: String(d.symbol || "").trim().toUpperCase(), build: !!d.build };

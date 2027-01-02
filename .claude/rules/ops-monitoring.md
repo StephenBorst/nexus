@@ -17,7 +17,13 @@ paths:
   has no public address (`workers_dev` + `preview_urls` false, no route; test-pinned).
 - **lab-api job heartbeats** (2026-11-16, `workers/nexus-lab-api/jobBeats.mjs`): the minute grader (every 5th minute), on-chain
   watchdog, paper tape check, paper judge, scoreboard rebuild and (2026-12-13) the macro release log each stamp `ops:labapi:beat:{job}` (NEXUS_AGENT, one key per
-  job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits); a job marked `alert` (the macro log) also alerts hourly.
+  job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits); a job marked `alert` also alerts on the hourly run.
+- **Alerts on alerts** (borst 2027-01-02, tested in `alertJobs.test.mjs`): `runOpsDigest` stamps `digest` LAST, and only when nothing is still owed to the owner (Telegram took it all). It can't report
+  its own death: the ops monitor does (`BEATS` `digest`, 150 min). Unread claims cost a run its parity only; every unread source keeps its last known value in the state, never a blank.
+  - Feeds strategies trade on, 180 min: `smart` (sm:hist), `liq` (liq:hist), `cvd` (cvd:hist AND spotcvd:hist). Each stamps itself only when more than half its coins got their hour (`mostFresh`); one coin
+    missing is normal. OKX answering with nothing for most coins = no stamp. A coin that isn't on the smart board's list has no sm:hist row by design: never a failure.
+  - A late job repeats every 3h (`REPEAT_MS` = the monitor's `REALERT_MS`), then "running again" once. State `lateJobs` = { id: when last said }; the old plain list loads as "said now". Never stamped = never late.
+  - OKX liquidation hours (`liqGaps`, okxLiq.mjs): an alert when a coin's `lost` GROWS (a running total), a warning once a missing hour is 18h old (OKX keeps 24), each at most every 3h.
 - **nexus-lab-alerts: RETIRED** (borst 2026-12-06): its every-minute cron was deleted in the Cloudflare dashboard
   (~00:25 MST, "No cron triggers configured"); the worker stays deployed but idle, and its source left this repo (recover
   it from git history, the commit before its removal PR). It wrote `lab:{addr}` outside the seal, graded on the mark,

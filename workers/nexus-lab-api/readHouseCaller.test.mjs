@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { generateReadHouseCalls, runReadHouseCallers, handleReadHouse, readHouseAddress, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
+import { generateReadHouseCalls, runReadHouseCallers, handleReadHouse, readHouseAddress, readHouseRunDue, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { houseProof } from "./callDedupe.mjs";
 
 const KEY = "axisbt:test";
@@ -35,6 +35,13 @@ test("today: no read is wired, so a run does nothing and the status route lists 
   const b = await (await handleReadHouse(["signals", "read-house"], new Request("https://og.test/signals/read-house"), env, { scorecardKey: KEY, ...LIVE })).json();
   assert.deepEqual([b.enabled, b.reads], [false, {}]);
   assert.deepEqual([...env.LAB_STORE.m.keys()], [KEY], "nothing written");
+});
+
+test("the cron starts no run while nothing is wired; wiring a read brings its four minutes back", () => {
+  const due = (reads) => Array.from({ length: 60 }, (_, m) => m).filter((m) => readHouseRunDue(m, reads));
+  assert.deepEqual(due(), []);
+  assert.deepEqual(due(WIRED.reads), [...READ_HOUSE_RUN_MINUTES]);
+  assert.match(readFileSync(new URL("./index.js", import.meta.url), "utf8"), /if \(readHouseRunDue\(minute\)\) \{/, "the worker asks it");
 });
 
 test("wired, not switched live: nothing read, nothing posted, dry run included", async () => {

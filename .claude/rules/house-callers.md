@@ -31,12 +31,12 @@ paths:
   duplicate, same coin + side inside 24h; > 5 min late = a MISSED row, no call. NexusLock `sealedFire`. Log LAB_STORE
   `sealed:log:{name}`, public at `GET /sealed/:name` (posted / missed / every fire).
 - **House caller is OFF** (`HOUSE_SIGNALS_ENABLED` deleted; gates the Catalyst caller too). Check "off" by reading
-  `enabled` on `/signals/house` and `/signals/catalyst-house`, never by a quiet run. `POST /signals/house` with
+  `enabled` on `/signals/house` and `/signals/catalyst-house`, never by a quiet run. While off, both answer `skipped` with no preview and read no market. `POST /signals/house` with
   `HOUSE_SIGNALS_ADMIN` still posts by hand regardless. Keep `HOUSE_CALLER_ADDRESS` set (the dedupe reads it). On again
   only for a read that clears.
   **CLEARED-read house caller** (borst 2026-11-27, `workers/nexus-lab-api/readHouseCaller.mjs`, rules `app/lib/readHouseCall.mjs`):
   **no read is wired since 2027-01-01** (`READ_HOUSE_READS` is empty; btc_lead_lag came off with the sold list). Built for a read posting from its OWN wallet `HOUSE_READ_CALLER_ADDRESS` (0x65eC…C0C8, wrangler.toml; key held by borst, never used
-  here: calls are sealed server-side). A wired read stays OFF until it is switched live: every run (minutes 8/23/38/58) re-reads the paid
+  here: calls are sealed server-side). With nothing wired the cron starts no run (`readHouseRunDue`). A wired read stays OFF until it is switched live: every run (minutes 8/23/38/58) re-reads the paid
   feed's gate (`soldReadGate`); refused = nothing read or posted. Graded contract (1.2× H4 ATR, 1.5R, 168h), one call per
   event, 24h per coin + side, ids `houseread-…` (callDedupe proof). Left out of pulse + weekly counts. Status `GET
   /signals/read-house` (never signals). house-1 (`0x76A2…B17B`) and HOUSE_CALLER_ADDRESS untouched.

@@ -50,8 +50,8 @@ test("a Trade link that names no side opens with neither picked; /markets names 
   assert.deepEqual(["?view=simple&side=short", "?view=simple&side=buy", "?src=boards_all", "", "?guest=1", null].map(openingSide), ["SHORT", null, null, "LONG", "LONG", "LONG"]);
   const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
   assert.match(src("../pages/perp/SimpleView.tsx"), /initialSide=\{openingSide\(query\)\}/);
-  // the coin panel, Q Signals, the agreement cards and /intel hand over the coin alone
-  for (const f of ["components/MarketDrawer", "components/Agreements", "pages/lab/QSignals", "pages/intel/index"]) {
+  // the coin panel, Q Signals and /intel hand over the coin alone
+  for (const f of ["components/MarketDrawer", "pages/lab/QSignals", "pages/intel/index"]) {
     const calls = src(`../${f}.tsx`).match(/simpleHref\([^;\n]*/g);
     assert.ok(calls.length, f);
     for (const c of calls) assert.doesNotMatch(c, /LONG|SHORT|side/i, f);

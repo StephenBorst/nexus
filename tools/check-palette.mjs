@@ -4,7 +4,7 @@
 // its own colours ("#ff4c6a" instead of the canonical "#f7525f"). Cleaning that up
 // once doesn't stop it recurring — this does.
 //
-// It scans app/ for hex literals and fails on any colour that is NOT:
+// It scans app/ for hex literals (and the pages the workers render, below) and fails on any colour that is NOT:
 //   1. derived from app/config/theme.ts (the allowlist is PARSED from the tokens,
 //      never re-typed here — otherwise the guard itself would drift), or
 //   2. in APPROVED_EXTRAS below (documented, deliberate exceptions), or
@@ -148,6 +148,38 @@ if (neutralDrift.length) {
   console.error("✗ tinted structural colour on the trade view\n");
   for (const d of neutralDrift) console.error(`  ${d}`);
   console.error(`\nUse a true neutral grey (R = G = B). Green / red belong to price action only (app/lib/chartTheme.mjs).`);
+  process.exit(1);
+}
+
+// ── Worker-rendered pages (docs/brand.md) ───────────────────────────────────────────────────────────────────────────
+// The app scan reads app/ only, so the small pages and redirects the workers write themselves kept the retired #0a0a0b
+// canvas and wore the live-money amber on ordinary errors. Every shipped worker file is read, so a new page is covered
+// from its first commit. No baseline. Hard amber (C.warn) is refused too: it means a live-money fault, and no worker page
+// shows one. A routine error there wears soft amber (SIGNAL.watch).
+const HARD_AMBER = new Set(["#fbbf24", hexToRgbKey("#fbbf24")]);
+function workerFiles(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) workerFiles(p, out);
+    else if (/\.m?js$/.test(name) && !name.endsWith(".test.mjs")) out.push(p);
+  }
+  return out;
+}
+const workerDrift = [];
+for (const file of workerFiles(join(ROOT, "workers"))) {
+  const rel = relative(ROOT, file).replace(/\\/g, "/");
+  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    for (const c of colorsIn(line)) {
+      if (HARD_AMBER.has(c)) workerDrift.push(`${rel}:${i + 1}  ${c}  (live-money faults only: a routine error wears soft amber #e0a458)`);
+      else if (!allowed.has(c)) workerDrift.push(`${rel}:${i + 1}  ${c}  (not a token in app/config/theme.ts; the canvas is #050608)`);
+    }
+  });
+}
+if (workerDrift.length) {
+  console.error("✗ off-brand colour on a worker-rendered page\n");
+  for (const d of workerDrift) console.error(`  ${d}`);
+  console.error(`\nUse a token's value from app/config/theme.ts (docs/brand.md). There is no baseline for workers.`);
   process.exit(1);
 }
 

@@ -54,6 +54,11 @@ export const STORY_COPY = "nx_story_last_v3";
 export const storyOk = (b) => b?.v === 1 && Array.isArray(b.windows) && Array.isArray(b.families) && Array.isArray(b.consensus?.items);
 export const STORY_EVERY_MS = 3 * 60_000;
 
+/** Positions open right now (GET /agents/live): the live alerts, and any strip that shows them. The server keeps its reply 30 s. */
+export const LIVE_URL = `${API}/agents/live`;
+export const LIVE_EVERY_MS = 30_000;
+export const liveOk = (b) => Array.isArray(b?.positions);
+
 /** A wallet's own calls (GET /theses/status/:wallet): the Wire's "Your call" rows and the table's ● dots. */
 export const statusUrl = (wallet) => (wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null);
 export const statusOk = (b) => Array.isArray(b?.calls);

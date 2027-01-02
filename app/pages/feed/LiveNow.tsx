@@ -6,12 +6,11 @@
 // band. Polls so PnL ticks. Horizontal-scroll row → never clips on mobile.
 import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
+import { L as C } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { SideWords } from "@/components/SideWords";
 
 const API_BASE = "https://og.nexustradinglabs.com";
-const BONE = "#ededf0";
-const red = "#f7525f";
 
 type LivePos = {
   wallet: string;
@@ -69,7 +68,7 @@ export default function LiveNow() {
           const long = p.direction === "LONG";
           const pct = p.unrealized_pnl_pct;
           const up = pct != null && pct >= 0;
-          const pnlColor = pct == null ? "#a1a1aa" : up ? BONE : red;
+          const pnlColor = pct == null ? "#a1a1aa" : up ? C.pos : C.neg; // P&L is green or red (docs/brand.md rule 5)
           return (
             <div
               key={`${p.wallet}-${p.symbol}-${i}`}

@@ -42,15 +42,15 @@ export function registerPageV2Html() {
 <title>Nexus - Connect Trading Wallet</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:monospace;background:#0a0a0b;color:#a1a1aa;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+body{font-family:monospace;background:#050608;color:#a1a1aa;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .wrap{max-width:560px;width:100%}
 h1{color:#f4f4f5;font-size:1.1rem;border-top:3px solid #ededf0;padding-top:14px;letter-spacing:2px;margin-bottom:6px}
 p.sub{color:#71717a;font-size:.75rem;margin-bottom:24px;line-height:1.7}
-button{width:100%;background:#ededf0;color:#0a0a0b;border:none;padding:14px;border-radius:6px;font-family:monospace;font-size:.9rem;font-weight:bold;cursor:pointer;margin:8px 0;letter-spacing:1px}
+button{width:100%;background:#ededf0;color:#050608;border:none;padding:14px;border-radius:6px;font-family:monospace;font-size:.9rem;font-weight:bold;cursor:pointer;margin:8px 0;letter-spacing:1px}
 button:disabled{opacity:.3;cursor:not-allowed}
 .status{padding:13px 16px;border-radius:6px;font-size:.82rem;margin:10px 0;line-height:1.7;word-break:break-word}
 .ok{background:#141416;border:1px solid #ededf0;color:#f4f4f5}
-.err{background:#141416;border:1px solid #fbbf24;color:#fbbf24}
+.err{background:#141416;border:1px solid #e0a458;color:#e0a458}
 .info{background:#141416;border:1px solid #33333a;color:#a1a1aa}
 </style>
 </head>

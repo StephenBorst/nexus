@@ -13,6 +13,7 @@ import { withLock, LOCK_KEYS, LockBusy, LockError } from "./lock.mjs";
 import { marksForPublishes } from "./publishMark.mjs";
 import { readLensBoards, lensesForPublishes } from "./publishLens.mjs";
 import { indexPublishedCalls } from "./minuteIndex.mjs";
+import { cleanCall, cleanNotes } from "./callFields.mjs";
 import { publicCalls, stampFeedChanged } from "./feedCache.mjs";
 import { cleanStartedFrom } from "../../app/lib/callLink.mjs";
 import { cleanSourcePost } from "../../app/lib/xCallImport.mjs";
@@ -20,17 +21,16 @@ import { cleanSourcePost } from "../../app/lib/xCallImport.mjs";
 export const MAX_NEW_PUBLISHES_PER_SAVE = 25;
 
 /**
- * A call with `startedFrom` kept only when it is a known source id, and `sourcePost` (the X post a call was imported
- * from, xCallImport.mjs) only when it is the exact canonical https://x.com/<handle>/status/<id> link; dropped otherwise.
- * /feed spreads the stored call, so nothing else may ride in either field.
+ * One call as a save may store it: only the fields a call can hold (callFields.mjs: no API key, no stray field, and no
+ * `sourceVerified`, which /feed works out on read), with `startedFrom` kept only when it is a known source id, and
+ * `sourcePost` (the X post a call was imported from, xCallImport.mjs) only when it is the exact canonical
+ * https://x.com/<handle>/status/<id> link.
  */
 export function withCleanSource(t) {
-  if (!t || typeof t !== "object" || !("startedFrom" in t || "sourcePost" in t || "sourceVerified" in t)) return t;
-  // sourceVerified is worked out on read (/feed, from the verified X handles), never taken from a client or stored.
-  const { startedFrom: rawFrom, sourcePost: rawPost, sourceVerified: _sv, ...rest } = t;
-  const out = rest;
-  if ("startedFrom" in t) { const v = cleanStartedFrom(rawFrom); if (v) out.startedFrom = v; }
-  if ("sourcePost" in t) { const v = cleanSourcePost(rawPost); if (v) out.sourcePost = v; }
+  const out = cleanCall(t);
+  if (!out || typeof out !== "object") return out;
+  if ("startedFrom" in out && !cleanStartedFrom(out.startedFrom)) delete out.startedFrom;
+  if ("sourcePost" in out && !cleanSourcePost(out.sourcePost)) delete out.sourcePost;
   return out;
 }
 // Owner-index claims for a wallet's LEGACY public calls, made once when its registry is first
@@ -117,10 +117,14 @@ export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, 
   // What the smart-money + funding lenses showed at this publish (publishLens.mjs): KV only, best-effort.
   let publishLenses = {};
   if (fresh.length) { try { publishLenses = lensesForPublishes(incomingTheses, fresh, await readLensBoards(env), nowMs); } catch { publishLenses = {}; } }
-  const seal = (prev, registry) => {
+  const seal = (stored, registry) => {
+    // What is already saved goes back through the same list: a stray field an older save kept isn't written again, here or into a first registry.
+    const prev = Array.isArray(stored) ? stored.map(cleanCall) : stored;
     const list = Array.isArray(incomingTheses) ? incomingTheses : [];
     // sealTheses writes into the registry it is given: it gets its own copy.
-    return sealTheses({ prev, incoming: add ? [...list, ...(Array.isArray(prev) ? prev : [])] : list, registry: registry ? structuredClone(registry) : null, now: nowMs, ownedElsewhere, publishMarks, publishLenses });
+    const out = sealTheses({ prev, incoming: add ? [...list, ...(Array.isArray(prev) ? prev : [])] : list, registry: registry ? structuredClone(registry) : null, now: nowMs, ownedElsewhere, publishMarks, publishLenses });
+    // A published call is rebuilt from its frozen copy, and one frozen before the list existed can hold anything.
+    return { ...out, theses: out.theses.map(cleanCall) };
   };
   const sealed = seal(prevTheses, registryAtStart);
 
@@ -130,7 +134,8 @@ export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, 
       const [stored, registryNow] = await Promise.all([readLabRecord(kv, address), readCallRegistry(kv, address)]);
       // A registry only grows: a read that shows fewer calls than the first one is an older copy.
       const registry = (registryNow?.order?.length ?? -1) >= (registryAtStart?.order?.length ?? -1) ? registryNow : registryAtStart;
-      const before = publicCalls(stored?.theses); // read before the seal, which may write on these calls
+      // Read before the seal, which may write on these calls, and cut to the fields /feed shows: dropping a stray one is no public change.
+      const before = publicCalls((Array.isArray(stored?.theses) ? stored.theses : []).map(cleanCall));
       Object.assign(sealed, seal(stored ? stored.theses || [] : prevTheses, registry));
       if (sealed.registryChanged) await putAgain(kv, REGISTRY_KEY(address), JSON.stringify(sealed.registry));
       await Promise.all(sealed.newlyPublished.map((t) => kv.put(OWNER_KEY(t.id), address)));
@@ -138,7 +143,7 @@ export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, 
       // call in several wallets, and which one it belongs to is the double-count fix's call. The
       // claim only stops a THIRD wallet publishing it anew.
       await claimLegacyOwners(kv, sealed.bootstrapped, address);
-      await putAgain(kv, LAB_KEY(address), JSON.stringify({ ...((add && stored) || record), theses: sealed.theses }));
+      await putAgain(kv, LAB_KEY(address), JSON.stringify({ theses: sealed.theses, notes: cleanNotes(((add && stored) || record)?.notes) }));
       shown = publicCalls(sealed.theses) !== before;
     });
     if (shown) await stampFeedChanged(kv); // /feed is read fresh for the next minute, so the poster sees the call at once

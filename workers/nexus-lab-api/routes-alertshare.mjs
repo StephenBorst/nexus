@@ -125,7 +125,7 @@ function shareHtml(card, qs) {
 <meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${esc(appUrl)}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
-</head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
+</head><body style="background:#050608;color:#a1a1aa;font-family:monospace;padding:40px">
 Opening Nexus… <a style="color:#ededf0" href="${esc(appUrl)}">view on Nexus →</a>
 </body></html>`;
 }

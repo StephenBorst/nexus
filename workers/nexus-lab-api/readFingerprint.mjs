@@ -15,6 +15,7 @@
 //
 // Print the current fingerprints (to record a new registration): node workers/nexus-lab-api/readFingerprint.mjs
 import { createHash } from "node:crypto";
+import process from "node:process";
 import { AXES } from "./axisbt.mjs";
 import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
 import { basketContext } from "./relativeReversal.mjs";

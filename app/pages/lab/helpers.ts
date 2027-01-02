@@ -1,4 +1,4 @@
-// Pure date / formatting helpers for The Lab.
+// Pure formatting helpers for The Lab.
 // Extracted from index.tsx (god-file split) — no behavior change.
 
 export function formatPnl(val: number) {
@@ -25,24 +25,6 @@ export function formatUsdCompact(val: number) {
   const s = a >= 1e6 ? `${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${(a / 1e3).toFixed(1)}K` : a.toFixed(2);
   return `$${s}`;
 }
-
-export function getDayKey(ts: number) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
-
-export function daysInMonth(month: number, year: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-
-export function firstDayOfMonth(month: number, year: number) {
-  return new Date(year, month, 1).getDay();
-}
-
-export const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 // ─── Chart images on theses ───────────────────────────────────────────────────
 // A thesis chartUrl is USER-SUPPLIED and is rendered on other people's screens via
