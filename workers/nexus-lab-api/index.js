@@ -191,6 +191,7 @@ import { handleSocial } from "./routes-social.mjs";
 import { handleAccount, orderHistoryResult } from "./routes-account.mjs";
 import { handleTelegram, secureTelegramWebhook } from "./routes-telegram.mjs";
 import { handleProfile, handleLab } from "./routes-lab.mjs";
+import { cleanCall } from "./callFields.mjs";
 import { loadOiHistForBacktest, revalidateStrategy, OI_BACKTEST_MIN_DAYS, OI_BACKTEST_MIN_SAMPLES, MIN_VALIDATE_SYMBOLS, oiCoverageText, shortSymbols, loadFlowHistForBacktest, flowCoverageText, BASIS_BACKTEST_MIN_DAYS, BASIS_BACKTEST_MIN_SAMPLES } from "./strategies.mjs";
 import { strategyLabel, backtestGateSupport } from "../../app/lib/strategyLabel.mjs";
 import { json, cors, normalizeAddress, recoverEthAddress, appendNotification } from "./shared.mjs";
@@ -1946,7 +1947,8 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
       ]);
       if (!raw) return json({ error: "not found" }, request, 404);
       const data = JSON.parse(raw);
-      const thesis = (data.theses || []).find((t) => t && t.id === thesisId && isPublicCall(t));
+      // Only the fields a call may show (callFields.mjs): an old stored row can hold anything its sender put in it.
+      const thesis = cleanCall((data.theses || []).find((t) => t && t.id === thesisId && isPublicCall(t)));
       if (!thesis) return json({ error: "not found" }, request, 404);
       // HEAD = "is this call public?" (the site's permalink Function asks, to 404 missing calls).
       // Answer before the live grade: no candle read for an existence check.

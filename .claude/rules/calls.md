@@ -51,6 +51,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `callowner:{id}` = first publisher. Publish refuses ungradeable levels and invalid splits. `DELETE` → 409. The hourly
   pass writes onto a fresh read, copying only `PASS_FIELDS`. A grading change that moves stored stamps bumps `GRADE_V`
   (or `PLAN_V`) in grading.mjs so the pass re-derives them once.
+- **A call holds only the fields on the list** (borst 2027-01-02, `workers/nexus-lab-api/callFields.mjs`, tested): `withCleanSource` (labWrite prepareSeal) drops every other field on the way in, and /feed,
+  `/lab/:a`, `/thesis/:w/:id`, the Holders Room and `/profile/:a` cut stored rows to it on the way out. It replaced a list of three bad names.
+  A record is `theses` + `notes` (day → text), nothing beside them. **A new call field is added to `CALL_FIELDS` first, or it is silently not saved** (the test reads `ThesisTrade` and `FeedThesis`).
+  Never spread a stored call into an answer: `cleanCall` it. `callreg:` holds a second copy of every published call, so a field taken out of stored data comes out of both keys.
 - **Split exit:** `exitPlan:"SPLIT_50"` (half TP1, half TP2, both on the original stop); TP2 = TP1 grades as one target;
   TP2 short of TP1 = INVALID. Rules in `app/lib/callMath.mjs` (`splitPlan`, `callInvalidReason`, `callRR`).
   LATE_ENTRY flags only calls filled at the post. A copy keeps the source's split (`copiedExitPlan`, both Lab copy
