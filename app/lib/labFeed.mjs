@@ -5,6 +5,8 @@
 //   • one request per URL in flight, one timer per URL (the shortest interval any watcher asked for);
 //   • a hidden tab fetches nothing; coming back (visibilitychange, the Android `resume` event, `online`, or the app's
 //     resume reconnect calling wake()) refreshes every watched URL at once, so the screen is current the moment it shows;
+//     The one exception: a watcher's `whileHidden()`, asked on every tick, may keep its URL read (LiveAlerts, for a person
+//     who turned browser notifications on);
 //   • the last good copy is drawn at once from this device (lastCopy.mjs) and marked as a copy with its own age;
 //   • a failed read never replaces data: the old data stays, marked "couldn't refresh", and a source that never read
 //     says "unread" (never empty, never 0).
@@ -67,6 +69,8 @@ export function createLabFeed({
     return Number.isFinite(body?.builtAt) ? body.builtAt : null;
   };
   const intervalOf = (url) => Math.min(...(watchers.get(url) || []).map((w) => w.everyMs));
+  /** Nothing to read for now: the tab is hidden and no watcher of this URL has a reason to go on (`whileHidden`). */
+  const paused = (url) => isHidden() && !(watchers.get(url) || []).some((w) => w.whileHidden?.());
   /** The conditional protocol for a URL: the first watcher that names one (one protocol per URL). */
   const protoOf = (url) => (watchers.get(url) || []).find((w) => w.request && w.merge) || null;
 
@@ -80,7 +84,7 @@ export function createLabFeed({
     const ms = CHASE_MS[c.n];
     c.n += 1; c.waiting = true;
     chases.set(url, c);
-    later(() => { c.waiting = false; if (watchers.get(url)?.length && !isHidden()) refresh(url); }, ms);
+    later(() => { c.waiting = false; if (watchers.get(url)?.length && !paused(url)) refresh(url); }, ms);
   }
 
   function refresh(url) {
@@ -131,7 +135,7 @@ export function createLabFeed({
     const everyMs = intervalOf(url);
     if (old && old.everyMs === everyMs) return;
     if (old) clearTimer(old.id);
-    const id = setTimer(() => { if (!isHidden()) refresh(url); }, everyMs);
+    const id = setTimer(() => { if (!paused(url)) refresh(url); }, everyMs);
     timers.set(url, { id, everyMs });
   }
 
@@ -141,11 +145,12 @@ export function createLabFeed({
      * @param {string} url
      * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null,
      *           stamp?: ((b: any) => number)|null, request?: ((held: any) => string)|null,
-     *           merge?: ((held: any, status: number, body: any) => any)|null, chase?: boolean|number }} [o]
+     *           merge?: ((held: any, status: number, body: any) => any)|null, chase?: boolean|number,
+     *           whileHidden?: (() => boolean)|null }} [o]
      * @returns {() => void} unwatch
      */
-    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase: wantsChase = false } = {}) {
-      const w = { everyMs, copyKey, valid, stamp, request, merge, chase: wantsChase };
+    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase: wantsChase = false, whileHidden = null } = {}) {
+      const w = { everyMs, copyKey, valid, stamp, request, merge, chase: wantsChase, whileHidden };
       const list = watchers.get(url) || [];
       watchers.set(url, [...list, w]);
       if (!entries.has(url) && copyKey) {
@@ -154,7 +159,7 @@ export function createLabFeed({
       }
       resetTimer(url);
       const e = entries.get(url);
-      if ((!e || e.source !== "live" || now() - (e.receivedAt ?? 0) >= everyMs) && !isHidden()) refresh(url);
+      if ((!e || e.source !== "live" || now() - (e.receivedAt ?? 0) >= everyMs) && !paused(url)) refresh(url);
       return () => {
         const cur = watchers.get(url) || [];
         const i = cur.indexOf(w);

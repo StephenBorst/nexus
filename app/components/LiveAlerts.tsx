@@ -18,6 +18,7 @@ import { X as LxX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeed } from "@/hooks/useLabFeed";
 import { FEED_FIRST_URL } from "@/lib/feedFirst.mjs";
+import { NOTIF_KEY, notificationsOn } from "@/lib/liveNotify.mjs";
 import { LIVE_EVERY_MS, LIVE_URL, liveOk } from "@/lib/feedSources.mjs";
 import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { useAccount } from "@orderly.network/hooks";
@@ -26,7 +27,6 @@ import { C, SURFACE, sideColor } from "@/config/theme";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const star = C.text.bright; // someone you follow: silver-white, never gold
-const NOTIF_KEY = "nexus_live_notif"; // "on" once the user enables OS notifications
 const CALL_FRESH_MS = 15 * 60 * 1000; // only alert on a call posted within this window (guards feed reordering)
 
 type LivePos = {
@@ -49,13 +49,13 @@ export default function LiveAlerts() {
   const { state: accountState } = useAccount();
   const walletAddress = (accountState as { address?: string })?.address ?? null;
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [notif, setNotif] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(NOTIF_KEY) === "on");
   const [showEnable, setShowEnable] = useState(false);
   const seen = useRef<Set<string> | null>(null); // null until first load (don't alert the existing backlog)
   const seenTheses = useRef<Set<string> | null>(null); // same prime-then-diff for followed callers' calls
   const tick = useRef(0); // the calls check wakes every 20s and reads /feed on every 3rd (~60s)
-  // One read of /agents/live for the page: whoever else watches LIVE_URL shares it. Nothing is fetched in a hidden tab.
-  const live = useFeed<{ positions?: LivePos[] }>(LIVE_URL, { everyMs: LIVE_EVERY_MS, valid: liveOk }).data;
+  // One read of /agents/live for the page: whoever else watches LIVE_URL shares it. A hidden tab reads nothing, unless
+  // this person's browser notifications are on: then the tab in the background is exactly where the alert is wanted.
+  const live = useFeed<{ positions?: LivePos[] }>(LIVE_URL, { everyMs: LIVE_EVERY_MS, valid: liveOk, whileHidden: notificationsOn }).data;
   // Who this wallet follows (lowercased). A ref so the position poll reads it without
   // re-subscribing; refreshed on connect + every 90s so follows made this session count.
   const followRef = useRef<Set<string>>(new Set());
@@ -78,13 +78,13 @@ export default function LiveAlerts() {
   const emit = useCallback((t: Toast, verb: string) => {
     setToasts((cur) => [t, ...cur].slice(0, 4));
     setTimeout(() => { if (mounted.current) setToasts((cur) => cur.filter((x) => x.id !== t.id)); }, t.followed ? 12000 : 9000);
-    if (notif && typeof Notification !== "undefined" && Notification.permission === "granted") {
+    if (notificationsOn()) {
       try {
         new Notification(`${t.followed ? "★ " : ""}${t.who} ${verb} ${t.direction} ${tk(t.symbol)}`,
           { body: t.followed ? "A caller you follow — tap to view" : "Tap to view on Nexus", icon: "/icon-1024.png" });
       } catch { /* ignore */ }
     }
-  }, [notif]);
+  }, []);
 
   // ── position OPENS (everyone in pulse mode; followed get starred + prioritized) ──
   // A failed read leaves `live` as it was, so it can't prime an empty list and then alert the whole backlog.
@@ -134,7 +134,7 @@ export default function LiveAlerts() {
       } catch { /* fail-soft */ }
     };
     poll();
-    const stop = pollWhileVisible(poll, 20000);
+    const stop = pollWhileVisible(poll, 20000, { whileHidden: notificationsOn });
     return () => { alive = false; stop(); };
   }, [emit]);
 
@@ -143,7 +143,7 @@ export default function LiveAlerts() {
     try {
       if (typeof Notification === "undefined") return;
       const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-      if (perm === "granted") { window.localStorage.setItem(NOTIF_KEY, "on"); setNotif(true); }
+      if (perm === "granted") { window.localStorage.setItem(NOTIF_KEY, "on"); }
     } catch { /* ignore */ }
   }
 

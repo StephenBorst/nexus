@@ -18,7 +18,8 @@ Named below but no longer in the code (history only): `ConvictionScanner.tsx`, `
   `pollWhileVisible(fn, ms)` (no tick in a hidden tab, one read on return), never a bare `setInterval` over a fetch.
   - **The price list** (`useLivePrices.ts`, 59 KB a read) polls every 5 s only while a screen is subscribed and the tab shows. A page that needs it once, or once a minute
     (/intel, /analyze, Spot's movers), calls `readLiveRows()`: `useLiveRows()` there would start the 5 s poll. No file downloads its own copy of the list.
-  - **`/agents/live`**: `useFeed(LIVE_URL, { everyMs: LIVE_EVERY_MS, valid: liveOk })`, one read every 30 s for the page. The pause also stops LiveAlerts' browser notifications in a hidden tab.
+  - **`/agents/live`**: `useFeed(LIVE_URL, { everyMs: LIVE_EVERY_MS, valid: liveOk })`, one read every 30 s for the page. LiveAlerts adds `whileHidden: notificationsOn`
+    (`liveNotify.mjs`): in a hidden tab it keeps reading only for a person who turned browser notifications on AND whose browser still grants them, asked on every tick. Nothing else gets that exception.
   - **/feed** loads only its first page (28 KB); `needsWholeFeed` (`feedWhole.mjs`, tested) says what asks for the whole 557 KB: a search, filter, sort, other view, Show more, or a first page that can't be
     read. `chase` takes a number (ms): a first page built over a minute ago is asked for again in seconds.
 - **Lab clean-up** (borst 2026-12-23, "simplify and clean up the lab"; no new views or bots): each fact has one home. The story

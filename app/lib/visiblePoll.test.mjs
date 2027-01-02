@@ -63,7 +63,7 @@ test("stop leaves no timer and no listener", () => {
 
 test("every screen that polled in a hidden tab goes through it, with no interval of its own over a fetch", () => {
   for (const [f, calls] of [
-    ["../components/LiveAlerts.tsx", ["load, 90000", "poll, 20000"]], ["../pages/feed/TakesStrip.tsx", ["load, 30000"]], ["../pages/feed/Contrarians.tsx", ["load, 60000"]],
+    ["../components/LiveAlerts.tsx", ["load, 90000", "poll, 20000, { whileHidden: notificationsOn }"]], ["../pages/feed/TakesStrip.tsx", ["load, 30000"]], ["../pages/feed/Contrarians.tsx", ["load, 60000"]],
     ["../components/TreasuryInventory.tsx", ["load, 45000"]], ["../pages/arena/index.tsx", ["load, 30000"]], ["../pages/intel/index.tsx", ["fetchAll, REFRESH_INTERVAL * 1000"]],
     ["../pages/lab/SmartMoneyView.tsx", ["load, 45000"]], ["../pages/lab/DecisionBoard.tsx", ["load, 30000"]], ["../pages/lab/AgentView.tsx", ["fetchAgentData, 10000"]],
     ["../pages/lab/NewsWire.tsx", ["() => { load(); setNow(Date.now()); }, REFRESH_MS"]],

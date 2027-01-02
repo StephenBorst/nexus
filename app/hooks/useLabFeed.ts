@@ -35,6 +35,8 @@ export type FeedOpts<T> = {
   request?: ((held: T | null) => string) | null; merge?: ((held: T | null, status: number, body: unknown) => T | null) | null;
   /** The server answers with an old copy while it rebuilds: ask again in seconds, not a whole interval later. A number = how old (ms) is too old; true = two intervals. */
   chase?: boolean | number;
+  /** Asked on every tick in a hidden tab: true = keep reading there. Module-level. Only for a source that reaches the person outside the page. */
+  whileHidden?: (() => boolean) | null;
 };
 export type FeedAge = { state: "reading" | "unread" | "copy" | "live" | "retrying" | "stale"; text: string };
 
@@ -42,7 +44,7 @@ export type FeedAge = { state: "reading" | "unread" | "copy" | "live" | "retryin
  * Watch a URL while the component is mounted. `data`: undefined = still reading, null = unread (no good read yet),
  * else the last good body. `entry` carries its source + times for feedAge. Pass a STABLE `valid` (module-level).
  */
-export function useFeed<T>(url: string | null, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase = false }: FeedOpts<T> = {}) {
+export function useFeed<T>(url: string | null, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null, chase = false, whileHidden = null }: FeedOpts<T> = {}) {
   const f = labFeed();
   // re-render only when THIS url's entry changes (the store replaces an entry on each read, keeps it otherwise)
   const snap = () => (url ? f.get(url) : undefined);
@@ -51,9 +53,9 @@ export function useFeed<T>(url: string | null, { everyMs = 60_000, copyKey = nul
     if (!url) return;
     return f.watch(url, {
       everyMs, copyKey, valid: valid as ((b: unknown) => boolean) | null, stamp: stamp as ((b: unknown) => number) | null,
-      request: request as ((held: unknown) => string) | null, merge: merge as ((held: unknown, status: number, body: unknown) => unknown) | null, chase,
+      request: request as ((held: unknown) => string) | null, merge: merge as ((held: unknown, status: number, body: unknown) => unknown) | null, chase, whileHidden,
     });
-  }, [f, url, everyMs, copyKey, valid, stamp, request, merge, chase]);
+  }, [f, url, everyMs, copyKey, valid, stamp, request, merge, chase, whileHidden]);
   const data: T | null | undefined = !entry ? undefined : entry.data == null ? (entry.failedAt != null ? null : undefined) : entry.data;
   return { data, entry, everyMs };
 }
