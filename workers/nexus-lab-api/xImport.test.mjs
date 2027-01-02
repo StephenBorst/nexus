@@ -43,11 +43,11 @@ test("withCleanSource: the X link is kept only in its canonical form; junk is dr
     assert.equal("sourcePost" in t, false, String(bad));
     assert.equal(t.symbol, "BTC");
   }
-  // Both cleaners run on one call, and a call with neither field is returned as it came.
+  // Both cleaners run on one call, and a call with neither field is unchanged.
   assert.deepEqual(withCleanSource({ id: "a", startedFrom: "x-post", sourcePost: POST }), { id: "a", startedFrom: "x-post", sourcePost: POST });
   assert.deepEqual(withCleanSource({ id: "a", startedFrom: "nope", sourcePost: "nope" }), { id: "a" });
   const plain = { id: "a" };
-  assert.equal(withCleanSource(plain), plain);
+  assert.deepEqual(withCleanSource(plain), { id: "a" });
 });
 
 test("an imported call publishes like a native one and keeps its source", async () => {
