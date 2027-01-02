@@ -26,6 +26,7 @@ import { AnalyticsView } from "@/pages/lab/AnalyticsView";
 import { TrackedRecordCard, type XrayTrack } from "@/components/TrackedRecordCard";
 import { SectionHeader } from "@/pages/lab/components";
 // The header, one copy with the HTML frame the page's Function writes before the app boots (xraySnapshot.mjs).
+import { readLiveRows } from "@/hooks/useLivePrices";
 import { XRAY_EYEBROW, XRAY_TITLE, XRAY_NOTE } from "@/lib/xraySnapshot.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import type { ProcessedTrade } from "@/pages/lab/types";
@@ -47,7 +48,6 @@ import { SideWords } from "@/components/SideWords";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const AGENT_API = "https://og.nexustradinglabs.com";
-const ORDERLY_API = "https://api-evm.orderly.org";
 const BONE = "#ededf0";
 const POS = "#3ecf8e", NEG = "#f7525f";
 const FOG = "#a1a1aa", MUTED = FOG, FAINT = FOG, BRIGHT = "#f4f4f5";
@@ -122,11 +122,8 @@ async function fetchOrderlyBook(address: string): Promise<OrderlyBook | null> {
 // Public mark prices for every Orderly perp (PERP_<COIN>_USDC → mark). Doubles as the
 // LISTED set: a Hyperliquid position is only copyable if its market exists here.
 async function fetchOrderlyMarks(): Promise<Record<string, number>> {
-  const res = await fetch(`${ORDERLY_API}/v1/public/futures`);
-  if (!res.ok) throw new Error(`Orderly futures ${res.status}`);
-  const d = await res.json();
   const out: Record<string, number> = {};
-  for (const r of (d?.data?.rows ?? []) as Array<{ symbol: string; mark_price?: number | string }>) {
+  for (const r of Object.values(await readLiveRows())) { // one shared read per X-Ray, never a poll
     const m = parseFloat(String(r.mark_price ?? ""));
     if (r.symbol && Number.isFinite(m) && m > 0) out[r.symbol] = m;
   }

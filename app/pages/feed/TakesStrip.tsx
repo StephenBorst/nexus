@@ -5,6 +5,7 @@
 // Each card deep-links to that token's Spot page (/token/:ca), where the full thread lives.
 import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { useNavigate } from "react-router-dom";
 import { fetchCallerMerit, type CallerMerit } from "@/pages/token/data";
 import { LAB_SIGNAL as SIGNAL, sideColor } from "@/config/theme";
@@ -44,8 +45,8 @@ export default function TakesStrip() {
     load();
     // Author merit ranks (module-cached) → the differentiator on the discovery surface too.
     fetchCallerMerit().then((m) => { if (alive) setMerit(m); }).catch(() => { /* no badges */ });
-    const id = setInterval(load, 30000);
-    return () => { alive = false; clearInterval(id); };
+    const stop = pollWhileVisible(load, 30000);
+    return () => { alive = false; stop(); };
   }, []);
 
   if (!takes || takes.length === 0) return null;

@@ -6,6 +6,7 @@
 // (GET /theses/contrarians), fail-soft, sparse until stance history accrues.
 import { StripHead } from "@/components/ui/StripHead";
 import { useEffect, useState } from "react";
+import { pollWhileVisible } from "@/lib/visiblePoll.mjs";
 import { useNavigate } from "react-router-dom";
 import { pressKey } from "@/utils/a11y";
 
@@ -32,8 +33,8 @@ export default function Contrarians() {
       .then((d) => { if (!cancel) setRows(Array.isArray(d?.contrarians) ? d.contrarians : []); })
       .catch(() => { if (!cancel) setRows([]); }); // fail-soft
     load();
-    const id = setInterval(load, 60000);
-    return () => { cancel = true; clearInterval(id); };
+    const stop = pollWhileVisible(load, 60000);
+    return () => { cancel = true; stop(); };
   }, []);
 
   // Cold-start: nothing until stance history has accrued AND someone clears the
