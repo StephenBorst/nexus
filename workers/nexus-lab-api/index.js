@@ -170,7 +170,7 @@ import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
 import { handleCoinReads, handleCoinMarketReads } from "./routes-coinreads.mjs";
 import { handleReadSignals } from "./routes-readsignals.mjs";
-import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
+import { runReadHouseCallers, handleReadHouse, readHouseRunDue } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
 import { handleRecordShare } from "./routes-recordshare.mjs";
 import { handleAlertShare } from "./routes-alertshare.mjs";
@@ -628,6 +628,8 @@ async function recordHouseRun(env, kind, result) {
   (result?.error ? console.error : console.log)(`[${kind}] ${line}`);
   try { await env.LAB_STORE.put(`house:lastrun:${kind}`, JSON.stringify({ at: new Date().toISOString(), line }), { expirationTtl: 7 * 86400 }); } catch { /* best-effort */ }
 }
+/** What GET /signals/house and its catalyst twin answer while the callers are off: no board, no preview. */
+const HOUSE_CALLER_OFF = Object.freeze({ skipped: "house caller is off" });
 async function readHouseRun(env, kind) {
   try { const raw = await env.LAB_STORE.get(`house:lastrun:${kind}`); return raw ? JSON.parse(raw) : null; } catch { return null; }
 }
@@ -1024,7 +1026,7 @@ const worker = {
       }
       // The house caller for a read switched live (readHouseCaller.mjs, rules app/lib/readHouseCall.mjs; borst 2026-11-27): OFF
       // until the registry says `live: true` (the paid feed's gate, asked each run) and HOUSE_READ_CALLER_ADDRESS is set.
-      if (READ_HOUSE_RUN_MINUTES.includes(minute)) {
+      if (readHouseRunDue(minute)) { // never, while no read is wired
         ctx.waitUntil((async () => {
           try { const r = await runReadHouseCallers(env, { scorecardKey: axisbtCacheKey(20) }); if (Object.values(r).some((x) => !x.skipped)) console.log(`[read-house] ${JSON.stringify(r)}`); }
           catch (e) { console.error("[read-house] run failed:", String(e?.message || e)); }
@@ -1601,7 +1603,7 @@ const worker = {
 <meta name="twitter:image:alt" content="${esc(title)}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
-</head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
+</head><body style="background:#050608;color:#a1a1aa;font-family:monospace;padding:40px">
 Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open the Lab →</a>
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } });
@@ -1896,7 +1898,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
 <meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
-</head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
+</head><body style="background:#050608;color:#a1a1aa;font-family:monospace;padding:40px">
 Loading the record… <a style="color:#ededf0" href="${appUrl}">view on Nexus →</a>
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } });
@@ -1929,7 +1931,7 @@ Loading the record… <a style="color:#ededf0" href="${appUrl}">view on Nexus �
 <meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
-</head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
+</head><body style="background:#050608;color:#a1a1aa;font-family:monospace;padding:40px">
 Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →</a>
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } });
@@ -2022,7 +2024,7 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
 <meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
-</head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
+</head><body style="background:#050608;color:#a1a1aa;font-family:monospace;padding:40px">
 Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nexus →</a>
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } });
@@ -2727,13 +2729,14 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     }
 
     // ── /signals/house — the systematic house track record (seeds the caller board) ──
-    // GET (?)= DRY preview: the calls that WOULD post right now, no write (safe, derived
-    // from the public board). POST = actually publish, gated by the HOUSE_SIGNALS_ADMIN
+    // GET = status, plus a DRY preview (the calls that WOULD post right now, no write) only while
+    // the caller is on: off, a visit does no market reads. POST = actually publish, gated by the HOUSE_SIGNALS_ADMIN
     // secret so only the operator can force one; normal cadence is the hourly cron (which
     // only runs when HOUSE_SIGNALS_ENABLED="true"). Whole feature is DARK until configured.
     if (parts[0] === "signals" && parts[1] === "house") {
       if (request.method === "GET") {
-        return json({ ...(await generateHouseCalls(env, { dryRun: true })), enabled: env.HOUSE_SIGNALS_ENABLED === "true", lastRun: await readHouseRun(env, "house") }, request);
+        const enabled = env.HOUSE_SIGNALS_ENABLED === "true";
+        return json({ ...(enabled ? await generateHouseCalls(env, { dryRun: true }) : HOUSE_CALLER_OFF), enabled, lastRun: await readHouseRun(env, "house") }, request);
       }
       if (request.method === "POST") {
         const admin = String(env.HOUSE_SIGNALS_ADMIN || "");
@@ -2745,12 +2748,13 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     }
 
     // ── /signals/catalyst-house — the Catalyst Read's OWN track record (roadmap #3) ──
-    // Same shape as /signals/house: GET = DRY preview of the catalyst calls that WOULD post
-    // (no write), POST = publish (HOUSE_SIGNALS_ADMIN-gated). Cron cadence is hourly, gated by
+    // Same shape as /signals/house: GET = status + (only while on) a DRY preview of the
+    // catalyst calls that WOULD post (no write), POST = publish (HOUSE_SIGNALS_ADMIN-gated). Cron cadence is hourly, gated by
     // HOUSE_SIGNALS_ENABLED="true" AND HOUSE_CATALYST_ADDRESS being set. DARK until configured.
     if (parts[0] === "signals" && parts[1] === "catalyst-house") {
       if (request.method === "GET") {
-        return json({ ...(await generateCatalystHouseCalls(env, { dryRun: true })), enabled: env.HOUSE_SIGNALS_ENABLED === "true" && !!env.HOUSE_CATALYST_ADDRESS, lastRun: await readHouseRun(env, "catalyst-house") }, request);
+        const enabled = env.HOUSE_SIGNALS_ENABLED === "true" && !!env.HOUSE_CATALYST_ADDRESS;
+        return json({ ...(enabled ? await generateCatalystHouseCalls(env, { dryRun: true }) : HOUSE_CALLER_OFF), enabled, lastRun: await readHouseRun(env, "catalyst-house") }, request);
       }
       if (request.method === "POST") {
         const admin = String(env.HOUSE_SIGNALS_ADMIN || "");
@@ -4188,15 +4192,15 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
 <title>Nexus - Connect Trading Wallet</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:monospace;background:#0a0a0b;color:#a1a1aa;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+body{font-family:monospace;background:#050608;color:#a1a1aa;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .wrap{max-width:560px;width:100%}
-h1{color:#f4f4f5;font-size:1.1rem;border-top:3px solid #fbbf24;padding-top:14px;letter-spacing:2px;margin-bottom:6px}
+h1{color:#f4f4f5;font-size:1.1rem;border-top:3px solid #ededf0;padding-top:14px;letter-spacing:2px;margin-bottom:6px}
 p.sub{color:#71717a;font-size:.75rem;margin-bottom:24px;line-height:1.7}
-button{width:100%;background:#ededf0;color:#0a0a0b;border:none;padding:14px;border-radius:6px;font-family:monospace;font-size:.9rem;font-weight:bold;cursor:pointer;margin:8px 0;letter-spacing:1px}
+button{width:100%;background:#ededf0;color:#050608;border:none;padding:14px;border-radius:6px;font-family:monospace;font-size:.9rem;font-weight:bold;cursor:pointer;margin:8px 0;letter-spacing:1px}
 button:disabled{opacity:.3;cursor:not-allowed}
 .status{padding:13px 16px;border-radius:6px;font-size:.82rem;margin:10px 0;line-height:1.7}
 .ok{background:#141416;border:1px solid #ededf0;color:#f4f4f5}
-.err{background:#141416;border:1px solid #fbbf24;color:#fbbf24}
+.err{background:#141416;border:1px solid #e0a458;color:#e0a458}
 .info{background:#141416;border:1px solid #33333a;color:#a1a1aa}
 </style>
 </head>

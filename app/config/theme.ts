@@ -30,17 +30,6 @@ export const MONO = "var(--nx-font-mono)";
 // keep MONO for numbers, prices, tickers, addresses, dense data tables.
 export const UI = "var(--nx-font-ui)";
 
-// ── Responsive — single breakpoint (matches useIsMobile) ─────────────────────
-export const BP = { mobile: 768 } as const;
-
-// ── Motion — subtle, terminal-appropriate (no bounce) ────────────────────────
-export const MOTION = {
-  fast: "110ms",
-  base: "170ms",
-  slow: "260ms",
-  ease: "cubic-bezier(0.4, 0, 0.2, 1)",
-} as const;
-
 // ── Color — surfaces stratified by luminance, ONE rationed accent ────────────
 // Editorial-black direction (2026-07): MONOCHROME — neutral near-black canvas +
 // bone/white as the only "accent" (CTA + interaction), no chromatic brand color.
@@ -143,13 +132,6 @@ export const STATUS_TINT = {
   warn:    { color: C.warn, bg: "#2a1a00", border: "#4a3a00" },
 } as const;
 
-// Drift map — legacy near-duplicate tones → canonical. Referenced when
-// migrating raw hex so the collapse is deliberate, not guesswork.
-export const DRIFT_TO_CANONICAL: Record<string, string> = {
-  "#71717a": C.text.muted,
-  "#a1a1aa": C.text.fog,
-};
-
 // ── Type scale — monospace, tuned for dense terminal UI ──────────────────────
 export const TYPE = {
   micro:   { fontFamily: MONO, fontSize: 9,  lineHeight: 1.4, letterSpacing: "0.12em", textTransform: "uppercase" as const },
@@ -165,7 +147,6 @@ export const TYPE = {
 
 // ── Text-role helpers — compose from TYPE + a tone. Use these over ad-hoc sizes.
 export const label: CSSProperties = { ...TYPE.micro, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted };
-export const value: CSSProperties = { ...TYPE.value, color: C.text.bright };
 export const body: CSSProperties = { ...TYPE.body, color: C.text.fog };
 export const hint: CSSProperties = { ...TYPE.micro, textTransform: "none", color: C.text.faint };
 

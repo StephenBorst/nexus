@@ -108,7 +108,8 @@ A conflict warning ("⚡ they disagree", "· SMART LONG") is a caution, not a st
   a card that shows no money figure. It also pins `brand.mjs` to `theme.ts` value for value, and
   fails if the brand mark is ever set to the warning colour.
 - `app/lib/sideWords.test.mjs` guards the side-colour rule.
-- `tools/check-palette.mjs` (every PR) fails any new colour in `app/` that isn't a `theme.ts` token.
+- `tools/check-palette.mjs` (every PR) fails any new colour in `app/` that isn't a `theme.ts` token. It reads the pages the workers render too
+  (every shipped file under `workers/`, no baseline), and fails hard amber there: a routine error wears soft amber.
 - `node tools/check-ui.mjs` (PR check "Button style") fails a PR that adds a mono-styled `<button>` / `<a>`; none are left, so `tools/ui-baseline.json` is empty (2027-01-01): keep it that way.
 - A new colour needs a named job in `theme.ts` first. A new share card goes through `brand.mjs` and gets a fixture in `ogCards.test.mjs`.
 

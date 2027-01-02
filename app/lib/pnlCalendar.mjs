@@ -2,7 +2,7 @@
 // A month of the account's CLOSED Orderly positions (/v1/position_history, realized P&L as Orderly reports it), laid
 // out Sun → Sat with an eighth WEEK column. One rule set with the Lab's Trading Log (app/lib/tradeLog.mjs): a trade or a
 // day is a win when its P&L > 0, a loss when < 0, flat at exactly 0 (neither green nor red); days are LOCAL days, keyed
-// "YYYY-M-D" like the Lab's getDayKey, so both calendars put a trade on the same day.
+// "YYYY-M-D" so both calendars put a trade on the same day.
 //
 // Everything the component shows comes finished from here (strings, tones, which cells exist), so the component
 // formats nothing and the tests cover what the page says. Facts about your own trades: no grade, no R (an account trade

@@ -72,7 +72,7 @@ Named below but no longer in the code (history only): `.test.mjs`.
   (it picks up vendored node_modules tests).
 - PR checks: `tsc --noEmit` (keep it at 0), lint (`tools/check-lint.mjs`, baseline 0: clickable divs use `role` +
   `tabIndex` + `pressKey()`, modals `useEscapeKey()`, caught errors `errText(e)`, ’ not ' in JSX copy), palette
-  (`tools/check-palette.mjs`), text contrast (`tools/check-ink.mjs`), button style (`tools/check-ui.mjs`).
+  (`tools/check-palette.mjs`, worker-rendered pages too), worker names (`yarn check:workers`, 0: shipped files as Workers, tests as Node), text contrast (`tools/check-ink.mjs`), button style (`tools/check-ui.mjs`).
 - Pure logic lives in `.mjs` modules the workers import, so tests cover deployed code. **Tests never touch the real
   network**: inject fetch.
 - **360px viewport gate** (borst 2026-12-18, locks in the #734–#756 mobile sweep; own workflow `.github/workflows/viewport-360.yml`,

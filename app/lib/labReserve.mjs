@@ -36,10 +36,9 @@ export const LAB_STRIP_ROW_H = 26;
 export const PROOF_HEAD_MIN_H_MOBILE = 70;
 /** /proof's story block (headline, second line, numbers, regime, note), held in every state. */
 export const PROOF_STORY_MIN_H = Object.freeze({ mobile: 236, desktop: 196 });
-/** The family radar: exact row height (not a floor), the row count its skeleton draws, and the agreement strip. */
+/** The family radar: exact row height (not a floor) and the row count its skeleton draws. */
 export const RADAR_ROW_H = Object.freeze({ mobile: 68, desktop: 52 });
 export const RADAR_ROWS = 6; // = FAMILIES.length (engineFamilies.mjs), pinned by test: that file stays out of the app bundle
-export const AGREE_H = 76;
 
 
 /** The open board (OpenBoard.tsx): every row has an exact height, so the board holds its loaded size while it reads. */
